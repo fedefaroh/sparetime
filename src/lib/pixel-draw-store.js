@@ -13,13 +13,15 @@ let before = null; // snapshot taken when the current stroke began
 let changed = false;
 let loaded = false;
 let saveStatus = "idle"; // idle | saved | failed
+let phase = "idle"; // idle | ready | unreadable
+let raw = null; // stored draft text that could not be opened, kept untouched
 let version = 0;
-let snapshot = { cells, version, canUndo: false, saveStatus };
+let snapshot = { cells, version, canUndo: false, saveStatus, phase, raw };
 const listeners = new Set();
 
 function notify() {
   version += 1;
-  snapshot = { cells, version, canUndo: history.length > 0, saveStatus };
+  snapshot = { cells, version, canUndo: history.length > 0, saveStatus, phase, raw };
   listeners.forEach((listener) => listener());
 }
 
@@ -46,28 +48,71 @@ function pushHistory(snap) {
   if (history.length > MAX_HISTORY) history.shift();
 }
 
+// A stored draft that is present but invalid is never overwritten: nothing is
+// saved until the visitor chooses to start a new drawing.
+function readDraft() {
+  let stored;
+  try {
+    stored = window.localStorage.getItem(KEY);
+  } catch {
+    saveStatus = "failed";
+    phase = "ready";
+    return;
+  }
+  if (stored === null) {
+    phase = "ready";
+  } else if (/^[01]+$/.test(stored) && stored.length === SIZE * SIZE) {
+    cells = Uint8Array.from(stored, (c) => Number(c));
+    raw = null;
+    phase = "ready";
+  } else {
+    raw = stored;
+    phase = "unreadable";
+  }
+}
+
 export function loadDraft() {
   if (loaded) return;
   loaded = true;
   window.addEventListener("pagehide", endStroke);
-  try {
-    const raw = window.localStorage.getItem(KEY);
-    if (raw && /^[01]+$/.test(raw) && raw.length === SIZE * SIZE) {
-      cells = Uint8Array.from(raw, (c) => Number(c));
-    }
-  } catch {
-    saveStatus = "failed";
-  }
+  readDraft();
   notify();
 }
 
+export function retryLoad() {
+  if (phase !== "unreadable") return;
+  readDraft();
+  notify();
+}
+
+// Keeps the unreadable text as a backup key, then starts a blank drawing.
+// Returns false (and changes nothing) if the backup could not be written.
+export function startNewDrawing() {
+  if (phase !== "unreadable") return false;
+  try {
+    window.localStorage.setItem(`${KEY}.backup.${Date.now()}`, raw);
+    window.localStorage.setItem(KEY, "0".repeat(SIZE * SIZE));
+  } catch {
+    return false;
+  }
+  cells = new Uint8Array(SIZE * SIZE);
+  history = [];
+  raw = null;
+  phase = "ready";
+  saveStatus = "saved";
+  notify();
+  return true;
+}
+
 export function beginStroke() {
+  if (phase !== "ready") return;
   before = cells.slice();
   changed = false;
 }
 
 // points: [{x, y}]; cells outside the grid are ignored.
 export function paintCells(points, value) {
+  if (phase !== "ready" || !before) return;
   let touched = false;
   for (const { x, y } of points) {
     if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) continue;
@@ -97,14 +142,14 @@ export function endStroke() {
 }
 
 export function undo() {
-  if (before || history.length === 0) return;
+  if (phase !== "ready" || before || history.length === 0) return;
   cells = history.pop();
   save();
   notify();
 }
 
 export function clearDrawing() {
-  if (before || !cells.some(Boolean)) return;
+  if (phase !== "ready" || before || !cells.some(Boolean)) return;
   pushHistory(cells.slice());
   cells = new Uint8Array(SIZE * SIZE);
   save();

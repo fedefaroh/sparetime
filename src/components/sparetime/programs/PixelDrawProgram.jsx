@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import PixelCanvas from "@/components/sparetime/pixeldraw/PixelCanvas";
+import PixelRecovery from "@/components/sparetime/pixeldraw/PixelRecovery";
 import PixelToolbar from "@/components/sparetime/pixeldraw/PixelToolbar";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { exportDrawingPng } from "@/lib/pixel-draw-math";
@@ -8,7 +9,8 @@ import { clearDrawing, endStroke, loadDraft, undo, usePixelDraw } from "@/lib/pi
 
 /**
  * Pixel Draw: one 32 x 32 drawing with a local draft. Closing the window while
- * a stroke is unfinished keeps the marks already made.
+ * a stroke is unfinished keeps the marks already made. An unreadable stored
+ * draft is left untouched and offered for recovery instead of being replaced.
  */
 export default function PixelDrawProgram() {
   const closeProgram = useCloseProgram();
@@ -22,6 +24,14 @@ export default function PixelDrawProgram() {
   }, []);
 
   const onExport = async () => setExportFailed(!(await exportDrawingPng(draw.cells)));
+
+  if (draw.phase === "unreadable") {
+    return (
+      <ProgramWindow title="Pixel Draw" onClose={closeProgram}>
+        <PixelRecovery raw={draw.raw} />
+      </ProgramWindow>
+    );
+  }
 
   return (
     <ProgramWindow title="Pixel Draw" onClose={closeProgram}>
