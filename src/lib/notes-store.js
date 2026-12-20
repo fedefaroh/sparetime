@@ -60,8 +60,24 @@ function newestActive(notes) {
   return notes.filter(isActive).sort((a, b) => b.updatedAt - a.updatedAt)[0] ?? null;
 }
 
+// Belt and braces for an immediate refresh or tab hide: rewrite the in-memory
+// notebook (always the latest input) as the page goes away.
+let flushBound = false;
+function flush() {
+  if (state.phase === "ready") write(state.notes, state.selectedId);
+}
+function bindFlush() {
+  if (flushBound) return;
+  flushBound = true;
+  window.addEventListener("pagehide", flush);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flush();
+  });
+}
+
 export function loadNotes() {
   if (state.phase !== "idle") return;
+  bindFlush();
   let raw;
   try {
     raw = window.localStorage.getItem(NOTES_KEY);
