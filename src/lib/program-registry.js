@@ -5,7 +5,9 @@ import ClockProgram from "@/components/sparetime/programs/ClockProgram";
 import InternetProgram from "@/components/sparetime/programs/InternetProgram";
 import NotesProgram from "@/components/sparetime/programs/NotesProgram";
 import PixelDrawProgram from "@/components/sparetime/programs/PixelDrawProgram";
+import RadioProgram from "@/components/sparetime/programs/RadioProgram";
 import TicTacToeProgram from "@/components/sparetime/programs/TicTacToeProgram";
+import VideoProgram from "@/components/sparetime/programs/VideoProgram";
 import WindowTestProgram from "@/components/sparetime/programs/WindowTestProgram";
 
 // Available programs, by catalog id. Adding a program means one entry here plus
@@ -18,7 +20,9 @@ export const PROGRAM_COMPONENTS = {
   internet: InternetProgram,
   notes: NotesProgram,
   "pixel-draw": PixelDrawProgram,
+  radio: RadioProgram,
   "tic-tac-toe": TicTacToeProgram,
+  video: VideoProgram,
   "window-test": WindowTestProgram,
 };
 

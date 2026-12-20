@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
+import RadioDock from "@/components/sparetime/RadioDock";
 import ProgramIcon from "@/components/sparetime/ProgramIcon";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { isProgramAvailable } from "@/lib/program-registry";
@@ -43,8 +44,9 @@ export default function Desktop({ background = false }) {
         background ? "" : "st-fade-in"
       }`}
     >
-      <header className="flex items-center border-b border-[var(--st-line)] px-4 py-3 sm:px-6">
+      <header className="flex items-center justify-between gap-3 border-b border-[var(--st-line)] px-4 py-3 sm:px-6">
         <span className="st-wordmark text-[0.8125rem]">Sparetime</span>
+        <RadioDock />
       </header>
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-3 pb-16 pt-10 sm:px-6 sm:pt-14">
