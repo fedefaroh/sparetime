@@ -88,6 +88,7 @@ export default function Desktop({ background = false }) {
           </section>
         ) : null}
 
+        {testAccess === true ? (
         <section
           aria-labelledby="test-program-heading"
           className="mt-12 border-t border-[var(--st-line)] pt-6 sm:mt-16"
@@ -102,15 +103,14 @@ export default function Desktop({ background = false }) {
             <li>
               <ProgramIcon program={TEST_PROGRAM} available onOpen={openProgram} />
             </li>
-            {testAccess === true
-              ? TEST_ACCESS_PROGRAMS.map((program) => (
-                  <li key={program.id}>
-                    <ProgramIcon program={program} available onOpen={openProgram} />
-                  </li>
-                ))
-              : null}
+            {TEST_ACCESS_PROGRAMS.map((program) => (
+              <li key={program.id}>
+                <ProgramIcon program={program} available onOpen={openProgram} />
+              </li>
+            ))}
           </ul>
         </section>
+        ) : null}
       </main>
     </div>
   );

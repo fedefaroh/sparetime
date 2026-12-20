@@ -107,6 +107,23 @@
     @apply bg-background text-foreground font-body;
   }
 
+  /*
+   * Sitewide pixel hand. One token (--st-cursor, defined on :root) so a later
+   * Settings option can swap it. Hotspot "9 1" is the fingertip of the 32px
+   * asset; "default" is the fallback if the image cannot load. !important
+   * overrides utility classes (cursor-text, cursor-not-allowed, crosshair)
+   * and portaled menus and dialogs. Touch-only input shows no cursor at all.
+   */
+  :root {
+    --st-cursor: url("/cursor-hand.png") 9 1, default;
+  }
+
+  *,
+  *::before,
+  *::after {
+    cursor: var(--st-cursor) !important;
+  }
+
   /* Visible keyboard focus everywhere, independent of the cursor. */
   :focus-visible {
     outline: var(--st-focus-width) solid var(--st-ink);
@@ -115,14 +132,9 @@
 }
 
 @layer components {
-  /*
-   * Shared pixel hand, applied only to active controls (the entrance surface,
-   * available program icons, enabled window controls) so passive areas keep the
-   * native arrow and editable or selectable text keeps the text cursor.
-   * Hotspot "9 1" is the fingertip of the 32px asset, in its own pixels.
-   */
+  /* Kept for existing controls; the sitewide rule already applies the same token. */
   .st-hand {
-    cursor: url("/cursor-hand.png") 9 1, pointer;
+    cursor: var(--st-cursor);
   }
 
   /* Faint static one-bit stipple. Solid surfaces sit on top of it. */
