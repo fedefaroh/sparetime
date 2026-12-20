@@ -19,6 +19,11 @@ export const MORE_PROGRAMS = {
   icon: "/icons/more-programs.svg",
 };
 
+// Shown on the desktop only with development test access.
+export const TEST_ACCESS_PROGRAMS = [
+  { id: "mothlight", name: "Mothlight", icon: "/icons/mothlight.svg" },
+];
+
 export const TEST_PROGRAM = {
   id: "window-test",
   name: "Window Test",

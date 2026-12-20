@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import DeskPanel from "@/components/sparetime/signalroom/DeskPanel";
@@ -9,7 +9,7 @@ import Transcript from "@/components/sparetime/signalroom/Transcript";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { useSignalDesk } from "@/hooks/useSignalDesk";
 import { peekInternetReturn } from "@/lib/internet-return";
-import { readTestAccess } from "@/lib/signal-access";
+import { useTestAccess } from "@/hooks/useTestAccess";
 
 const BUTTON =
   "st-hand inline-flex min-h-[2.75rem] items-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-3 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px";
@@ -24,12 +24,8 @@ export default function SignalRoomProgram() {
   const navigate = useNavigate();
   const desk = useSignalDesk();
   const [fromArticle] = useState(() => Boolean(peekInternetReturn()));
-  const [testAccess, setTestAccess] = useState(false);
+  const testAccess = useTestAccess() === true;
   const [investigating, setInvestigating] = useState(false);
-
-  useEffect(() => {
-    setTestAccess(readTestAccess());
-  }, []);
 
   const toArchive = () =>
     navigate({ to: "/program/$programId", params: { programId: "internet" }, replace: true });

@@ -5,7 +5,8 @@ import ProgramIcon from "@/components/sparetime/ProgramIcon";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { clearInternetReturn } from "@/lib/internet-return";
 import { isProgramAvailable } from "@/lib/program-registry";
-import { MORE_PROGRAMS, RESERVED_PROGRAMS, TEST_PROGRAM } from "@/lib/programs";
+import { MORE_PROGRAMS, RESERVED_PROGRAMS, TEST_ACCESS_PROGRAMS, TEST_PROGRAM } from "@/lib/programs";
+import { useTestAccess } from "@/hooks/useTestAccess";
 
 const GRID = "grid grid-cols-4 gap-x-1 gap-y-5 sm:grid-cols-5 sm:gap-x-3 sm:gap-y-6 lg:grid-cols-6";
 
@@ -17,6 +18,7 @@ export default function Desktop({ background = false }) {
   const navigate = useNavigate();
   const { rememberOpen, takeDesktopReturn, reduceMotion } = useSparetime();
   const shellRef = useRef(null);
+  const testAccess = useTestAccess();
 
   // Restore the desktop where the visitor left it, and put focus back on the
   // icon that opened the program (or on the shell, after a fresh entry).
@@ -81,6 +83,13 @@ export default function Desktop({ background = false }) {
             <li>
               <ProgramIcon program={TEST_PROGRAM} available onOpen={openProgram} />
             </li>
+            {testAccess === true
+              ? TEST_ACCESS_PROGRAMS.map((program) => (
+                  <li key={program.id}>
+                    <ProgramIcon program={program} available onOpen={openProgram} />
+                  </li>
+                ))
+              : null}
           </ul>
         </section>
       </main>
