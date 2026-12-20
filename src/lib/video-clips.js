@@ -18,16 +18,10 @@ export const VIDEO_CLIPS = [
     source: TEST_SOURCE,
     transcript: [
       { who: "Announcer", text: "...clear skies through the afternoon, light wind from the north. And now, the farm prices. Barley is up two..." },
-      { text: "[The voice stops mid-sentence. The room sound drops away. Silence, with only a faint hum.]" },
-      { text: "[Very faint, far beneath the hum: a piano.]" },
-      { who: "Caller", text: "Hello? Is it just me?" },
+      { text: "[The announcer is cut off. Silence follows.]" },
     ],
-    // Reserved for Signal Room. Not shown to visitors; the piano's source stays
-    // unresolved in all public copy.
-    signalRoom: {
-      sourceId: "alder-street-channel-three",
-      note: "The hidden piano under the silence is the lead-in to the Signal Room transmission.",
-    },
+    // The public recording is an announcer cut to silence. It contains no caller
+    // and no piano; the private transmission lives only in Signal Room.
   },
   {
     id: "after-the-rain",

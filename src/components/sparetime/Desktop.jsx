@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import RadioDock from "@/components/sparetime/RadioDock";
 import ProgramIcon from "@/components/sparetime/ProgramIcon";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
+import { clearInternetReturn } from "@/lib/internet-return";
 import { isProgramAvailable } from "@/lib/program-registry";
 import { MORE_PROGRAMS, RESERVED_PROGRAMS, TEST_PROGRAM } from "@/lib/programs";
 
@@ -21,6 +22,7 @@ export default function Desktop({ background = false }) {
   // icon that opened the program (or on the shell, after a fresh entry).
   useEffect(() => {
     if (background) return;
+    clearInternetReturn(); // reaching the desktop ends any pending trip back to an article
     const next = takeDesktopReturn();
     if (!next) return;
     window.scrollTo(0, next.scrollY);

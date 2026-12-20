@@ -1,22 +1,32 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import ArticlePage from "@/components/sparetime/internet/ArticlePage";
 import SearchHome from "@/components/sparetime/internet/SearchHome";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
+import { clearInternetReturn, peekInternetReturn, saveInternetReturn } from "@/lib/internet-return";
 import { PAGES } from "@/lib/internet-pages";
 
 /**
  * Internet: Sparetime's own closed archive. Navigation stays inside this window
  * as a small stack of pages; each page remembers its scroll position, so going
- * back (or following a link back) returns the reader to where they were.
+ * back (or following a link back) returns the reader to where they were. When
+ * the reader leaves through an article link, the place is kept so coming back
+ * from that program restores the same page and position.
  */
 export default function InternetProgram() {
   const closeProgram = useCloseProgram();
+  const navigate = useNavigate();
   const bodyRef = useRef(null);
-  const positions = useRef({});
-  const [stack, setStack] = useState([]); // [] is the search page
-  const [moved, setMoved] = useState(false);
-  const [query, setQuery] = useState("");
+  const [restored] = useState(peekInternetReturn);
+  const positions = useRef(restored?.positions ?? {});
+  const [stack, setStack] = useState(restored?.stack ?? []); // [] is the search page
+  const [moved, setMoved] = useState(Boolean(restored));
+  const [query, setQuery] = useState(restored?.query ?? "");
+
+  useEffect(() => {
+    clearInternetReturn();
+  }, []);
 
   const currentId = stack[stack.length - 1] ?? "home";
   const previousId = stack[stack.length - 2];
@@ -41,6 +51,14 @@ export default function InternetProgram() {
   };
   const go = (id) => (previousId === id ? back() : open(id));
 
+  // Leave for another program. The history entry is replaced so Close from
+  // there still returns to the desktop.
+  const openProgram = (programId) => {
+    remember();
+    saveInternetReturn({ stack, query, positions: { ...positions.current } });
+    navigate({ to: "/program/$programId", params: { programId }, replace: true });
+  };
+
   const backLabel = previousId ? `Back to ${PAGES[previousId].title}` : "Back to search";
 
   return (
@@ -60,6 +78,7 @@ export default function InternetProgram() {
           backLabel={backLabel}
           onBack={back}
           onGo={go}
+          onAction={openProgram}
           focusHeading={moved}
         />
       )}

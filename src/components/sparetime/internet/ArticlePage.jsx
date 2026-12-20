@@ -21,7 +21,7 @@ function Block({ item }) {
   );
 }
 
-export default function ArticlePage({ page, backLabel, onBack, onGo, focusHeading }) {
+export default function ArticlePage({ page, backLabel, onBack, onGo, onAction, focusHeading }) {
   const headingRef = useRef(null);
   useEffect(() => {
     if (focusHeading) headingRef.current?.focus({ preventScroll: true });
@@ -47,6 +47,15 @@ export default function ArticlePage({ page, backLabel, onBack, onGo, focusHeadin
           <Block key={index} item={item} />
         ))}
       </div>
+
+      {page.action ? (
+        <div className="border-t border-[var(--st-line)] pt-4">
+          <button type="button" onClick={() => onAction(page.action.program)} className={BUTTON}>
+            {page.action.label}
+          </button>
+          <p className="mt-1 text-xs text-[var(--st-ink-soft)]">{page.action.note}</p>
+        </div>
+      ) : null}
 
       {page.related ? (
         <nav aria-label="Related pages" className="flex flex-wrap gap-2 border-t border-[var(--st-line)] pt-4">

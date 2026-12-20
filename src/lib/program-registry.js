@@ -6,6 +6,7 @@ import InternetProgram from "@/components/sparetime/programs/InternetProgram";
 import NotesProgram from "@/components/sparetime/programs/NotesProgram";
 import PixelDrawProgram from "@/components/sparetime/programs/PixelDrawProgram";
 import RadioProgram from "@/components/sparetime/programs/RadioProgram";
+import SignalRoomProgram from "@/components/sparetime/programs/SignalRoomProgram";
 import TicTacToeProgram from "@/components/sparetime/programs/TicTacToeProgram";
 import VideoProgram from "@/components/sparetime/programs/VideoProgram";
 import WindowTestProgram from "@/components/sparetime/programs/WindowTestProgram";
@@ -21,6 +22,7 @@ export const PROGRAM_COMPONENTS = {
   notes: NotesProgram,
   "pixel-draw": PixelDrawProgram,
   radio: RadioProgram,
+  "signal-room": SignalRoomProgram,
   "tic-tac-toe": TicTacToeProgram,
   video: VideoProgram,
   "window-test": WindowTestProgram,
