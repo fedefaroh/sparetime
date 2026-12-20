@@ -17,7 +17,7 @@ function classify(error) {
  * arrives after a newer start, a switch, or the window closing is released
  * instead of shown. Tracks are stopped on switch, on loss, and on unmount.
  */
-export function useCamera() {
+export function useCamera({ facing = "environment" } = {}) {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const requestRef = useRef(0);
@@ -64,7 +64,7 @@ export function useCamera() {
 
       const constraint = deviceId
         ? { deviceId: { exact: deviceId } }
-        : { facingMode: { ideal: "environment" } };
+        : { facingMode: { ideal: facing } };
       let stream;
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: constraint, audio: false });
@@ -110,8 +110,16 @@ export function useCamera() {
       if (id !== requestRef.current) return;
       setStatus("live");
     },
-    [release, fail],
+    [release, fail, facing],
   );
+
+  // Release the stream and go back to idle (a pending request is released on arrival).
+  const stop = useCallback(() => {
+    requestRef.current += 1;
+    release();
+    setError(null);
+    setStatus("idle");
+  }, [release]);
 
   const switchCamera = useCallback(() => {
     if (devices.length < 2) return;
@@ -119,5 +127,5 @@ export function useCamera() {
     start(devices[(index + 1) % devices.length]);
   }, [devices, start]);
 
-  return { videoRef, status, error, mirrored, canSwitch: devices.length > 1, start, switchCamera };
+  return { videoRef, status, error, mirrored, canSwitch: devices.length > 1, start, stop, switchCamera };
 }

@@ -22,6 +22,7 @@ export const MORE_PROGRAMS = {
 // Shown on the desktop only with development test access.
 export const TEST_ACCESS_PROGRAMS = [
   { id: "mothlight", name: "Mothlight", icon: "/icons/mothlight.svg" },
+  { id: "photo-booth", name: "Photo Booth", icon: "/icons/photo-booth.svg" },
 ];
 
 export const TEST_PROGRAM = {

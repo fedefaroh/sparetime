@@ -3,20 +3,13 @@ import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import Viewfinder from "@/components/sparetime/camera/Viewfinder";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { useCamera } from "@/hooks/useCamera";
+import { CAMERA_ERRORS } from "@/lib/camera-errors";
 import { savePhotoPng, snapshotCanvas } from "@/lib/camera-image";
 
 const BUTTON =
   "st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-5 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50";
 
-const ERRORS = {
-  denied:
-    "Camera access was blocked. Allow the camera for this site in your browser settings, then try again.",
-  none: "No camera was found on this device.",
-  busy: "The camera could not start. Another app may be using it.",
-  failed: "The camera could not start.",
-  lost: "The camera stopped working or was disconnected.",
-  unsupported: "This browser can't open the camera here. Camera needs a secure (https) page.",
-};
+const ERRORS = CAMERA_ERRORS;
 
 /**
  * Camera: monochrome dithered photos, processed only on this device. Nothing is

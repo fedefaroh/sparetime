@@ -68,7 +68,7 @@ function stamp() {
 }
 
 // Resolves true once the PNG download has been started.
-export function savePhotoPng(photo) {
+export function savePhotoPng(photo, filename) {
   return new Promise((resolve) => {
     const out = document.createElement("canvas");
     out.width = photo.width * EXPORT_SCALE;
@@ -84,7 +84,7 @@ export function savePhotoPng(photo) {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `Sparetime photo ${stamp()}.png`;
+      link.download = filename ?? `Sparetime photo ${stamp()}.png`;
       document.body.appendChild(link);
       link.click();
       link.remove();
