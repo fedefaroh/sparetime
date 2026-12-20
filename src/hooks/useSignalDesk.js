@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SOURCES, acquirePlayback, releasePlayback } from "@/lib/playback";
-import { routeFor } from "@/lib/signal-room-script";
+import { EVIDENCE, routeFor } from "@/lib/signal-room-script";
 
 const NO_OUTPUT = "No output is switched on. Turn on the Desk speaker or Headphones.";
 
@@ -8,11 +8,14 @@ const NO_OUTPUT = "No output is switched on. Turn on the Desk speaker or Headpho
  * The receiver. One audio element and one run token: every new action stops
  * whatever is running first, so two recordings can never play together. Holds
  * the shared playback slot for the whole excerpt and gives it back when it
- * stops, finishes, or the window closes.
+ * stops, finishes, or the window closes. Also plays the investigation's
+ * recordings (`playClip`) through the same element.
  */
 export function useSignalDesk() {
   const [settings, setSettings] = useState({ channel: 1, speaker: true, headphones: false });
   const [playing, setPlaying] = useState(false);
+  const [clip, setClip] = useState(null); // investigation recording now playing
+  const [heard, setHeard] = useState({}); // investigation recordings played to the end
   const [revealed, setRevealed] = useState({});
   const [reached, setReached] = useState(false);
   const [notice, setNotice] = useState("");
@@ -23,25 +26,52 @@ export function useSignalDesk() {
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
 
+  const reveal = (line) => setRevealed((r) => (r[line.id] ? r : { ...r, [line.id]: true }));
+
   const halt = useCallback(() => {
     tokenRef.current += 1;
     cancelRef.current?.();
     cancelRef.current = null;
-    audioRef.current?.pause();
+    const audio = audioRef.current;
+    if (audio) {
+      audio.ontimeupdate = null;
+      audio.onplaying = null;
+      audio.pause();
+    }
   }, []);
 
-  const playFile = (src) =>
-    new Promise((resolve) => {
+  const playFile = async (step, mine) => {
+    let src;
+    try {
+      src = typeof step.src === "function" ? await step.src() : step.src;
+    } catch {
+      return "error";
+    }
+    if (mine !== tokenRef.current) return "cancel";
+    return new Promise((resolve) => {
       if (!audioRef.current) audioRef.current = new Audio();
       const audio = audioRef.current;
+      const cues = (step.cues ?? []).map((cue) => ({ ...cue, done: false }));
+      const fire = (all) =>
+        cues.forEach((cue) => {
+          if (cue.done || !(all || audio.currentTime * 1000 >= cue.at)) return;
+          cue.done = true;
+          reveal(cue.line);
+        });
       cancelRef.current = () => resolve("cancel");
-      audio.onended = () => resolve("ended");
+      audio.onplaying = () => fire(false);
+      audio.ontimeupdate = () => fire(false);
+      audio.onended = () => {
+        fire(true);
+        resolve("ended");
+      };
       audio.onerror = () => resolve("error");
       audio.src = src;
       audio.play().catch((err) => {
         if (err?.name !== "AbortError") resolve("error");
       });
     });
+  };
 
   const wait = (ms) =>
     new Promise((resolve) => {
@@ -52,36 +82,55 @@ export function useSignalDesk() {
       };
     });
 
-  const begin = useCallback(
-    async (next) => {
+  const run = useCallback(
+    async (steps, clipId) => {
       halt();
       const mine = tokenRef.current;
-      const route = routeFor(next);
       setNotice("");
-      if (route.kind === "none") {
-        setPlaying(false);
-        releasePlayback(SOURCES.signalRoom);
-        setNotice(NO_OUTPUT);
-        return;
-      }
+      setClip(clipId);
       acquirePlayback(SOURCES.signalRoom);
       setPlaying(true);
-      if (route.kind === "transmission") setReached(true);
 
       let result = "ended";
-      for (const step of route.steps) {
+      for (const step of steps) {
         if (mine !== tokenRef.current) return;
-        if (step.line) setRevealed((r) => ({ ...r, [step.line.id]: true }));
-        result = step.src ? await playFile(step.src) : await wait(step.silence);
+        if (step.line) reveal(step.line);
+        if (step.reach) setReached(true);
+        result = step.src ? await playFile(step, mine) : await wait(step.silence);
         if (mine !== tokenRef.current) return;
         if (result === "error") break;
       }
       setPlaying(false);
+      setClip(null);
       releasePlayback(SOURCES.signalRoom);
       if (result === "error") setNotice("This recording could not be loaded.");
+      else if (clipId) setHeard((h) => ({ ...h, [clipId]: true }));
     },
     [halt],
   );
+
+  const begin = useCallback(
+    (next) => {
+      const route = routeFor(next);
+      if (route.kind === "none") {
+        halt();
+        setPlaying(false);
+        setClip(null);
+        releasePlayback(SOURCES.signalRoom);
+        setNotice(NO_OUTPUT);
+        return;
+      }
+      return run(route.steps, null);
+    },
+    [halt, run],
+  );
+
+  const stop = useCallback(() => {
+    halt();
+    setPlaying(false);
+    setClip(null);
+    releasePlayback(SOURCES.signalRoom);
+  }, [halt]);
 
   // Leaving the window: stop, free the audio element and the shared slot.
   useEffect(
@@ -102,32 +151,36 @@ export function useSignalDesk() {
   const change = (patch) => {
     const next = { ...settingsRef.current, ...patch };
     setSettings(next);
-    if (playing) begin(next);
-    else setNotice("");
+    if (playing && !clip) begin(next);
+    else if (!playing) setNotice("");
   };
 
   return {
     ...settings,
     playing,
+    clip,
+    heard,
     revealed,
     reached,
     notice,
+    stop,
     setChannel: (channel) => change({ channel }),
     toggleSpeaker: () => change({ speaker: !settingsRef.current.speaker }),
     toggleHeadphones: () => change({ headphones: !settingsRef.current.headphones }),
-    togglePlay: () => {
-      if (playing) {
-        halt();
-        setPlaying(false);
-        releasePlayback(SOURCES.signalRoom);
-      } else {
-        begin(settingsRef.current);
-      }
-    },
+    togglePlay: () => (playing ? stop() : begin(settingsRef.current)),
     replayTransmission: () => {
       const next = { channel: 3, speaker: false, headphones: true };
       setSettings(next);
       begin(next);
+    },
+    playClip: (id) => {
+      if (playing && clip === id) return stop();
+      run(EVIDENCE.find((c) => c.id === id).steps, id);
+    },
+    resetInvestigation: () => {
+      stop();
+      setHeard({});
+      setRevealed((r) => Object.fromEntries(Object.entries(r).filter(([key]) => !key.startsWith("ev-"))));
     },
   };
 }
