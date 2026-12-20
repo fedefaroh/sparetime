@@ -1,0 +1,52 @@
+{
+  "name": "CreditAccount",
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "description": "Signed-in account that owns this Sparetime balance"
+    },
+    "balance_cents": {
+      "type": "integer",
+      "default": 0,
+      "description": "Spendable program credit in USD cents"
+    },
+    "applied_orders": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Markers (spend:/topup:/release: + order id) already applied; written in the same atomic update as the balance change so every debit and credit happens at most once"
+    },
+    "lock_until": {
+      "type": "integer",
+      "default": 0,
+      "description": "Epoch ms until which one purchase operation holds this account"
+    }
+  },
+  "required": [
+    "account_id"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

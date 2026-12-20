@@ -4,7 +4,7 @@ const BTN =
   "st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-4 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px";
 
 /** One paid program: icon, price, details and its open actions. No purchase button yet. */
-export default function CatalogEntry({ program, owned, highlighted, checking, onOpen }) {
+export default function CatalogEntry({ program, owned, highlighted, checking, onOpen, onUnlock }) {
   return (
     <li
       id={`entry-${program.id}`}
@@ -26,9 +26,9 @@ export default function CatalogEntry({ program, owned, highlighted, checking, on
               Open
             </button>
           ) : (
-            <span className="text-xs text-[var(--st-ink-soft)]">
-              {checking ? "Checking ownership..." : "Not owned. Purchases open in the next update."}
-            </span>
+            <button type="button" disabled={checking} onClick={() => onUnlock(program.id)} className={BTN}>
+              {checking ? "Checking ownership..." : `Unlock for ${formatPrice(program.priceCents)}`}
+            </button>
           )}
           {program.id === "signal-room" ? (
             <button type="button" onClick={() => onOpen("signal-room")} className={BTN}>

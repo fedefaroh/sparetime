@@ -1,0 +1,63 @@
+{
+  "name": "LedgerEntry",
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string"
+    },
+    "order_id": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "topup",
+        "spend",
+        "release",
+        "adjustment",
+        "courtesy"
+      ],
+      "enumColors": [
+        "green",
+        "red",
+        "blue",
+        "gray",
+        "yellow"
+      ]
+    },
+    "amount_cents": {
+      "type": "integer",
+      "description": "Signed: positive adds credit, negative spends it. Courtesy rows are 0-balance records of a discount."
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "account_id",
+    "kind",
+    "amount_cents"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

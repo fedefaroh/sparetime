@@ -2,22 +2,32 @@ import { useEffect } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import AccountPanel from "@/components/sparetime/more/AccountPanel";
 import CatalogEntry from "@/components/sparetime/more/CatalogEntry";
+import OrderBanner from "@/components/sparetime/more/OrderBanner";
+import PurchaseDialog from "@/components/sparetime/more/PurchaseDialog";
 import { useOwnership } from "@/components/sparetime/OwnershipProvider";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
+import { useCredit } from "@/hooks/useCredit";
+import { usePurchase } from "@/hooks/usePurchase";
 import { COLLECTION_TOTAL_CENTS, PAID_PROGRAMS, findPaidProgram, formatPrice } from "@/lib/paid-catalog";
 
-/** More Programs: the five paid programs, the account, and what the account owns. */
+const BTN =
+  "st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-4 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px";
+
+/** More Programs: the five paid programs, the account, its credit, and purchases. */
 export default function MoreProgramsProgram() {
   const closeProgram = useCloseProgram();
   const navigate = useNavigate();
   const { rememberOpen } = useSparetime();
   const { status, owns } = useOwnership();
+  const credit = useCredit();
+  const purchase = usePurchase();
   const { locked } = useSearch({ strict: false });
   const lockedProgram = findPaidProgram(locked);
   const checking = status === "loading";
   const showLocked = lockedProgram && !checking && !owns(lockedProgram.id);
+  const remaining = PAID_PROGRAMS.filter((p) => !owns(p.id));
 
   useEffect(() => {
     if (lockedProgram) document.getElementById(`entry-${lockedProgram.id}`)?.scrollIntoView({ block: "nearest" });
@@ -34,10 +44,11 @@ export default function MoreProgramsProgram() {
         {showLocked ? (
           <p role="status" className="border-2 border-[var(--st-ink)] p-3 text-sm">
             {lockedProgram.name} is locked. It opens only on an account that owns it.
-            {status === "guest" ? " Sign in below if yours does." : " This account does not own it yet."}
+            {status === "guest" ? " Sign in below if yours does." : " Unlock it below."}
           </p>
         ) : null}
-        <AccountPanel />
+        <OrderBanner openOrderId={credit.openOrder?.id} onContinue={purchase.start} />
+        <AccountPanel balanceCents={credit.balanceCents} onAddCredit={() => purchase.start({ type: "topup" })} />
         <ul className="space-y-3">
           {PAID_PROGRAMS.map((program) => (
             <CatalogEntry
@@ -47,13 +58,20 @@ export default function MoreProgramsProgram() {
               checking={checking}
               highlighted={showLocked && lockedProgram.id === program.id}
               onOpen={open}
+              onUnlock={(programId) => purchase.start({ type: "program", programId })}
             />
           ))}
         </ul>
-        <p className="text-sm text-[var(--st-ink-soft)]">
-          All five together: {formatPrice(COLLECTION_TOTAL_CENTS)}, one time. The ten free programs never need an account.
-        </p>
+        <div className="space-y-2 text-sm text-[var(--st-ink-soft)]">
+          <p>All five together: {formatPrice(COLLECTION_TOTAL_CENTS)}, one time. The ten free programs never need an account.</p>
+          {!checking && remaining.length > 0 ? (
+            <button type="button" onClick={() => purchase.start({ type: "all" })} className={`${BTN} text-[var(--st-ink)]`}>
+              {remaining.length === PAID_PROGRAMS.length ? "Unlock all five" : `Unlock all remaining (${remaining.length})`}
+            </button>
+          ) : null}
+        </div>
       </div>
+      <PurchaseDialog purchase={purchase} />
     </ProgramWindow>
   );
 }

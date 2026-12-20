@@ -13,13 +13,15 @@
     "source": {
       "type": "string",
       "enum": [
-        "test"
+        "test",
+        "purchase"
       ],
       "enumColors": [
-        "gray"
+        "gray",
+        "green"
       ],
       "default": "test",
-      "description": "How the ownership was assigned. Only test assignment exists in this pass."
+      "description": "test: assigned by an admin. purchase: bought with credit or Stripe Checkout."
     }
   },
   "required": [
