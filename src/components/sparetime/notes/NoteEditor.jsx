@@ -55,7 +55,9 @@ export default function NoteEditor({
       <div className="border-t border-[var(--st-line)] p-2">
         {confirming ? (
           <div role="alertdialog" aria-label="Confirm delete" className="flex flex-wrap items-center gap-2">
-            <p className="min-w-0 flex-1 truncate text-sm">Delete “{label}”?</p>
+            <p className="min-w-0 flex-1 text-sm">
+              Move “{label}” to Recently Deleted? You can restore it later.
+            </p>
             <button type="button" onClick={onDelete} className={BUTTON}>
               Delete note
             </button>

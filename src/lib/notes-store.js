@@ -3,7 +3,9 @@
 // to localStorage synchronously, so no autosave timer can be lost on unmount.
 //
 // Persists after close, refresh and later visits: every note (id, title, body,
-// last-edited time) and the last selected note, under KEY below.
+// last-edited time, deletedAt when it sits in Recently Deleted) and the last
+// selected note, under NOTES_KEY. Notes saved before Recently Deleted existed
+// have no deletedAt and open as active notes.
 import { useSyncExternalStore } from "react";
 
 export const NOTES_KEY = "sparetime.notes.v1";
@@ -11,7 +13,7 @@ const BACKUP_PREFIX = "sparetime.notes.backup.";
 
 const INITIAL = {
   phase: "idle", // idle | ready | unreadable
-  notes: [],
+  notes: [], // active and deleted notes together; deleted ones carry deletedAt
   selectedId: null,
   saveStatus: "idle", // idle | saved | failed
   raw: null, // unreadable stored text, kept untouched until the visitor decides
@@ -34,6 +36,8 @@ export function useNotesStore() {
   return useSyncExternalStore(subscribe, () => state, () => INITIAL);
 }
 
+export const isActive = (note) => !note.deletedAt;
+
 function isValid(data) {
   if (!data || typeof data !== "object" || !Array.isArray(data.notes)) return false;
   const ids = new Set();
@@ -45,14 +49,15 @@ function isValid(data) {
       !ids.has(n.id) &&
       typeof n.title === "string" &&
       typeof n.body === "string" &&
-      Number.isFinite(n.updatedAt);
+      Number.isFinite(n.updatedAt) &&
+      (n.deletedAt === undefined || n.deletedAt === null || Number.isFinite(n.deletedAt));
     if (ok) ids.add(n.id);
     return ok;
   });
 }
 
-function newest(notes) {
-  return [...notes].sort((a, b) => b.updatedAt - a.updatedAt)[0] ?? null;
+function newestActive(notes) {
+  return notes.filter(isActive).sort((a, b) => b.updatedAt - a.updatedAt)[0] ?? null;
 }
 
 export function loadNotes() {
@@ -79,10 +84,16 @@ export function loadNotes() {
     set({ phase: "unreadable", raw });
     return;
   }
-  const notes = data.notes.map(({ id, title, body, updatedAt }) => ({ id, title, body, updatedAt }));
-  const selectedId = notes.some((n) => n.id === data.selectedId)
+  const notes = data.notes.map(({ id, title, body, updatedAt, deletedAt }) => ({
+    id,
+    title,
+    body,
+    updatedAt,
+    deletedAt: deletedAt ?? null,
+  }));
+  const selectedId = notes.some((n) => n.id === data.selectedId && isActive(n))
     ? data.selectedId
-    : (newest(notes)?.id ?? null);
+    : (newestActive(notes)?.id ?? null);
   set({ phase: "ready", notes, selectedId });
 }
 
@@ -92,16 +103,31 @@ export function retryLoad() {
   loadNotes();
 }
 
-function commit(notes, selectedId, quiet = false) {
-  if (state.phase !== "ready") return;
-  let status = "saved";
+function write(notes, selectedId) {
   try {
     window.localStorage.setItem(NOTES_KEY, JSON.stringify({ version: 1, notes, selectedId }));
+    return true;
   } catch {
-    status = "failed";
+    return false;
   }
-  const saveStatus = quiet && status === "saved" ? state.saveStatus : status;
+}
+
+// Typing keeps going when a write fails: the draft stays in memory and the
+// status says it was not saved.
+function commit(notes, selectedId, quiet = false) {
+  if (state.phase !== "ready") return;
+  const ok = write(notes, selectedId);
+  const saveStatus = quiet && ok ? state.saveStatus : ok ? "saved" : "failed";
   set({ notes, selectedId, saveStatus });
+}
+
+// Delete, restore and permanent delete change nothing on screen unless the
+// write succeeds, so the prior state stays visible on failure.
+function commitStrict(notes, selectedId) {
+  if (state.phase !== "ready") return false;
+  if (!write(notes, selectedId)) return false;
+  set({ notes, selectedId, saveStatus: "saved" });
+  return true;
 }
 
 function makeId() {
@@ -110,7 +136,7 @@ function makeId() {
 }
 
 export function createNote() {
-  const note = { id: makeId(), title: "", body: "", updatedAt: Date.now() };
+  const note = { id: makeId(), title: "", body: "", updatedAt: Date.now(), deletedAt: null };
   commit([note, ...state.notes], note.id);
   return note.id;
 }
@@ -118,7 +144,7 @@ export function createNote() {
 // Only the note with this id is touched; its id never changes.
 export function updateNote(id, patch) {
   const notes = state.notes.map((n) =>
-    n.id === id ? { ...n, ...patch, id: n.id, updatedAt: Date.now() } : n,
+    n.id === id && isActive(n) ? { ...n, ...patch, id: n.id, updatedAt: Date.now() } : n,
   );
   commit(notes, state.selectedId);
 }
@@ -128,14 +154,30 @@ export function selectNote(id) {
   commit(state.notes, id, true);
 }
 
+// Moves the note to Recently Deleted. Returns true when it was saved.
 export function deleteNote(id) {
-  const sorted = [...state.notes].sort((a, b) => b.updatedAt - a.updatedAt);
-  const index = sorted.findIndex((n) => n.id === id);
-  if (index === -1) return;
-  const notes = state.notes.filter((n) => n.id !== id);
+  const active = state.notes.filter(isActive).sort((a, b) => b.updatedAt - a.updatedAt);
+  const index = active.findIndex((n) => n.id === id);
+  if (index === -1) return false;
+  const notes = state.notes.map((n) => (n.id === id ? { ...n, deletedAt: Date.now() } : n));
   let selectedId = state.selectedId;
-  if (selectedId === id) selectedId = (sorted[index + 1] ?? sorted[index - 1])?.id ?? null;
-  commit(notes, selectedId);
+  if (selectedId === id) selectedId = (active[index + 1] ?? active[index - 1])?.id ?? null;
+  return commitStrict(notes, selectedId);
+}
+
+// Brings a deleted note back with its title and text unchanged.
+export function restoreNote(id) {
+  if (!state.notes.some((n) => n.id === id && !isActive(n))) return false;
+  const notes = state.notes.map((n) => (n.id === id ? { ...n, deletedAt: null } : n));
+  return commitStrict(notes, id);
+}
+
+export function purgeNote(id) {
+  if (!state.notes.some((n) => n.id === id && !isActive(n))) return false;
+  return commitStrict(
+    state.notes.filter((n) => n.id !== id),
+    state.selectedId,
+  );
 }
 
 // Explicit recovery: keep the unreadable text as a backup key, then start empty.
