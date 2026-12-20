@@ -1,11 +1,6 @@
 import LastKick from "@/components/sparetime/lastkick/LastKick";
-import TestAccessGate from "@/components/sparetime/TestAccessGate";
 
-/** Last Kick is behind development test access for now. */
+/** Access is checked by the route's AccessGate before this renders. */
 export default function LastKickProgram() {
-  return (
-    <TestAccessGate>
-      <LastKick />
-    </TestAccessGate>
-  );
+  return <LastKick />;
 }

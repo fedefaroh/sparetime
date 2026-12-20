@@ -3,6 +3,8 @@ import { useNavigate } from "@tanstack/react-router";
 import RadioDock from "@/components/sparetime/RadioDock";
 import ProgramIcon from "@/components/sparetime/ProgramIcon";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
+import { useOwnership } from "@/components/sparetime/OwnershipProvider";
+import { PAID_PROGRAMS } from "@/lib/paid-catalog";
 import { clearInternetReturn } from "@/lib/internet-return";
 import { isProgramAvailable } from "@/lib/program-registry";
 import { MORE_PROGRAMS, RESERVED_PROGRAMS, TEST_ACCESS_PROGRAMS, TEST_PROGRAM } from "@/lib/programs";
@@ -19,6 +21,8 @@ export default function Desktop({ background = false }) {
   const { rememberOpen, takeDesktopReturn, reduceMotion } = useSparetime();
   const shellRef = useRef(null);
   const testAccess = useTestAccess();
+  const { owned } = useOwnership();
+  const ownedPrograms = PAID_PROGRAMS.filter((program) => owned.has(program.id));
 
   // Restore the desktop where the visitor left it, and put focus back on the
   // icon that opened the program (or on the shell, after a fresh entry).
@@ -65,9 +69,24 @@ export default function Desktop({ background = false }) {
             </li>
           ))}
           <li>
-            <ProgramIcon program={MORE_PROGRAMS} />
+            <ProgramIcon program={MORE_PROGRAMS} available onOpen={openProgram} />
           </li>
         </ul>
+
+        {ownedPrograms.length > 0 ? (
+          <section aria-labelledby="owned-heading" className="mt-12 border-t border-[var(--st-line)] pt-6 sm:mt-16">
+            <h2 id="owned-heading" className="text-[10px] uppercase tracking-[0.18em] text-[var(--st-ink-soft)]">
+              Your programs
+            </h2>
+            <ul className={`${GRID} mt-4`}>
+              {ownedPrograms.map((program) => (
+                <li key={program.id}>
+                  <ProgramIcon program={program} available onOpen={openProgram} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         <section
           aria-labelledby="test-program-heading"

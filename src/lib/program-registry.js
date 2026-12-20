@@ -3,7 +3,7 @@ import CalendarProgram from "@/components/sparetime/programs/CalendarProgram";
 import CameraProgram from "@/components/sparetime/programs/CameraProgram";
 import ClockProgram from "@/components/sparetime/programs/ClockProgram";
 import InternetProgram from "@/components/sparetime/programs/InternetProgram";
-import { TEST_ACCESS_ALLOWED } from "@/lib/test-access";
+import MoreProgramsProgram from "@/components/sparetime/programs/MoreProgramsProgram";
 import MothlightProgram from "@/components/sparetime/programs/MothlightProgram";
 import LastKickProgram from "@/components/sparetime/programs/LastKickProgram";
 import PatternMakerProgram from "@/components/sparetime/programs/PatternMakerProgram";
@@ -25,6 +25,7 @@ export const PROGRAM_COMPONENTS = {
   clock: ClockProgram,
   internet: InternetProgram,
   "last-kick": LastKickProgram,
+  "more-programs": MoreProgramsProgram,
   mothlight: MothlightProgram,
   notes: NotesProgram,
   "pattern-maker": PatternMakerProgram,
@@ -37,10 +38,8 @@ export const PROGRAM_COMPONENTS = {
   "window-test": WindowTestProgram,
 };
 
-// Programs that exist only where development test access is allowed.
-const TEST_ACCESS_ONLY = new Set(["mothlight", "photo-booth", "pattern-maker", "last-kick"]);
-
+// Every registered program has a route. Whether a visitor may open a paid one is
+// decided by account ownership at the route (AccessGate), not here.
 export function isProgramAvailable(programId) {
-  if (!Object.prototype.hasOwnProperty.call(PROGRAM_COMPONENTS, programId)) return false;
-  return !TEST_ACCESS_ONLY.has(programId) || TEST_ACCESS_ALLOWED;
+  return Object.prototype.hasOwnProperty.call(PROGRAM_COMPONENTS, programId);
 }

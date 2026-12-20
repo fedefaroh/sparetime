@@ -1,0 +1,59 @@
+import { useEffect } from "react";
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import AccountPanel from "@/components/sparetime/more/AccountPanel";
+import CatalogEntry from "@/components/sparetime/more/CatalogEntry";
+import { useOwnership } from "@/components/sparetime/OwnershipProvider";
+import ProgramWindow from "@/components/sparetime/ProgramWindow";
+import { useSparetime } from "@/components/sparetime/SparetimeProvider";
+import { useCloseProgram } from "@/hooks/useCloseProgram";
+import { COLLECTION_TOTAL_CENTS, PAID_PROGRAMS, findPaidProgram, formatPrice } from "@/lib/paid-catalog";
+
+/** More Programs: the five paid programs, the account, and what the account owns. */
+export default function MoreProgramsProgram() {
+  const closeProgram = useCloseProgram();
+  const navigate = useNavigate();
+  const { rememberOpen } = useSparetime();
+  const { status, owns } = useOwnership();
+  const { locked } = useSearch({ strict: false });
+  const lockedProgram = findPaidProgram(locked);
+  const checking = status === "loading";
+  const showLocked = lockedProgram && !checking && !owns(lockedProgram.id);
+
+  useEffect(() => {
+    if (lockedProgram) document.getElementById(`entry-${lockedProgram.id}`)?.scrollIntoView({ block: "nearest" });
+  }, [lockedProgram]);
+
+  const open = (programId) => {
+    rememberOpen(programId);
+    navigate({ to: "/program/$programId", params: { programId } });
+  };
+
+  return (
+    <ProgramWindow title="More Programs" onClose={closeProgram}>
+      <div className="mx-auto w-full max-w-[44rem] space-y-4">
+        {showLocked ? (
+          <p role="status" className="border-2 border-[var(--st-ink)] p-3 text-sm">
+            {lockedProgram.name} is locked. It opens only on an account that owns it.
+            {status === "guest" ? " Sign in below if yours does." : " This account does not own it yet."}
+          </p>
+        ) : null}
+        <AccountPanel />
+        <ul className="space-y-3">
+          {PAID_PROGRAMS.map((program) => (
+            <CatalogEntry
+              key={program.id}
+              program={program}
+              owned={owns(program.id)}
+              checking={checking}
+              highlighted={showLocked && lockedProgram.id === program.id}
+              onOpen={open}
+            />
+          ))}
+        </ul>
+        <p className="text-sm text-[var(--st-ink-soft)]">
+          All five together: {formatPrice(COLLECTION_TOTAL_CENTS)}, one time. The ten free programs never need an account.
+        </p>
+      </div>
+    </ProgramWindow>
+  );
+}

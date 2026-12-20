@@ -12,6 +12,11 @@ export function AuthLayout({ icon: Icon, title, subtitle, footer, children }) {
         </div>
         <div className="rounded-2xl border border-border bg-card p-8 text-card-foreground shadow-sm">{children}</div>
         {footer && <p className="mt-6 text-center text-sm text-muted-foreground">{footer}</p>}
+        <p className="mt-4 text-center text-sm">
+          <a href="/desktop" className="text-muted-foreground underline hover:text-foreground">
+            Cancel and return to Sparetime
+          </a>
+        </p>
       </div>
     </div>
   );

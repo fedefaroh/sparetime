@@ -1,0 +1,51 @@
+{
+  "name": "ProgramOwnership",
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "description": "The id of the signed-in account that owns the program"
+    },
+    "program_id": {
+      "type": "string",
+      "description": "Stable catalog id of the paid program, e.g. mothlight"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "test"
+      ],
+      "enumColors": [
+        "gray"
+      ],
+      "default": "test",
+      "description": "How the ownership was assigned. Only test assignment exists in this pass."
+    }
+  },
+  "required": [
+    "account_id",
+    "program_id"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

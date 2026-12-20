@@ -1,11 +1,6 @@
 import PhotoBooth from "@/components/sparetime/photobooth/PhotoBooth";
-import TestAccessGate from "@/components/sparetime/TestAccessGate";
 
-/** Photo Booth is behind development test access for now. */
+/** Access is checked by the route's AccessGate before this renders. */
 export default function PhotoBoothProgram() {
-  return (
-    <TestAccessGate>
-      <PhotoBooth />
-    </TestAccessGate>
-  );
+  return <PhotoBooth />;
 }

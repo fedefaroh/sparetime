@@ -9,7 +9,7 @@ import Transcript from "@/components/sparetime/signalroom/Transcript";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { useSignalDesk } from "@/hooks/useSignalDesk";
 import { peekInternetReturn } from "@/lib/internet-return";
-import { useTestAccess } from "@/hooks/useTestAccess";
+import { useProgramAccess } from "@/hooks/useProgramAccess";
 
 const BUTTON =
   "st-hand inline-flex min-h-[2.75rem] items-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-3 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px";
@@ -24,11 +24,14 @@ export default function SignalRoomProgram() {
   const navigate = useNavigate();
   const desk = useSignalDesk();
   const [fromArticle] = useState(() => Boolean(peekInternetReturn()));
-  const testAccess = useTestAccess() === true;
+  const access = useProgramAccess();
+  const canInvestigate = !access.checking && access.canOpen("signal-room");
   const [investigating, setInvestigating] = useState(false);
 
   const toArchive = () =>
     navigate({ to: "/program/$programId", params: { programId: "internet" }, replace: true });
+  const openMore = () =>
+    navigate({ to: "/program/$programId", params: { programId: "more-programs" }, search: { locked: "signal-room" } });
   const switchMode = (next) => {
     desk.stop();
     setInvestigating(next);
@@ -42,7 +45,7 @@ export default function SignalRoomProgram() {
             &larr; Back to The Third Channel
           </button>
         ) : null}
-        {investigating ? (
+        {investigating && canInvestigate ? (
           <Investigation
             desk={desk}
             archiveLabel={fromArticle ? "Back to The Third Channel" : "Back to the archive"}
@@ -55,11 +58,15 @@ export default function SignalRoomProgram() {
             <div className="space-y-3">
               <DeskPanel desk={desk} />
               <OperatorNote />
-              {testAccess ? (
+              {canInvestigate ? (
                 <button type="button" onClick={() => switchMode(true)} className={BUTTON}>
-                  Full investigation (test access)
+                  Full investigation
                 </button>
-              ) : null}
+              ) : (
+                <button type="button" onClick={openMore} className={BUTTON}>
+                  Full investigation: More Programs
+                </button>
+              )}
             </div>
             <div className="space-y-4">
               <Transcript channel={desk.channel} revealed={desk.revealed} />

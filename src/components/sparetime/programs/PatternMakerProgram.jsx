@@ -1,11 +1,6 @@
 import PatternMaker from "@/components/sparetime/pattern/PatternMaker";
-import TestAccessGate from "@/components/sparetime/TestAccessGate";
 
-/** Pattern Maker is behind development test access for now. */
+/** Access is checked by the route's AccessGate before this renders. */
 export default function PatternMakerProgram() {
-  return (
-    <TestAccessGate>
-      <PatternMaker />
-    </TestAccessGate>
-  );
+  return <PatternMaker />;
 }
