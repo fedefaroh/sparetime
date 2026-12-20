@@ -11,6 +11,7 @@ import PhotoBoothProgram from "@/components/sparetime/programs/PhotoBoothProgram
 import NotesProgram from "@/components/sparetime/programs/NotesProgram";
 import PixelDrawProgram from "@/components/sparetime/programs/PixelDrawProgram";
 import RadioProgram from "@/components/sparetime/programs/RadioProgram";
+import SettingsProgram from "@/components/sparetime/programs/SettingsProgram";
 import SignalRoomProgram from "@/components/sparetime/programs/SignalRoomProgram";
 import TicTacToeProgram from "@/components/sparetime/programs/TicTacToeProgram";
 import VideoProgram from "@/components/sparetime/programs/VideoProgram";
@@ -32,6 +33,7 @@ export const PROGRAM_COMPONENTS = {
   "photo-booth": PhotoBoothProgram,
   "pixel-draw": PixelDrawProgram,
   radio: RadioProgram,
+  settings: SettingsProgram,
   "signal-room": SignalRoomProgram,
   "tic-tac-toe": TicTacToeProgram,
   video: VideoProgram,

@@ -13,6 +13,23 @@ export function readStoredBool(key) {
   }
 }
 
+export function readStoredString(key) {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export function writeStoredString(key, value) {
+  try {
+    if (value === null) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, value);
+  } catch {
+    // Ignore: the preference stays in memory for this session only.
+  }
+}
+
 export function writeStoredBool(key, value) {
   try {
     window.localStorage.setItem(key, value ? "1" : "0");

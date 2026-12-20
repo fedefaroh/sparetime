@@ -7,7 +7,7 @@ import { useOwnership } from "@/components/sparetime/OwnershipProvider";
 import { PAID_PROGRAMS } from "@/lib/paid-catalog";
 import { clearInternetReturn } from "@/lib/internet-return";
 import { isProgramAvailable } from "@/lib/program-registry";
-import { MORE_PROGRAMS, RESERVED_PROGRAMS, TEST_ACCESS_PROGRAMS, TEST_PROGRAM } from "@/lib/programs";
+import { MORE_PROGRAMS, RESERVED_PROGRAMS, SETTINGS_PROGRAM, TEST_ACCESS_PROGRAMS, TEST_PROGRAM } from "@/lib/programs";
 import { useTestAccess } from "@/hooks/useTestAccess";
 
 const GRID = "grid grid-cols-4 gap-x-1 gap-y-5 sm:grid-cols-5 sm:gap-x-3 sm:gap-y-6 lg:grid-cols-6";
@@ -70,6 +70,9 @@ export default function Desktop({ background = false }) {
           ))}
           <li>
             <ProgramIcon program={MORE_PROGRAMS} available onOpen={openProgram} />
+          </li>
+          <li>
+            <ProgramIcon program={SETTINGS_PROGRAM} available onOpen={openProgram} />
           </li>
         </ul>
 
