@@ -1,0 +1,35 @@
+import ProgramWindow from "@/components/sparetime/ProgramWindow";
+import Board from "@/components/sparetime/tictactoe/Board";
+import { useCloseProgram } from "@/hooks/useCloseProgram";
+import { evaluate, newGame, useTicTacToe } from "@/lib/ttt-logic";
+
+/** Tic-Tac-Toe for two people on one device; X always starts. */
+export default function TicTacToeProgram() {
+  const closeProgram = useCloseProgram();
+  const { board, turn } = useTicTacToe();
+  const { winner, line, draw } = evaluate(board);
+  const over = Boolean(winner) || draw;
+  const status = winner ? `${winner} wins!` : draw ? "Draw. Nobody wins." : `${turn}'s turn`;
+
+  return (
+    <ProgramWindow title="Tic-Tac-Toe" onClose={closeProgram}>
+      <div className="flex flex-col items-center gap-4 landscape:flex-row landscape:items-center landscape:justify-center">
+        <div className="order-2 landscape:order-1 landscape:w-40 landscape:space-y-3">
+          <p role="status" aria-live="polite" className="text-center font-display text-[1.25rem]">
+            {status}
+          </p>
+          <button
+            type="button"
+            onClick={newGame}
+            className="st-hand mt-3 inline-flex min-h-[2.75rem] w-full items-center justify-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-4 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px landscape:mt-0"
+          >
+            New game
+          </button>
+        </div>
+        <div className="order-1 flex w-full justify-center landscape:order-2 landscape:w-auto">
+          <Board board={board} line={line} over={over} />
+        </div>
+      </div>
+    </ProgramWindow>
+  );
+}

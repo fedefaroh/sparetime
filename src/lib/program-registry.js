@@ -3,6 +3,8 @@ import CalendarProgram from "@/components/sparetime/programs/CalendarProgram";
 import CameraProgram from "@/components/sparetime/programs/CameraProgram";
 import ClockProgram from "@/components/sparetime/programs/ClockProgram";
 import NotesProgram from "@/components/sparetime/programs/NotesProgram";
+import PixelDrawProgram from "@/components/sparetime/programs/PixelDrawProgram";
+import TicTacToeProgram from "@/components/sparetime/programs/TicTacToeProgram";
 import WindowTestProgram from "@/components/sparetime/programs/WindowTestProgram";
 
 // Available programs, by catalog id. Adding a program means one entry here plus
@@ -13,6 +15,8 @@ export const PROGRAM_COMPONENTS = {
   camera: CameraProgram,
   clock: ClockProgram,
   notes: NotesProgram,
+  "pixel-draw": PixelDrawProgram,
+  "tic-tac-toe": TicTacToeProgram,
   "window-test": WindowTestProgram,
 };
 
