@@ -55,7 +55,8 @@ export const VIDEO_CLIPS = [
     // Framing reference for the future Last Kick program.
     reference: {
       program: "last-kick",
-      framing: "Wide, fixed, tripod height. Empty pitch, both goals visible, floodlights coming on one by one.",
+      framing:
+        "Wide, fixed, tripod height. Empty pitch, floodlights coming on one by one. Agreed composition with Last Kick's final scene: the goal centered beyond the penalty spot, a floodlight tower on each side, and a clear approach running from the foreground to the spot. The current clip is a placeholder; final footage should follow this framing.",
     },
   },
   {

@@ -5,6 +5,7 @@ import ClockProgram from "@/components/sparetime/programs/ClockProgram";
 import InternetProgram from "@/components/sparetime/programs/InternetProgram";
 import { TEST_ACCESS_ALLOWED } from "@/lib/test-access";
 import MothlightProgram from "@/components/sparetime/programs/MothlightProgram";
+import LastKickProgram from "@/components/sparetime/programs/LastKickProgram";
 import PatternMakerProgram from "@/components/sparetime/programs/PatternMakerProgram";
 import PhotoBoothProgram from "@/components/sparetime/programs/PhotoBoothProgram";
 import NotesProgram from "@/components/sparetime/programs/NotesProgram";
@@ -23,6 +24,7 @@ export const PROGRAM_COMPONENTS = {
   camera: CameraProgram,
   clock: ClockProgram,
   internet: InternetProgram,
+  "last-kick": LastKickProgram,
   mothlight: MothlightProgram,
   notes: NotesProgram,
   "pattern-maker": PatternMakerProgram,
@@ -36,7 +38,7 @@ export const PROGRAM_COMPONENTS = {
 };
 
 // Programs that exist only where development test access is allowed.
-const TEST_ACCESS_ONLY = new Set(["mothlight", "photo-booth", "pattern-maker"]);
+const TEST_ACCESS_ONLY = new Set(["mothlight", "photo-booth", "pattern-maker", "last-kick"]);
 
 export function isProgramAvailable(programId) {
   if (!Object.prototype.hasOwnProperty.call(PROGRAM_COMPONENTS, programId)) return false;

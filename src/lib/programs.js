@@ -24,6 +24,7 @@ export const TEST_ACCESS_PROGRAMS = [
   { id: "mothlight", name: "Mothlight", icon: "/icons/mothlight.svg" },
   { id: "photo-booth", name: "Photo Booth", icon: "/icons/photo-booth.svg" },
   { id: "pattern-maker", name: "Pattern Maker", icon: "/icons/pattern-maker.svg" },
+  { id: "last-kick", name: "Last Kick", icon: "/icons/last-kick.svg" },
 ];
 
 export const TEST_PROGRAM = {
