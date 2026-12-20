@@ -29,11 +29,12 @@ async function grantOwned(context, accountId, programIds) {
 
 /** Gives reserved credit back once if the order will never be paid. */
 async function releaseIfReserved(context, order) {
-  if (!order.credit_reserved || !order.credit_applied_cents) return;
+  // The spend marker, not the flag, proves credit was taken (a crash may land between the two writes).
+  if (!order.credit_applied_cents) return;
   const account = await credit.getAccount(context, order.account_id);
   const done = await credit.release(context, account, order.credit_applied_cents, `spend:${order.id}`, `release:${order.id}`);
-  if (done) {
-    await credit.ledger(context, { account_id: order.account_id, order_id: order.id, kind: "release", amount_cents: order.credit_applied_cents, note: `Order ${order.status}` });
+  if (done || (await credit.hasMarker(context, account, `release:${order.id}`))) {
+    await credit.ledgerOnce(context, { account_id: order.account_id, order_id: order.id, kind: "release", amount_cents: order.credit_applied_cents, note: `Order ${order.status}` });
   }
 }
 
@@ -48,9 +49,8 @@ export async function terminate(context, orderId, status) {
 async function finishPaid(context, order) {
   if (order.kind === "topup") {
     const account = await credit.getAccount(context, order.account_id);
-    if (await credit.add(context, account, order.list_price_cents, `topup:${order.id}`)) {
-      await credit.ledger(context, { account_id: order.account_id, order_id: order.id, kind: "topup", amount_cents: order.list_price_cents, note: "Stripe Checkout top-up" });
-    }
+    await credit.add(context, account, order.list_price_cents, `topup:${order.id}`);
+    await credit.ledgerOnce(context, { account_id: order.account_id, order_id: order.id, kind: "topup", amount_cents: order.list_price_cents, note: "Stripe Checkout top-up" });
   } else {
     await grantOwned(context, order.account_id, order.program_ids ?? []);
   }
@@ -75,6 +75,15 @@ export async function settleFromSession(context, order, session) {
   return fresh.status === "paid" ? finishPaid(context, fresh) : fresh;
 }
 
+const stamped = (value) => Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(String(value)) ? value : `${value}Z`);
+
+/** Finds the Checkout session made for an order whose session id was never saved. */
+async function findSession(order) {
+  const since = Math.floor(stamped(order.created_date) / 1000) - 120;
+  const list = await stripe(`/checkout/sessions?limit=100&created[gte]=${since}`);
+  return list.data.find((s) => s.metadata?.order_id === order.id) ?? null;
+}
+
 /** Brings an order up to date from Stripe and repairs half-finished steps. */
 export async function refreshOrder(context, orderId) {
   let order = await reload(context, orderId);
@@ -85,10 +94,14 @@ export async function refreshOrder(context, orderId) {
   } else if (order.status === "pending" && order.mode === "credit" && order.credit_reserved) {
     order = await finishCreditOrder(context, order);
   } else if (order.status === "quoted") {
-    // Created but never reached Stripe (a crash): give up after two minutes and return any reserved credit.
-    const stamp = String(order.created_date);
-    const age = Date.now() - Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(stamp) ? stamp : `${stamp}Z`);
-    if (age > 120000) order = await terminate(context, orderId, "failed");
+    // The session may exist even though its reference was never saved: look for it first.
+    const found = order.mode === "stripe" ? await findSession(order) : null;
+    if (found) {
+      await ents(context).SparetimeOrder.updateMany({ id: order.id, status: "quoted" }, { $set: { status: "pending", stripe_session_id: found.id, checkout_url: found.url ?? "" } });
+      return refreshOrder(context, orderId);
+    }
+    // Truly never reached Stripe: give up after two minutes and return any reserved credit.
+    if (Date.now() - stamped(order.created_date) > 120000) order = await terminate(context, orderId, "failed");
   } else if (order.status === "paid") {
     order = await finishPaid(context, order);
   } else if (["canceled", "failed", "expired"].includes(order.status)) {
@@ -105,10 +118,10 @@ async function finishCreditOrder(context, order) {
     await terminate(context, order.id, "failed");
     throw Object.assign(new Error("Not enough credit."), { status: 409 });
   }
-  if (outcome === "applied") {
-    await credit.ledger(context, { account_id: order.account_id, order_id: order.id, kind: "spend", amount_cents: -order.credit_applied_cents, note: order.program_ids.join(", ") });
+  if (outcome !== "insufficient") {
+    if (order.credit_applied_cents) await credit.ledgerOnce(context, { account_id: order.account_id, order_id: order.id, kind: "spend", amount_cents: -order.credit_applied_cents, note: order.program_ids.join(", ") });
     if (order.courtesy_discount_cents) {
-      await credit.ledger(context, { account_id: order.account_id, order_id: order.id, kind: "courtesy", amount_cents: 0, note: `Sandbox courtesy discount of ${order.courtesy_discount_cents} cents` });
+      await credit.ledgerOnce(context, { account_id: order.account_id, order_id: order.id, kind: "courtesy", amount_cents: 0, note: `Sandbox courtesy discount of ${order.courtesy_discount_cents} cents` });
     }
   }
   await grantOwned(context, order.account_id, order.program_ids);
@@ -138,12 +151,14 @@ export async function confirmWithCredit(context, accountId, scope, expected) {
 
 /** The account's newest open Stripe order, brought up to date, or null. */
 export async function openStripeOrder(context, accountId) {
-  const rows = await ents(context).SparetimeOrder.filter({ account_id: accountId, status: { $in: OPEN }, mode: "stripe" });
+  const rows = await ents(context).SparetimeOrder.filter({ account_id: accountId, status: { $in: OPEN } });
+  let open = null;
+  // Every open order is reconciled (credit-only ones too), so an interrupted purchase repairs itself.
   for (const row of rows) {
     const fresh = await refreshOrder(context, row.id).catch(() => row);
-    if (OPEN.includes(fresh.status)) return fresh;
+    if (!open && fresh.mode === "stripe" && OPEN.includes(fresh.status)) open = fresh;
   }
-  return null;
+  return open;
 }
 
 /** Creates the server-side order, reserves credit, then starts hosted Checkout. */
@@ -171,12 +186,13 @@ export async function startStripeCheckout(context, user, scope, expectedDueCents
         throw Object.assign(new Error("Not enough credit."), { status: 409 });
       }
       await ents(context).SparetimeOrder.update(order.id, { credit_reserved: true });
-      await credit.ledger(context, { account_id: user.id, order_id: order.id, kind: "spend", amount_cents: -quote.creditCents, note: "Credit reserved for Checkout" });
+      await credit.ledgerOnce(context, { account_id: user.id, order_id: order.id, kind: "spend", amount_cents: -quote.creditCents, note: "Credit reserved for Checkout" });
     }
+    let session;
     try {
       const then = returnTo ? `&then=${encodeURIComponent(returnTo)}` : "";
       const name = quote.kind === "topup" ? "Sparetime program credit" : `Sparetime: ${quote.titles.join(", ")}`;
-      const session = await stripe("/checkout/sessions", {
+      session = await stripe("/checkout/sessions", {
         method: "POST",
         idempotencyKey: `sparetime-order-${order.id}`,
         body: {
@@ -190,12 +206,13 @@ export async function startStripeCheckout(context, user, scope, expectedDueCents
           metadata: { order_id: order.id, account_id: user.id, ...appIdMetadata() },
         },
       });
-      await ents(context).SparetimeOrder.update(order.id, { status: "pending", stripe_session_id: session.id, checkout_url: session.url });
-      return { orderId: order.id, url: session.url };
     } catch (error) {
       await terminate(context, order.id, "failed");
       throw error;
     }
+    // If this save is interrupted the order stays "quoted"; reconcile finds the session by its metadata.
+    await ents(context).SparetimeOrder.update(order.id, { status: "pending", stripe_session_id: session.id, checkout_url: session.url });
+    return { orderId: order.id, url: session.url };
   });
 }
 

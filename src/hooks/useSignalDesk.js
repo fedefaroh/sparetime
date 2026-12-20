@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SOURCES, acquirePlayback, releasePlayback } from "@/lib/playback";
-import { EVIDENCE, routeFor } from "@/lib/signal-room-script";
+import { buildChannelThreeMix } from "@/lib/line-mix";
+import { routeFor } from "@/lib/signal-room-script";
 
 const NO_OUTPUT = "No output is switched on. Turn on the Desk speaker or Headphones.";
 
@@ -43,7 +44,7 @@ export function useSignalDesk() {
   const playFile = async (step, mine) => {
     let src;
     try {
-      src = typeof step.src === "function" ? await step.src() : step.src;
+      src = step.mix ? await buildChannelThreeMix(step.mix.voice, step.mix.piano) : step.src;
     } catch {
       return "error";
     }
@@ -96,7 +97,7 @@ export function useSignalDesk() {
         if (mine !== tokenRef.current) return;
         if (step.line) reveal(step.line);
         if (step.reach) setReached(true);
-        result = step.src ? await playFile(step, mine) : await wait(step.silence);
+        result = step.src || step.mix ? await playFile(step, mine) : await wait(step.silence);
         if (mine !== tokenRef.current) return;
         if (result === "error") break;
       }
@@ -173,9 +174,9 @@ export function useSignalDesk() {
       setSettings(next);
       begin(next);
     },
-    playClip: (id) => {
+    playClip: (id, steps) => {
       if (playing && clip === id) return stop();
-      run(EVIDENCE.find((c) => c.id === id).steps, id);
+      run(steps, id);
     },
     resetInvestigation: () => {
       stop();

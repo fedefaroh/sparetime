@@ -7,8 +7,6 @@
 // waits in milliseconds. `line` is the transcript line revealed when the step
 // begins.
 
-import { buildChannelThreeMix } from "@/lib/line-mix";
-
 const BASE = "/test-media/audio/signal/";
 
 export const CHANNELS = [
@@ -39,73 +37,8 @@ const SCRIPTS = {
   ],
 };
 
-// ---- The full investigation (test access) ----
-// TEST recordings. The Studio B monitor and Channel Three share one piano
-// performance (same phrase, same dry click on the same key, twice); Channel
-// Three is the thinner line take with the caller's voice over it. `cues` reveal
-// transcript lines at a time (ms) into the recording.
-const CLICK_ONE = "One key gives a dry click.";
-const CLICK_TWO = "The same key clicks a second time.";
-
-export const EVIDENCE = [
-  {
-    id: "public",
-    name: "Public feed",
-    origin: "What reached listeners at home during the noon program.",
-    steps: [
-      {
-        src: `${BASE}announcer.mp3`,
-        line: { id: "ev-pub-1", who: "Announcer", text: "...clear skies through the afternoon. And now, the farm prices. Barley is up two..." },
-      },
-      { silence: 5000, line: { id: "ev-pub-2", text: "[The announcer is cut off. Silence follows.]" } },
-    ],
-  },
-  {
-    id: "studio",
-    name: "Studio B monitor",
-    origin: "Recorded in Studio B, from the studio's own monitor feed.",
-    steps: [
-      { src: `${BASE}cue-voice.mp3`, line: { id: "ev-st-1", who: "Cue line", text: "Studio B, stand by." } },
-      {
-        src: `${BASE}studio-phrase.wav`,
-        cues: [
-          { at: 700, line: { id: "ev-st-2", text: `[A short piano phrase. ${CLICK_ONE}]` } },
-          { at: 1900, line: { id: "ev-st-3", text: `[${CLICK_TWO}]` } },
-        ],
-      },
-    ],
-  },
-  {
-    id: "line",
-    name: "Channel Three",
-    origin: "Taken from the operator's spare line during the silence. The source is not stated.",
-    steps: [
-      {
-        src: () => buildChannelThreeMix(`${BASE}caller.mp3`, `${BASE}line-piano.wav`),
-        cues: [
-          { at: 100, line: { id: "ev-ln-1", who: "Caller", text: "Is the piano still playing where you are?" } },
-          { at: 700, line: { id: "ev-ln-2", text: `[Under the voice, the same short piano phrase, thinner. ${CLICK_ONE}]` } },
-          { at: 1900, line: { id: "ev-ln-3", text: `[${CLICK_TWO}]` } },
-        ],
-      },
-    ],
-  },
-];
-
-export const EVIDENCE_LINES = Object.fromEntries(
-  EVIDENCE.map((clip) => [
-    clip.id,
-    clip.steps.flatMap((s) => (s.cues ? s.cues.map((c) => c.line) : s.line ? [s.line] : [])),
-  ]),
-);
-
-export const FINDINGS = [
-  { id: "studio", label: "The piano came from Studio B." },
-  { id: "room", label: "The piano came from the caller's room." },
-  { id: "unknown", label: "The source cannot be established." },
-];
-
-export const CORRECTION = "Public feed silent. Studio B's piano remained audible on Channel Three.";
+// The full investigation (script, answers, premium recordings) is served by the
+// server only to accounts that own Signal Room; see investigation.server.js.
 
 // Transcript lines per channel, in reading order. A line only appears once its
 // step has played; the private transmission stays hidden until it is reached.

@@ -51,21 +51,36 @@ export async function release(context, account, cents, spendMarker, releaseMarke
 
 export const ledger = (context, entry) => ents(context).LedgerEntry.create(entry);
 
+/** Writes the ledger row for an order step unless it already exists, so a retry never doubles it. */
+export async function ledgerOnce(context, entry) {
+  const found = await ents(context).LedgerEntry.filter({ order_id: entry.order_id, kind: entry.kind });
+  if (found.length > 0) return;
+  await ledger(context, entry);
+  // Concurrent retries can each write one: keep only the oldest row for this step.
+  const rows = (await ents(context).LedgerEntry.filter({ order_id: entry.order_id, kind: entry.kind })).sort(byAge);
+  for (const extra of rows.slice(1)) await ents(context).LedgerEntry.delete(extra.id).catch(() => {});
+}
+
+export async function hasMarker(context, account, marker) {
+  const fresh = await ents(context).CreditAccount.get(account.id);
+  return fresh.applied_orders.includes(marker);
+}
+
 /** Runs `fn` while holding the account, so purchases for one account never overlap. */
 export async function withAccountLock(context, accountId, fn) {
   const account = await getAccount(context, accountId);
   const store = ents(context).CreditAccount;
   const now = Date.now();
-  const got = await store.updateMany(
-    { id: account.id, lock_until: { $lt: now } },
-    { $set: { lock_until: now + 20000 } },
-  );
+  const until = now + 20000;
+  // A lock left by an interrupted request simply expires; the next request takes it over.
+  const got = await store.updateMany({ id: account.id, lock_until: { $lt: now } }, { $set: { lock_until: until } });
   if (got.updated === 0) {
     throw Object.assign(new Error("Another purchase on this account is still in progress. Try again in a moment."), { status: 409 });
   }
   try {
     return await fn();
   } finally {
-    await store.update(account.id, { lock_until: 0 });
+    // Only clear our own lock, never one another request took over after ours expired.
+    await store.updateMany({ id: account.id, lock_until: until }, { $set: { lock_until: 0 } });
   }
 }

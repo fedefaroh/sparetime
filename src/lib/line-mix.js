@@ -43,6 +43,12 @@ async function render(voiceSrc, pianoSrc) {
   return URL.createObjectURL(encodeWav(await ctx.startRendering()));
 }
 
+/** Forgets the mixed premium recording (called when the investigation closes). */
+export function clearChannelThreeMix() {
+  cached?.then((url) => URL.revokeObjectURL(url)).catch(() => {});
+  cached = null;
+}
+
 export function buildChannelThreeMix(voiceSrc, pianoSrc) {
   if (!cached) {
     cached = render(voiceSrc, pianoSrc).catch((err) => {

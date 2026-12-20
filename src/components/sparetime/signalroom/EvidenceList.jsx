@@ -1,15 +1,15 @@
-import { EVIDENCE, EVIDENCE_LINES } from "@/lib/signal-room-script";
-
 const PLAY =
   "st-hand inline-flex min-h-[2.75rem] min-w-[5.5rem] items-center justify-center border border-[var(--st-ink)] px-3 text-sm active:translate-y-px";
 
+const linesOf = (item) => item.steps.flatMap((s) => (s.cues ? s.cues.map((c) => c.line) : s.line ? [s.line] : []));
+
 /** The three recordings: replay any, in any order, with a timed transcript each. */
-export default function EvidenceList({ desk }) {
+export default function EvidenceList({ desk, evidence }) {
   return (
     <ul className="space-y-3">
-      {EVIDENCE.map((item) => {
+      {evidence.map((item) => {
         const on = desk.clip === item.id;
-        const lines = EVIDENCE_LINES[item.id].filter((line) => desk.revealed[line.id]);
+        const lines = linesOf(item).filter((line) => desk.revealed[line.id]);
         return (
           <li key={item.id} id={`evidence-${item.id}`} className="space-y-2 border border-[var(--st-ink)] p-3">
             <div className="flex items-start justify-between gap-3">
@@ -21,7 +21,7 @@ export default function EvidenceList({ desk }) {
               <button
                 type="button"
                 aria-label={`${on ? "Stop" : "Play"} ${item.name}`}
-                onClick={() => desk.playClip(item.id)}
+                onClick={() => desk.playClip(item.id, item.steps)}
                 className={`${PLAY} ${on ? "bg-[var(--st-ink)] text-[var(--st-surface)]" : "bg-[var(--st-surface)] hover:bg-[var(--st-paper-deep)]"}`}
               >
                 {on ? "Stop" : desk.heard[item.id] ? "Replay" : "Play"}
