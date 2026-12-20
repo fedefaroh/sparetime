@@ -31,10 +31,13 @@ export function OwnershipProvider({ children }) {
     else if (query.isError) status = "error";
     else if (!query.data) status = "loading";
     const owned = status === "ready" ? new Set(query.data.owned) : EMPTY;
+    const preview = status === "ready" && query.data.preview === true;
     return {
       status,
       owned,
+      preview,
       owns: (id) => owned.has(id),
+      canAccess: (id) => preview || owned.has(id),
       refresh: () => queryClient.invalidateQueries({ queryKey: ["ownership"] }),
     };
   }, [isLoadingAuth, user, query.isError, query.data, queryClient]);

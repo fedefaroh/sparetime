@@ -10,6 +10,18 @@ export async function listOwnedIds(context, accountId) {
   return [...new Set(rows.map((row) => row.program_id).filter((id) => PAID_IDS.includes(id)))];
 }
 
+/** The private free preview: an explicit, enabled server-side record for this account. Grants no ownership. */
+export async function hasPreview(context, accountId) {
+  const rows = await context.getBase44().asServiceRole.entities.PreviewAccess.filter({ account_id: accountId, enabled: true });
+  return rows.length > 0;
+}
+
+/** The one server-side access decision for a paid program: real ownership or the private preview. */
+export async function canOpenProgram(context, accountId, programId) {
+  const [owned, preview] = await Promise.all([listOwnedIds(context, accountId), hasPreview(context, accountId)]);
+  return owned.includes(programId) || preview;
+}
+
 /**
  * Makes the account own exactly `programIds` (test ownership). One record per
  * account and program: duplicates are removed, missing ones added, extras deleted.

@@ -1,12 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
-import { listOwnedIds, setOwnedIds } from "@/lib/ownership.server";
+import { hasPreview, listOwnedIds, setOwnedIds } from "@/lib/ownership.server";
 
-/** The signed-in account's owned program ids. The account comes from the session. */
+/** The signed-in account's owned program ids and whether its private preview is on. The account comes from the session. */
 export const getMyOwnership = createServerFn({ method: "GET" })
   .middleware([requireUser])
-  .handler(async ({ context }) => ({ owned: await listOwnedIds(context, context.user.id) }));
+  .handler(async ({ context }) => {
+    const [owned, preview] = await Promise.all([listOwnedIds(context, context.user.id), hasPreview(context, context.user.id)]);
+    return { owned, preview };
+  });
 
 /** Admin only: assign test ownership to the account with this email. */
 export const setTestOwnership = createServerFn({ method: "POST" })

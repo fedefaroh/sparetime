@@ -10,7 +10,7 @@ import { isPaidProgram } from "@/lib/paid-catalog";
  * `state` is "checking" until the session, ownership and test flag are known.
  */
 export function useProgramAccess() {
-  const { status, owns } = useOwnership();
+  const { status, owns, canAccess } = useOwnership();
   const testAccess = useTestAccess();
   const checking = status === "loading" || testAccess === null;
   return {
@@ -19,7 +19,7 @@ export function useProgramAccess() {
     owns,
     canOpen(programId) {
       if (!isPaidProgram(programId)) return true;
-      return owns(programId) || testAccess === true;
+      return canAccess(programId) || testAccess === true;
     },
   };
 }

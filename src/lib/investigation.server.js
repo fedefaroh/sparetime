@@ -1,7 +1,7 @@
 // Server-only: the Signal Room investigation (script, answer logic, premium recordings).
 // Nothing here is imported by client code. The two piano recordings live in private
 // storage and only leave it as short-lived signed links, after an ownership check.
-import { listOwnedIds } from "@/lib/ownership.server";
+import { canOpenProgram } from "@/lib/ownership.server";
 
 const FREE = "/test-media/audio/signal/";
 const PRIVATE = {
@@ -24,8 +24,7 @@ const FEEDBACK = {
 const CORRECTION = "Public feed silent. Studio B's piano remained audible on Channel Three.";
 
 export async function assertOwnsSignalRoom(context) {
-  const owned = await listOwnedIds(context, context.user.id);
-  if (!owned.includes("signal-room")) throw Object.assign(new Error("Signal Room is not unlocked on this account."), { status: 403 });
+  if (!(await canOpenProgram(context, context.user.id, "signal-room"))) throw Object.assign(new Error("Signal Room is not unlocked on this account."), { status: 403 });
 }
 
 const sign = async (context, uri) =>

@@ -20,14 +20,15 @@ export default function MoreProgramsProgram() {
   const closeProgram = useCloseProgram();
   const navigate = useNavigate();
   const { rememberOpen } = useSparetime();
-  const { status, owns } = useOwnership();
+  const { status, owns, preview, canAccess } = useOwnership();
   const credit = useCredit();
   const purchase = usePurchase();
   const { locked } = useSearch({ strict: false });
   const lockedProgram = findPaidProgram(locked);
   const checking = status === "loading";
-  const showLocked = lockedProgram && !checking && !owns(lockedProgram.id);
-  const remaining = PAID_PROGRAMS.filter((p) => !owns(p.id));
+  const showLocked = lockedProgram && !checking && !canAccess(lockedProgram.id);
+  // In the private preview nothing is offered for sale: every program simply opens.
+  const remaining = PAID_PROGRAMS.filter((p) => !canAccess(p.id));
 
   useEffect(() => {
     if (lockedProgram) document.getElementById(`entry-${lockedProgram.id}`)?.scrollIntoView({ block: "nearest" });
@@ -55,6 +56,7 @@ export default function MoreProgramsProgram() {
               key={program.id}
               program={program}
               owned={owns(program.id)}
+              preview={preview}
               checking={checking}
               highlighted={showLocked && lockedProgram.id === program.id}
               onOpen={open}
