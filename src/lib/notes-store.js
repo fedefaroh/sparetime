@@ -1,0 +1,155 @@
+// Notes persistence. One module-level store keeps the notebook in memory for the
+// page session (so a write failure never loses a draft) and writes every change
+// to localStorage synchronously, so no autosave timer can be lost on unmount.
+//
+// Persists after close, refresh and later visits: every note (id, title, body,
+// last-edited time) and the last selected note, under KEY below.
+import { useSyncExternalStore } from "react";
+
+export const NOTES_KEY = "sparetime.notes.v1";
+const BACKUP_PREFIX = "sparetime.notes.backup.";
+
+const INITIAL = {
+  phase: "idle", // idle | ready | unreadable
+  notes: [],
+  selectedId: null,
+  saveStatus: "idle", // idle | saved | failed
+  raw: null, // unreadable stored text, kept untouched until the visitor decides
+};
+
+let state = INITIAL;
+const listeners = new Set();
+
+function set(patch) {
+  state = { ...state, ...patch };
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export function useNotesStore() {
+  return useSyncExternalStore(subscribe, () => state, () => INITIAL);
+}
+
+function isValid(data) {
+  if (!data || typeof data !== "object" || !Array.isArray(data.notes)) return false;
+  const ids = new Set();
+  return data.notes.every((n) => {
+    const ok =
+      n &&
+      typeof n.id === "string" &&
+      n.id &&
+      !ids.has(n.id) &&
+      typeof n.title === "string" &&
+      typeof n.body === "string" &&
+      Number.isFinite(n.updatedAt);
+    if (ok) ids.add(n.id);
+    return ok;
+  });
+}
+
+function newest(notes) {
+  return [...notes].sort((a, b) => b.updatedAt - a.updatedAt)[0] ?? null;
+}
+
+export function loadNotes() {
+  if (state.phase !== "idle") return;
+  let raw;
+  try {
+    raw = window.localStorage.getItem(NOTES_KEY);
+  } catch {
+    // Storage is blocked: work in memory and say so.
+    set({ phase: "ready", saveStatus: "failed" });
+    return;
+  }
+  if (raw === null) {
+    set({ phase: "ready" });
+    return;
+  }
+  let data = null;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    data = null;
+  }
+  if (!isValid(data)) {
+    set({ phase: "unreadable", raw });
+    return;
+  }
+  const notes = data.notes.map(({ id, title, body, updatedAt }) => ({ id, title, body, updatedAt }));
+  const selectedId = notes.some((n) => n.id === data.selectedId)
+    ? data.selectedId
+    : (newest(notes)?.id ?? null);
+  set({ phase: "ready", notes, selectedId });
+}
+
+export function retryLoad() {
+  if (state.phase !== "unreadable") return;
+  state = INITIAL;
+  loadNotes();
+}
+
+function commit(notes, selectedId, quiet = false) {
+  if (state.phase !== "ready") return;
+  let status = "saved";
+  try {
+    window.localStorage.setItem(NOTES_KEY, JSON.stringify({ version: 1, notes, selectedId }));
+  } catch {
+    status = "failed";
+  }
+  const saveStatus = quiet && status === "saved" ? state.saveStatus : status;
+  set({ notes, selectedId, saveStatus });
+}
+
+function makeId() {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
+  return `n-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export function createNote() {
+  const note = { id: makeId(), title: "", body: "", updatedAt: Date.now() };
+  commit([note, ...state.notes], note.id);
+  return note.id;
+}
+
+// Only the note with this id is touched; its id never changes.
+export function updateNote(id, patch) {
+  const notes = state.notes.map((n) =>
+    n.id === id ? { ...n, ...patch, id: n.id, updatedAt: Date.now() } : n,
+  );
+  commit(notes, state.selectedId);
+}
+
+export function selectNote(id) {
+  if (state.selectedId === id) return;
+  commit(state.notes, id, true);
+}
+
+export function deleteNote(id) {
+  const sorted = [...state.notes].sort((a, b) => b.updatedAt - a.updatedAt);
+  const index = sorted.findIndex((n) => n.id === id);
+  if (index === -1) return;
+  const notes = state.notes.filter((n) => n.id !== id);
+  let selectedId = state.selectedId;
+  if (selectedId === id) selectedId = (sorted[index + 1] ?? sorted[index - 1])?.id ?? null;
+  commit(notes, selectedId);
+}
+
+// Explicit recovery: keep the unreadable text as a backup key, then start empty.
+export function startNewNotebook() {
+  if (state.phase !== "unreadable") return false;
+  try {
+    window.localStorage.setItem(BACKUP_PREFIX + Date.now(), state.raw);
+    window.localStorage.setItem(
+      NOTES_KEY,
+      JSON.stringify({ version: 1, notes: [], selectedId: null }),
+    );
+  } catch {
+    return false;
+  }
+  set({ phase: "ready", notes: [], selectedId: null, raw: null, saveStatus: "saved" });
+  return true;
+}

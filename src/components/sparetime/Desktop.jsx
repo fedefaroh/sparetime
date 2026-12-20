@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import ProgramIcon from "@/components/sparetime/ProgramIcon";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
+import { isProgramAvailable } from "@/lib/program-registry";
 import { MORE_PROGRAMS, RESERVED_PROGRAMS, TEST_PROGRAM } from "@/lib/programs";
 
 const GRID = "grid grid-cols-4 gap-x-1 gap-y-5 sm:grid-cols-5 sm:gap-x-3 sm:gap-y-6 lg:grid-cols-6";
@@ -50,7 +51,11 @@ export default function Desktop({ background = false }) {
         <ul className={GRID}>
           {RESERVED_PROGRAMS.map((program) => (
             <li key={program.id}>
-              <ProgramIcon program={program} />
+              <ProgramIcon
+                program={program}
+                available={isProgramAvailable(program.id)}
+                onOpen={openProgram}
+              />
             </li>
           ))}
           <li>

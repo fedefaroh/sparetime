@@ -12,8 +12,36 @@ const CHROME_BUTTON =
  * Menu / Settings / Close positions, an independently scrolling body and the
  * same focus and Escape rules.
  */
-export default function ProgramWindow({ title, menuItems = [], settings, bodyRef, onClose, children }) {
+export default function ProgramWindow({
+  title,
+  menuItems = [],
+  settings,
+  bodyRef,
+  onClose,
+  flush = false,
+  children,
+}) {
   const { reduceMotion } = useSparetime();
+  // On-screen keyboard: shrink the window to the visible viewport so the title
+  // bar (and Close) and the typing field stay on screen.
+  const [keyboardBox, setKeyboardBox] = useState(null);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const update = () =>
+      setKeyboardBox(
+        viewport.height < window.innerHeight - 80
+          ? { height: viewport.height, top: viewport.offsetTop }
+          : null,
+      );
+    update();
+    viewport.addEventListener("resize", update);
+    viewport.addEventListener("scroll", update);
+    return () => {
+      viewport.removeEventListener("resize", update);
+      viewport.removeEventListener("scroll", update);
+    };
+  }, []);
   const titleId = useId();
   const shellRef = useRef(null);
   const panelRef = useRef(null);
@@ -115,7 +143,11 @@ export default function ProgramWindow({ title, menuItems = [], settings, bodyRef
   return (
     <div
       className="fixed inset-0 z-50 flex h-[100dvh] w-full items-stretch justify-center sm:items-center sm:p-6"
-      style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}
+      style={{
+        paddingTop: "env(safe-area-inset-top)",
+        paddingBottom: "env(safe-area-inset-bottom)",
+        ...(keyboardBox ? { top: keyboardBox.top, height: keyboardBox.height } : {}),
+      }}
     >
       <div
         ref={shellRef}
@@ -125,33 +157,39 @@ export default function ProgramWindow({ title, menuItems = [], settings, bodyRef
         tabIndex={-1}
         onKeyDown={handleKeyDown}
         data-reduce-motion={String(reduceMotion)}
-        className="st-fade-in flex h-full w-full flex-col border border-[var(--st-ink)] bg-[var(--st-surface)] outline-none sm:h-auto sm:max-h-[min(88dvh,46rem)] sm:w-[min(46rem,92vw)]"
+        className={`st-fade-in flex h-full w-full flex-col border border-[var(--st-ink)] bg-[var(--st-surface)] outline-none sm:max-h-[min(88dvh,46rem)] sm:w-[min(46rem,92vw)] ${
+          flush ? "sm:h-[min(88dvh,46rem)]" : "sm:h-auto"
+        }`}
       >
         <div className="relative flex items-center justify-between gap-2 border-b border-[var(--st-ink)] px-2 py-1">
           <h2 id={titleId} className="truncate px-1 font-display text-[12px] tracking-wide">
             {title}
           </h2>
           <div className="flex shrink-0 items-center gap-1">
-            <button
-              ref={menuTriggerRef}
-              type="button"
-              aria-haspopup="true"
-              aria-expanded={panel === "menu"}
-              onClick={() => togglePanel("menu")}
-              className={CHROME_BUTTON}
-            >
-              Menu
-            </button>
-            <button
-              ref={settingsTriggerRef}
-              type="button"
-              aria-haspopup="true"
-              aria-expanded={panel === "settings"}
-              onClick={() => togglePanel("settings")}
-              className={CHROME_BUTTON}
-            >
-              Settings
-            </button>
+            {menuItems.length > 0 ? (
+              <button
+                ref={menuTriggerRef}
+                type="button"
+                aria-haspopup="true"
+                aria-expanded={panel === "menu"}
+                onClick={() => togglePanel("menu")}
+                className={CHROME_BUTTON}
+              >
+                Menu
+              </button>
+            ) : null}
+            {settings ? (
+              <button
+                ref={settingsTriggerRef}
+                type="button"
+                aria-haspopup="true"
+                aria-expanded={panel === "settings"}
+                onClick={() => togglePanel("settings")}
+                className={CHROME_BUTTON}
+              >
+                Settings
+              </button>
+            ) : null}
             <button type="button" onClick={onClose} className={CHROME_BUTTON}>
               Close
             </button>
@@ -188,7 +226,11 @@ export default function ProgramWindow({ title, menuItems = [], settings, bodyRef
 
         <div
           ref={bodyRef}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6 sm:py-6"
+          className={
+            flush
+              ? "relative min-h-0 flex-1 overflow-hidden"
+              : "min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6 sm:py-6"
+          }
         >
           {children}
         </div>

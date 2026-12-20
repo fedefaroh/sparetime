@@ -1,8 +1,10 @@
+import NotesProgram from "@/components/sparetime/programs/NotesProgram";
 import WindowTestProgram from "@/components/sparetime/programs/WindowTestProgram";
 
 // Available programs, by catalog id. Adding a program means one entry here plus
 // its catalog row; the desktop grid and the window frame stay untouched.
 export const PROGRAM_COMPONENTS = {
+  notes: NotesProgram,
   "window-test": WindowTestProgram,
 };
 
