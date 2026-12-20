@@ -1,6 +1,9 @@
 // The one catalog of paid programs, in shelf order. Prices are integer cents so
 // the checkout pass can reuse this file as it is. Ids are the stable program ids
 // used by routes and ownership records; never rename one.
+// Temporary storefront display. Program access is checked separately.
+export const SHOW_FREE_PROGRAM_PRICES = true;
+
 export const PAID_PROGRAMS = [
   {
     id: "signal-room",

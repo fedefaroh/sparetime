@@ -1,11 +1,12 @@
-import { formatPrice } from "@/lib/paid-catalog";
+import { formatPrice, SHOW_FREE_PROGRAM_PRICES } from "@/lib/paid-catalog";
 
 const BTN =
   "st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-4 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px";
 
-/** One paid program: icon, price, details and its open actions. No purchase button yet. */
+/** One catalog entry with its regular price and current access actions. */
 export default function CatalogEntry({ program, owned, preview, highlighted, checking, onOpen, onUnlock }) {
-  const free = preview && !owned;
+  const canOpen = owned || preview;
+  const showFree = SHOW_FREE_PROGRAM_PRICES || (preview && !owned);
   return (
     <li
       id={`entry-${program.id}`}
@@ -13,15 +14,15 @@ export default function CatalogEntry({ program, owned, preview, highlighted, che
     >
       <img src={program.icon} alt="" width={32} height={32} draggable={false} className="h-8 w-8 shrink-0" />
       <div className="min-w-0 flex-1 space-y-2">
-        <div className="flex items-baseline justify-between gap-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
           <h3 className="font-display text-[1rem] leading-tight">{program.name}</h3>
-          {free ? (
+          {showFree ? (
             <span className="shrink-0 text-right text-sm">
               <s className="tabular-nums text-[var(--st-ink-soft)]">
                 <span className="sr-only">Regular price </span>
                 {formatPrice(program.priceCents)}
               </s>{" "}
-              Free in this preview
+              {SHOW_FREE_PROGRAM_PRICES ? '"Free"' : "Free in this preview"}
             </span>
           ) : (
             <span className="shrink-0 text-sm tabular-nums">{formatPrice(program.priceCents)}</span>
@@ -32,10 +33,14 @@ export default function CatalogEntry({ program, owned, preview, highlighted, che
           {program.note ? ` ${program.note}` : ""}
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          {owned || free ? (
+          {canOpen ? (
             <button type="button" onClick={() => onOpen(program.id)} className={BTN}>
               Open
             </button>
+          ) : SHOW_FREE_PROGRAM_PRICES ? (
+            <span className="text-sm text-[var(--st-ink-soft)]">
+              {checking ? "Checking preview access..." : "Preview access required"}
+            </span>
           ) : (
             <button type="button" disabled={checking} onClick={() => onUnlock(program.id)} className={BTN}>
               {checking ? "Checking ownership..." : `Unlock for ${formatPrice(program.priceCents)}`}

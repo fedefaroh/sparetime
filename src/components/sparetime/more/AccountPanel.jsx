@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { useOwnership } from "@/components/sparetime/OwnershipProvider";
 import { authQuery, useAuth } from "@/lib/AuthContext";
-import { formatPrice } from "@/lib/paid-catalog";
+import { formatPrice, SHOW_FREE_PROGRAM_PRICES } from "@/lib/paid-catalog";
 
 const BTN =
   "st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-4 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px";
@@ -25,7 +25,11 @@ export default function AccountPanel({ balanceCents, onAddCredit }) {
       {isLoadingAuth ? <p className="text-sm text-[var(--st-ink-soft)]">Checking your account...</p> : null}
       {!isLoadingAuth && !user ? (
         <>
-          <p className="text-sm">Browsing as a guest. Sign in to buy programs or add credit.</p>
+          <p className="text-sm">
+            {SHOW_FREE_PROGRAM_PRICES
+              ? "Browsing as a guest. Sign in to check preview access or add program credit."
+              : "Browsing as a guest. Sign in to buy programs or add credit."}
+          </p>
           {authError ? (
             <p role="alert" className="text-sm">Sign-in did not work: {authError.message}. The free desktop is unaffected.</p>
           ) : null}

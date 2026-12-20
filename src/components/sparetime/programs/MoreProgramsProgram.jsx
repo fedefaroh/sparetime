@@ -10,7 +10,7 @@ import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { useCredit } from "@/hooks/useCredit";
 import { usePurchase } from "@/hooks/usePurchase";
-import { COLLECTION_TOTAL_CENTS, PAID_PROGRAMS, findPaidProgram, formatPrice } from "@/lib/paid-catalog";
+import { COLLECTION_TOTAL_CENTS, PAID_PROGRAMS, SHOW_FREE_PROGRAM_PRICES, findPaidProgram, formatPrice } from "@/lib/paid-catalog";
 
 const BTN =
   "st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-4 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px";
@@ -44,8 +44,12 @@ export default function MoreProgramsProgram() {
       <div className="mx-auto w-full max-w-[44rem] space-y-4">
         {showLocked ? (
           <p role="status" className="border-2 border-[var(--st-ink)] p-3 text-sm">
-            {lockedProgram.name} is locked. It opens only on an account that owns it.
-            {status === "guest" ? " Sign in below if yours does." : " Unlock it below."}
+            {SHOW_FREE_PROGRAM_PRICES ? (
+              <>{lockedProgram.name} requires preview access or ownership. {status === "guest" ? "Sign in below to check your access." : "This account doesn’t have access yet."}</>
+            ) : (
+              <>{lockedProgram.name} is locked. It opens only on an account that owns it.
+              {status === "guest" ? " Sign in below if yours does." : " Unlock it below."}</>
+            )}
           </p>
         ) : null}
         <OrderBanner openOrderId={credit.openOrder?.id} onContinue={purchase.start} />
@@ -65,8 +69,13 @@ export default function MoreProgramsProgram() {
           ))}
         </ul>
         <div className="space-y-2 text-sm text-[var(--st-ink-soft)]">
-          <p>All five together: {formatPrice(COLLECTION_TOTAL_CENTS)}, one time. The ten free programs never need an account.</p>
-          {!checking && remaining.length > 0 ? (
+          {SHOW_FREE_PROGRAM_PRICES ? (
+            <p>All five together: free right now (&quot;usually {formatPrice(COLLECTION_TOTAL_CENTS)}&quot;).</p>
+          ) : (
+            <p>All five together: {formatPrice(COLLECTION_TOTAL_CENTS)}, one time.</p>
+          )}
+          <p>The 10 free programs never need an account.</p>
+          {!SHOW_FREE_PROGRAM_PRICES && !checking && remaining.length > 0 ? (
             <button type="button" onClick={() => purchase.start({ type: "all" })} className={`${BTN} text-[var(--st-ink)]`}>
               {remaining.length === PAID_PROGRAMS.length ? "Unlock all five" : `Unlock all remaining (${remaining.length})`}
             </button>
