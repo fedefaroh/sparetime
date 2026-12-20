@@ -13,6 +13,15 @@ export default {
   			sm: 'calc(var(--radius) - 4px)'
   		},
   		colors: {
+  			sp: {
+  				paper: 'var(--st-paper)',
+  				'paper-deep': 'var(--st-paper-deep)',
+  				surface: 'var(--st-surface)',
+  				ink: 'var(--st-ink)',
+  				soft: 'var(--st-ink-soft)',
+  				faint: 'var(--st-ink-faint)',
+  				line: 'var(--st-line)'
+  			},
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			card: {

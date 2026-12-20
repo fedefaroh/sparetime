@@ -1,0 +1,26 @@
+// One catalog for every screen size: stable id, display name, local icon asset
+// and availability. The reserved positions keep this order as the grid reflows.
+export const RESERVED_PROGRAMS = [
+  { id: "notes", name: "Notes", icon: "/icons/notes.svg" },
+  { id: "camera", name: "Camera", icon: "/icons/camera.svg" },
+  { id: "internet", name: "Internet", icon: "/icons/internet.svg" },
+  { id: "calculator", name: "Calculator", icon: "/icons/calculator.svg" },
+  { id: "clock", name: "Clock", icon: "/icons/clock.svg" },
+  { id: "calendar", name: "Calendar", icon: "/icons/calendar.svg" },
+  { id: "pixel-draw", name: "Pixel Draw", icon: "/icons/pixel-draw.svg" },
+  { id: "radio", name: "Radio", icon: "/icons/radio.svg" },
+  { id: "video", name: "Video", icon: "/icons/video.svg" },
+  { id: "tic-tac-toe", name: "Tic-Tac-Toe", icon: "/icons/tic-tac-toe.svg" },
+];
+
+export const MORE_PROGRAMS = {
+  id: "more-programs",
+  name: "More Programs",
+  icon: "/icons/more-programs.svg",
+};
+
+export const TEST_PROGRAM = {
+  id: "window-test",
+  name: "Window Test",
+  icon: "/icons/window-test.svg",
+};

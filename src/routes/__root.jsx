@@ -3,6 +3,7 @@ import { DefaultCatchBoundary } from "@/components/DefaultCatchBoundary";
 import { NotFound } from "@/components/NotFound";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/lib/AuthContext";
+import { SparetimeProvider } from "@/components/sparetime/SparetimeProvider";
 import { Base44Scripts } from "base44:document";
 import appCss from "@/index.css?url";
 
@@ -12,12 +13,18 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Base44 App" },
-      { name: "description", content: "A full-stack Base44 app built with TanStack Start." },
+      { title: "Sparetime" },
+      { name: "description", content: "A quiet little computer for spare moments." },
     ],
     // No icon link: the platform adds the app's logo when serving.
     links: [
       { rel: "stylesheet", href: appCss },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&display=swap",
+      },
     ],
   }),
   errorComponent: DefaultCatchBoundary,
@@ -29,8 +36,10 @@ export const Route = createRootRoute({
 function RootComponent() {
   return (
     <AuthProvider>
-      <Outlet />
-      <Toaster />
+      <SparetimeProvider>
+        <Outlet />
+        <Toaster />
+      </SparetimeProvider>
     </AuthProvider>
   );
 }

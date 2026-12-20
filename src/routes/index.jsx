@@ -1,27 +1,42 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import Entrance from "@/components/sparetime/Entrance";
+import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 
 export const Route = createFileRoute("/")({
-  head: () => ({ meta: [{ title: "Base44 App" }] }),
-  component: HomePage,
+  head: () => ({
+    meta: [
+      { title: "Sparetime" },
+      { name: "description", content: "A quiet little computer for spare moments." },
+    ],
+  }),
+  component: EntranceRoute,
 });
 
-function HomePage() {
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-background px-6">
-      <div className="flex max-w-sm flex-col items-center text-center">
-        <div aria-hidden="true" className="mb-8 w-40 space-y-2.5 rounded-xl border bg-card p-4 shadow-sm">
-          <div className="h-2 w-12 rounded-full bg-foreground/80" />
-          <div className="h-2 w-full rounded-full bg-muted" />
-          <div className="h-2 w-3/4 rounded-full bg-muted" />
-          <div className="grid grid-cols-3 gap-2 pt-1.5">
-            <div className="h-8 rounded-md bg-muted" />
-            <div className="h-8 rounded-md bg-muted" />
-            <div className="h-8 rounded-md bg-muted" />
-          </div>
-        </div>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Your app will appear here</h1>
-        <p className="mt-2 text-balance text-sm text-muted-foreground">Describe what you want to build, and this page becomes it.</p>
-      </div>
-    </main>
-  );
+function EntranceRoute() {
+  const { entered, enter, rememberEntry } = useSparetime();
+  const navigate = useNavigate();
+  const activated = useRef(false);
+
+  // A returning visitor in the same browser goes straight to the desktop.
+  // Replaced, so Back never lands on the entrance again.
+  useEffect(() => {
+    if (entered === true && !activated.current) {
+      navigate({ to: "/desktop", replace: true });
+    }
+  }, [entered, navigate]);
+
+  const handleEnter = () => {
+    activated.current = true;
+    rememberEntry();
+    enter();
+    navigate({ to: "/desktop" });
+  };
+
+  // Already entered: hold the paper field while the desktop replaces this view.
+  if (entered === true) {
+    return <div className="st-stipple min-h-[100dvh] w-full" />;
+  }
+
+  return <Entrance onEnter={handleEnter} />;
 }
