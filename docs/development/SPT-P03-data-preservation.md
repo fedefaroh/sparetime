@@ -91,3 +91,24 @@ AC01 PASS · AC02 PASS by source + tests (not run) · AC03 PASS by source + test
 6. **Remaining limitations:** true full-document reload, real two-tab editing, touch input, Pixel Draw / Pattern Maker browser interaction and export, and failure injection in a real browser are not browser-verified. Simultaneous strokes in two tabs: last completed stroke wins. Local data is device-local, not account-private.
 7. **Final status:** Implemented — Partially Verified. Checkpoint `SPT-P03-data-preservation-essential-programs` **not** established: mandatory verification (re-run of tests/lint/build on the final revision, AC20 browser checks) is outstanding.
 
+# 17. Final verification request — December 21, 2026
+
+**Revision under verification:** `912cb73` (cross-tab protection for Pixel Draw and Pattern Maker). No source change in this step.
+
+**Accepted architectural limitation:** when two tabs draw at the same moment in Pixel Draw or Pattern Maker, the stroke that finishes last is saved over the other (last write wins). Between strokes, an older tab now adopts newer saved work, so idle or stale tabs no longer erase it. Real-time collaboration and stroke merging are out of scope; no further synchronization will be added. Notes follow the same rule per keystroke save.
+
+**Building-agent execution:** none. The builder has no permitted command runner, and the Testing Agent is operated by the owner. No result below is claimed as passed.
+
+**Outstanding commands (external, revision `912cb73`):** `node --test tests/*.test.js` (expect 126/126), `npm run lint`, `npm run build`.
+
+**Outstanding Testing Agent goals:**
+- TA-N: "Open Notes, create a note titled P03-FINAL with body 'final check', close Notes, reload the whole page, reopen Notes and confirm the note and body are unchanged."
+- TA-PD: "Open Pixel Draw, draw a short line, close and reopen it, reload the page, confirm the line is still there, then press Export PNG and confirm a file downloads."
+- TA-PM: "Open Pattern Maker, fill a few tile cells, switch to Mirror, close and reopen it, reload the page, confirm the tile and mode remain, then export and confirm a file downloads."
+- TA-XT: "Open Pixel Draw in two tabs. Draw in tab 2, then switch to tab 1, draw a different mark, reload tab 2 and confirm both marks are present."
+- TA-T (mobile viewport): "On a phone-sized screen, open Pixel Draw and draw with touch, then open Notes and type a note; confirm both work and save."
+- TA-S: "Change the cursor to Pixel Arrow and turn on the pointer trail in Settings, reload the page, confirm both stayed and the entrance does not reappear, then press Restore defaults."
+- Storage failure: not reproducible by the Testing Agent; covered only by simulated unit tests (read and write failure). A real-browser check requires manually blocking site storage and confirming the 'could not be saved' notices appear without losing on-screen work.
+
+**Status:** Implemented — Partially Verified. Checkpoint `SPT-P03-data-preservation-essential-programs` pending all of the above passing; then record the verified revision and mark Complete — Verified.
+
