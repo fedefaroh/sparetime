@@ -22,6 +22,9 @@ export default function Desktop({ background = false }) {
   const navigate = useNavigate();
   const { rememberOpen, takeDesktopReturn, reduceMotion } = useSparetime();
   const shellRef = useRef(null);
+  // Keep the same return target when React replays an effect during development.
+  // Consuming it twice would focus the desktop shell instead of the opening icon.
+  const returnTargetRef = useRef(undefined);
   const [activate] = useState(createActivationGuard);
   const resolve = useProgramResolver();
   const testAccess = useTestAccess();
@@ -35,7 +38,8 @@ export default function Desktop({ background = false }) {
     clearInternetReturn(); // reaching the desktop ends any pending trip back to an article
     // Without a return record (e.g. a program opened by URL then closed) the
     // desktop shell itself is the focus target.
-    const next = takeDesktopReturn();
+    if (returnTargetRef.current === undefined) returnTargetRef.current = takeDesktopReturn() ?? null;
+    const next = returnTargetRef.current;
     if (next) window.scrollTo(0, next.scrollY);
     const icon = next?.id ? document.getElementById(`program-${next.id}`) : null;
     (icon ?? shellRef.current)?.focus({ preventScroll: true });
