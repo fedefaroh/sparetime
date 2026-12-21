@@ -4,8 +4,12 @@ import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import ArticlePage from "@/components/sparetime/internet/ArticlePage";
 import SearchHome from "@/components/sparetime/internet/SearchHome";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
-import { clearInternetReturn, peekInternetReturn, saveInternetReturn } from "@/lib/internet-return";
 import { PAGES } from "@/lib/internet-pages";
+import { openedFrom } from "@/lib/program-history";
+import { peekReturn, stageReturn, takeReturn } from "@/lib/program-return";
+import { readInternetSnapshot } from "@/lib/internet-snapshot";
+
+const readSnapshot = (raw) => readInternetSnapshot(raw, PAGES);
 
 /**
  * Internet: Sparetime's own closed archive. Navigation stays inside this window
@@ -18,14 +22,14 @@ export default function InternetProgram() {
   const closeProgram = useCloseProgram();
   const navigate = useNavigate();
   const bodyRef = useRef(null);
-  const [restored] = useState(peekInternetReturn);
+  const [restored] = useState(() => readSnapshot(peekReturn("internet")));
   const positions = useRef(restored?.positions ?? {});
   const [stack, setStack] = useState(restored?.stack ?? []); // [] is the search page
   const [moved, setMoved] = useState(Boolean(restored));
   const [query, setQuery] = useState(restored?.query ?? "");
 
   useEffect(() => {
-    clearInternetReturn();
+    takeReturn("internet");
   }, []);
 
   const currentId = stack[stack.length - 1] ?? "home";
@@ -51,12 +55,14 @@ export default function InternetProgram() {
   };
   const go = (id) => (previousId === id ? back() : open(id));
 
-  // Leave for another program. The history entry is replaced so Close from
-  // there still returns to the desktop.
+  // Leave for another program. Its history entry records this article as the
+  // origin, so Close (or Back) there returns to the same page and position.
   const openProgram = (programId) => {
     remember();
-    saveInternetReturn({ stack, query, positions: { ...positions.current } });
-    navigate({ to: "/program/$programId", params: { programId }, replace: true });
+    const restore = { stack, query, positions: { ...positions.current } };
+    stageReturn("internet", restore);
+    const origin = { kind: "program", programId: "internet", restore };
+    navigate({ to: "/program/$programId", params: { programId }, state: openedFrom(origin) });
   };
 
   const backLabel = previousId ? `Back to ${PAGES[previousId].title}` : "Back to search";

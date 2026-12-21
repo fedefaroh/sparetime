@@ -101,7 +101,8 @@ test("history mark: only an entry Sparetime opened steps back on close", () => {
 });
 test("every in-app program opening marks its history entry", () => {
   for (const file of ["src/components/sparetime/Desktop.jsx", "src/components/sparetime/programs/MoreProgramsProgram.jsx"]) {
-    assert.match(read(file), /programId[^)]*state: OPENED_IN_APP/, file);
+    // A03-W2: the mark now carries its origin (openedFrom spreads OPENED_IN_APP).
+    assert.match(read(file), /programId[^)]*state: openedFrom\(/, file);
   }
   assert.ok(!read("src/hooks/useCloseProgram.js").includes("wasOpenedFromDesktop"));
 });

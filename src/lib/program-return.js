@@ -17,6 +17,9 @@ export const takeReturn = (programId) => {
   return next.restore;
 };
 
+/** Read without consuming (safe in a render-time initializer); consume in an effect. */
+export const peekReturn = (programId) => (pending?.programId === programId ? pending.restore : null);
+
 export const clearReturn = () => {
   pending = null;
 };

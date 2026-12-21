@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import DeskPanel from "@/components/sparetime/signalroom/DeskPanel";
 import Investigation from "@/components/sparetime/signalroom/Investigation";
@@ -8,8 +8,7 @@ import StationLog from "@/components/sparetime/signalroom/StationLog";
 import Transcript from "@/components/sparetime/signalroom/Transcript";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { useSignalDesk } from "@/hooks/useSignalDesk";
-import { peekInternetReturn } from "@/lib/internet-return";
-import { OPENED_IN_APP } from "@/lib/program-history";
+import { openedFrom, originOf } from "@/lib/program-history";
 import { useProgramAccess } from "@/hooks/useProgramAccess";
 
 const BUTTON =
@@ -24,15 +23,30 @@ export default function SignalRoomProgram() {
   const closeProgram = useCloseProgram();
   const navigate = useNavigate();
   const desk = useSignalDesk();
-  const [fromArticle] = useState(() => Boolean(peekInternetReturn()));
+  const router = useRouter();
+  // Opened from The Third Channel: read from this entry's history origin after
+  // mount, so it survives refresh and matches the server render first.
+  const [fromArticle, setFromArticle] = useState(false);
+  useEffect(() => {
+    setFromArticle(originOf(router.state.location.state, (id) => id === "internet")?.programId === "internet");
+  }, [router]);
   const access = useProgramAccess();
   const canInvestigate = !access.checking && access.canOpen("signal-room");
   const [investigating, setInvestigating] = useState(false);
 
+  // From the article, going back is Close itself (the article is the previous
+  // entry). Otherwise the archive replaces this entry and keeps its origin.
   const toArchive = () =>
-    navigate({ to: "/program/$programId", params: { programId: "internet" }, replace: true, state: true });
+    fromArticle
+      ? closeProgram()
+      : navigate({ to: "/program/$programId", params: { programId: "internet" }, replace: true, state: true });
   const openMore = () =>
-    navigate({ to: "/program/$programId", params: { programId: "more-programs" }, search: { locked: "signal-room" }, state: OPENED_IN_APP });
+    navigate({
+      to: "/program/$programId",
+      params: { programId: "more-programs" },
+      search: { locked: "signal-room" },
+      state: openedFrom({ kind: "program", programId: "signal-room" }),
+    });
   const switchMode = (next) => {
     desk.stop();
     setInvestigating(next);
