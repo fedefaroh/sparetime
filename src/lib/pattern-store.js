@@ -39,7 +39,14 @@ export function usePattern() {
 
 const encode = () => JSON.stringify({ v: 1, mode, cells: Array.from(cells).join("") });
 
+// True when the stored draft could not be read: never write over it.
+let readBlocked = false;
+
 function save() {
+  if (readBlocked) {
+    saveStatus = "failed";
+    return;
+  }
   try {
     window.localStorage.setItem(KEY, encode());
     saveStatus = "saved";
@@ -65,10 +72,12 @@ function readDraft() {
   try {
     stored = window.localStorage.getItem(KEY);
   } catch {
+    readBlocked = true;
     saveStatus = "failed";
     phase = "ready";
     return;
   }
+  readBlocked = false;
   if (stored === null) {
     phase = "ready";
     return;

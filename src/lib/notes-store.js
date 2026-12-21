@@ -60,19 +60,60 @@ function newestActive(notes) {
   return notes.filter(isActive).sort((a, b) => b.updatedAt - a.updatedAt)[0] ?? null;
 }
 
-// Belt and braces for an immediate refresh or tab hide: rewrite the in-memory
-// notebook (always the latest input) as the page goes away.
+// Every change is written as it happens, so the page going away only retries a
+// write that failed (dirty). It never rewrites an unchanged notebook: a tab
+// left open would otherwise put its old copy over notes edited in another tab.
+let dirty = false;
+// True when the stored notebook could not be read: nothing is written then, so
+// notes that exist but could not be read are never replaced by an empty list.
+let readBlocked = false;
 let flushBound = false;
 function flush() {
-  if (state.phase === "ready") write(state.notes, state.selectedId);
+  if (state.phase === "ready" && dirty) write(state.notes, state.selectedId);
 }
+
+// Another tab saved the notebook: take its copy, unless this tab still holds
+// an edit it could not save.
+function onStorage(event) {
+  if (event.key !== NOTES_KEY || state.phase !== "ready" || dirty || readBlocked) return;
+  const data = parseNotebook(event.newValue);
+  if (!data) return;
+  const selectedId = data.notes.some((n) => n.id === state.selectedId && isActive(n))
+    ? state.selectedId
+    : (newestActive(data.notes)?.id ?? null);
+  set({ notes: data.notes, selectedId });
+}
+
 function bindFlush() {
   if (flushBound) return;
   flushBound = true;
   window.addEventListener("pagehide", flush);
+  window.addEventListener("storage", onStorage);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") flush();
   });
+}
+
+// Stored text → { notes, selectedId }, or null when it is not a notebook this
+// version can safely read (including one written by a newer version).
+export function parseNotebook(raw) {
+  if (typeof raw !== "string") return null;
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!isValid(data)) return null;
+  if (data.version !== undefined && data.version !== 1) return null;
+  const notes = data.notes.map(({ id, title, body, updatedAt, deletedAt }) => ({
+    id,
+    title,
+    body,
+    updatedAt,
+    deletedAt: deletedAt ?? null,
+  }));
+  return { notes, selectedId: data.selectedId ?? null };
 }
 
 export function loadNotes() {
@@ -82,31 +123,22 @@ export function loadNotes() {
   try {
     raw = window.localStorage.getItem(NOTES_KEY);
   } catch {
-    // Storage is blocked: work in memory and say so.
+    // Storage is blocked: work in memory, say so, and never write over it.
+    readBlocked = true;
     set({ phase: "ready", saveStatus: "failed" });
     return;
   }
+  readBlocked = false;
   if (raw === null) {
     set({ phase: "ready" });
     return;
   }
-  let data = null;
-  try {
-    data = JSON.parse(raw);
-  } catch {
-    data = null;
-  }
-  if (!isValid(data)) {
+  const data = parseNotebook(raw);
+  if (!data) {
     set({ phase: "unreadable", raw });
     return;
   }
-  const notes = data.notes.map(({ id, title, body, updatedAt, deletedAt }) => ({
-    id,
-    title,
-    body,
-    updatedAt,
-    deletedAt: deletedAt ?? null,
-  }));
+  const { notes } = data;
   const selectedId = notes.some((n) => n.id === data.selectedId && isActive(n))
     ? data.selectedId
     : (newestActive(notes)?.id ?? null);
@@ -120,10 +152,16 @@ export function retryLoad() {
 }
 
 function write(notes, selectedId) {
+  if (readBlocked) {
+    dirty = true;
+    return false;
+  }
   try {
     window.localStorage.setItem(NOTES_KEY, JSON.stringify({ version: 1, notes, selectedId }));
+    dirty = false;
     return true;
   } catch {
+    dirty = true;
     return false;
   }
 }
@@ -141,7 +179,11 @@ function commit(notes, selectedId, quiet = false) {
 // write succeeds, so the prior state stays visible on failure.
 function commitStrict(notes, selectedId) {
   if (state.phase !== "ready") return false;
-  if (!write(notes, selectedId)) return false;
+  const wasDirty = dirty;
+  if (!write(notes, selectedId)) {
+    dirty = wasDirty; // nothing changed on screen, so nothing new is unsaved
+    return false;
+  }
   set({ notes, selectedId, saveStatus: "saved" });
   return true;
 }

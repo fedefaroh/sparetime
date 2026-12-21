@@ -1,13 +1,15 @@
 // Local storage is optional in Sparetime: private modes, blocked storage and
 // quota errors must never stop entry or program use. Every read falls back and
-// every write is swallowed, so the in-memory value stays authoritative for the
-// current session.
+// every write is caught, so the in-memory value stays authoritative for the
+// current session. Writes report whether they were saved.
 
+// "1" → true, "0" → false; missing, blocked or anything else → null (use the default).
 export function readStoredBool(key) {
   try {
     const raw = window.localStorage.getItem(key);
-    if (raw === null) return null;
-    return raw === "1";
+    if (raw === "1") return true;
+    if (raw === "0") return false;
+    return null;
   } catch {
     return null;
   }
@@ -25,15 +27,17 @@ export function writeStoredString(key, value) {
   try {
     if (value === null) window.localStorage.removeItem(key);
     else window.localStorage.setItem(key, value);
+    return true;
   } catch {
-    // Ignore: the preference stays in memory for this session only.
+    return false; // the preference stays in memory for this session only
   }
 }
 
 export function writeStoredBool(key, value) {
   try {
     window.localStorage.setItem(key, value ? "1" : "0");
+    return true;
   } catch {
-    // Ignore: the preference stays in memory for this session only.
+    return false; // the preference stays in memory for this session only
   }
 }

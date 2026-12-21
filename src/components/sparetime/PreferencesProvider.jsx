@@ -30,26 +30,31 @@ export function PreferencesProvider({ children }) {
     else root.style.removeProperty("--st-cursor");
   }, [cursor]);
 
+  const [saveFailed, setSaveFailed] = useState(false);
+
   const setCursor = useCallback((id) => {
+    if (!CURSOR_IDS.includes(id)) return;
     setCursorState(id);
-    writeStoredString(KEY_CURSOR, id);
+    setSaveFailed(!writeStoredString(KEY_CURSOR, id));
   }, []);
 
   const setTrail = useCallback((on) => {
-    setTrailState(on);
-    writeStoredBool(KEY_TRAIL, on);
+    setTrailState(on === true);
+    setSaveFailed(!writeStoredBool(KEY_TRAIL, on === true));
   }, []);
 
+  // Clears only these two preference keys; notes, drawings and accounts are untouched.
   const restoreDefaults = useCallback(() => {
     setCursorState(DEFAULT_CURSOR);
     setTrailState(false);
-    writeStoredString(KEY_CURSOR, null);
-    writeStoredString(KEY_TRAIL, null);
+    const cursorCleared = writeStoredString(KEY_CURSOR, null);
+    const trailCleared = writeStoredString(KEY_TRAIL, null);
+    setSaveFailed(!(cursorCleared && trailCleared));
   }, []);
 
   const value = useMemo(
-    () => ({ cursor, trail, setCursor, setTrail, restoreDefaults }),
-    [cursor, trail, setCursor, setTrail, restoreDefaults],
+    () => ({ cursor, trail, saveFailed, setCursor, setTrail, restoreDefaults }),
+    [cursor, trail, saveFailed, setCursor, setTrail, restoreDefaults],
   );
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;
 }

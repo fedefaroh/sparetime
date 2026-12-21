@@ -1,0 +1,71 @@
+# SPT-P03 — Data Preservation & Essential Programs
+Status: **Implemented — Unverified**. No publish. SPT-P04, Workstation, cloud sync and AI not started.
+
+## 1. Starting revision
+`26df1957492c326de78c6e081c2ede76c93ed42a` (= checkpoint `SPT-P02-identity-access-foundation`, id `6b2986833ce96a4e9866c6a0`), clean working tree.
+
+## 2. Storage inventory
+All saved work and preferences are browser localStorage, device-local, shared by everyone using that browser profile, never keyed by account, never sent to the server. No IndexedDB. No program work is stored in entities (entities hold only accounts/ownership/credit/orders, SPT-P02).
+
+| Feature | Key | Format | Write | Read / restore | Errors |
+|---|---|---|---|---|---|
+| Notes | `sparetime.notes.v1` (+ `sparetime.notes.backup.<ms>` on explicit fresh start) | JSON `{version:1, notes:[{id,title,body,updatedAt,deletedAt}], selectedId}` | synchronous on every change (no timer) | on open, once per page; validated; selection falls back to newest active | read blocked → memory only, "could not be saved"; invalid → recovery screen, raw kept |
+| Pixel Draw | `sparetime.pixeldraw.v1` (+ `.backup.<ms>`) | 1024-char `0/1` string | stroke end, Undo, Clear, mid-stroke close | on open; validated | invalid → recovery screen; failure status shown |
+| Pattern Maker | `sparetime.patternmaker.v1` (+ `.backup.<ms>`) | JSON `{v:1, mode, cells}` | stroke end, mode, Undo, Clear | on open; validated | as Pixel Draw |
+| Cursor | `sparetime.cursor` | `hand`/`arrow`/`system` | on change | after mount; unknown → `hand` | write swallowed |
+| Pointer trail | `sparetime.cursor-trail` | `1`/`0` | on change | after mount; else off | write swallowed |
+| Reduce motion (Window Test only) | `sparetime.reduce-motion` | `1`/`0`, absent = follow system | on change | after mount | write swallowed |
+| Entrance seen | `sparetime.entered` | `1` | on enter | after mount | swallowed |
+| Dev test flag | `sparetime.testAccess` | `1` | dev only | dev only | grants nothing (SPT-P02) |
+| Purchase return | sessionStorage | JSON scope | before checkout | once, removed | — |
+Temporary only (memory, lost on refresh): Undo history, Clock timers' running display, Calculator, Tic-Tac-Toe, Camera/Photo Booth captures (download only, never stored), Last Kick/Mothlight sessions, navigation return context (history state, A03).
+
+## 3. Confirmed defects (source trace)
+- **D1 Notes cross-tab overwrite (data loss).** Every tab that had opened Notes rewrote its in-memory notebook on `pagehide` and on every tab hide, even when nothing changed. Sequence: tab A opens Notes; tab B edits notes; A is hidden or closed → A's older copy replaced B's edits.
+- **D2 Read-failure overwrite (data loss, rare).** If reading storage threw but writing later worked, Notes, Pixel Draw and Pattern Maker started empty and their first save replaced the unread stored work.
+- **D3 Newer format overwrite.** Notes ignored `version`; a future-format notebook would load and be rewritten as version 1, dropping unknown fields.
+- **D4 Malformed motion value.** Any stored value other than `1` became an explicit "motion on" instead of following the system setting.
+- **D5 Settings success text on failure.** "Saved in this browser only." showed even when the write failed.
+Not defects: rapid edits (synchronous whole-notebook write, latest wins), close during save (no pending saves exist), switching notes (ids immutable, only the edited note changes), delete (soft delete with confirm, restore, permanent delete only from Recently Deleted, failed write changes nothing), corrupted notebook (recovery screen: Try again / Export saved data / Start new with backup; nothing auto-overwritten), Settings reset (clears only cursor and trail keys).
+
+## 4. Changes
+1. `notes-store.js`: page-hide only retries a write that failed (`dirty`); listens for `storage` events and adopts another tab's valid notebook unless this tab holds an unsaved edit; `readBlocked` stops all writes after a failed read; shared `parseNotebook` rejects `version` other than 1 or absent (opens the existing recovery screen, data untouched); a refused strict write does not mark the notebook dirty.
+2. `pixel-draw-store.js`, `pattern-store.js`: `readBlocked` guard (no write after a failed read).
+3. `storage.js`: `readStoredBool` returns null for anything but `1`/`0`; writes return true/false.
+4. `PreferencesProvider.jsx`: refuses unknown cursor ids; tracks `saveFailed`; reset comment states its scope.
+5. `SettingsProgram.jsx`: shows "Couldn't be saved in this browser. The change lasts until this page closes." only when a write failed; otherwise the existing text.
+
+## 5. Files
+`src/lib/notes-store.js` · `src/lib/pixel-draw-store.js` · `src/lib/pattern-store.js` · `src/lib/storage.js` · `src/components/sparetime/PreferencesProvider.jsx` · `src/components/sparetime/programs/SettingsProgram.jsx` · new `tests/spt-p03-data-preservation.test.js` · this document.
+
+## 6. Storage formats and migration
+No key renamed, cleared or migrated; no format changed. Notes written before `version` existed, and notes without `deletedAt`, still open. A `version` other than 1 is now treated as unreadable (non-destructive). Existing records on users' devices cannot be inspected by the agent (browser-local).
+
+## 7. Notes verification
+Supported: create, edit title/body (200-char title cap), list sorted by last edit, select, rename via title, export .txt, delete to Recently Deleted, restore, permanent delete, recovery screen, save-status line. No manual save (autosave on every keystroke). Empty notes are kept as "Untitled". No version history (not required).
+
+## 8. Settings verification
+| Setting | Default | Effect | Persistence | Scope |
+|---|---|---|---|---|
+| Cursor (Pixel Hand / Pixel Arrow / System) | Pixel Hand | `--st-cursor` + `data-st-cursor` on `<html>`, so entrance, desktop, windows and menus follow | localStorage, restored after mount | device-local |
+| Pointer trail | off | trail on mouse/trackpad; hidden with reduced motion and on touch | localStorage | device-local |
+| Restore defaults | — | clears the two keys above only | — | — |
+Reduce motion exists only in the dev Window Test settings panel; not part of Settings. Cross-tab: a preference change in one tab reaches other tabs on their next load (not live).
+
+## 9. Account boundaries
+Local work is per browser profile, not per account: guests and every account using the same browser see the same notes and drawings; sign-in and sign-out neither hide nor move them. No cross-account privacy is claimed for local data. This is the existing design; changing it belongs to the future Workstation sync package. No privacy defect beyond this documented scope was found; SPT-P02 access code untouched.
+
+## 10. Tests, lint, build
+Added 11 tests (legacy restore, malformed/invalid/newer-version kept, read failure never writes, write failure reported and recovered, rapid edits + reload, stale tab, delete/restore/purge scope, draft read-failure guard, preference validation and write results, reset scope, account boundary). No existing test changed. Inventory 114 + 11 = 125. Execution by the building agent: NOT RUN (no permitted command runner). Run `node --test tests/*.test.js`, `npm run lint`, `npm run build`.
+
+## 11. Browser verification
+NOT performed by the building agent (Testing Agent is owner-operated). TA01–TA10 outstanding.
+
+## 12. Visual preservation
+No layout, style or copy change except the Settings failure line, which appears only when saving fails.
+
+## 13. Limitations
+Simultaneous typing in the same note in two tabs: last keystroke wins per save (each tab now syncs from the other). A tab with an unsaved (failed) edit ignores other tabs until it saves. Preferences are not live-synced across tabs. Local data is lost if the browser clears site data. Restored drafts after a refresh have no Undo history (by design).
+
+## 14. Acceptance
+AC01 PASS · AC02 PASS by source + tests (not run) · AC03 PASS by source + tests (not run) · AC04 PASS by source + tests (not run) · AC05–AC08 PASS by source; runtime NOT VERIFIED · AC09 PASS by source + tests (not run) · AC10 PASS · AC11 PASS by source; runtime NOT VERIFIED · AC12 PASS by source; runtime NOT VERIFIED · AC13 PASS by source + test (not run) · AC14 PASS by source + test (not run) · AC15 PASS (documented device-local) · AC16 PASS by source (no navigation code changed); runtime NOT VERIFIED · AC17 PASS by source (no access code changed) · AC18 NOT VERIFIED · AC19 NOT VERIFIED · AC20 NOT VERIFIED · AC21 PASS by source; screenshots not compared · AC22 PASS · AC23 pending owner checkpoint `SPT-P03-data-preservation`.

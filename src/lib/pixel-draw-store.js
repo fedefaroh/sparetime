@@ -34,7 +34,14 @@ export function usePixelDraw() {
   return useSyncExternalStore(subscribe, () => snapshot, () => snapshot);
 }
 
+// True when the stored draft could not be read: never write over it.
+let readBlocked = false;
+
 function save() {
+  if (readBlocked) {
+    saveStatus = "failed";
+    return;
+  }
   try {
     window.localStorage.setItem(KEY, Array.from(cells).join(""));
     saveStatus = "saved";
@@ -55,10 +62,12 @@ function readDraft() {
   try {
     stored = window.localStorage.getItem(KEY);
   } catch {
+    readBlocked = true;
     saveStatus = "failed";
     phase = "ready";
     return;
   }
+  readBlocked = false;
   if (stored === null) {
     phase = "ready";
   } else if (/^[01]+$/.test(stored) && stored.length === SIZE * SIZE) {

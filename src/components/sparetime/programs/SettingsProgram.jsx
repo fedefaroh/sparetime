@@ -10,7 +10,7 @@ const BTN =
 /** Desktop settings: cursor choice and the pointer trail, saved in this browser. */
 export default function SettingsProgram() {
   const closeProgram = useCloseProgram();
-  const { cursor, trail, setCursor, setTrail, restoreDefaults } = usePreferences();
+  const { cursor, trail, saveFailed, setCursor, setTrail, restoreDefaults } = usePreferences();
   const { reduceMotion } = useSparetime();
 
   return (
@@ -63,7 +63,13 @@ export default function SettingsProgram() {
           <button type="button" onClick={restoreDefaults} className={BTN}>
             Restore defaults
           </button>
-          <p className="text-xs text-[var(--st-ink-soft)]">Saved in this browser only.</p>
+          {saveFailed ? (
+            <p role="alert" className="text-xs text-[var(--st-ink)]">
+              Couldn’t be saved in this browser. The change lasts until this page closes.
+            </p>
+          ) : (
+            <p className="text-xs text-[var(--st-ink-soft)]">Saved in this browser only.</p>
+          )}
         </div>
       </div>
     </ProgramWindow>
