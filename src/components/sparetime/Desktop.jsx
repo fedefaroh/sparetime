@@ -5,10 +5,10 @@ import ProgramIcon from "@/components/sparetime/ProgramIcon";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { useOwnership } from "@/components/sparetime/OwnershipProvider";
 import { PAID_PROGRAMS } from "@/lib/paid-catalog";
-import { clearReturn } from "@/lib/program-return";
+import { clearReturn, currentEntryReturn, markCurrentEntry } from "@/lib/program-return";
 import { useProgramResolver } from "@/hooks/useProgramResolver";
 import { createActivationGuard } from "@/lib/program-activation";
-import { openedFrom } from "@/lib/program-history";
+import { desktopReturnOf, openedFrom } from "@/lib/program-history";
 import { MORE_PROGRAMS, RESERVED_PROGRAMS, SETTINGS_PROGRAM, TEST_ACCESS_PROGRAMS, TEST_PROGRAM } from "@/lib/programs";
 import { useTestAccess } from "@/hooks/useTestAccess";
 
@@ -38,7 +38,10 @@ export default function Desktop({ background = false }) {
     clearReturn(); // reaching the desktop ends any pending return to a program
     // Without a return record (e.g. a program opened by URL then closed) the
     // desktop shell itself is the focus target.
-    if (returnTargetRef.current === undefined) returnTargetRef.current = takeDesktopReturn() ?? null;
+    // Memory first; after a refresh, this desktop entry's own return target.
+    if (returnTargetRef.current === undefined) {
+      returnTargetRef.current = takeDesktopReturn() ?? desktopReturnOf(currentEntryReturn()) ?? null;
+    }
     const next = returnTargetRef.current;
     if (next) window.scrollTo(0, next.scrollY);
     const icon = next?.id ? document.getElementById(`program-${next.id}`) : null;
@@ -53,6 +56,7 @@ export default function Desktop({ background = false }) {
     return activate(async () => {
       rememberOpen(program.id);
       const origin = { kind: "desktop", focus: program.id, scrollY: window.scrollY };
+      markCurrentEntry({ focus: origin.focus, scrollY: origin.scrollY });
       await navigate({ to: "/program/$programId", params: { programId: program.id }, state: openedFrom(origin) });
     });
   };

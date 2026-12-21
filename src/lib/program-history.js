@@ -47,6 +47,33 @@ export function readOrigin(raw, isKnownProgram) {
   return null;
 }
 
+/**
+ * The entry being left keeps its own return target as well (A03-W2-F), so
+ * browser Back restores focus and place even after a refresh lost memory.
+ * Existing state (router keys, the in-app mark and origin) is preserved.
+ */
+export function withReturn(historyState, restore) {
+  return { ...(isPlainObject(historyState) ? historyState : {}), sparetimeReturn: restore };
+}
+
+/** The entry's own return target: a small plain object, or null. */
+export function readEntryReturn(historyState) {
+  const raw = isPlainObject(historyState) ? historyState.sparetimeReturn : null;
+  if (!isPlainObject(raw)) return null;
+  try {
+    return JSON.stringify(raw).length <= MAX_RESTORE_CHARS ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A desktop entry's return target as { id, scrollY }, or null. */
+export function desktopReturnOf(restore) {
+  if (!isPlainObject(restore)) return null;
+  const origin = readOrigin({ ...restore, kind: "desktop" });
+  return { id: origin.focus, scrollY: origin.scrollY };
+}
+
 /** The current entry's origin, only when Sparetime opened it. */
 export function originOf(historyState, isKnownProgram) {
   return wasOpenedInApp(historyState) ? readOrigin(historyState.sparetimeOrigin, isKnownProgram) : null;

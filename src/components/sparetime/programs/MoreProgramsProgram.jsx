@@ -10,7 +10,7 @@ import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { useCredit } from "@/hooks/useCredit";
 import { usePurchase } from "@/hooks/usePurchase";
 import { openedFrom } from "@/lib/program-history";
-import { stageReturn, takeReturn } from "@/lib/program-return";
+import { currentEntryReturn, markCurrentEntry, stageReturn, takeReturn } from "@/lib/program-return";
 import { COLLECTION_TOTAL_CENTS, PAID_PROGRAMS, SHOW_FREE_PROGRAM_PRICES, findPaidProgram, formatPrice } from "@/lib/paid-catalog";
 
 const BTN =
@@ -37,7 +37,7 @@ export default function MoreProgramsProgram() {
 
   // Coming back from a program opened here: same scroll position, focus on its Open button.
   useEffect(() => {
-    const back = takeReturn("more-programs");
+    const back = takeReturn("more-programs") ?? currentEntryReturn();
     if (!back) return;
     if (bodyRef.current) bodyRef.current.scrollTop = Number(back.scrollTop) || 0;
     if (typeof back.focus === "string") document.getElementById(back.focus)?.focus({ preventScroll: true });
@@ -47,6 +47,7 @@ export default function MoreProgramsProgram() {
     // The program's entry records this storefront as its origin: Close steps back here.
     const restore = { scrollTop: bodyRef.current?.scrollTop ?? 0, focus };
     stageReturn("more-programs", restore);
+    markCurrentEntry(restore);
     const origin = { kind: "program", programId: "more-programs", restore };
     navigate({ to: "/program/$programId", params: { programId }, state: openedFrom(origin) });
   };

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useRouter } from "@tanstack/react-router";
+import { useHydrated, useNavigate, useRouter } from "@tanstack/react-router";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import DeskPanel from "@/components/sparetime/signalroom/DeskPanel";
 import Investigation from "@/components/sparetime/signalroom/Investigation";
@@ -26,7 +26,12 @@ export default function SignalRoomProgram() {
   const router = useRouter();
   // Opened from The Third Channel: read from this entry's history origin after
   // mount, so it survives refresh and matches the server render first.
-  const [fromArticle, setFromArticle] = useState(false);
+  // On in-app navigation (already hydrated) it is known on the first render,
+  // so the back button does not pop in a frame later (A03-W2-F06).
+  const hydrated = useHydrated();
+  const readFromArticle = () =>
+    originOf(router.state.location.state, (id) => id === "internet")?.programId === "internet";
+  const [fromArticle, setFromArticle] = useState(() => hydrated && readFromArticle());
   useEffect(() => {
     setFromArticle(originOf(router.state.location.state, (id) => id === "internet")?.programId === "internet");
   }, [router]);

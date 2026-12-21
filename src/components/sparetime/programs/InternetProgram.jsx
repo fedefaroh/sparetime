@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useHydrated, useNavigate } from "@tanstack/react-router";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import ArticlePage from "@/components/sparetime/internet/ArticlePage";
 import SearchHome from "@/components/sparetime/internet/SearchHome";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { PAGES } from "@/lib/internet-pages";
 import { openedFrom } from "@/lib/program-history";
-import { peekReturn, stageReturn, takeReturn } from "@/lib/program-return";
+import { currentEntryReturn, markCurrentEntry, peekReturn, stageReturn, takeReturn } from "@/lib/program-return";
 import { readInternetSnapshot } from "@/lib/internet-snapshot";
 
 const readSnapshot = (raw) => readInternetSnapshot(raw, PAGES);
@@ -22,7 +22,13 @@ export default function InternetProgram() {
   const closeProgram = useCloseProgram();
   const navigate = useNavigate();
   const bodyRef = useRef(null);
-  const [restored] = useState(() => readSnapshot(peekReturn("internet")));
+  // Memory first; after a refresh elsewhere, this entry's own return target.
+  // History state is read only once hydrated (client navigation such as
+  // browser Back), so a server-rendered first paint always matches.
+  const hydrated = useHydrated();
+  const [restored] = useState(() =>
+    readSnapshot(peekReturn("internet") ?? (hydrated ? currentEntryReturn() : null)),
+  );
   const positions = useRef(restored?.positions ?? {});
   const [stack, setStack] = useState(restored?.stack ?? []); // [] is the search page
   const [moved, setMoved] = useState(Boolean(restored));
@@ -61,6 +67,7 @@ export default function InternetProgram() {
     remember();
     const restore = { stack, query, positions: { ...positions.current } };
     stageReturn("internet", restore);
+    markCurrentEntry(restore);
     const origin = { kind: "program", programId: "internet", restore };
     navigate({ to: "/program/$programId", params: { programId }, state: openedFrom(origin) });
   };
