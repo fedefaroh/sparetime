@@ -69,3 +69,15 @@ Simultaneous typing in the same note in two tabs: last keystroke wins per save (
 
 ## 14. Acceptance
 AC01 PASS · AC02 PASS by source + tests (not run) · AC03 PASS by source + tests (not run) · AC04 PASS by source + tests (not run) · AC05–AC08 PASS by source; runtime NOT VERIFIED · AC09 PASS by source + tests (not run) · AC10 PASS · AC11 PASS by source; runtime NOT VERIFIED · AC12 PASS by source; runtime NOT VERIFIED · AC13 PASS by source + test (not run) · AC14 PASS by source + test (not run) · AC15 PASS (documented device-local) · AC16 PASS by source (no navigation code changed); runtime NOT VERIFIED · AC17 PASS by source (no access code changed) · AC18 NOT VERIFIED · AC19 NOT VERIFIED · AC20 NOT VERIFIED · AC21 PASS by source; screenshots not compared · AC22 PASS · AC23 pending owner checkpoint `SPT-P03-data-preservation`.
+
+# 15. Independent connected verification — December 21, 2026
+
+**Independent command execution against revision `5667da8ddeabd82187c6a578433ccad1727e5fa3`:** `node --test tests/*.test.js` **125/125 PASS** (114 existing, 11 new), `npm run lint` PASS, `npm run build` PASS; exit code 0. The builder's prior NOT RUN statements are superseded by executed results. New tests include simulated storage failures, stale-tab closing, format validation, draft read-block protection and preference behavior. Simulated events do not prove live multi-tab concurrent editing.
+
+**Browser Testing Agent observations (same source revision):**
+- **P03-TA02** `6b2989a7e17f866fd2fb99b5`: `goal_accomplished`. A disposable note P03-REFRESH-TEST with body 'refresh evidence' was created; after two F5 attempts, the note appeared with correct content on reopening. The agent could not conclusively prove a true full-document reload; **full-refresh persistence remains partially verified**. The agent deleted the disposable note to Recently Deleted, with no other active notes shown.
+- **P03-TA03** `6b2989a8b652faba1b6d2ff4`: `goal_accomplished`. Pixel Arrow choice survived Settings close/reopen and an F5 refresh; reset manually to Pixel Hand afterward. The agent inferred rather than independently recorded the original cursor setting; the post-reset value was shown, but not re-opened to confirm.
+- **P03-TA01** `6b2989a5ee23aaf265670853`: **pending independent final test report at this documentation update**, must not be marked passed without the final agent analysis.
+
+**Final acceptance update:** AC18 PASS (125/125 executed); AC19 PASS (lint/build executed); AC20 PARTIAL (Notes and Settings observed, true browser reload not fully proven, cross-tab real browser, failure injection, deletion restore and mobile not all exercised). AC07 PARTIAL browser + unit. AC12 PASS for tested Settings reopen, partial refresh proof. AC23 checkpoint pending. Preserve high-priority open boundaries: local browser data not account-private, site-data clearing erases it, and multi-tab simultaneous editing is last-keystroke-wins. No implementation source changes by independent verifier.
+
