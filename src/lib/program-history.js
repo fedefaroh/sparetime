@@ -74,6 +74,18 @@ export function desktopReturnOf(restore) {
   return { id: origin.focus, scrollY: origin.scrollY };
 }
 
+/**
+ * The shared inter-program contract (SPT-P01): a program may open another only
+ * when the destination is a registered id, the origin is well-formed, and the
+ * destination is not the origin itself (no self-loop). Identity only: access
+ * is still decided by the program route for every destination.
+ */
+export function isValidDestination(destination, origin, isKnownProgram) {
+  if (typeof destination !== "string" || !ID.test(destination) || !isKnownProgram(destination)) return false;
+  const from = readOrigin(origin, isKnownProgram);
+  return Boolean(from) && !(from.kind === "program" && from.programId === destination);
+}
+
 /** The current entry's origin, only when Sparetime opened it. */
 export function originOf(historyState, isKnownProgram) {
   return wasOpenedInApp(historyState) ? readOrigin(historyState.sparetimeOrigin, isKnownProgram) : null;

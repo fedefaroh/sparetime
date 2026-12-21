@@ -49,3 +49,6 @@ export const PROGRAM_COMPONENTS = {
 export function resolveProgram(programId, access) {
   return resolveProgramIn(PROGRAM_COMPONENTS, programId, access);
 }
+
+/** Identity only (never access): is this a registered program id? */
+export const isRegisteredProgram = (programId) => resolveProgram(programId).status !== "unknown";

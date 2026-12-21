@@ -10,6 +10,7 @@ import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { useSignalDesk } from "@/hooks/useSignalDesk";
 import { openedFrom, originOf } from "@/lib/program-history";
 import { useProgramAccess } from "@/hooks/useProgramAccess";
+import { createActivationGuard } from "@/lib/program-activation";
 
 const BUTTON =
   "st-hand inline-flex min-h-[2.75rem] items-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-3 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px";
@@ -24,6 +25,7 @@ export default function SignalRoomProgram() {
   const navigate = useNavigate();
   const desk = useSignalDesk();
   const router = useRouter();
+  const [activate] = useState(createActivationGuard);
   // Opened from The Third Channel: read from this entry's history origin after
   // mount, so it survives refresh and matches the server render first.
   // On in-app navigation (already hydrated) it is known on the first render,
@@ -45,13 +47,16 @@ export default function SignalRoomProgram() {
     fromArticle
       ? closeProgram()
       : navigate({ to: "/program/$programId", params: { programId: "internet" }, replace: true, state: true });
+  // One opening per burst of clicks or taps, released even if navigation fails.
   const openMore = () =>
-    navigate({
-      to: "/program/$programId",
-      params: { programId: "more-programs" },
-      search: { locked: "signal-room" },
-      state: openedFrom({ kind: "program", programId: "signal-room" }),
-    });
+    activate(() =>
+      navigate({
+        to: "/program/$programId",
+        params: { programId: "more-programs" },
+        search: { locked: "signal-room" },
+        state: openedFrom({ kind: "program", programId: "signal-room" }),
+      }),
+    );
   const switchMode = (next) => {
     desk.stop();
     setInvestigating(next);

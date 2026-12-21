@@ -2,10 +2,8 @@ import { useCallback } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { planClose } from "@/lib/program-history";
-import { resolveProgram } from "@/lib/program-registry";
+import { isRegisteredProgram as isKnownProgram } from "@/lib/program-registry";
 import { stageReturn } from "@/lib/program-return";
-
-const isKnownProgram = (id) => resolveProgram(id).status !== "unknown";
 
 /**
  * Closing a program. Opened inside Sparetime: stage the origin's focus/scroll

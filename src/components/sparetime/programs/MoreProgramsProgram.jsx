@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import AccountPanel from "@/components/sparetime/more/AccountPanel";
 import CatalogEntry from "@/components/sparetime/more/CatalogEntry";
@@ -9,7 +9,9 @@ import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { useCredit } from "@/hooks/useCredit";
 import { usePurchase } from "@/hooks/usePurchase";
-import { openedFrom } from "@/lib/program-history";
+import { isValidDestination, openedFrom } from "@/lib/program-history";
+import { createActivationGuard } from "@/lib/program-activation";
+import { isRegisteredProgram } from "@/lib/program-registry";
 import { currentEntryReturn, markCurrentEntry, stageReturn, takeReturn } from "@/lib/program-return";
 import { COLLECTION_TOTAL_CENTS, PAID_PROGRAMS, SHOW_FREE_PROGRAM_PRICES, findPaidProgram, formatPrice } from "@/lib/paid-catalog";
 
@@ -21,6 +23,7 @@ export default function MoreProgramsProgram() {
   const closeProgram = useCloseProgram();
   const navigate = useNavigate();
   const bodyRef = useRef(null);
+  const [activate] = useState(createActivationGuard);
   const { status, owns, preview, canAccess } = useOwnership();
   const credit = useCredit();
   const purchase = usePurchase();
@@ -46,10 +49,14 @@ export default function MoreProgramsProgram() {
   const open = (programId, focus) => {
     // The program's entry records this storefront as its origin: Close steps back here.
     const restore = { scrollTop: bodyRef.current?.scrollTop ?? 0, focus };
-    stageReturn("more-programs", restore);
-    markCurrentEntry(restore);
     const origin = { kind: "program", programId: "more-programs", restore };
-    navigate({ to: "/program/$programId", params: { programId }, state: openedFrom(origin) });
+    if (!isValidDestination(programId, origin, isRegisteredProgram)) return;
+    // One opening per burst of clicks or taps, released even if navigation fails.
+    activate(async () => {
+      stageReturn("more-programs", restore);
+      markCurrentEntry(restore);
+      await navigate({ to: "/program/$programId", params: { programId }, state: openedFrom(origin) });
+    });
   };
 
   return (

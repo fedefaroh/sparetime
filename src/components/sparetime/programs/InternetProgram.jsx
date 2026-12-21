@@ -5,7 +5,9 @@ import ArticlePage from "@/components/sparetime/internet/ArticlePage";
 import SearchHome from "@/components/sparetime/internet/SearchHome";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { PAGES } from "@/lib/internet-pages";
-import { openedFrom } from "@/lib/program-history";
+import { isValidDestination, openedFrom } from "@/lib/program-history";
+import { createActivationGuard } from "@/lib/program-activation";
+import { isRegisteredProgram } from "@/lib/program-registry";
 import { currentEntryReturn, markCurrentEntry, peekReturn, stageReturn, takeReturn } from "@/lib/program-return";
 import { readInternetSnapshot } from "@/lib/internet-snapshot";
 
@@ -22,6 +24,7 @@ export default function InternetProgram() {
   const closeProgram = useCloseProgram();
   const navigate = useNavigate();
   const bodyRef = useRef(null);
+  const [activate] = useState(createActivationGuard);
   // Memory first; after a refresh elsewhere, this entry's own return target.
   // History state is read only once hydrated (client navigation such as
   // browser Back), so a server-rendered first paint always matches.
@@ -66,10 +69,14 @@ export default function InternetProgram() {
   const openProgram = (programId) => {
     remember();
     const restore = { stack, query, positions: { ...positions.current } };
-    stageReturn("internet", restore);
-    markCurrentEntry(restore);
     const origin = { kind: "program", programId: "internet", restore };
-    navigate({ to: "/program/$programId", params: { programId }, state: openedFrom(origin) });
+    if (!isValidDestination(programId, origin, isRegisteredProgram)) return;
+    // One opening per burst of clicks or taps, released even if navigation fails.
+    activate(async () => {
+      stageReturn("internet", restore);
+      markCurrentEntry(restore);
+      await navigate({ to: "/program/$programId", params: { programId }, state: openedFrom(origin) });
+    });
   };
 
   const backLabel = previousId ? `Back to ${PAGES[previousId].title}` : "Back to search";
