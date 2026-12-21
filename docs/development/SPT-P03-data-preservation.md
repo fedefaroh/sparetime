@@ -112,3 +112,5 @@ AC01 PASS · AC02 PASS by source + tests (not run) · AC03 PASS by source + test
 
 **Status:** Implemented — Partially Verified. Checkpoint `SPT-P03-data-preservation-essential-programs` pending all of the above passing; then record the verified revision and mark Complete — Verified.
 
+**Update:** outstanding browser checks passed externally at `23afba3` on a local copy; touch and storage failure were simulated.
+

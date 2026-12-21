@@ -1,6 +1,8 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import Entrance from "@/components/sparetime/Entrance";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
+import { createEntranceTransition } from "@/lib/entrance-transition";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -14,15 +16,32 @@ export const Route = createFileRoute("/")({
 
 // `/` always shows the entrance. A saved entry flag never skips it; the visitor
 // enters with one activation, which adds one history entry so Back returns here.
+// The press runs the entrance sequence; leaving mid-sequence cancels it.
 function EntranceRoute() {
-  const { enter, rememberEntry } = useSparetime();
+  const { enter, rememberEntry, reduceMotion } = useSparetime();
   const navigate = useNavigate();
+  const router = useRouter();
+  const [phase, setPhase] = useState("idle");
+  const [head, setHead] = useState(0);
+  const transitionRef = useRef(null);
+
+  useEffect(() => () => transitionRef.current?.cancel(), []);
 
   const handleEnter = () => {
-    rememberEntry();
-    enter();
-    navigate({ to: "/desktop" });
+    if (transitionRef.current) return;
+    transitionRef.current = createEntranceTransition({
+      reduceMotion,
+      preload: () => router.preloadRoute({ to: "/desktop" }),
+      onPhase: setPhase,
+      onStep: setHead,
+      onEnter: () => {
+        rememberEntry();
+        enter();
+        navigate({ to: "/desktop" });
+      },
+    });
+    transitionRef.current.start();
   };
 
-  return <Entrance onEnter={handleEnter} />;
+  return <Entrance onEnter={handleEnter} phase={phase} head={head} />;
 }

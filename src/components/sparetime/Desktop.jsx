@@ -20,7 +20,9 @@ const GRID = "grid grid-cols-4 gap-x-1 gap-y-5 sm:grid-cols-5 sm:gap-x-3 sm:gap-
  */
 export default function Desktop({ background = false }) {
   const navigate = useNavigate();
-  const { rememberOpen, takeDesktopReturn, reduceMotion } = useSparetime();
+  const { rememberOpen, takeDesktopReturn, isFreshEntry, reduceMotion } = useSparetime();
+  // Arriving from the entrance plays the glitch once; otherwise the quick fade.
+  const [glitch] = useState(() => !background && !reduceMotion && isFreshEntry());
   const shellRef = useRef(null);
   // Keep the same return target when React replays an effect during development.
   // Consuming it twice would focus the desktop shell instead of the opening icon.
@@ -69,15 +71,15 @@ export default function Desktop({ background = false }) {
       aria-hidden={background || undefined}
       data-reduce-motion={String(reduceMotion)}
       className={`st-stipple flex min-h-[100dvh] w-full flex-col outline-none ${
-        background ? "" : "st-fade-in"
+        background ? "" : glitch ? "st-glitch" : "st-fade-in"
       }`}
     >
-      <header className="flex items-center justify-between gap-3 border-b border-[var(--st-line)] px-4 py-3 sm:px-6">
+      <header className="st-glitch-header flex items-center justify-between gap-3 border-b border-[var(--st-line)] px-4 py-3 sm:px-6">
         <span className="st-wordmark text-[0.8125rem]">Sparetime</span>
         <RadioDock />
       </header>
 
-      <main className="mx-auto w-full max-w-3xl flex-1 px-3 pb-16 pt-10 sm:px-6 sm:pt-14">
+      <main className="st-glitch-main mx-auto w-full max-w-3xl flex-1 px-3 pb-16 pt-10 sm:px-6 sm:pt-14">
         <ul className={GRID}>
           {RESERVED_PROGRAMS.map((program) => (
             <li key={program.id}>

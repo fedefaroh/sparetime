@@ -200,6 +200,45 @@
 [data-reduce-motion="true"] .st-fade-in {
   animation: none;
 }
+
+/* Entrance glitch: three hard 50ms frames, then rest. Transform and clip-path only. */
+.st-glitch {
+  overflow-x: clip;
+}
+
+.st-glitch .st-glitch-header {
+  animation: st-glitch-header 150ms linear both;
+}
+
+.st-glitch .st-glitch-main {
+  animation: st-glitch-main 150ms linear both;
+}
+
+@keyframes st-glitch-header {
+  0%, 33.32% { transform: translateX(10px); }
+  33.33%, 66.65% { transform: translateX(-6px); }
+  66.66%, 99.99% { transform: translateX(2px); }
+  100% { transform: none; }
+}
+
+@keyframes st-glitch-main {
+  0%, 33.32% { transform: translateX(-12px); clip-path: inset(0 0 55% 0); }
+  33.33%, 66.65% { transform: translateX(8px); clip-path: inset(18% 0 0 0); }
+  66.66%, 99.99% { transform: translateX(-3px); clip-path: inset(0 0 0 0); }
+  100% { transform: none; clip-path: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-glitch .st-glitch-header,
+  .st-glitch .st-glitch-main {
+    animation: none;
+  }
+}
+
+[data-reduce-motion="true"] .st-glitch-header,
+[data-reduce-motion="true"] .st-glitch-main {
+  animation: none;
+}
 /* Shared frame resizing: no extra chrome or controls on touch-only devices. */
 
 [data-window-resize] { display: none; }

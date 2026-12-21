@@ -60,6 +60,10 @@ export function SparetimeProvider({ children }) {
       rememberEntry() {
         desktopReturn.current = { id: null, scrollY: 0 };
       },
+      // True when the desktop is being reached from the entrance. Read only.
+      isFreshEntry() {
+        return desktopReturn.current?.id === null;
+      },
       takeDesktopReturn() {
         const next = desktopReturn.current;
         desktopReturn.current = null;
