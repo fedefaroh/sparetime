@@ -54,3 +54,23 @@ Ownership (`ProgramOwnership`), preview (`PreviewAccess`) and account class are 
 
 ## 12. Acceptance
 AC01 PASS (source) · AC02 PASS by source; runtime NOT VERIFIED · AC03 PASS by source · AC04 PASS by source + tests (not run) · AC05 PASS (documented; test) · AC06 PASS by source + tests · AC07 PASS by source; not visible to the preview account (it has preview access, so the card shows Open), runtime NOT VERIFIED · AC08 PARTIAL (server functions enforced; restricted games client-only) · AC09 NOT VERIFIED at runtime (RLS admin-only by schema) · AC10 PASS by source; runtime NOT VERIFIED · AC11 PASS by source (presentation gate; see AC08) · AC12 PASS by source + tests · AC13 PASS by source + tests · AC14 PASS by source (error message + retry; Close unchanged) · AC15 PASS by source · AC16 PASS by source/screenshot · AC17 NOT VERIFIED (not run) · AC18 NOT VERIFIED (not run) · AC19 NOT VERIFIED · AC20 PASS by design review · AC21 PASS · AC22 pending owner checkpoint `SPT-P02-identity-access-foundation`.
+
+# 13. Independent connected verification — December 21, 2026
+
+**Source baseline:** `d0ae65387b3f4d4786f04ac0714518357d2d4a80` (clean before verification). **All 114 automated tests PASS**, `npm run lint` PASS, `npm run build` PASS, exit code 0. The builder's prior NOT RUN status is superseded by this independent execution. These tests include code-level inspection of RLS configuration and backend source invariants, not live two-account authorization proof.
+
+**Four Testing Agent scenarios (source revision d0ae653):**
+- P02-TA01 `6b2986170bac6fe2bc8717c5`: Notes and Signal Room free transmission opened and closed, Mothlight blocked at access gate with no play control. Agent indicated the session was already signed in, so this is **not a confirmed guest-session test**.
+- P02-TA02 `6b29861878b9b5cdc4bfefea`: storefront displayed “Full investigation: preview access required” with working “Play free transmission”; free Channel One played with transcript; full investigation linked to access-required messaging. Agent observed guest banner. No purchase.
+- P02-TA03 `6b298619b9f3315147ebb028`: direct Mothlight and Photo Booth routes showed locked access screens for tested non-owner context, Close and subsequent free Notes routing worked. Photo Booth observation weaker due laggy snapshots.
+- P02-TA04 `6b29861c7d1e3187bcd9b3e3`: sign-in prompt/cancel and desktop return operated, desktop-width labels readable; **requested 390×844 viewport could not be set by the agent, so mobile layout and touch remain NOT VERIFIED**. Not all storefront rows inspected.
+
+**Actual limitations and security risks:**
+1. Four restricted client-only programs are included in browser-delivered code despite UI locking. This does not protect the proprietary code from retrieval; do not claim real paid content confidentiality based on frontend gating. Before commercial sales, evaluate moving protected gameplay/assets/logic to an entitlement-controlled delivery/remote architecture, or explicitly accept that browser code is inspectable.
+2. Two-account authenticated RLS isolation and account-switch runtime tests **NOT VERIFIED**. Code-level policies are not equivalent to cross-account integration tests.
+3. The shared policy defaults any newly registered but unclassified program to **FREE**; future program registration must explicitly classify before exposure. Prefer fail-closed program classification as a separately reviewed hardening step, not an accidental free-program default.
+4. A development-only Window Test program is currently classified as allowed for guest direct URL; it is reported to contain no protected data, but should be checked for public-release exposure.
+5. Browser Forward, complete reload proof, touch, true mobile viewport and GitHub CI remain open from preceding packages.
+
+**Updated acceptance verdict:** AC17 PASS (114/114 executed), AC18 PASS (lint and build executed), AC07 PASS for observed non-owner/guest-facing Signal Room distinction, AC11 PASS for tested locked routes at UI level, AC19 PARTIAL (four browser scenarios; guest state/mobile/cross-account incomplete). AC08 and AC09 retain PARTIAL/NOT VERIFIED respectively for client-only games and live two-account proof; AC10 likewise NOT VERIFIED at runtime. AC22 checkpoint to be created after recording this evidence. **Package remains Implemented — Partially Verified, not security-complete.** No application source changes were made by the independent verifier.
+
