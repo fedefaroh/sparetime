@@ -50,8 +50,15 @@ export default function ProgramIcon({ program, available = false, onOpen }) {
       type="button"
       onClick={() => onOpen(program)}
       onKeyDown={(event) => {
-        // A held Enter or Space must not keep re-activating the icon.
-        if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault();
+        // Activate Space on keydown as well as environments that do not synthesize
+        // a native button click on keyup. Prevent the default to avoid a second
+        // activation and page scroll; held keys never open another window.
+        if (event.key === " " || event.key === "Spacebar") {
+          event.preventDefault();
+          if (!event.repeat) onOpen(program);
+          return;
+        }
+        if (event.repeat && event.key === "Enter") event.preventDefault();
       }}
       className="st-hand flex min-h-[2.75rem] min-w-[2.75rem] w-full flex-col items-center gap-2 border border-transparent px-1 py-2 text-center transition-colors hover:border-[var(--st-line)] hover:bg-[var(--st-paper-deep)] active:translate-y-px"
     >
