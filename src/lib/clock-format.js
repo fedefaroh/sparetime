@@ -20,7 +20,12 @@ export function clockTime(date) {
   return date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" });
 }
 
-// The home window and the Sill: "10:34 PM" and "Monday, December 21".
+// The System Bar: "Dec 21".
+export function shortDate(date) {
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+// The System Bar and the Pocket display: "10:34 PM" and "Monday, December 21".
 export function shortTime(date) {
   return date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 }

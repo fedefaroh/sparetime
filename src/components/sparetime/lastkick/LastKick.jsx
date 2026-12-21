@@ -18,8 +18,8 @@ export default function LastKick() {
 
   return (
     <ProgramWindow title="Last Kick" onClose={closeProgram}>
-      <div className="mx-auto flex w-full max-w-[44rem] flex-col items-center gap-3 window-wide:flex-row window-wide:items-start window-wide:justify-center">
-        <div className="relative order-1 w-full max-w-[min(100%,calc((100dvh_-_20rem)*1.1))] window-wide:order-2 window-wide:max-w-[min(60%,calc((100dvh_-_6rem)*1.1))]">
+      <div className="mx-auto flex w-full max-w-[72rem] flex-col items-center gap-3 window-wide:flex-row window-wide:items-start window-wide:justify-center">
+        <div className="st-kick-stage relative order-1 w-full max-w-[min(100%,calc((100dvh_-_20rem)*1.1))] window-wide:order-2">
           <Field game={game} />
           {ui.label && !paused ? (
             <p

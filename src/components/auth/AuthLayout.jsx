@@ -1,23 +1,30 @@
-// Full-screen card shared by the auth pages; it sets its own color tokens so it stays readable under any theme.
+import SystemSurface from "@/components/sparetime/SystemSurface";
+
+// The Sparetime system surface shared by the auth pages. Visual only: every flow, redirect and check lives in the pages.
 export function AuthLayout({ icon: Icon, title, subtitle, footer, children }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] text-foreground">
-      <div className="w-full max-w-md">
-        <div className="mb-8 text-center">
-          <div className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-primary">
-            <Icon className="h-7 w-7 text-primary-foreground" aria-hidden="true" />
-          </div>
-          <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
-          {subtitle && <p className="mt-2 text-muted-foreground">{subtitle}</p>}
+    <SystemSurface
+      below={
+        <>
+          {footer && <p className="mt-6 text-center text-[15px] text-[var(--st-ink-soft)]">{footer}</p>}
+          <p className="mt-4 text-center text-[15px]">
+            <a href="/desktop" className="text-[var(--st-ink-soft)] underline hover:text-[var(--st-ink)]">
+              Cancel and return to Sparetime
+            </a>
+          </p>
+        </>
+      }
+    >
+      <div className="mb-6 flex items-start gap-3">
+        <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--st-radius)] border-2 border-[var(--st-ink)] bg-[var(--st-cat-everyday)]">
+          <Icon className="h-5 w-5 text-[var(--st-ink)]" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <h1 className="st-title text-2xl leading-tight">{title}</h1>
+          {subtitle && <p className="mt-1 text-[15px] text-[var(--st-ink-soft)]">{subtitle}</p>}
         </div>
-        <div className="rounded-2xl border border-border bg-card p-8 text-card-foreground shadow-sm">{children}</div>
-        {footer && <p className="mt-6 text-center text-sm text-muted-foreground">{footer}</p>}
-        <p className="mt-4 text-center text-sm">
-          <a href="/desktop" className="text-muted-foreground underline hover:text-foreground">
-            Cancel and return to Sparetime
-          </a>
-        </p>
       </div>
-    </div>
+      {children}
+    </SystemSurface>
   );
 }

@@ -14,7 +14,7 @@ export default function MothlightGame() {
 
   return (
     <ProgramWindow title="Mothlight" onClose={closeProgram}>
-      <div className="mx-auto flex w-full max-w-[44rem] flex-col items-center gap-3 window-wide:flex-row window-wide:items-start window-wide:justify-center">
+      <div className="mx-auto flex w-full max-w-[72rem] flex-col items-center gap-3 window-wide:flex-row window-wide:items-start window-wide:justify-center">
         <div className="order-2 w-full space-y-2 text-center window-wide:order-1 window-wide:w-40 window-wide:text-left">
           <p aria-live="polite" className="font-display text-[1.25rem]">
             Lights {ui.score} / {LIGHTS.length}
@@ -31,7 +31,7 @@ export default function MothlightGame() {
         </div>
         <div
           className="relative order-1 w-full window-wide:order-2"
-          style={{ maxWidth: "min(100%, calc((100dvh - 9rem) * 1.1))" }}
+          style={{ maxWidth: "min(100%, calc((100dvh - 11rem) * 1.1))" }}
         >
           <Playfield canvasRef={game.canvasRef} fieldRef={game.fieldRef} field={game.field} />
           <Overlay ui={ui} paused={paused} onResume={game.resume} onRestart={game.restart} />

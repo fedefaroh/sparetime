@@ -47,7 +47,7 @@ export default function PhotoBooth() {
   const { status } = camera;
   return (
     <ProgramWindow title="Photo Booth" onClose={closeProgram}>
-      <div className="mx-auto flex w-full max-w-[34rem] flex-col items-center gap-4 window-wide:flex-row window-wide:items-start window-wide:justify-center">
+      <div className="mx-auto flex w-full max-w-[60rem] flex-col items-center gap-4 window-wide:flex-row window-wide:items-start window-wide:justify-center">
         {/* Always mounted so a stream can attach; never shown directly. */}
         <video ref={camera.videoRef} playsInline muted className="pointer-events-none absolute h-px w-px opacity-0" />
 

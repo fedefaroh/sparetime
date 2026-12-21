@@ -62,7 +62,7 @@ export default function MoreProgramsProgram() {
 
   return (
     <ProgramWindow title="More Programs" bodyRef={bodyRef} onClose={closeProgram}>
-      <div className="mx-auto w-full max-w-[44rem] space-y-4">
+      <div className="mx-auto w-full max-w-[60rem] space-y-4">
         {showLocked ? (
           <p role="status" className="border-2 border-[var(--st-ink)] p-3 text-sm">
             {status === "error" ? (
@@ -78,7 +78,7 @@ export default function MoreProgramsProgram() {
         ) : null}
         <OrderBanner openOrderId={credit.openOrder?.id} onContinue={purchase.start} />
         <AccountPanel balanceCents={credit.balanceCents} onAddCredit={() => purchase.start({ type: "topup" })} />
-        <ul className="space-y-3">
+        <ul className="grid gap-3 window-wide:grid-cols-2">
           {PAID_PROGRAMS.map((program) => (
             <CatalogEntry
               key={program.id}

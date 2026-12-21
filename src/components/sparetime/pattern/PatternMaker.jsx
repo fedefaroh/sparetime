@@ -36,7 +36,7 @@ export default function PatternMaker() {
 
   return (
     <ProgramWindow title="Pattern Maker" onClose={closeProgram}>
-      <div className="mx-auto grid max-w-[44rem] gap-4 window-mid:grid-cols-2 window-mid:items-start">
+      <div className="st-pattern-stage mx-auto grid gap-4 window-mid:grid-cols-2 window-mid:items-start">
         <section aria-label="Tile editor" className="mx-auto w-full space-y-2">
           <div className={`mx-auto ${SIZE}`}>
             <TileEditor cells={pattern.cells} value={tool === "pencil" ? 1 : 0} />

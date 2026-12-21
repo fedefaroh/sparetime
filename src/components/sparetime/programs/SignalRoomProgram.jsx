@@ -64,7 +64,7 @@ export default function SignalRoomProgram() {
 
   return (
     <ProgramWindow title="Signal Room" onClose={closeProgram}>
-      <div className="mx-auto w-full max-w-[44rem] space-y-4">
+      <div className="mx-auto w-full max-w-[60rem] space-y-4">
         {fromArticle ? (
           <button type="button" onClick={toArchive} className={BUTTON}>
             &larr; Back to The Third Channel

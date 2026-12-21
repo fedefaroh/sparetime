@@ -28,9 +28,8 @@ function ProgramRoute() {
   const Program = result.component;
 
   return (
-    <>
-      <Desktop background />
-      {result.status === "resolved" ? <Program /> : <AccessGate programId={programId} pending={result.pending} />}
-    </>
+    <Desktop activeId={programId}>
+      {result.status === "resolved" ? <Program key={programId} /> : <AccessGate programId={programId} pending={result.pending} />}
+    </Desktop>
   );
 }

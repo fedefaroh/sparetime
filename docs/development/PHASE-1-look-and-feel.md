@@ -38,7 +38,7 @@ Verified externally at beb52d0 (139 tests, lint, build, browser on a local copy)
 
 ## 1C — Sparetime's own system (C01, G01, G02, G03, G07, G09, G13)
 
-**Status: 1C Implemented, Unverified.** Starting revision `beb52d0`. Not published.
+**Status: 1C Verified externally at d1b1652 (142 tests, lint), replaced by Phase 1D.** Starting revision `beb52d0`. Not published.
 
 ### Changes
 - **Type:** Pixelify Sans (ligatures and contextual alternates off) for headings, pane and program titles, the Sill and large times; `--font-heading` is Pixelify Sans. Courier Prime (400, 700, italic) loads in the same Google Fonts link and is `--font-body` for everything else. Icon labels 14px, 13px on phones.
@@ -54,5 +54,46 @@ Verified externally at beb52d0 (139 tests, lint, build, browser on a local copy)
 ### Verification
 Not executed by the building agent. Run `node --test tests/*.test.js` (expect 142), `npm run lint`, `npm run build`, then the browser checks.
 
+## 1D — The Personal Computing Environment (C01, G01, G02, G03, G04, G07, G08, G09, G13, G17)
+
+**Status: The Personal Computing Environment — Implemented, Unverified.** Starting revision `d1b1652` (no intervening changes). Resulting revision: the next commit after `d1b1652` (not known to the building agent). Not published. Supersedes the 1C four-pane layout and the earlier "several programs at once" plan.
+
+### Summary
+- **One environment** for `/desktop` and every `/program/{id}`: `Desktop.jsx` (opening, switching, focus return, loading) renders `Machine.jsx` (layout only) with three regions: the Workspace (the one `main` landmark), the System Bar and the Program Library. Routes and route ids are unchanged.
+- **Presentation metadata** in `src/lib/machine.js` (no React): order, category, internal layout (pocket, page, stage) and a one-line description per program. Names and icons still come from `programs.js` and the paid catalog; ids are those of `PROGRAM_COMPONENTS`. Paid programs appear by the existing desktop rule (owned, or development test access for the test-access programs). Window Test is hidden from the library and keeps its route.
+- **Layouts** (CSS on `.st-machine[data-layout]`): Home (library `clamp(330px, 31vw, 460px)`, 3 columns, 60px System Bar under the Workspace), Pocket (Workspace up to 500px, height follows content, a dark time and date display beneath it; date only with Clock; library 3 columns, 6 at ≥1280px), Page (library `clamp(216px, 21vw, 320px)`, 2 columns), Stage (library 132px, 2 icon-only columns with names as accessible names and tooltips). Gaps 12px (8px below 900px), safe areas respected, no page scroll; Workspace and library scroll inside themselves. Layout changes are immediate (no transition), so reduced motion needs nothing extra.
+- **Below 900px:** home shows the Workspace (38%), System Bar and a 3-column library that scrolls; with a program open the Workspace takes the screen above the System Bar, which carries a **Programs** button using the existing close action. With an on-screen keyboard the environment fits the visible area and shows the program alone.
+- **Program Library:** tiles in category colors with ink labels, 8px corners and a 16px upper-right corner, 2px outline, 3px lower edge with a 2px pressed step. Empty slots complete the last group of six (12 → 12, 16 → 18, 17 → 18), are dashed, `aria-hidden` and not controls. The open program keeps its place as a quiet dashed tile (not a control), so nothing reorders. Selecting another program switches straight to it.
+- **Home Workspace:** dark display, slow pixel rain at 20% (still with reduced motion), the mark, and a large preview (icon on its category color, name, one line) of the hovered or focused program, else the last program that opened successfully and is still visible, else Notes. New isolated key `sparetime.home-preview` (program id string); no other key changed. The entrance loading sequence plays on the library with "Loading N of M" using the visible count.
+- **Program window:** a labelled region inside `main`, no longer a full-page modal: no `role="dialog"`, no page-level focus trap, no body scroll freeze. 48px title bar in the category color, program name in Anybody, Menu / Settings kept, a dark **Close**. Opening focuses the program title (never a text field) unless the program placed focus itself; closing returns focus to the program's tile. Escape closes only when not already used and no nested dialog is open; nested dialogs keep their Tab trap. `data-sparetime-program-window` kept.
+- **History:** opening from home pushes one entry as before. Switching replaces the current entry and keeps its origin (`switchedState` in `program-history.js`), so Back returns home; a desktop origin now focuses the program switched to. A direct link stays unmarked, so Close still goes to `/desktop`.
+- **Type:** Anybody (titles 700 at 115% width; large display 800 at 140%, -0.03em) and Atkinson Hyperlegible Next (400, 600, 700, italic) replace Pixelify Sans and Courier Prime, with system fallbacks. Inside the environment `text-xs` is 13px and `text-sm` 15px; body 16px.
+- **Materials:** new tokens for casing, casing edge, tile body, dark display, display text, five category colors, radii, outline and edge. shadcn tokens moved to the warm palette and an 8px radius.
+- **System-wide controls:** inside programs, bordered buttons get 8px corners, outlined ink buttons a 3px lower edge and a pressed step (replacing the 1B inversion), fields 6px corners, video and bordered images/canvases 6px corners, rounded scrollbars; panels rounded with a lower edge.
+- **Programs:** Signal Room and More Programs up to 60rem (More Programs cards in two columns when wide); Pixel Draw canvas `min(72%, 100dvh - 11rem)` when wide; Pattern Maker squares up to `100dvh - 20rem`; Mothlight and Last Kick up to `(100dvh - 11rem) × 1.1`; Camera and Photo Booth previews larger; Video shelf 70rem, player 60rem. Stage content centers vertically. No program logic, data, assets or output changed.
+- **Entrance:** casing, a large dark display with slow rain, the mark upper left `clamp(72px, 9vw, 140px)`, the wordmark at the bottom (10.6vw on phones, `min(11.2vw, 22dvh)` wider), then "A quiet little computer for spare moments." and a coral **Press to enter** below (stacked on phones). Blur, buffer, glitch and timing unchanged; the ring is light on the display.
+- **System pages:** sign-in, registration, forgot and reset password, consent, access not granted, two-step verification, not-found and error pages use one centered 480px system surface (`SystemSurface.jsx`) with a Sparetime title bar. Visual only.
+
+### Files
+Created: `src/lib/machine.js` · `src/components/sparetime/Machine.jsx` · `src/components/sparetime/SystemBar.jsx` · `src/components/sparetime/ProgramLibrary.jsx` · `src/components/sparetime/HomeWorkspace.jsx` · `src/components/sparetime/PocketInfo.jsx` · `src/components/sparetime/SystemSurface.jsx` · `src/hooks/useKeyboardInset.js` · `src/hooks/useHomePreview.js` · `tests/phase-1d-environment.test.js`.
+
+Modified: `src/components/sparetime/Desktop.jsx` · `ProgramWindow.jsx` · `ProgramIcon.jsx` · `Rain.jsx` · `Entrance.jsx` · `RadioDock.jsx` · `src/routes/program.$programId.jsx` · `src/routes/index.jsx` · `src/routes/__root.jsx` · `src/index.css` · `src/lib/program-history.js` (`switchedState`) · `src/lib/clock-format.js` (`shortDate`) · `src/hooks/useDesktopLoading.js` (restarts if the visible count changes while loading, never replays) · `src/components/auth/AuthLayout.jsx` · `src/components/auth/MfaParts.jsx` (styles only) · `src/components/NotFound.jsx` · `src/components/DefaultCatchBoundary.jsx` · sizing only: `programs/MoreProgramsProgram.jsx`, `programs/SignalRoomProgram.jsx`, `programs/CameraProgram.jsx`, `photobooth/PhotoBooth.jsx`, `photobooth/Stage.jsx`, `video/ClipShelf.jsx`, `video/ClipPlayer.jsx`, `mothlight/MothlightGame.jsx`, `lastkick/LastKick.jsx`, `pixeldraw/PixelCanvas.jsx`, `pattern/PatternMaker.jsx`.
+
+Removed: `src/components/sparetime/HomePane.jsx` · `TodayPane.jsx` · `Sill.jsx` · `src/lib/home-window.js` · `tests/phase-1c-system.test.js` · the 1C home styles, the title bar rain and the old entrance button styles. `Rain.jsx` kept and reused. Window geometry and resize files and their tests untouched.
+
+### Tests
+`tests/phase-1d-environment.test.js` (new, 17 tests) replaces the 3 tests of `tests/phase-1c-system.test.js`. Expected total 156. **Not executed.**
+
+### Known limitations and deviations
+- Moving between `/desktop` and a program remounts the environment (separate routes, kept to preserve route files and tests); switching between programs does not. Radio keeps playing because playback lives in `src/lib/playback.js`, not in the environment.
+- No layout transition was added (the directive allows up to 240ms; none keeps programs usable at once).
+- The home preview updates on hover and focus and does not announce itself to screen readers; tiles carry the names.
+- Programs' own inner text uses `text-sm` (now 15px) rather than 16px everywhere; only the shared overrides were applied, not a per-program rewrite.
+- Escape with focus in the Program Library does not close the program; it does inside the program.
+- Program interiors were aligned through shared styles and shared components, not redesigned one by one; some programs may still need individual visual review.
+
+### Outstanding external verification
+`node --test tests/*.test.js` (expect 156), `npm run lint`, `npm run build`; browser checks of every layout at desktop, tablet, phone portrait and landscape, short viewports and zoom; switching, Back/Forward, refresh and direct links; Close and Programs; keyboard focus and Escape; on-screen keyboard in Notes; Radio continuity; entrance timing; account pages; reduced motion.
+
 ### Next
-1D is several programs open at once. 1E is dark appearance and icon order.
+Phase 1E (Dark Appearance and Program Library Order), only after acceptance. Not started.

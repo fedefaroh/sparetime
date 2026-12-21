@@ -4,20 +4,20 @@
 
 @layer base {
   :root {
-    --background: 44 38% 92%;
+    --background: 42 22% 82%;
     --foreground: 40 9% 6%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
-    --accent: 0 0% 96.1%;
-    --accent-foreground: 0 0% 9%;
+    --card: 44 69% 96%;
+    --card-foreground: 40 9% 6%;
+    --popover: 44 69% 96%;
+    --popover-foreground: 40 9% 6%;
+    --primary: 40 9% 6%;
+    --primary-foreground: 44 50% 92%;
+    --secondary: 43 31% 91%;
+    --secondary-foreground: 40 9% 6%;
+    --muted: 43 31% 91%;
+    --muted-foreground: 37 7% 31%;
+    --accent: 43 31% 91%;
+    --accent-foreground: 40 9% 6%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
     --border: 42 18% 74%;
@@ -28,7 +28,7 @@
     --chart-3: 197 37% 24%;
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
-    --radius: 0px;
+    --radius: 0.5rem;
 
     /* Sparetime shared tokens: palette, geometry, control sizes, focus */
     --st-paper: #f3efe4;
@@ -46,9 +46,26 @@
     --st-focus-width: 2px;
     --st-focus-offset: 2px;
 
-    --font-heading: "Pixelify Sans", ui-monospace, "Courier New", monospace;
-    --font-body: "Courier Prime", ui-monospace, "Courier New", monospace;
-    --font-display: "Pixelify Sans", ui-monospace, "Courier New", monospace;
+    /* Phase 1D materials */
+    --st-casing: #dcd6c8;
+    --st-casing-edge: #b9b2a1;
+    --st-tile: #efebe0;
+    --st-display: #15161c;
+    --st-display-text: #f3efe4;
+    --st-cat-everyday: #8db4ff;
+    --st-cat-make: #ffc93c;
+    --st-cat-play: #ff8b6a;
+    --st-cat-listen: #7fd3a6;
+    --st-cat-system: #c9c2b2;
+    --st-radius-display: 10px;
+    --st-radius: 8px;
+    --st-radius-corner: 16px;
+    --st-outline: 2px;
+    --st-edge: 3px;
+
+    --font-heading: "Anybody", "Arial Black", "Helvetica Neue", Arial, sans-serif;
+    --font-body: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --font-display: "Anybody", "Arial Black", "Helvetica Neue", Arial, sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
@@ -105,6 +122,8 @@
 
   body {
     @apply bg-background text-foreground font-body;
+    font-size: 16px;
+    line-height: 1.5;
   }
 
   /*
@@ -144,35 +163,6 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect x='1' y='1' width='1' height='1' fill='%2312110f' fill-opacity='0.07'/%3E%3Crect x='5' y='5' width='1' height='1' fill='%2312110f' fill-opacity='0.07'/%3E%3C/svg%3E");
   }
 
-  .st-wordmark {
-    font-family: var(--font-display);
-    font-size: clamp(1.625rem, 7vw, 2.125rem);
-    letter-spacing: 0.02em;
-    line-height: 1;
-  }
-
-  .st-enter-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--st-control);
-    padding: 0 1.5rem;
-    border: var(--st-border) solid var(--st-ink);
-    background-color: var(--st-surface);
-    color: var(--st-ink);
-    font-size: 0.9375rem;
-    letter-spacing: 0.01em;
-    transition: background-color 140ms ease, transform 140ms ease;
-  }
-
-  .st-enter-button:hover {
-    background-color: var(--st-paper-deep);
-  }
-
-  .st-enter-button:active {
-    transform: translateY(1px);
-  }
-
   .st-fade-in {
     animation: st-fade 220ms ease-out both;
   }
@@ -190,10 +180,6 @@
 @media (prefers-reduced-motion: reduce) {
   .st-fade-in {
     animation: none;
-  }
-
-  .st-enter-button {
-    transition: none;
   }
 }
 
@@ -302,118 +288,327 @@
   visibility: hidden;
 }
 
-/* Title bar rain, taken from the mark: 1px drops at uneven heights. */
-.st-rain {
-  background-color: var(--st-ink);
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='6'%3E%3Crect x='1' y='1' width='1' height='3'/%3E%3Crect x='5' y='3' width='1' height='2'/%3E%3Crect x='11' y='0' width='1' height='3'/%3E%3Crect x='15' y='3' width='1' height='2'/%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='6'%3E%3Crect x='1' y='1' width='1' height='3'/%3E%3Crect x='5' y='3' width='1' height='2'/%3E%3Crect x='11' y='0' width='1' height='3'/%3E%3Crect x='15' y='3' width='1' height='2'/%3E%3C/svg%3E");
-  -webkit-mask-size: 20px 6px;
-  mask-size: 20px 6px;
-  -webkit-mask-repeat: repeat-x;
-  mask-repeat: repeat-x;
+/* ------------------------------------------------------------------ */
+/* Phase 1D. The personal computing environment.                       */
+/* ------------------------------------------------------------------ */
+
+/* Type: Anybody (variable width and weight) for identity and display, with
+   ligatures off; Atkinson Hyperlegible Next for everything functional. */
+.font-display,
+.font-heading,
+.st-wordmark,
+.st-title,
+.st-display-xl {
+  font-family: var(--font-display);
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+.font-display,
+.font-heading,
+.st-title {
+  font-weight: 700;
+  font-stretch: 115%;
+  letter-spacing: -0.01em;
+}
+.st-display-xl,
+.st-wordmark {
+  font-weight: 800;
+  font-stretch: 140%;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+}
+.st-display-xl { color: var(--st-display-text); }
+
+/* Functional sizes inside the environment: nothing below 13px, body near 16px. */
+.st-machine .text-xs { font-size: 13px; line-height: 1.35; }
+.st-machine .text-sm { font-size: 15px; line-height: 1.45; }
+
+/* The dark display. */
+.st-display {
+  background-color: var(--st-display);
+  color: var(--st-display-text);
+  border: var(--st-outline) solid var(--st-ink);
+  border-radius: var(--st-radius-display);
 }
 
-/* Outlined buttons inside programs: a 2px inner edge right and bottom; solid ink while pressed. */
-.st-window-body button[class~="border-[var(--st-ink)]"]:not(:disabled) {
-  box-shadow: inset -2px -2px 0 var(--st-line);
+/* The environment. Phones and narrow tablets first: Workspace (38%), System
+   Bar, Program Library; with a program open the Workspace takes the screen and
+   the System Bar stays beneath it. */
+.st-machine {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  gap: 8px;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  overflow: hidden;
+  background-color: var(--st-casing);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 38%) auto minmax(0, 1fr);
+  grid-template-areas: "work" "bar" "lib";
+}
+.st-machine-work {
+  grid-area: work;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.st-machine-work > * { flex: 1 1 auto; min-height: 0; }
+.st-machine-info { grid-area: info; display: none; min-height: 0; overflow: hidden; }
+.st-machine-bar {
+  grid-area: bar;
+  display: flex;
+  min-width: 0;
+  min-height: 52px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 8px 4px 14px;
+  border: var(--st-outline) solid var(--st-ink);
+  border-radius: var(--st-radius-display);
+  background-color: var(--st-tile);
+}
+.st-machine-library {
+  grid-area: lib;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px;
+  border: var(--st-outline) solid var(--st-casing-edge);
+  border-radius: var(--st-radius-display);
+}
+.st-machine:not([data-layout="home"]) {
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: "work" "bar";
+}
+.st-machine:not([data-layout="home"]) .st-machine-library { display: none; }
+
+.st-library-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
 }
 
-.st-window-body button[class~="border-[var(--st-ink)]"]:not(:disabled):active {
-  background-color: var(--st-ink);
-  color: var(--st-paper);
-}
-
-/* Window scrollbars: square, 14px, paper track, outlined thumb. Pointer devices only. */
-@media (pointer: fine) {
-  .st-window-body::-webkit-scrollbar,
-  .st-window-body *::-webkit-scrollbar {
-    width: 14px;
-    height: 14px;
+@media (min-width: 900px) {
+  .st-machine {
+    gap: 12px;
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    grid-template-rows: minmax(0, 1fr) 60px;
+    grid-template-areas: "work lib" "bar lib";
   }
-  .st-window-body::-webkit-scrollbar-track,
+  .st-machine-bar { min-height: 0; }
+  .st-machine[data-layout="home"] { grid-template-columns: minmax(0, 1fr) clamp(330px, 31vw, 460px); }
+  .st-machine:not([data-layout="home"]) {
+    grid-template-rows: minmax(0, 1fr) 60px;
+    grid-template-areas: "work lib" "bar lib";
+  }
+  .st-machine:not([data-layout="home"]) .st-machine-library { display: block; }
+  .st-machine[data-layout="page"] { grid-template-columns: minmax(0, 1fr) clamp(216px, 21vw, 320px); }
+  .st-machine[data-layout="stage"] { grid-template-columns: minmax(0, 1fr) 132px; }
+  .st-machine[data-layout="pocket"] {
+    grid-template-columns: min(500px, 46%) minmax(0, 1fr);
+    grid-template-rows: fit-content(calc(100dvh - 13rem)) minmax(7rem, 1fr) 60px;
+    grid-template-areas: "work lib" "info lib" "bar lib";
+  }
+  .st-machine[data-layout="pocket"] .st-machine-info { display: block; }
+  .st-machine[data-layout="page"] .st-library-grid,
+  .st-machine[data-layout="stage"] .st-library-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .st-machine[data-layout="stage"] .st-machine-library { padding: 8px; }
+}
+@media (min-width: 1280px) {
+  .st-machine[data-layout="pocket"] .st-library-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+/* An on-screen keyboard: the active program alone, fitted to the visible area. */
+.st-machine[data-keyboard="true"][data-layout] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "work";
+  padding-bottom: 4px;
+}
+.st-machine[data-keyboard="true"] .st-machine-bar,
+.st-machine[data-keyboard="true"] .st-machine-library,
+.st-machine[data-keyboard="true"] .st-machine-info { display: none; }
+
+/* Program Library tiles. Color identifies the category; ink stays on color. */
+.st-tile {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 5.25rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: var(--st-edge);
+  padding: 10px 6px 8px;
+  border: var(--st-outline) solid var(--st-ink);
+  border-radius: var(--st-radius) var(--st-radius-corner) var(--st-radius) var(--st-radius);
+  background-color: var(--st-tile-color, var(--st-tile));
+  color: var(--st-ink);
+  text-align: center;
+}
+.st-tile-button { box-shadow: 0 var(--st-edge) 0 var(--st-ink); }
+.st-tile-button:hover { filter: brightness(1.05); }
+.st-tile-button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--st-ink); }
+.st-tile-label { font-size: 13px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.st-tile-active {
+  border-style: dashed;
+  border-color: var(--st-ink-soft);
+  background-color: var(--st-tile);
+}
+.st-tile-active > :not(.sr-only) { opacity: 0.55; }
+.st-tile-active::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 4px;
+  height: 3px;
+  border-radius: 2px;
+  background-color: var(--st-tile-color);
+}
+.st-tile-empty {
+  display: block;
+  height: 100%;
+  border: var(--st-outline) dashed var(--st-casing-edge);
+  background-color: transparent;
+}
+.st-tile-compact {
+  min-height: 0;
+  aspect-ratio: 1;
+  gap: 0;
+  padding: 0;
+  border-top-right-radius: 12px;
+}
+
+/* Buttons for the environment and system pages. */
+.st-button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 0.875rem;
+  border: var(--st-outline) solid var(--st-ink);
+  border-radius: var(--st-radius);
+  background-color: var(--st-surface);
+  box-shadow: 0 var(--st-edge) 0 var(--st-ink);
+  color: var(--st-ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.st-button:hover { background-color: var(--st-paper); }
+.st-button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--st-ink); }
+.st-button-chrome { min-height: 2rem; padding: 0 0.75rem; box-shadow: 0 2px 0 var(--st-ink); }
+.st-button-quiet { min-height: 2.25rem; box-shadow: 0 2px 0 var(--st-ink); }
+.st-button-close,
+.st-button-close:hover { background-color: var(--st-ink); color: var(--st-display-text); }
+.st-button-primary,
+.st-button-primary:hover { background-color: var(--st-cat-play); }
+@media (pointer: coarse) {
+  .st-button-chrome, .st-button-quiet { min-height: 2.5rem; }
+}
+
+/* The program frame inside the Workspace. */
+.st-program-frame {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+  border: var(--st-outline) solid var(--st-ink);
+  border-radius: var(--st-radius-display);
+  background-color: var(--st-surface);
+}
+.st-program-titlebar {
+  position: relative;
+  display: flex;
+  height: 48px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px 0 10px;
+  border-bottom: var(--st-outline) solid var(--st-ink);
+  background-color: var(--st-program-color, var(--st-cat-system));
+  color: var(--st-ink);
+}
+.st-panel {
+  border: var(--st-outline) solid var(--st-ink);
+  border-radius: var(--st-radius);
+  background-color: var(--st-surface);
+  box-shadow: 0 var(--st-edge) 0 var(--st-ink);
+}
+
+/* Content width follows the workspace layout; Stage content sits centered. */
+.st-window-content { max-width: var(--st-content-max, var(--st-content-fallback)); }
+.st-machine[data-layout="pocket"] { --st-content-max: 100%; }
+.st-machine[data-layout="page"] { --st-content-max: 64rem; }
+.st-machine[data-layout="stage"] { --st-content-max: 100%; }
+.st-machine[data-layout="stage"] .st-window-content { margin-block: auto; }
+
+/* Stage sizing targets, always capped by the actual Workspace. */
+.st-pixel-stage { width: min(100%, calc(100dvh - 11rem)); }
+[data-window-wide="true"] .st-pixel-stage { width: min(72%, calc(100dvh - 11rem)); }
+.st-pattern-stage { width: 100%; max-width: min(100%, calc((100dvh - 20rem) * 2 + 1rem)); }
+.st-pattern-stage > section { max-width: max(12rem, calc(100dvh - 20rem)); }
+[data-window-wide="true"] .st-kick-stage { max-width: min(75%, calc((100dvh - 11rem) * 1.1)); }
+
+/* Program interiors share the same controls: 8px corners, a solid lower
+   edge on outlined buttons with a small pressed step, rounded fields. */
+.st-window-body button[class*="border"] { border-radius: var(--st-radius); }
+.st-window-body button[class~="border-[var(--st-ink)]"]:not(:disabled) {
+  box-shadow: 0 var(--st-edge) 0 var(--st-ink);
+}
+.st-window-body button[class~="border-[var(--st-ink)]"]:not(:disabled):active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--st-ink);
+}
+.st-window-body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, select) {
+  border-radius: 6px;
+}
+.st-window-body :is(video, img[class*="border"], canvas[class*="border"]) { border-radius: 6px; }
+
+/* Scrollbars: rounded thumb on the surface. Pointer devices only. */
+@media (pointer: fine) {
+  :is(.st-window-body, .st-machine-library)::-webkit-scrollbar,
+  .st-window-body *::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+  :is(.st-window-body, .st-machine-library)::-webkit-scrollbar-track,
   .st-window-body *::-webkit-scrollbar-track,
   .st-window-body::-webkit-scrollbar-corner,
   .st-window-body *::-webkit-scrollbar-corner {
-    background: var(--st-paper-deep);
+    background: transparent;
   }
-  .st-window-body::-webkit-scrollbar-thumb,
+  :is(.st-window-body, .st-machine-library)::-webkit-scrollbar-thumb,
   .st-window-body *::-webkit-scrollbar-thumb {
-    background: var(--st-surface);
-    border: 1px solid var(--st-ink);
-    border-radius: 0;
+    background: var(--st-casing-edge);
+    border: 3px solid transparent;
+    background-clip: padding-box;
+    border-radius: 8px;
   }
 }
 
 @supports not selector(::-webkit-scrollbar) {
   @media (pointer: fine) {
     .st-window-body,
-    .st-window-body * {
-      scrollbar-color: var(--st-ink-soft) var(--st-paper-deep);
+    .st-window-body *,
+    .st-machine-library {
+      scrollbar-color: var(--st-casing-edge) transparent;
     }
   }
 }
 
-/* Phase 1C. Pixel letters for the machine, with ligatures off. */
-.font-display,
-.font-heading,
-.st-wordmark {
-  font-variant-ligatures: none;
-  font-feature-settings: "liga" 0, "calt" 0;
-}
-
-/*
- * The home window. Phones: one column (Today, Shelf, Your programs if any, a
- * strip of rain) divided by 4px ink lines; the page scrolls. 640px and wider:
- * two by two panes divided and framed by 6px ink lines, filling the screen.
- */
-.st-home {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 4px;
-  min-height: 0;
-  border: 4px solid var(--st-ink);
-  background-color: var(--st-ink);
-}
-.st-area-today { order: 1; }
-.st-area-shelf { order: 2; }
-.st-area-yours { order: 3; }
-.st-area-rain { order: 4; flex: 1 0 4rem; }
-.st-area-yours-empty { display: none; }
-
-@media (min-width: 640px) {
-  .st-home {
-    display: grid;
-    gap: 6px;
-    border-width: 6px;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: "shelf today" "yours rain";
-  }
-  .st-area-shelf { grid-area: shelf; }
-  .st-area-today { grid-area: today; }
-  .st-area-yours { grid-area: yours; }
-  .st-area-rain { grid-area: rain; }
-  .st-area-yours-empty { display: block; }
-}
-
-/* Short screens: the top row fits its content so no icon is cut off. */
-@media (min-width: 640px) and (max-height: 760px) {
-  .st-home { grid-template-rows: auto minmax(0, 1fr); }
-}
-
-.st-icon-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  row-gap: 0.75rem;
-  padding: 0.75rem 0.5rem;
-}
-
-@media (min-width: 1200px) and (max-height: 860px) {
-  .st-icon-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-}
-
-/* Rain on the glass: sparse 2px drops in --st-line on paper. Still unless falling. */
+/* Rain: sparse 2px drops. On the dark display at about 20% strength, falling
+   slowly in hard steps; always still with reduced motion. */
 .st-glass {
   background-color: var(--st-line);
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='48'%3E%3Crect x='4' y='3' width='2' height='8'/%3E%3Crect x='24' y='13' width='2' height='6'/%3E%3Crect x='14' y='27' width='2' height='8'/%3E%3Crect x='34' y='35' width='2' height='6'/%3E%3C/svg%3E");
@@ -423,9 +618,13 @@
   -webkit-mask-repeat: repeat;
   mask-repeat: repeat;
 }
+.st-glass-display {
+  background-color: var(--st-display-text);
+  opacity: 0.2;
+}
 
 .st-glass-falling {
-  animation: st-glass-fall 480ms steps(4, end) infinite;
+  animation: st-glass-fall 2400ms steps(12, end) infinite;
 }
 
 @keyframes st-glass-fall {
@@ -439,6 +638,32 @@
 
 [data-reduce-motion="true"] .st-glass-falling {
   animation: none;
+}
+
+/* The entrance: the same casing and display, before entering. The layer is
+   32px larger than the screen on every side, so its padding adds 32px. */
+.st-entrance-layer {
+  padding: calc(32px + max(8px, env(safe-area-inset-top))) calc(32px + max(8px, env(safe-area-inset-right))) calc(32px + max(8px, env(safe-area-inset-bottom))) calc(32px + max(8px, env(safe-area-inset-left)));
+}
+@media (min-width: 900px) {
+  .st-entrance-layer { padding: 44px; gap: 12px; }
+}
+.st-entrance-wordmark {
+  color: var(--st-display-text);
+  font-size: 10.6vw;
+  white-space: nowrap;
+}
+@media (min-width: 640px) {
+  .st-entrance-wordmark { font-size: min(11.2vw, 22dvh); }
+}
+
+/* Centered system surface for account, access, not-found and error pages. */
+.st-system-surface {
+  overflow: hidden;
+  border: var(--st-outline) solid var(--st-ink);
+  border-radius: var(--st-radius-display);
+  background-color: var(--st-surface);
+  box-shadow: 0 var(--st-edge) 0 var(--st-ink);
 }
 
 /* Shared frame resizing: no extra chrome or controls on touch-only devices. */
@@ -488,7 +713,6 @@
 [data-window-wide="true"] .window-wide\:items-center { align-items:center; }
 [data-window-wide="true"] .window-wide\:items-start { align-items:flex-start; }
 [data-window-wide="true"] .window-wide\:justify-center { justify-content:center; }
-[data-window-wide="true"] .window-wide\:max-w-\[min\(60\%\,calc\(\(100dvh_-_6rem\)\*1\.1\)\)\] { max-width:min(60%,calc((100dvh - 6rem)*1.1)); }
 [data-window-wide="true"] .window-wide\:min-w-\[8rem\] { min-width:8rem; }
 [data-window-wide="true"] .window-wide\:mt-0 { margin-top:0; }
 [data-window-wide="true"] .window-wide\:order-1 { order:1; }
@@ -497,7 +721,6 @@
 [data-window-wide="true"] .window-wide\:text-left { text-align:left; }
 [data-window-wide="true"] .window-wide\:w-40 { width:10rem; }
 [data-window-wide="true"] .window-wide\:w-48 { width:12rem; }
-[data-window-wide="true"] .window-wide\:w-\[min\(58\%\,62dvh\)\] { width:min(58%,62dvh); }
 [data-window-wide="true"] .window-wide\:w-\[min\(60cqw\,60dvh\,22rem\)\] { width:min(60dvh,22rem); }
 [data-window-wide="true"] .window-wide\:w-auto { width:auto; }
 [data-window-notes="true"] .window-notes\:border-\[var\(--st-line\)\] { border-color:var(--st-line); }

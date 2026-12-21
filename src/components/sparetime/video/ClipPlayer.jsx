@@ -26,7 +26,7 @@ export default function ClipPlayer({ clip, onBack }) {
   const release = () => releasePlayback(SOURCES.video);
 
   return (
-    <article className="mx-auto w-full max-w-[40rem] space-y-4">
+    <article className="mx-auto w-full max-w-[60rem] space-y-4">
       <button type="button" onClick={onBack} className={BUTTON}>
         &larr; All clips
       </button>

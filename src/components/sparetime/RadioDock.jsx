@@ -26,7 +26,7 @@ export default function RadioDock() {
         type="button"
         onClick={toggleRadio}
         aria-label={`${radio.playing ? "Pause" : "Play"} radio, ${radio.track.title}`}
-        className="st-hand inline-flex min-h-[2.75rem] shrink-0 items-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-3 hover:bg-[var(--st-paper-deep)] active:translate-y-px sm:min-h-[2.25rem]"
+        className="st-hand st-button st-button-quiet shrink-0"
       >
         {radio.playing ? "Pause" : "Play"}
       </button>

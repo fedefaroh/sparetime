@@ -1,9 +1,13 @@
-/** Rain on the glass: sparse pixel drops. Falls in hard steps only when `falling`. Hidden from screen readers. */
+/**
+ * Pixel rain on the dark display, kept from Phase 1C and reused by the home
+ * workspace and the entrance. Falls slowly in hard steps when `falling`
+ * (never with reduced motion). Hidden from screen readers.
+ */
 export default function Rain({ falling = false }) {
   return (
     <span
       aria-hidden="true"
-      className={falling ? "st-glass st-glass-falling pointer-events-none absolute inset-0" : "st-glass pointer-events-none absolute inset-0"}
+      className={`st-glass st-glass-display pointer-events-none absolute inset-0 ${falling ? "st-glass-falling" : ""}`}
     />
   );
 }

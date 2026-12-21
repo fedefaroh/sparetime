@@ -56,12 +56,12 @@ export default function CameraProgram() {
   const ratio = size ? size.width / size.height : 4 / 3;
   const stageStyle = {
     aspectRatio: `${size?.width ?? 4} / ${size?.height ?? 3}`,
-    width: `min(100%, calc(52dvh * ${ratio}))`,
+    width: `min(100%, calc((100dvh - 16rem) * ${ratio}))`,
   };
 
   return (
     <ProgramWindow title="Camera" onClose={closeProgram}>
-      <div className="mx-auto flex w-full max-w-[34rem] flex-col items-center gap-4">
+      <div className="mx-auto flex w-full max-w-[60rem] flex-col items-center gap-4">
         {/* Always mounted so a stream can attach; never shown directly. */}
         <video ref={camera.videoRef} playsInline muted className="pointer-events-none absolute h-px w-px opacity-0" />
 

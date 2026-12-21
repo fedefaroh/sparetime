@@ -124,7 +124,7 @@ export default function PixelCanvas({ cells, version, value }) {
 
   const cssSize = (SIZE * metrics.cellPx) / metrics.dpr;
   return (
-    <div ref={wrapRef} className="w-[min(100%,62dvh)] window-wide:w-[min(58%,62dvh)]">
+    <div ref={wrapRef} className="st-pixel-stage">
       <canvas
         ref={canvasRef}
         tabIndex={0}

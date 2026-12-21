@@ -8,7 +8,7 @@ export default function ClipShelf({ onSelect, focusId }) {
   }, [focusId]);
 
   return (
-    <div className="mx-auto w-full max-w-[40rem] space-y-3">
+    <div className="mx-auto w-full max-w-[70rem] space-y-3">
       <h3 className="font-display text-[14px]">Recordings</h3>
       <ul className="grid grid-cols-2 gap-3 window-mid:grid-cols-3">
         {VIDEO_CLIPS.map((clip) => (

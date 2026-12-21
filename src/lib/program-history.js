@@ -92,6 +92,22 @@ export function originOf(historyState, isKnownProgram) {
 }
 
 /**
+ * History state for switching straight from one open program to another
+ * (Phase 1D). The switch replaces the current entry and keeps where it was
+ * opened from, so Back still lands on that origin (the home environment for a
+ * desktop opening) instead of walking through every program. A desktop origin
+ * now focuses the program switched to. An entry Sparetime did not open (direct
+ * URL, new tab) stays unmarked, so Close still goes safely to /desktop.
+ */
+export function switchedState(historyState, programId, isKnownProgram) {
+  if (!wasOpenedInApp(historyState)) return {};
+  if (historyState.sparetimeOrigin === undefined) return { ...OPENED_IN_APP };
+  const origin = readOrigin(historyState.sparetimeOrigin, isKnownProgram);
+  if (!origin) return {};
+  return openedFrom(origin.kind === "desktop" ? { ...origin, focus: programId } : origin);
+}
+
+/**
  * What Close does from the current history entry:
  * { action: "back", origin } returns to the origin entry without adding one;
  * { action: "desktop" } is the safe fallback (direct URL, new tab, bad origin).

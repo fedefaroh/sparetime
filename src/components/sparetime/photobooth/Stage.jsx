@@ -8,7 +8,7 @@ export default function Stage({ camera, canvasRef, size, onSize, seq, thumbs }) 
   const ratio = size ? size.width / size.height : 3 / 4;
   const stageStyle = {
     aspectRatio: `${size?.width ?? 3} / ${size?.height ?? 4}`,
-    width: `min(100%, calc(42dvh * ${ratio}))`,
+    width: `min(100%, calc((100dvh - 18rem) * ${ratio}))`,
   };
   const text = seq
     ? seq.confirm

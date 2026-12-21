@@ -43,5 +43,5 @@ function EntranceRoute() {
     transitionRef.current.start();
   };
 
-  return <Entrance onEnter={handleEnter} phase={phase} head={head} />;
+  return <Entrance onEnter={handleEnter} phase={phase} head={head} reduceMotion={reduceMotion} />;
 }

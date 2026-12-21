@@ -1,19 +1,30 @@
 import { ErrorComponent, Link, rootRouteId, useMatch, useRouter } from "@tanstack/react-router";
-import { Button } from "@/components/ui/button";
+import SystemSurface from "@/components/sparetime/SystemSurface";
 
 export function DefaultCatchBoundary({ error }) {
   const router = useRouter();
   const isRoot = useMatch({ strict: false, select: (state) => state.id === rootRouteId });
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col items-center gap-4 py-24">
-      <ErrorComponent error={error} />
-      <div className="flex gap-2">
-        <Button variant="outline" onClick={() => router.invalidate()}>
-          Try again
-        </Button>
-        <Button asChild>{isRoot ? <Link to="/">Home</Link> : <Link to="/" onClick={(e) => { e.preventDefault(); window.history.back(); }}>Go back</Link>}</Button>
+    <SystemSurface>
+      <h1 className="st-title text-2xl">Something went wrong</h1>
+      <div className="mt-3 overflow-auto text-[15px]">
+        <ErrorComponent error={error} />
       </div>
-    </div>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <button type="button" className="st-hand st-button" onClick={() => router.invalidate()}>
+          Try again
+        </button>
+        {isRoot ? (
+          <Link to="/" className="st-hand st-button st-button-close">
+            Home
+          </Link>
+        ) : (
+          <Link to="/" className="st-hand st-button st-button-close" onClick={(e) => { e.preventDefault(); window.history.back(); }}>
+            Go back
+          </Link>
+        )}
+      </div>
+    </SystemSurface>
   );
 }
