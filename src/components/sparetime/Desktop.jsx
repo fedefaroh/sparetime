@@ -5,10 +5,10 @@ import ProgramIcon from "@/components/sparetime/ProgramIcon";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { useOwnership } from "@/components/sparetime/OwnershipProvider";
 import { PAID_PROGRAMS } from "@/lib/paid-catalog";
-import { clearInternetReturn } from "@/lib/internet-return";
+import { clearReturn } from "@/lib/program-return";
 import { useProgramResolver } from "@/hooks/useProgramResolver";
 import { createActivationGuard } from "@/lib/program-activation";
-import { OPENED_IN_APP } from "@/lib/program-history";
+import { openedFrom } from "@/lib/program-history";
 import { MORE_PROGRAMS, RESERVED_PROGRAMS, SETTINGS_PROGRAM, TEST_ACCESS_PROGRAMS, TEST_PROGRAM } from "@/lib/programs";
 import { useTestAccess } from "@/hooks/useTestAccess";
 
@@ -35,7 +35,7 @@ export default function Desktop({ background = false }) {
   // icon that opened the program (or on the shell, after a fresh entry).
   useEffect(() => {
     if (background) return;
-    clearInternetReturn(); // reaching the desktop ends any pending trip back to an article
+    clearReturn(); // reaching the desktop ends any pending return to a program
     // Without a return record (e.g. a program opened by URL then closed) the
     // desktop shell itself is the focus target.
     if (returnTargetRef.current === undefined) returnTargetRef.current = takeDesktopReturn() ?? null;
@@ -52,7 +52,8 @@ export default function Desktop({ background = false }) {
     if (background || resolve(program.id).status === "unknown") return;
     return activate(async () => {
       rememberOpen(program.id);
-      await navigate({ to: "/program/$programId", params: { programId: program.id }, state: OPENED_IN_APP });
+      const origin = { kind: "desktop", focus: program.id, scrollY: window.scrollY };
+      await navigate({ to: "/program/$programId", params: { programId: program.id }, state: openedFrom(origin) });
     });
   };
 

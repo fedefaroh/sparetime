@@ -1,10 +1,66 @@
-// How a program's history entry records that Sparetime itself opened it.
-// The mark lives in that entry's history state, so it follows Back, Forward and
-// refresh exactly. Close steps back only from a marked entry (the previous
-// entry is in-app); an unmarked entry (direct URL) goes to the desktop instead,
-// so Close can never leave the site.
+// How a program's history entry records where Sparetime opened it from.
+// The mark and its origin live in that entry's history state, so they follow
+// Back, Forward and refresh exactly, and are private to the tab. Close steps
+// back only from a marked entry (the previous entry is the origin); an unmarked
+// entry (direct URL, new tab) goes to the desktop instead, so Close can never
+// leave the site. Origins only steer where focus and scroll land; every route
+// they lead back to is resolved and access-checked again.
 export const OPENED_IN_APP = { sparetimeOpenedInApp: true };
+
+const ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
+const MAX_RESTORE_CHARS = 4000;
 
 export function wasOpenedInApp(historyState) {
   return historyState?.sparetimeOpenedInApp === true;
+}
+
+/**
+ * History state for an in-app opening. `origin` is one of
+ * { kind: "desktop", focus?: programId, scrollY?: number }
+ * { kind: "program", programId, restore?: small plain object for that program }
+ */
+export function openedFrom(origin) {
+  return { ...OPENED_IN_APP, sparetimeOrigin: origin };
+}
+
+const isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const scroll = (v) => (Number.isFinite(v) && v > 0 ? Math.min(v, 1e6) : 0);
+
+/** A well-formed origin, or null for anything missing, malformed or unknown. */
+export function readOrigin(raw, isKnownProgram) {
+  if (!isPlainObject(raw)) return null;
+  if (raw.kind === "desktop") {
+    const focus = typeof raw.focus === "string" && ID.test(raw.focus) ? raw.focus : null;
+    return { kind: "desktop", focus, scrollY: scroll(raw.scrollY) };
+  }
+  if (raw.kind === "program" && typeof raw.programId === "string" && ID.test(raw.programId) && isKnownProgram(raw.programId)) {
+    let restore = null;
+    if (isPlainObject(raw.restore)) {
+      try {
+        if (JSON.stringify(raw.restore).length <= MAX_RESTORE_CHARS) restore = raw.restore;
+      } catch {
+        restore = null;
+      }
+    }
+    return { kind: "program", programId: raw.programId, restore };
+  }
+  return null;
+}
+
+/** The current entry's origin, only when Sparetime opened it. */
+export function originOf(historyState, isKnownProgram) {
+  return wasOpenedInApp(historyState) ? readOrigin(historyState.sparetimeOrigin, isKnownProgram) : null;
+}
+
+/**
+ * What Close does from the current history entry:
+ * { action: "back", origin } returns to the origin entry without adding one;
+ * { action: "desktop" } is the safe fallback (direct URL, new tab, bad origin).
+ * A mark without an origin comes from before origins existed and still steps back.
+ */
+export function planClose(historyState, isKnownProgram) {
+  if (!wasOpenedInApp(historyState)) return { action: "desktop" };
+  if (historyState.sparetimeOrigin === undefined) return { action: "back", origin: null };
+  const origin = readOrigin(historyState.sparetimeOrigin, isKnownProgram);
+  return origin ? { action: "back", origin } : { action: "desktop" };
 }

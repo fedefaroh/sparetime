@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import AccountPanel from "@/components/sparetime/more/AccountPanel";
 import CatalogEntry from "@/components/sparetime/more/CatalogEntry";
@@ -6,11 +6,11 @@ import OrderBanner from "@/components/sparetime/more/OrderBanner";
 import PurchaseDialog from "@/components/sparetime/more/PurchaseDialog";
 import { useOwnership } from "@/components/sparetime/OwnershipProvider";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
-import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { useCredit } from "@/hooks/useCredit";
 import { usePurchase } from "@/hooks/usePurchase";
-import { OPENED_IN_APP } from "@/lib/program-history";
+import { openedFrom } from "@/lib/program-history";
+import { stageReturn, takeReturn } from "@/lib/program-return";
 import { COLLECTION_TOTAL_CENTS, PAID_PROGRAMS, SHOW_FREE_PROGRAM_PRICES, findPaidProgram, formatPrice } from "@/lib/paid-catalog";
 
 const BTN =
@@ -20,7 +20,7 @@ const BTN =
 export default function MoreProgramsProgram() {
   const closeProgram = useCloseProgram();
   const navigate = useNavigate();
-  const { rememberOpen } = useSparetime();
+  const bodyRef = useRef(null);
   const { status, owns, preview, canAccess } = useOwnership();
   const credit = useCredit();
   const purchase = usePurchase();
@@ -35,14 +35,24 @@ export default function MoreProgramsProgram() {
     if (lockedProgram) document.getElementById(`entry-${lockedProgram.id}`)?.scrollIntoView({ block: "nearest" });
   }, [lockedProgram]);
 
-  const open = (programId) => {
-    // OPENED_IN_APP: Close steps back to this storefront entry.
-    rememberOpen(programId);
-    navigate({ to: "/program/$programId", params: { programId }, state: OPENED_IN_APP });
+  // Coming back from a program opened here: same scroll position, focus on its Open button.
+  useEffect(() => {
+    const back = takeReturn("more-programs");
+    if (!back) return;
+    if (bodyRef.current) bodyRef.current.scrollTop = Number(back.scrollTop) || 0;
+    if (typeof back.focus === "string") document.getElementById(back.focus)?.focus({ preventScroll: true });
+  }, []);
+
+  const open = (programId, focus) => {
+    // The program's entry records this storefront as its origin: Close steps back here.
+    const restore = { scrollTop: bodyRef.current?.scrollTop ?? 0, focus };
+    stageReturn("more-programs", restore);
+    const origin = { kind: "program", programId: "more-programs", restore };
+    navigate({ to: "/program/$programId", params: { programId }, state: openedFrom(origin) });
   };
 
   return (
-    <ProgramWindow title="More Programs" onClose={closeProgram}>
+    <ProgramWindow title="More Programs" bodyRef={bodyRef} onClose={closeProgram}>
       <div className="mx-auto w-full max-w-[44rem] space-y-4">
         {showLocked ? (
           <p role="status" className="border-2 border-[var(--st-ink)] p-3 text-sm">

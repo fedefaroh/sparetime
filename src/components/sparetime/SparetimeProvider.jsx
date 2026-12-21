@@ -52,8 +52,9 @@ export function SparetimeProvider({ children }) {
       setReduceMotion,
       // Called before opening a program so the desktop can restore its scroll
       // position and the icon that opened it once the program closes.
-      rememberOpen(programId) {
-        desktopReturn.current = { id: programId, scrollY: window.scrollY };
+      // Close passes the position recorded in the program's history entry.
+      rememberOpen(programId, scrollY = window.scrollY) {
+        desktopReturn.current = { id: programId, scrollY };
       },
       // A fresh entry starts at the top of the desktop with the shell focused.
       rememberEntry() {

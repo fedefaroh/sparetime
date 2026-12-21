@@ -1,22 +1,33 @@
 import { useCallback } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
-import { wasOpenedInApp } from "@/lib/program-history";
+import { useSparetime } from "@/components/sparetime/SparetimeProvider";
+import { planClose } from "@/lib/program-history";
+import { resolveProgram } from "@/lib/program-registry";
+import { stageReturn } from "@/lib/program-return";
+
+const isKnownProgram = (id) => resolveProgram(id).status !== "unknown";
 
 /**
- * Closing a program: opened inside Sparetime, step back to that same history
- * entry so nothing extra is added and the desktop keeps its position. Opened by
- * direct URL, go to the desktop in-app instead of sending the visitor off-site.
- * The decision is per history entry (see program-history.js).
+ * Closing a program. Opened inside Sparetime: stage the origin's focus/scroll
+ * from this entry's history state, then step back to the origin entry so
+ * nothing extra is added. Opened by direct URL or in a new tab, or with an
+ * invalid origin: go to the desktop in-app instead of leaving the site.
+ * Browser Back and Forward are left to the browser; only Close uses this.
  */
 export function useCloseProgram() {
   const navigate = useNavigate();
   const router = useRouter();
+  const { rememberOpen } = useSparetime();
 
   return useCallback(() => {
-    if (wasOpenedInApp(router.state.location.state)) {
-      router.history.back();
-    } else {
+    const plan = planClose(router.state.location.state, isKnownProgram);
+    if (plan.action === "desktop") {
       navigate({ to: "/desktop" });
+      return;
     }
-  }, [navigate, router]);
+    const origin = plan.origin;
+    if (origin?.kind === "desktop") rememberOpen(origin.focus, origin.scrollY);
+    if (origin?.kind === "program") stageReturn(origin.programId, origin.restore);
+    router.history.back();
+  }, [navigate, router, rememberOpen]);
 }

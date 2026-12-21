@@ -34,7 +34,7 @@ export default function CatalogEntry({ program, owned, preview, highlighted, che
         </p>
         <div className="flex flex-wrap items-center gap-2">
           {canOpen ? (
-            <button type="button" onClick={() => onOpen(program.id)} className={BTN}>
+            <button type="button" id={`open-${program.id}`} onClick={() => onOpen(program.id, `open-${program.id}`)} className={BTN}>
               Open
             </button>
           ) : SHOW_FREE_PROGRAM_PRICES ? (
@@ -47,7 +47,7 @@ export default function CatalogEntry({ program, owned, preview, highlighted, che
             </button>
           )}
           {program.id === "signal-room" ? (
-            <button type="button" onClick={() => onOpen("signal-room")} className={BTN}>
+            <button type="button" id="open-free-signal-room" onClick={() => onOpen("signal-room", "open-free-signal-room")} className={BTN}>
               Play free transmission
             </button>
           ) : null}
