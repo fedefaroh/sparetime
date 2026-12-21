@@ -15,7 +15,10 @@ export default function CalculatorProgram() {
 
   useEffect(() => {
     const onKeyDown = (event) => {
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+      // A calculator shortcut belongs to the focused calculator, not the desktop
+      // or a separate modal/browser control.
+      if (!(event.target instanceof Element) || !event.target.closest("[data-sparetime-program-window]")) return;
       const action = keyToAction(event.key);
       if (!action) return;
       if (event.key === "Enter" && event.target instanceof Element && event.target.closest("button")) {
