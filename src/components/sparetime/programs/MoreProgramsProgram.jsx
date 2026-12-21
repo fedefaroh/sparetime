@@ -10,6 +10,7 @@ import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { useCredit } from "@/hooks/useCredit";
 import { usePurchase } from "@/hooks/usePurchase";
+import { OPENED_IN_APP } from "@/lib/program-history";
 import { COLLECTION_TOTAL_CENTS, PAID_PROGRAMS, SHOW_FREE_PROGRAM_PRICES, findPaidProgram, formatPrice } from "@/lib/paid-catalog";
 
 const BTN =
@@ -35,8 +36,9 @@ export default function MoreProgramsProgram() {
   }, [lockedProgram]);
 
   const open = (programId) => {
+    // OPENED_IN_APP: Close steps back to this storefront entry.
     rememberOpen(programId);
-    navigate({ to: "/program/$programId", params: { programId } });
+    navigate({ to: "/program/$programId", params: { programId }, state: OPENED_IN_APP });
   };
 
   return (

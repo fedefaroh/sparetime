@@ -36,7 +36,7 @@ export default function OrderBanner({ openOrderId, onContinue }) {
   if (query.isError) return <p role="alert" className="border-2 border-[var(--st-ink)] p-3 text-sm">That order could not be found on this account.</p>;
   if (!order) return <p role="status" className="border border-[var(--st-line)] p-3 text-sm">Checking your order...</p>;
 
-  const clear = () => navigate({ to: "/program/$programId", params: { programId: "more-programs" }, search: {}, replace: true });
+  const clear = () => navigate({ to: "/program/$programId", params: { programId: "more-programs" }, search: {}, replace: true, state: true });
   const cancel = async () => {
     await cancelCheckout({ data: { orderId } });
     query.refetch();

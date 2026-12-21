@@ -9,6 +9,7 @@ import Transcript from "@/components/sparetime/signalroom/Transcript";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { useSignalDesk } from "@/hooks/useSignalDesk";
 import { peekInternetReturn } from "@/lib/internet-return";
+import { OPENED_IN_APP } from "@/lib/program-history";
 import { useProgramAccess } from "@/hooks/useProgramAccess";
 
 const BUTTON =
@@ -29,9 +30,9 @@ export default function SignalRoomProgram() {
   const [investigating, setInvestigating] = useState(false);
 
   const toArchive = () =>
-    navigate({ to: "/program/$programId", params: { programId: "internet" }, replace: true });
+    navigate({ to: "/program/$programId", params: { programId: "internet" }, replace: true, state: true });
   const openMore = () =>
-    navigate({ to: "/program/$programId", params: { programId: "more-programs" }, search: { locked: "signal-room" } });
+    navigate({ to: "/program/$programId", params: { programId: "more-programs" }, search: { locked: "signal-room" }, state: OPENED_IN_APP });
   const switchMode = (next) => {
     desk.stop();
     setInvestigating(next);

@@ -18,7 +18,6 @@ export function SparetimeProvider({ children }) {
   const [motionChoice, setMotionChoice] = useState(null); // null = follow the system
   const [systemReduceMotion, setSystemReduceMotion] = useState(false);
 
-  const openedFromDesktop = useRef(false);
   const desktopReturn = useRef(null);
 
   useEffect(() => {
@@ -54,7 +53,6 @@ export function SparetimeProvider({ children }) {
       // Called before opening a program so the desktop can restore its scroll
       // position and the icon that opened it once the program closes.
       rememberOpen(programId) {
-        openedFromDesktop.current = true;
         desktopReturn.current = { id: programId, scrollY: window.scrollY };
       },
       // A fresh entry starts at the top of the desktop with the shell focused.
@@ -65,9 +63,6 @@ export function SparetimeProvider({ children }) {
         const next = desktopReturn.current;
         desktopReturn.current = null;
         return next;
-      },
-      wasOpenedFromDesktop() {
-        return openedFromDesktop.current;
       },
     }),
     [entered, enter, test, motionChoice, systemReduceMotion, setReduceMotion],

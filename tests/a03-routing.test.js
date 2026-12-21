@@ -5,6 +5,7 @@ import { MORE_PROGRAMS, RESERVED_PROGRAMS, SETTINGS_PROGRAM, TEST_ACCESS_PROGRAM
 import { PAID_PROGRAMS } from "../src/lib/paid-catalog.js";
 import { resolveProgramIn } from "../src/lib/program-resolve.js";
 import { createActivationGuard } from "../src/lib/program-activation.js";
+import { OPENED_IN_APP, wasOpenedInApp } from "../src/lib/program-history.js";
 
 // The registry imports JSX components, so read its entries from source.
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -93,6 +94,27 @@ test("activation guard: repeat within cooldown is ignored after the first settle
   assert.equal(await activate(() => { runs += 1; }, 699), false);
   assert.equal(await activate(() => { runs += 1; }, 700), true);
   assert.equal(runs, 2);
+});
+test("history mark: only an entry Sparetime opened steps back on close", () => {
+  assert.equal(wasOpenedInApp({ ...OPENED_IN_APP, key: "a", __TSR_index: 2 }), true);
+  for (const state of [undefined, null, {}, { key: "a" }, { sparetimeOpenedInApp: "true" }]) assert.equal(wasOpenedInApp(state), false);
+});
+test("every in-app program opening marks its history entry", () => {
+  for (const file of ["src/components/sparetime/Desktop.jsx", "src/components/sparetime/programs/MoreProgramsProgram.jsx"]) {
+    assert.match(read(file), /programId[^)]*state: OPENED_IN_APP/, file);
+  }
+  assert.ok(!read("src/hooks/useCloseProgram.js").includes("wasOpenedFromDesktop"));
+});
+test("resolver: a registry entry added later inherits resolution without route changes", () => {
+  const future = () => null;
+  assert.equal(resolveProgramIn({ ...registry, falcon: future }, "falcon", access()).component, future);
+});
+test("activation guard: a different destination after the cooldown opens normally", async () => {
+  const activate = createActivationGuard(700);
+  const opened = [];
+  await activate(() => opened.push("notes"), 0);
+  await activate(() => opened.push("clock"), 750);
+  assert.deepEqual(opened, ["notes", "clock"]);
 });
 test("activation guard: a failed navigation releases the guard", async () => {
   const activate = createActivationGuard(0);

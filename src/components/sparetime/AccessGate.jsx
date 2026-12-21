@@ -14,7 +14,7 @@ export default function AccessGate({ programId, pending }) {
 
   useEffect(() => {
     if (!pending) {
-      navigate({ to: "/program/$programId", params: { programId: "more-programs" }, search: { locked: programId }, replace: true });
+      navigate({ to: "/program/$programId", params: { programId: "more-programs" }, search: { locked: programId }, replace: true, state: true });
     }
   }, [pending, navigate, programId]);
 
