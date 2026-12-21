@@ -36,7 +36,8 @@ export function evaluate(board) {
   return { winner: null, line: null, draw: board.every(Boolean) };
 }
 
-const FRESH = { board: Array(9).fill(null), turn: "X" };
+const NO_SCORE = { X: 0, O: 0, draws: 0 };
+const FRESH = { board: Array(9).fill(null), turn: "X", score: NO_SCORE };
 let state = FRESH;
 const listeners = new Set();
 
@@ -44,6 +45,9 @@ function set(next) {
   state = next;
   listeners.forEach((listener) => listener());
 }
+
+// Current board, turn and score (outside React).
+export const getTicTacToe = () => state;
 
 export function useTicTacToe() {
   return useSyncExternalStore(
@@ -57,14 +61,25 @@ export function useTicTacToe() {
 }
 
 // One mark per move; ignored when the square is taken or the round is over.
+// The move that finishes a round counts it, so each round counts once.
 export function play(index) {
   const result = evaluate(state.board);
   if (result.winner || result.draw || state.board[index]) return;
   const board = state.board.slice();
   board[index] = state.turn;
-  set({ board, turn: state.turn === "X" ? "O" : "X" });
+  const end = evaluate(board);
+  let { score } = state;
+  if (end.winner) score = { ...score, [end.winner]: score[end.winner] + 1 };
+  else if (end.draw) score = { ...score, draws: score.draws + 1 };
+  set({ board, turn: state.turn === "X" ? "O" : "X", score });
 }
 
-export function newGame() {
-  set({ board: Array(9).fill(null), turn: "X" });
+// Clears the board and keeps the score.
+export function newRound() {
+  set({ ...state, board: Array(9).fill(null), turn: "X" });
+}
+
+// Clears the score and leaves the board alone.
+export function resetScore() {
+  set({ ...state, score: NO_SCORE });
 }

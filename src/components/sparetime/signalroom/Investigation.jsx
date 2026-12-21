@@ -30,7 +30,18 @@ export default function Investigation({ desk, archiveLabel, onLeave, onArchive, 
 
   useEffect(() => () => clearChannelThreeMix(), []);
 
-  if (query.isError || !user) {
+  if (user && query.isError) {
+    return (
+      <div className="space-y-3">
+        <p role="alert" className="text-sm">The investigation could not be loaded.</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => query.refetch()} disabled={query.isFetching} className={BTN}>Try again</button>
+          <button type="button" onClick={onLeave} className={BTN}>Back to the receiver</button>
+        </div>
+      </div>
+    );
+  }
+  if (!user) {
     return (
       <div className="space-y-3">
         <p role="alert" className="text-sm">The investigation opens only on a signed-in account that owns Signal Room.</p>

@@ -76,6 +76,7 @@ export default function PixelCanvas({ cells, version, value }) {
   const onPointerDown = (event) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
     event.preventDefault();
+    if (strokeRef.current) return; // one stroke at a time; a second finger is ignored
     canvasRef.current.setPointerCapture(event.pointerId);
     canvasRef.current.focus({ preventScroll: true });
     const start = cellAt(event);

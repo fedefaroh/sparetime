@@ -13,11 +13,26 @@ const REASONS = {
 /** Paused, run over, or route complete. A sibling of the playfield, so its buttons never fly the moth. */
 export default function Overlay({ ui, paused, onResume, onRestart }) {
   const buttonRef = useRef(null);
+  const freshRef = useRef(new Set()); // keys pressed after this overlay appeared
   const kind = ui.phase === "over" ? "over" : ui.phase === "complete" ? "complete" : paused ? "paused" : null;
   useEffect(() => {
+    freshRef.current = new Set();
     if (kind) buttonRef.current?.focus({ preventScroll: true });
   }, [kind]);
   if (!kind) return null;
+
+  // A key already held when the overlay appeared (Space from flying) must not
+  // press the button on repeat or release. A new press still works.
+  const keys = {
+    onKeyDown: (event) => {
+      if (event.repeat) event.preventDefault();
+      else freshRef.current.add(event.key);
+    },
+    onKeyUp: (event) => {
+      if (!freshRef.current.has(event.key)) event.preventDefault();
+      freshRef.current.delete(event.key);
+    },
+  };
 
   const total = LIGHTS.length;
   return (
@@ -29,7 +44,7 @@ export default function Overlay({ ui, paused, onResume, onRestart }) {
       {kind === "paused" ? (
         <>
           <p className="font-display text-[1.25rem]">Paused</p>
-          <button ref={buttonRef} type="button" onClick={onResume} className={BTN}>
+          <button ref={buttonRef} type="button" onClick={onResume} className={BTN} {...keys}>
             Resume
           </button>
         </>
@@ -40,7 +55,7 @@ export default function Overlay({ ui, paused, onResume, onRestart }) {
             Lights reached: {ui.score} of {total}
           </p>
           <p className="text-sm">{REASONS[ui.reason]}</p>
-          <button ref={buttonRef} type="button" onClick={onRestart} className={BTN}>
+          <button ref={buttonRef} type="button" onClick={onRestart} className={BTN} {...keys}>
             Try again
           </button>
         </>
@@ -51,7 +66,7 @@ export default function Overlay({ ui, paused, onResume, onRestart }) {
           <p className="text-sm">
             Lights reached: {total} of {total}
           </p>
-          <button ref={buttonRef} type="button" onClick={onRestart} className={BTN}>
+          <button ref={buttonRef} type="button" onClick={onRestart} className={BTN} {...keys}>
             Replay from the start
           </button>
         </>

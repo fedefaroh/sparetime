@@ -83,7 +83,7 @@ export default function CameraProgram() {
           </p>
         ) : null}
 
-        {status === "error" ? (
+        {status === "error" && !photo ? (
           <div role="alert" className="w-full space-y-4 py-6 text-center text-sm leading-relaxed">
             <p>{ERRORS[camera.error] ?? ERRORS.failed}</p>
             {camera.error !== "unsupported" ? (
@@ -94,7 +94,8 @@ export default function CameraProgram() {
           </div>
         ) : null}
 
-        {status === "live" ? (
+        {/* A captured photo stays (with Save and Retake) even if the camera drops. */}
+        {status === "live" || (status === "error" && photo) ? (
           <>
             <div style={stageStyle} className="border border-[var(--st-ink)] bg-[var(--st-ink)]">
               {photo ? (

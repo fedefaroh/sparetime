@@ -148,8 +148,9 @@ export function setMode(next) {
   notify();
 }
 
+// A stroke already open (e.g. a second finger) is kept, never restarted.
 export function beginStroke() {
-  if (phase !== "ready") return;
+  if (phase !== "ready" || before) return;
   before = cells.slice();
   changed = false;
 }

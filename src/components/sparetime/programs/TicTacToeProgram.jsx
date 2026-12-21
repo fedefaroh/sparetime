@@ -1,12 +1,15 @@
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import Board from "@/components/sparetime/tictactoe/Board";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
-import { evaluate, newGame, useTicTacToe } from "@/lib/ttt-logic";
+import { evaluate, newRound, resetScore, useTicTacToe } from "@/lib/ttt-logic";
+
+const BTN =
+  "st-hand inline-flex min-h-[2.75rem] w-full items-center justify-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-4 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px";
 
 /** Tic-Tac-Toe for two people on one device; X always starts. */
 export default function TicTacToeProgram() {
   const closeProgram = useCloseProgram();
-  const { board, turn } = useTicTacToe();
+  const { board, turn, score } = useTicTacToe();
   const { winner, line, draw } = evaluate(board);
   const over = Boolean(winner) || draw;
   const status = winner ? `${winner} wins!` : draw ? "Draw. Nobody wins." : `${turn}'s turn`;
@@ -18,13 +21,17 @@ export default function TicTacToeProgram() {
           <p role="status" aria-live="polite" className="text-center font-display text-[1.25rem]">
             {status}
           </p>
-          <button
-            type="button"
-            onClick={newGame}
-            className="st-hand mt-3 inline-flex min-h-[2.75rem] w-full items-center justify-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-4 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px window-wide:mt-0"
-          >
-            New game
-          </button>
+          <p className="mt-1 text-center text-xs text-[var(--st-ink-soft)]">
+            X wins {score.X} · O wins {score.O} · Draws {score.draws}
+          </p>
+          <div className="mt-3 flex gap-2 window-wide:mt-0 window-wide:flex-col">
+            <button type="button" onClick={newRound} className={BTN}>
+              New round
+            </button>
+            <button type="button" onClick={resetScore} className={BTN}>
+              Reset score
+            </button>
+          </div>
         </div>
         <div className="order-1 flex w-full justify-center window-wide:order-2 window-wide:w-auto">
           <Board board={board} line={line} over={over} />
