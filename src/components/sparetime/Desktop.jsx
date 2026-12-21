@@ -11,6 +11,10 @@ import { createActivationGuard } from "@/lib/program-activation";
 import { desktopReturnOf, openedFrom } from "@/lib/program-history";
 import { MORE_PROGRAMS, RESERVED_PROGRAMS, SETTINGS_PROGRAM, TEST_ACCESS_PROGRAMS, TEST_PROGRAM } from "@/lib/programs";
 import { useTestAccess } from "@/hooks/useTestAccess";
+import { useDesktopLoading } from "@/hooks/useDesktopLoading";
+import DesktopStatus from "@/components/sparetime/DesktopStatus";
+
+const MAIN_ICONS = [...RESERVED_PROGRAMS, MORE_PROGRAMS, SETTINGS_PROGRAM];
 
 const GRID = "grid grid-cols-4 gap-x-1 gap-y-5 sm:grid-cols-5 sm:gap-x-3 sm:gap-y-6 lg:grid-cols-6";
 
@@ -21,8 +25,12 @@ const GRID = "grid grid-cols-4 gap-x-1 gap-y-5 sm:grid-cols-5 sm:gap-x-3 sm:gap-
 export default function Desktop({ background = false }) {
   const navigate = useNavigate();
   const { rememberOpen, takeDesktopReturn, isFreshEntry, reduceMotion } = useSparetime();
-  // Arriving from the entrance plays the glitch once; otherwise the quick fade.
+  // Arriving from the entrance plays the glitch and loads the icons in once;
+  // otherwise the whole desktop is there at once.
   const [glitch] = useState(() => !background && !reduceMotion && isFreshEntry());
+  const { loading, shown } = useDesktopLoading(glitch, MAIN_ICONS.length);
+  const [hint, setHint] = useState(null);
+  const status = loading ? `Loading ${shown} of ${MAIN_ICONS.length}` : hint ? `Open ${hint}` : "Ready";
   const shellRef = useRef(null);
   // Keep the same return target when React replays an effect during development.
   // Consuming it twice would focus the desktop shell instead of the opening icon.
@@ -71,7 +79,7 @@ export default function Desktop({ background = false }) {
       aria-hidden={background || undefined}
       data-reduce-motion={String(reduceMotion)}
       className={`st-stipple flex min-h-[100dvh] w-full flex-col outline-none ${
-        background ? "" : glitch ? "st-glitch" : "st-fade-in"
+        glitch ? "st-glitch" : ""
       }`}
     >
       <header className="st-glitch-header flex items-center justify-between gap-3 border-b border-[var(--st-line)] px-4 py-3 sm:px-6">
@@ -81,62 +89,61 @@ export default function Desktop({ background = false }) {
 
       <main className="st-glitch-main mx-auto w-full max-w-3xl flex-1 px-3 pb-16 pt-10 sm:px-6 sm:pt-14">
         <ul className={GRID}>
-          {RESERVED_PROGRAMS.map((program) => (
-            <li key={program.id}>
+          {MAIN_ICONS.map((program, index) => (
+            // Not yet shown: keeps its space, cannot be clicked or focused.
+            <li key={program.id} className={loading && index >= shown ? "invisible" : undefined}>
               <ProgramIcon
                 program={program}
-                available={resolve(program.id).status !== "unknown"}
+                available={program === MORE_PROGRAMS || program === SETTINGS_PROGRAM || resolve(program.id).status !== "unknown"}
+                drawing={loading && index < shown}
                 onOpen={openProgram}
+                onHint={setHint}
               />
             </li>
           ))}
-          <li>
-            <ProgramIcon program={MORE_PROGRAMS} available onOpen={openProgram} />
-          </li>
-          <li>
-            <ProgramIcon program={SETTINGS_PROGRAM} available onOpen={openProgram} />
-          </li>
         </ul>
 
-        {ownedPrograms.length > 0 ? (
+        {!loading && ownedPrograms.length > 0 ? (
           <section aria-labelledby="owned-heading" className="mt-12 border-t border-[var(--st-line)] pt-6 sm:mt-16">
-            <h2 id="owned-heading" className="text-[10px] uppercase tracking-[0.18em] text-[var(--st-ink-soft)]">
+            <h2 id="owned-heading" className="text-xs uppercase tracking-[0.18em] text-[var(--st-ink-soft)]">
               Your programs
             </h2>
             <ul className={`${GRID} mt-4`}>
               {ownedPrograms.map((program) => (
                 <li key={program.id}>
-                  <ProgramIcon program={program} available onOpen={openProgram} />
+                  <ProgramIcon program={program} available onOpen={openProgram} onHint={setHint} />
                 </li>
               ))}
             </ul>
           </section>
         ) : null}
 
-        {testAccess === true ? (
+        {!loading && testAccess === true ? (
         <section
           aria-labelledby="test-program-heading"
           className="mt-12 border-t border-[var(--st-line)] pt-6 sm:mt-16"
         >
           <h2
             id="test-program-heading"
-            className="text-[10px] uppercase tracking-[0.18em] text-[var(--st-ink-soft)]"
+            className="text-xs uppercase tracking-[0.18em] text-[var(--st-ink-soft)]"
           >
             Temporary development program
           </h2>
           <ul className={`${GRID} mt-4`}>
             <li>
-              <ProgramIcon program={TEST_PROGRAM} available onOpen={openProgram} />
+              <ProgramIcon program={TEST_PROGRAM} available onOpen={openProgram} onHint={setHint} />
             </li>
             {TEST_ACCESS_PROGRAMS.map((program) => (
               <li key={program.id}>
-                <ProgramIcon program={program} available onOpen={openProgram} />
+                <ProgramIcon program={program} available onOpen={openProgram} onHint={setHint} />
               </li>
             ))}
           </ul>
         </section>
         ) : null}
       </main>
+      <DesktopStatus text={status} />
+
     </div>
   );
 }

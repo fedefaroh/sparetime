@@ -28,7 +28,7 @@ export default function RecentlyDeleted({ notes, onBack, onRestore, onPurge }) {
             return (
               <li key={note.id} className="border-b border-[var(--st-line)] p-3">
                 <p className="truncate text-sm">{label}</p>
-                <p className="text-[11px] text-[var(--st-ink-soft)]">
+                <p className="text-xs text-[var(--st-ink-soft)]">
                   Deleted {formatTime(note.deletedAt)}
                 </p>
                 {note.body ? (

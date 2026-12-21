@@ -12,7 +12,7 @@ export default function MonthGrid({ today, month }) {
               key={day.full}
               scope="col"
               abbr={day.full}
-              className="border border-[var(--st-line)] py-1.5 text-[10px] font-normal uppercase tracking-wide text-[var(--st-ink-soft)] sm:text-[11px]"
+              className="border border-[var(--st-line)] py-1.5 text-xs font-normal uppercase tracking-wide text-[var(--st-ink-soft)] sm:text-xs"
             >
               {day.short}
             </th>

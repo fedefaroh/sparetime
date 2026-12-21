@@ -36,6 +36,8 @@ export default function InternetProgram() {
   const [stack, setStack] = useState(restored?.stack ?? []); // [] is the search page
   const [moved, setMoved] = useState(Boolean(restored));
   const [query, setQuery] = useState(restored?.query ?? "");
+  // Pages whose text has already come in; a restored page counts as seen.
+  const seenPages = useRef(new Set(restored?.stack?.length ? [restored.stack[restored.stack.length - 1]] : []));
 
   useEffect(() => {
     takeReturn("internet");
@@ -95,6 +97,8 @@ export default function InternetProgram() {
         <ArticlePage
           key={currentId}
           page={PAGES[currentId]}
+          pageId={currentId}
+          seen={seenPages.current}
           backLabel={backLabel}
           onBack={back}
           onGo={go}

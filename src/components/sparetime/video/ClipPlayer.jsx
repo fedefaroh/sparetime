@@ -64,13 +64,13 @@ export default function ClipPlayer({ clip, onBack }) {
       )}
 
       {clip.status === "test" ? (
-        <p className="text-[11px] text-[var(--st-ink-soft)]">
+        <p className="text-xs text-[var(--st-ink-soft)]">
           Test clip: placeholder footage, not the final recording.
         </p>
       ) : null}
 
       <section aria-labelledby="transcript-heading" className="space-y-2 border-t border-[var(--st-line)] pt-3">
-        <h4 id="transcript-heading" className="text-[10px] uppercase tracking-[0.18em] text-[var(--st-ink-soft)]">
+        <h4 id="transcript-heading" className="text-xs uppercase tracking-[0.18em] text-[var(--st-ink-soft)]">
           Transcript
         </h4>
         <div className="space-y-2 text-sm leading-relaxed">

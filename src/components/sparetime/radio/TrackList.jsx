@@ -19,7 +19,7 @@ export default function TrackList({ currentId }) {
               }`}
             >
               <span className="text-sm">{track.title}</span>
-              <span className="text-[11px] opacity-80">
+              <span className="text-xs opacity-80">
                 {track.mood} {track.duration}
                 {track.status === "test" ? " · Test track" : ""}
               </span>

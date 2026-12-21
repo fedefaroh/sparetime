@@ -27,7 +27,7 @@ export default function DeskPanel({ desk }) {
             className={`${BASE} ${desk.channel === c.id ? ON : OFF}`}
           >
             <span>{c.name}</span>
-            <span className="text-[10px] opacity-80">{c.tag}</span>
+            <span className="text-xs opacity-80">{c.tag}</span>
           </button>
         ))}
       </div>
@@ -40,7 +40,7 @@ export default function DeskPanel({ desk }) {
           className={`${BASE} ${desk.speaker ? ON : OFF}`}
         >
           <span>Desk speaker</span>
-          <span className="text-[10px] opacity-80">{desk.speaker ? "On" : "Off"}</span>
+          <span className="text-xs opacity-80">{desk.speaker ? "On" : "Off"}</span>
         </button>
         <button
           type="button"
@@ -49,7 +49,7 @@ export default function DeskPanel({ desk }) {
           className={`${BASE} ${desk.headphones ? ON : OFF}`}
         >
           <span>Headphones</span>
-          <span className="text-[10px] opacity-80">Monitoring {desk.headphones ? "on" : "off"}</span>
+          <span className="text-xs opacity-80">Monitoring {desk.headphones ? "on" : "off"}</span>
         </button>
       </div>
 

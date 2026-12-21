@@ -24,7 +24,7 @@ export default function ClipShelf({ onSelect, focusId }) {
               </span>
               <span className="block px-2 py-2">
                 <span className="block text-sm leading-tight">{clip.title}</span>
-                <span className="block text-[11px] text-[var(--st-ink-soft)]">
+                <span className="block text-xs text-[var(--st-ink-soft)]">
                   {clip.duration}
                   {clip.status === "test" ? " · Test clip" : ""}
                 </span>

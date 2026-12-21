@@ -35,7 +35,7 @@ export default function WindowTestProgram() {
       settings={<MotionSetting />}
     >
       <div className="mx-auto w-full max-w-[64ch]">
-        <p className="text-[10px] uppercase tracking-[0.18em] text-[var(--st-ink-soft)]">
+        <p className="text-xs uppercase tracking-[0.18em] text-[var(--st-ink-soft)]">
           Temporary development program
         </p>
         <h3 className="mt-3 font-display text-[14px]">Window Test</h3>
@@ -59,7 +59,7 @@ export default function WindowTestProgram() {
 
         <div className="mt-6 flex items-center justify-between gap-4 border border-[var(--st-line)] bg-[var(--st-paper)] px-4 py-3">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.18em] text-[var(--st-ink-soft)]">
+            <p className="text-xs uppercase tracking-[0.18em] text-[var(--st-ink-soft)]">
               Counter
             </p>
             <p className="mt-1 text-xl tabular-nums" aria-live="polite">
@@ -99,7 +99,7 @@ export default function WindowTestProgram() {
         <div className="mt-10 border-t border-[var(--st-line)] pt-6">
           <label
             htmlFor="window-test-field"
-            className="block text-[10px] uppercase tracking-[0.18em] text-[var(--st-ink-soft)]"
+            className="block text-xs uppercase tracking-[0.18em] text-[var(--st-ink-soft)]"
           >
             Test field
           </label>

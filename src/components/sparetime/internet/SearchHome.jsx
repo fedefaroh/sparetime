@@ -37,7 +37,7 @@ export default function SearchHome({ query, onQuery, startOpen, onOpen, onAbout 
   return (
     <div className="mx-auto w-full max-w-[40rem] space-y-4">
       <div>
-        <p className="text-[10px] uppercase tracking-[0.18em] text-[var(--st-ink-soft)]">Sparetime Internet</p>
+        <p className="text-xs uppercase tracking-[0.18em] text-[var(--st-ink-soft)]">Sparetime Internet</p>
         <h3 className="mt-2 font-display text-[18px]">Search the archive</h3>
       </div>
 

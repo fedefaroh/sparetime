@@ -5,7 +5,7 @@ export default function Transcript({ channel, revealed }) {
   const lines = TRANSCRIPT_ORDER[channel].filter((id) => revealed[id]).map((id) => LINES[id]);
   return (
     <section aria-labelledby="signal-transcript" className="space-y-2">
-      <h3 id="signal-transcript" className="text-[10px] uppercase tracking-[0.18em] text-[var(--st-ink-soft)]">
+      <h3 id="signal-transcript" className="text-xs uppercase tracking-[0.18em] text-[var(--st-ink-soft)]">
         Transcript
       </h3>
       <div aria-live="polite" className="space-y-2 text-sm leading-relaxed">

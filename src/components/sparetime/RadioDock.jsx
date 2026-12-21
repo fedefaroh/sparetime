@@ -16,7 +16,7 @@ export default function RadioDock() {
           : "paused";
 
   return (
-    <div className="flex min-w-0 items-center gap-2 text-[11px]">
+    <div className="flex min-w-0 items-center gap-2 text-xs">
       <span className="min-w-0 truncate" aria-live="polite">
         <span className="sr-only">Radio: </span>
         {radio.track.title}

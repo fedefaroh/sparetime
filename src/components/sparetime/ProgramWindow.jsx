@@ -8,7 +8,7 @@ import { acceptWindowAction, panelPlacement } from "@/lib/window-geometry";
 import { getTabStops, tabDestination } from "@/lib/window-focus";
 
 const CHROME_BUTTON =
-  "st-hand inline-flex min-h-[2.75rem] items-center border border-transparent px-2.5 text-[11px] tracking-wide hover:border-[var(--st-ink)] hover:bg-[var(--st-paper-deep)] active:translate-y-px sm:min-h-[2.25rem]";
+  "st-hand inline-flex min-h-[2.75rem] items-center border border-transparent px-2.5 text-[13px] tracking-wide hover:border-[var(--st-ink)] hover:bg-[var(--st-paper-deep)] active:translate-y-px sm:min-h-[2.25rem]";
 
 /**
  * The shared program frame. Every program gets the same title bar, the same
@@ -231,15 +231,17 @@ export default function ProgramWindow({
         onKeyDown={handleKeyDown}
         data-reduce-motion={String(reduceMotion)}
         style={{ ...movement.style, "--st-window-width": desktopWidth }}
-        className={`st-fade-in relative flex h-full max-h-full min-w-0 w-full flex-col border border-[var(--st-ink)] bg-[var(--st-surface)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[var(--st-ink)] sm:max-h-[min(88dvh,46rem,100%)] sm:w-[min(var(--st-window-width),92vw)] ${
+        className={`relative flex h-full max-h-full min-w-0 w-full flex-col border border-[var(--st-ink)] bg-[var(--st-surface)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[var(--st-ink)] sm:max-h-[min(88dvh,46rem,100%)] sm:w-[min(var(--st-window-width),92vw)] ${
           flush ? "sm:h-[min(88dvh,46rem)]" : "sm:h-auto"
         }`}
       >
         <div ref={titleBarRef} {...movement.handlers} data-window-titlebar
           className="relative flex shrink-0 items-center justify-between gap-2 border-b border-[var(--st-ink)] px-2 py-1">
-          <h2 id={titleId} className="min-w-0 truncate px-1 font-display text-[12px] tracking-wide">
+          <h2 id={titleId} className="min-w-0 truncate px-1 font-display text-base tracking-wide">
             {title}
           </h2>
+          {/* Rain from the mark. Decorative; pointer-events-none keeps dragging on the title bar. */}
+          <span aria-hidden="true" className="st-rain pointer-events-none h-[6px] min-w-0 flex-1" />
           <div className="flex shrink-0 items-center gap-1">
             {menuItems.length > 0 ? (
               <button
@@ -306,8 +308,8 @@ export default function ProgramWindow({
           ref={bodyRef}
           className={
             flush
-              ? "st-window-body relative min-h-0 flex-1 overflow-hidden"
-              : "st-window-body min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain px-4 py-5 sm:px-6 sm:py-6"
+              ? "st-window-body st-draw relative min-h-0 flex-1 overflow-hidden"
+              : "st-window-body st-draw min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain px-4 py-5 sm:px-6 sm:py-6"
           }
         >
           {children}

@@ -26,7 +26,7 @@ export default function ViewSwitch({ view, onChange, timerDone }) {
               className={`inline-block h-2 w-2 shrink-0 border border-current ${active ? "bg-current" : ""}`}
             />
             {item.label}
-            {item.id === "timer" && timerDone ? <span className="text-[10px]">(done)</span> : null}
+            {item.id === "timer" && timerDone ? <span className="text-xs">(done)</span> : null}
           </button>
         );
       })}

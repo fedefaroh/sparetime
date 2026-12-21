@@ -16,7 +16,7 @@ export default function EvidenceList({ desk, evidence }) {
               <div>
                 <h3 className="font-display text-[1rem] leading-tight">{item.name}</h3>
                 <p className="text-xs text-[var(--st-ink-soft)]">{item.origin}</p>
-                {desk.heard[item.id] ? <p className="text-[10px] uppercase tracking-[0.18em]">Heard</p> : null}
+                {desk.heard[item.id] ? <p className="text-xs uppercase tracking-[0.18em]">Heard</p> : null}
               </div>
               <button
                 type="button"

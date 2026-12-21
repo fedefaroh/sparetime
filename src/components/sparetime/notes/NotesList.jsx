@@ -37,7 +37,7 @@ export default function NotesList({ notes, selectedId, saveStatus, onNew, onOpen
                   }`}
                 >
                   <span className="block truncate text-sm">{note.title.trim() || "Untitled"}</span>
-                  <span className="mt-0.5 block text-[11px] text-[var(--st-ink-soft)]">
+                  <span className="mt-0.5 block text-xs text-[var(--st-ink-soft)]">
                     {formatTime(note.updatedAt)}
                   </span>
                 </button>

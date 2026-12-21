@@ -5,7 +5,7 @@ const BTN =
 export default function CompletedLog({ correction, archiveLabel, onReplay, onArchive, onDesktop }) {
   return (
     <section aria-labelledby="completed-log" className="space-y-3 border border-[var(--st-ink)] bg-[var(--st-paper)] p-3">
-      <h3 id="completed-log" className="text-[10px] uppercase tracking-[0.18em] text-[var(--st-ink-soft)]">
+      <h3 id="completed-log" className="text-xs uppercase tracking-[0.18em] text-[var(--st-ink-soft)]">
         Station log
       </h3>
       <p className="text-sm text-[var(--st-ink-soft)] line-through">Public feed silent. Channel Three active.</p>

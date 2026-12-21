@@ -2,7 +2,7 @@ import { RING_DOTS, RING_SIZE_PX } from "@/lib/entrance-transition";
 
 const DOT = 6;
 const RADIUS = (RING_SIZE_PX - DOT) / 2;
-const TAIL = [1, 0.55, 0.3, 0.12]; // head, then the fading tail
+const TAIL = [1, 0.85, 0.7, 0.55, 0.42, 0.3, 0.2, 0.12]; // head, then the fading tail
 
 /** The sharp pixel ring shown while the desktop loads. Hidden from screen readers. */
 export default function BufferRing({ head }) {

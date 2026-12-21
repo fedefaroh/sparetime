@@ -50,7 +50,7 @@ export default function TimerView({ clock, now, refresh }) {
       {idle ? (
         <div className="grid grid-cols-3 gap-2 text-left">
           {FIELDS.map((field) => (
-            <label key={field.id} className="block text-[10px] uppercase tracking-[0.14em] text-[var(--st-ink-soft)]">
+            <label key={field.id} className="block text-xs uppercase tracking-[0.14em] text-[var(--st-ink-soft)]">
               {field.label}
               <input
                 type="text"
