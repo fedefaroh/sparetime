@@ -20,6 +20,15 @@ export function clockTime(date) {
   return date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" });
 }
 
+// The home window and the Sill: "10:34 PM" and "Monday, December 21".
+export function shortTime(date) {
+  return date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+}
+
+export function weekdayDate(date) {
+  return date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+}
+
 export function clockDate(date) {
   return date.toLocaleDateString(undefined, {
     weekday: "long",

@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
-
-import WindowResizeHandles from "@/components/sparetime/WindowResizeHandles";
-import { windowProfile } from "@/lib/window-resize";
-import useWindowMovement from "@/hooks/useWindowMovement";
+import Sill from "@/components/sparetime/Sill";
 import { acceptWindowAction, panelPlacement } from "@/lib/window-geometry";
 import { getTabStops, tabDestination } from "@/lib/window-focus";
 
@@ -11,9 +8,11 @@ const CHROME_BUTTON =
   "st-hand inline-flex min-h-[2.75rem] items-center border border-transparent px-2.5 text-[13px] tracking-wide hover:border-[var(--st-ink)] hover:bg-[var(--st-paper-deep)] active:translate-y-px sm:min-h-[2.25rem]";
 
 /**
- * The shared program frame. Every program gets the same title bar, the same
- * Menu / Settings / Close positions, an independently scrolling body and the
- * same focus and Escape rules.
+ * The shared program frame. Every program fills the whole window inside the
+ * same ink frame, with the same title bar, the same Menu / Settings / Close
+ * positions, an independently scrolling body, the same focus and Escape rules
+ * and a Sill whose Shelf button closes the program. Nothing overlaps, so the
+ * frame is neither dragged nor resized.
  */
 export default function ProgramWindow({
   title,
@@ -49,25 +48,28 @@ export default function ProgramWindow({
   const titleId = useId();
   const shellRef = useRef(null);
   const viewportRef = useRef(null);
+  const frameRef = useRef(null);
   const titleBarRef = useRef(null);
   const panelRef = useRef(null);
   const lastClose = useRef(null);
-  const movement = useWindowMovement(shellRef, viewportRef, keyboardBox, windowProfile(title));
-  // Observe the frame, not the browser viewport. Use the unscrolled content
-  // width to avoid breakpoint oscillation when a vertical scrollbar appears.
+  // Observe the frame, not the browser viewport. Use the unscrolled width,
+  // capped at the centered content width, so a scrollbar cannot flip breakpoints.
   useEffect(() => {
-    const shell = shellRef.current;
-    const body = shell?.querySelector(".st-window-body");
+    const frame = frameRef.current;
+    const body = frame?.querySelector(".st-window-body");
     if (!body) return;
     const update = () => {
       const style = getComputedStyle(body);
-      const width = shell.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const full = frame.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const content = body.querySelector(":scope > [data-window-content]");
+      const max = content ? parseFloat(getComputedStyle(content).maxWidth) : NaN;
+      const width = Number.isFinite(max) ? Math.min(full, max) : full;
       body.dataset.windowWide = String(width >= 560);
       body.dataset.windowMid = String(width >= 480);
       body.dataset.windowNotes = String(width >= 600);
     };
     const observer = new ResizeObserver(update);
-    observer.observe(shell);
+    observer.observe(frame);
     window.addEventListener("resize", update);
     update();
     return () => { observer.disconnect(); window.removeEventListener("resize", update); };
@@ -166,7 +168,7 @@ export default function ProgramWindow({
       window.removeEventListener("resize", update);
       window.visualViewport?.removeEventListener("resize", update);
     };
-  }, [panel, movement.offset, movement.box, keyboardBox]);
+  }, [panel, keyboardBox]);
 
   // A press outside the panel (and its trigger) closes it.
   useEffect(() => {
@@ -185,11 +187,6 @@ export default function ProgramWindow({
     if (event.defaultPrevented || event.nativeEvent.isComposing) return;
     const shell = shellRef.current;
     const nested = Array.from(shell.querySelectorAll('[role="dialog"][aria-modal="true"]')).at(-1);
-    if (!nested && !panel && !event.target.closest("input, textarea, select, [contenteditable], [role=application]") && movement.keyboardResize(event)) {
-      event.preventDefault();
-      event.stopPropagation();
-      return;
-    }
     if (event.key === "Escape") {
       // A nested program dialog owns Escape; never close the entire program.
       if (nested || event.repeat) return;
@@ -211,10 +208,9 @@ export default function ProgramWindow({
   return (
     <div
       ref={viewportRef}
-      className="fixed inset-0 z-50 flex h-[100dvh] w-full items-stretch justify-center sm:items-center sm:p-6"
+      className="fixed inset-0 z-50 flex h-[100dvh] w-full flex-col bg-[var(--st-paper)]"
       style={{
         paddingTop: "env(safe-area-inset-top)",
-        paddingBottom: "env(safe-area-inset-bottom)",
         ...(keyboardBox ? { top: keyboardBox.top, height: keyboardBox.height } : {}),
       }}
     >
@@ -222,25 +218,24 @@ export default function ProgramWindow({
         ref={shellRef}
         role="dialog"
         data-sparetime-program-window
-        data-window-resized={String(Boolean(movement.box))}
         data-window-program={title}
-        aria-keyshortcuts="Alt+Shift+ArrowLeft Alt+Shift+ArrowRight Alt+Shift+ArrowUp Alt+Shift+ArrowDown"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={handleKeyDown}
         data-reduce-motion={String(reduceMotion)}
-        style={{ ...movement.style, "--st-window-width": desktopWidth }}
-        className={`relative flex h-full max-h-full min-w-0 w-full flex-col border border-[var(--st-ink)] bg-[var(--st-surface)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[var(--st-ink)] sm:max-h-[min(88dvh,46rem,100%)] sm:w-[min(var(--st-window-width),92vw)] ${
-          flush ? "sm:h-[min(88dvh,46rem)]" : "sm:h-auto"
-        }`}
+        className="flex min-h-0 w-full flex-1 flex-col outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-8px] focus-visible:outline-[var(--st-ink)]"
       >
-        <div ref={titleBarRef} {...movement.handlers} data-window-titlebar
+        <div
+          ref={frameRef}
+          className="relative flex min-h-0 min-w-0 flex-1 flex-col border-4 border-[var(--st-ink)] bg-[var(--st-surface)] sm:border-[6px]"
+        >
+        <div ref={titleBarRef} data-window-titlebar
           className="relative flex shrink-0 items-center justify-between gap-2 border-b border-[var(--st-ink)] px-2 py-1">
           <h2 id={titleId} className="min-w-0 truncate px-1 font-display text-base tracking-wide">
             {title}
           </h2>
-          {/* Rain from the mark. Decorative; pointer-events-none keeps dragging on the title bar. */}
+          {/* Rain from the mark. Decorative. */}
           <span aria-hidden="true" className="st-rain pointer-events-none h-[6px] min-w-0 flex-1" />
           <div className="flex shrink-0 items-center gap-1">
             {menuItems.length > 0 ? (
@@ -312,9 +307,18 @@ export default function ProgramWindow({
               : "st-window-body st-draw min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain px-4 py-5 sm:px-6 sm:py-6"
           }
         >
-          {children}
+          {flush ? (
+            children
+          ) : (
+            // Ordinary programs keep their content centered at the earlier window width.
+            <div data-window-content className="mx-auto w-full min-w-0" style={{ maxWidth: `calc(${desktopWidth} - 3rem)` }}>
+              {children}
+            </div>
+          )}
         </div>
-        {!keyboardBox && <WindowResizeHandles handlers={movement.resizeHandlers} />}
+        </div>
+        {/* Inside the dialog so keyboard focus reaches it. Hidden while the on-screen keyboard is open. */}
+        {keyboardBox ? null : <Sill onShelf={requestClose} hideRadio={title === "Radio"} />}
       </div>
     </div>
   );

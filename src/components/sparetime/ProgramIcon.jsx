@@ -5,7 +5,7 @@ const isSpaceKey = (event) => event.key === " " || event.key === "Spacebar" || e
 // One highlight for hover, keyboard focus and press: the label inverts.
 const HIGHLIGHT =
   "group-hover:bg-[var(--st-ink)] group-hover:text-[var(--st-paper)] group-focus-visible:bg-[var(--st-ink)] group-focus-visible:text-[var(--st-paper)] group-active:bg-[var(--st-ink)] group-active:text-[var(--st-paper)]";
-const LABEL = "px-1 text-xs leading-[1.3] sm:text-[13px]";
+const LABEL = "px-1 text-[13px] leading-[1.3] sm:text-sm";
 
 function IconArt({ src, name }) {
   const [failed, setFailed] = useState(false);
@@ -38,7 +38,7 @@ function IconArt({ src, name }) {
 // While the desktop loads in, an empty frame shows first and the picture draws in by quarters.
 function Picture({ program, drawing }) {
   return (
-    <span className="relative flex h-12 w-12">
+    <span className="pointer-events-none relative flex h-12 w-12">
       {drawing ? <span aria-hidden="true" className="st-draw-frame absolute inset-0 border border-[var(--st-line)]" /> : null}
       <span className={drawing ? "st-draw" : undefined}>
         <IconArt src={program.icon} name={program.name} />

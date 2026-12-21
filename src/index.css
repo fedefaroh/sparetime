@@ -46,8 +46,8 @@
     --st-focus-width: 2px;
     --st-focus-offset: 2px;
 
-    --font-heading: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    --font-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-heading: "Pixelify Sans", ui-monospace, "Courier New", monospace;
+    --font-body: "Courier Prime", ui-monospace, "Courier New", monospace;
     --font-display: "Pixelify Sans", ui-monospace, "Courier New", monospace;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
     --sidebar-background: 0 0% 98%;
@@ -351,6 +351,94 @@
       scrollbar-color: var(--st-ink-soft) var(--st-paper-deep);
     }
   }
+}
+
+/* Phase 1C. Pixel letters for the machine, with ligatures off. */
+.font-display,
+.font-heading,
+.st-wordmark {
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+
+/*
+ * The home window. Phones: one column (Today, Shelf, Your programs if any, a
+ * strip of rain) divided by 4px ink lines; the page scrolls. 640px and wider:
+ * two by two panes divided and framed by 6px ink lines, filling the screen.
+ */
+.st-home {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  border: 4px solid var(--st-ink);
+  background-color: var(--st-ink);
+}
+.st-area-today { order: 1; }
+.st-area-shelf { order: 2; }
+.st-area-yours { order: 3; }
+.st-area-rain { order: 4; flex: 1 0 4rem; }
+.st-area-yours-empty { display: none; }
+
+@media (min-width: 640px) {
+  .st-home {
+    display: grid;
+    gap: 6px;
+    border-width: 6px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "shelf today" "yours rain";
+  }
+  .st-area-shelf { grid-area: shelf; }
+  .st-area-today { grid-area: today; }
+  .st-area-yours { grid-area: yours; }
+  .st-area-rain { grid-area: rain; }
+  .st-area-yours-empty { display: block; }
+}
+
+/* Short screens: the top row fits its content so no icon is cut off. */
+@media (min-width: 640px) and (max-height: 760px) {
+  .st-home { grid-template-rows: auto minmax(0, 1fr); }
+}
+
+.st-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  row-gap: 0.75rem;
+  padding: 0.75rem 0.5rem;
+}
+
+@media (min-width: 1200px) and (max-height: 860px) {
+  .st-icon-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+/* Rain on the glass: sparse 2px drops in --st-line on paper. Still unless falling. */
+.st-glass {
+  background-color: var(--st-line);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='48'%3E%3Crect x='4' y='3' width='2' height='8'/%3E%3Crect x='24' y='13' width='2' height='6'/%3E%3Crect x='14' y='27' width='2' height='8'/%3E%3Crect x='34' y='35' width='2' height='6'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='48'%3E%3Crect x='4' y='3' width='2' height='8'/%3E%3Crect x='24' y='13' width='2' height='6'/%3E%3Crect x='14' y='27' width='2' height='8'/%3E%3Crect x='34' y='35' width='2' height='6'/%3E%3C/svg%3E");
+  -webkit-mask-size: 40px 48px;
+  mask-size: 40px 48px;
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+}
+
+.st-glass-falling {
+  animation: st-glass-fall 480ms steps(4, end) infinite;
+}
+
+@keyframes st-glass-fall {
+  from { -webkit-mask-position: 0 0; mask-position: 0 0; }
+  to { -webkit-mask-position: 0 48px; mask-position: 0 48px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-glass-falling { animation: none; }
+}
+
+[data-reduce-motion="true"] .st-glass-falling {
+  animation: none;
 }
 
 /* Shared frame resizing: no extra chrome or controls on touch-only devices. */
