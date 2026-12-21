@@ -103,9 +103,5 @@ export default {
   		}
   	}
   },
-  plugins: [animate, ({ addVariant }) => {
-    addVariant("window-wide", "@container st-window (min-width: 560px)");
-    addVariant("window-notes", "@container st-window (min-width: 600px)");
-    addVariant("window-mid", "@container st-window (min-width: 480px)");
-  }],
+  plugins: [animate],
 }

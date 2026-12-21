@@ -166,7 +166,7 @@ export default function ProgramWindow({
     if (event.defaultPrevented || event.nativeEvent.isComposing) return;
     const shell = shellRef.current;
     const nested = Array.from(shell.querySelectorAll('[role="dialog"][aria-modal="true"]')).at(-1);
-    if (!nested && event.target === shell && movement.keyboardResize(event)) {
+    if (!nested && !panel && !event.target.closest("input, textarea, select, [contenteditable], [role=application]") && movement.keyboardResize(event)) {
       event.preventDefault();
       event.stopPropagation();
       return;
@@ -204,6 +204,7 @@ export default function ProgramWindow({
         role="dialog"
         data-sparetime-program-window
         data-window-resized={String(Boolean(movement.box))}
+        data-window-program={title}
         aria-keyshortcuts="Alt+Shift+ArrowLeft Alt+Shift+ArrowRight Alt+Shift+ArrowUp Alt+Shift+ArrowDown"
         aria-modal="true"
         aria-labelledby={titleId}
