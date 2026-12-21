@@ -98,7 +98,20 @@ export function loadDraft() {
   if (loaded) return;
   loaded = true;
   window.addEventListener("pagehide", endStroke);
+  window.addEventListener("storage", adoptOtherTab);
   readDraft();
+  notify();
+}
+
+// Another tab saved a newer pattern: take it (between strokes only) so this tab
+// never saves its older copy over it. Undo history belonged to the old copy.
+function adoptOtherTab(event) {
+  if (event.key !== KEY || before || phase !== "ready" || readBlocked) return;
+  const data = event.newValue ? parse(event.newValue) : null;
+  if (!data) return;
+  cells = Uint8Array.from(data.cells, Number);
+  mode = data.mode;
+  history = [];
   notify();
 }
 

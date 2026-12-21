@@ -84,7 +84,19 @@ export function loadDraft() {
   if (loaded) return;
   loaded = true;
   window.addEventListener("pagehide", endStroke);
+  window.addEventListener("storage", adoptOtherTab);
   readDraft();
+  notify();
+}
+
+// Another tab saved a newer drawing: take it (between strokes only) so this tab
+// never saves its older copy over it. Undo history belonged to the old copy.
+function adoptOtherTab(event) {
+  if (event.key !== KEY || before || phase !== "ready" || readBlocked) return;
+  const value = event.newValue;
+  if (!value || !/^[01]+$/.test(value) || value.length !== SIZE * SIZE) return;
+  cells = Uint8Array.from(value, (c) => Number(c));
+  history = [];
   notify();
 }
 

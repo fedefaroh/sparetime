@@ -162,6 +162,27 @@ test("Drafts: a failed read never lets Pixel Draw or Pattern Maker overwrite the
   }
 });
 
+test("Drafts: an older Pixel Draw or Pattern Maker tab adopts newer saved work before drawing", async () => {
+  for (const [module, key] of [["pixel-draw-store", "sparetime.pixeldraw.v1"], ["pattern-store", "sparetime.patternmaker.v1"]]) {
+    const dev = device();
+    const stale = await tab(dev, module);
+    stale.mod.loadDraft();
+    const active = await tab(dev, module);
+    active.mod.loadDraft();
+    active.mod.beginStroke();
+    active.mod.paintCells([{ x: 0, y: 0 }], 1);
+    active.mod.endStroke();
+    stale.fire("storage", { key, newValue: dev.data.get(key) });
+    stale.fire("storage", { key, newValue: "garbage" }); // invalid values are ignored
+    stale.mod.beginStroke();
+    stale.mod.paintCells([{ x: 1, y: 0 }], 1);
+    stale.mod.endStroke();
+    const saved = dev.data.get(key);
+    const bits = module === "pattern-store" ? JSON.parse(saved).cells : saved;
+    assert.equal(bits.slice(0, 2), "11", `${module} keeps both tabs' marks`);
+  }
+});
+
 test("Preferences: stored values are validated and writes report failure", () => {
   const dev = device({ a: "1", b: "0", c: "yes", d: "" });
   globalThis.window = { localStorage: dev.storage };
