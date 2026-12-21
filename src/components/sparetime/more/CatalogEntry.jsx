@@ -1,3 +1,4 @@
+import { PROGRAM_CLASS, PROGRAM_CLASSES } from "@/lib/access-policy";
 import { formatPrice, SHOW_FREE_PROGRAM_PRICES } from "@/lib/paid-catalog";
 
 const BTN =
@@ -39,7 +40,11 @@ export default function CatalogEntry({ program, owned, preview, highlighted, che
             </button>
           ) : SHOW_FREE_PROGRAM_PRICES ? (
             <span className="text-sm text-[var(--st-ink-soft)]">
-              {checking ? "Checking preview access..." : "Preview access required"}
+              {checking
+                ? "Checking preview access..."
+                : PROGRAM_CLASSES[program.id] === PROGRAM_CLASS.PREVIEW
+                  ? "Full investigation: preview access required"
+                  : "Preview access required"}
             </span>
           ) : (
             <button type="button" disabled={checking} onClick={() => onUnlock(program.id)} className={BTN}>

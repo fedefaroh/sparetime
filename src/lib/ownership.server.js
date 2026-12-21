@@ -1,7 +1,8 @@
 // Server-only ownership logic. Records are read and written with the service
 // role only, and the account is always the authenticated session's, never a
 // client-supplied id.
-import { PAID_IDS } from "@/lib/paid-catalog";
+import { OUTCOME, decideAccess } from "@/lib/access-policy";
+import { PAID_IDS, isPaidProgram } from "@/lib/paid-catalog";
 
 const records = (context) => context.getBase44().asServiceRole.entities.ProgramOwnership;
 
@@ -16,10 +17,15 @@ export async function hasPreview(context, accountId) {
   return rows.length > 0;
 }
 
-/** The one server-side access decision for a paid program: real ownership or the private preview. */
+/**
+ * The one server-side access decision for a paid program's full content: the
+ * shared contract (access-policy.js) applied to this account's own records.
+ * The account id is always the session's; the role never grants ownership.
+ */
 export async function canOpenProgram(context, accountId, programId) {
   const [owned, preview] = await Promise.all([listOwnedIds(context, accountId), hasPreview(context, accountId)]);
-  return owned.includes(programId) || preview;
+  const account = { status: "ready", owned, preview };
+  return decideAccess({ programId, operation: "full", account, isKnownProgram: isPaidProgram }).outcome === OUTCOME.ALLOWED;
 }
 
 /**

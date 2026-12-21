@@ -9,6 +9,7 @@ import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { useCredit } from "@/hooks/useCredit";
 import { usePurchase } from "@/hooks/usePurchase";
+import { PROGRAM_CLASS, PROGRAM_CLASSES } from "@/lib/access-policy";
 import { isValidDestination, openedFrom } from "@/lib/program-history";
 import { createActivationGuard } from "@/lib/program-activation";
 import { isRegisteredProgram } from "@/lib/program-registry";
@@ -24,7 +25,7 @@ export default function MoreProgramsProgram() {
   const navigate = useNavigate();
   const bodyRef = useRef(null);
   const [activate] = useState(createActivationGuard);
-  const { status, owns, preview, canAccess } = useOwnership();
+  const { status, owns, preview, canAccess, refresh } = useOwnership();
   const credit = useCredit();
   const purchase = usePurchase();
   const { locked } = useSearch({ strict: false });
@@ -64,8 +65,11 @@ export default function MoreProgramsProgram() {
       <div className="mx-auto w-full max-w-[44rem] space-y-4">
         {showLocked ? (
           <p role="status" className="border-2 border-[var(--st-ink)] p-3 text-sm">
-            {SHOW_FREE_PROGRAM_PRICES ? (
-              <>{lockedProgram.name} requires preview access or ownership. {status === "guest" ? "Sign in below to check your access." : "This account doesn’t have access yet."}</>
+            {status === "error" ? (
+              <>Sparetime couldn’t check this account’s access just now.{" "}
+                <button type="button" onClick={refresh} className="st-hand underline">Try again</button></>
+            ) : SHOW_FREE_PROGRAM_PRICES ? (
+              <>{PROGRAM_CLASSES[lockedProgram.id] === PROGRAM_CLASS.PREVIEW ? `${lockedProgram.name}’s full investigation` : lockedProgram.name} requires preview access or ownership. {status === "guest" ? "Sign in below to check your access." : "This account doesn’t have access yet."}</>
             ) : (
               <>{lockedProgram.name} is locked. It opens only on an account that owns it.
               {status === "guest" ? " Sign in below if yours does." : " Unlock it below."}</>

@@ -1,25 +1,25 @@
 import { useOwnership } from "@/components/sparetime/OwnershipProvider";
-import { useTestAccess } from "@/hooks/useTestAccess";
+import { OUTCOME, decideAccess } from "@/lib/access-policy";
 import { isPaidProgram } from "@/lib/paid-catalog";
 
 /**
- * The one access check for paid programs: the desktop, direct routes and the
- * Signal Room investigation all ask it. Account ownership is the real grant.
- * Development test access is a separate switch that is always false in a
- * public build (see test-access.js), so a leftover flag never grants anything.
- * `state` is "checking" until the session, ownership and test flag are known.
+ * The one client access check for paid programs: the desktop, direct routes and
+ * the Signal Room investigation all ask it, through the shared contract in
+ * access-policy.js. Facts come only from the server (session ownership and the
+ * private preview record); nothing in browser storage, the URL or history
+ * state can grant access (SPT-P02). Protected content is also checked on the
+ * server. `checking` is true until the account's facts are known.
  */
 export function useProgramAccess() {
-  const { status, owns, canAccess } = useOwnership();
-  const testAccess = useTestAccess();
-  const checking = status === "loading" || testAccess === null;
+  const { status, owned, preview, owns } = useOwnership();
+  const account = { status, owned, preview };
   return {
-    checking,
+    checking: status === "loading",
     ownershipError: status === "error",
     owns,
     canOpen(programId) {
       if (!isPaidProgram(programId)) return true;
-      return canAccess(programId) || testAccess === true;
+      return decideAccess({ programId, operation: "full", account, isKnownProgram: isPaidProgram }).outcome === OUTCOME.ALLOWED;
     },
   };
 }

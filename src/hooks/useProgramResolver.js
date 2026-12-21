@@ -1,10 +1,12 @@
 import { useProgramAccess } from "@/hooks/useProgramAccess";
-import { isPaidProgram } from "@/lib/paid-catalog";
+import { PROGRAM_CLASS, PROGRAM_CLASSES } from "@/lib/access-policy";
 import { resolveProgram } from "@/lib/program-registry";
 
-// Signal Room opens for everyone; only its full investigation checks ownership.
-const OPEN_TO_GUESTS = new Set(["signal-room"]);
-const isRestricted = (programId) => isPaidProgram(programId) && !OPEN_TO_GUESTS.has(programId);
+// Classification comes from the shared access contract. A restricted program
+// needs an entitlement to open at all; a preview-enabled one (Signal Room)
+// opens its free part for everyone and checks the full program separately.
+const isRestricted = (programId) =>
+  Object.prototype.hasOwnProperty.call(PROGRAM_CLASSES, programId) && PROGRAM_CLASSES[programId] === PROGRAM_CLASS.RESTRICTED;
 
 /** Returns resolve(programId) bound to the existing paid-program access rule. */
 export function useProgramResolver() {
