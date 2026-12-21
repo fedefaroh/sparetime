@@ -195,6 +195,7 @@ export default function ProgramWindow({
       <div
         ref={shellRef}
         role="dialog"
+        data-sparetime-program-window
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
@@ -245,7 +246,7 @@ export default function ProgramWindow({
               id={panelId}
               data-window-panel
               style={{ maxHeight: placement.maxHeight, ...(placement.upward ? { bottom: "calc(100% + 2px)" } : { top: "calc(100% + 2px)" }) }}
-              className="absolute right-1 z-20 w-60 max-w-[calc(100%-0.5rem)] overflow-y-auto overscroll-contain border border-[var(--st-ink)] bg-[var(--st-surface)]"
+              className="absolute right-1 z-20 w-60 max-w-[calc(100%_-_0.5rem)] overflow-y-auto overscroll-contain border border-[var(--st-ink)] bg-[var(--st-surface)]"
             >
               {panel === "menu" ? (
                 <ul className="p-1">
