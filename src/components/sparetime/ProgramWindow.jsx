@@ -53,6 +53,25 @@ export default function ProgramWindow({
   const panelRef = useRef(null);
   const lastClose = useRef(null);
   const movement = useWindowMovement(shellRef, viewportRef, keyboardBox, windowProfile(title));
+  // Observe the frame, not the browser viewport. Use the unscrolled content
+  // width to avoid breakpoint oscillation when a vertical scrollbar appears.
+  useEffect(() => {
+    const shell = shellRef.current;
+    const body = shell?.querySelector(".st-window-body");
+    if (!body) return;
+    const update = () => {
+      const style = getComputedStyle(body);
+      const width = shell.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      body.dataset.windowWide = String(width >= 560);
+      body.dataset.windowMid = String(width >= 480);
+      body.dataset.windowNotes = String(width >= 600);
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(shell);
+    window.addEventListener("resize", update);
+    update();
+    return () => { observer.disconnect(); window.removeEventListener("resize", update); };
+  }, []);
   const panelId = useId();
   const [placement, setPlacement] = useState({ upward: false, maxHeight: 240 });
   const menuTriggerRef = useRef(null);
