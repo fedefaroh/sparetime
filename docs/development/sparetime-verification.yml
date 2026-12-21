@@ -1,0 +1,66 @@
+# Proposed GitHub Actions workflow (not active).
+# Base44's GitHub sync cannot write to .github/workflows/, so add this file manually
+# in the repository (fedefaroh/sparetime) at .github/workflows/sparetime-verification.yml.
+# Verification only: no deploy, no publish, no secrets, read-only repository access.
+name: Sparetime verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sparetime-verification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify ${{ github.sha }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      # Vite 8 (locked 8.2.6) requires Node 20.19+ or 22.12+.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies (package-lock.json)
+        run: npm ci
+
+      - name: Regression tests
+        id: tests
+        continue-on-error: true
+        run: node --test tests/*.test.js
+
+      - name: Lint
+        id: lint
+        continue-on-error: true
+        run: npm run lint
+
+      - name: Production build
+        id: build
+        continue-on-error: true
+        run: npm run build
+
+      - name: Report
+        if: always()
+        run: |
+          {
+            echo "### Sparetime verification for \`${GITHUB_SHA}\`"
+            echo "| Check | Result |"
+            echo "| --- | --- |"
+            echo "| Regression tests | ${{ steps.tests.outcome }} |"
+            echo "| Lint | ${{ steps.lint.outcome }} |"
+            echo "| Production build | ${{ steps.build.outcome }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for outcome in "${{ steps.tests.outcome }}" "${{ steps.lint.outcome }}" "${{ steps.build.outcome }}"; do
+            [ "$outcome" = "success" ] || exit 1
+          done
