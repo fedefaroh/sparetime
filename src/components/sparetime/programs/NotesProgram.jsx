@@ -138,7 +138,7 @@ export default function NotesProgram() {
                 onOpen={openNote}
                 className={`${
                   view === "list" ? "flex" : "hidden"
-                } min-w-0 flex-1 flex-col sm:flex sm:w-56 sm:flex-none sm:shrink-0 sm:border-r sm:border-[var(--st-line)]`}
+                } min-w-0 flex-1 flex-col window-notes:flex window-notes:w-56 window-notes:flex-none window-notes:shrink-0 window-notes:border-r window-notes:border-[var(--st-line)]`}
               />
               {current ? (
                 <NoteEditor
@@ -153,10 +153,10 @@ export default function NotesProgram() {
                   onAskDelete={() => setConfirmId(current.id)}
                   onCancelDelete={() => setConfirmId(null)}
                   onDelete={removeNote}
-                  className={`${view === "editor" ? "flex" : "hidden"} min-w-0 flex-1 flex-col sm:flex`}
+                  className={`${view === "editor" ? "flex" : "hidden"} min-w-0 flex-1 flex-col window-notes:flex`}
                 />
               ) : (
-                <div className="hidden min-w-0 flex-1 items-center justify-center p-6 text-sm text-[var(--st-ink-soft)] sm:flex">
+                <div className="hidden min-w-0 flex-1 items-center justify-center p-6 text-sm text-[var(--st-ink-soft)] window-notes:flex">
                   No note selected.
                 </div>
               )}

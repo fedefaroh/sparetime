@@ -200,3 +200,40 @@
 [data-reduce-motion="true"] .st-fade-in {
   animation: none;
 }
+/* Shared frame resizing: no extra chrome or controls on touch-only devices. */
+.st-window-body { container: st-window / inline-size; }
+[data-window-resize] { display: none; }
+@media (min-width: 640px) and (any-pointer: fine) {
+  [data-window-resize] {
+    display: block;
+    position: absolute;
+    z-index: 10;
+    touch-action: none;
+    user-select: none;
+    --st-resize-cursor: default;
+    cursor: var(--st-resize-cursor) !important;
+  }
+  :root:not([data-st-cursor="system"]) [data-window-resize] { cursor: var(--st-resize-cursor) !important; }
+  [data-window-resize="n"], [data-window-resize="s"] {
+    left: 12px; right: 12px; height: 7px; --st-resize-cursor: ns-resize;
+  }
+  [data-window-resize="n"] { top: -1px; }
+  [data-window-resize="s"] { bottom: -1px; }
+  [data-window-resize="e"], [data-window-resize="w"] {
+    top: 12px; bottom: 12px; width: 7px; --st-resize-cursor: ew-resize;
+  }
+  [data-window-resize="w"] { left: -1px; }
+  [data-window-resize="e"] { right: -1px; }
+  [data-window-resize="ne"], [data-window-resize="nw"], [data-window-resize="se"], [data-window-resize="sw"] {
+    width: 13px; height: 13px;
+  }
+  [data-window-resize="ne"] { top: -1px; right: -1px; --st-resize-cursor: nesw-resize; }
+  [data-window-resize="nw"] { top: -1px; left: -1px; --st-resize-cursor: nwse-resize; }
+  [data-window-resize="se"] { bottom: -1px; right: -1px; --st-resize-cursor: nwse-resize; }
+  [data-window-resize="sw"] { bottom: -1px; left: -1px; --st-resize-cursor: nesw-resize; }
+  [data-window-resize="se"]::after {
+    content: ""; position: absolute; right: 3px; bottom: 3px; width: 8px; height: 8px;
+    background: linear-gradient(135deg, transparent 48%, var(--st-line) 49% 56%, transparent 57% 73%, var(--st-line) 74% 81%, transparent 82%);
+    pointer-events: none;
+  }
+}

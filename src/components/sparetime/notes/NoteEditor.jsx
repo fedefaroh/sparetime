@@ -27,7 +27,7 @@ export default function NoteEditor({
 
   return (
     <section aria-label="Note editor" className={className}>
-      <div className="flex items-center gap-2 border-b border-[var(--st-line)] p-2 sm:hidden">
+      <div className="flex items-center gap-2 border-b border-[var(--st-line)] p-2 window-notes:hidden">
         <button type="button" onClick={onBack} className={BUTTON}>
           &larr; All notes
         </button>

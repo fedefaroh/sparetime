@@ -81,7 +81,7 @@ export default function Investigation({ desk, archiveLabel, onLeave, onArchive, 
           Play the three recordings in any order. Compare what you hear and read.
         </p>
       </div>
-      <div className="grid gap-4 landscape:grid-cols-2 landscape:items-start">
+      <div className="grid gap-4 window-wide:grid-cols-2 window-wide:items-start">
         <EvidenceList desk={desk} evidence={data.evidence} />
         <div className="space-y-4">
           {correction ? (

@@ -35,9 +35,9 @@ export default function PixelDrawProgram() {
 
   return (
     <ProgramWindow title="Pixel Draw" onClose={closeProgram}>
-      <div className="flex flex-col items-center gap-3 landscape:flex-row landscape:items-start landscape:justify-center">
+      <div className="flex flex-col items-center gap-3 window-wide:flex-row window-wide:items-start window-wide:justify-center">
         <PixelCanvas cells={draw.cells} version={draw.version} value={tool === "pencil" ? 1 : 0} />
-        <div className="w-full space-y-2 landscape:w-auto">
+        <div className="w-full space-y-2 window-wide:w-auto">
           <PixelToolbar
             tool={tool}
             onTool={setTool}

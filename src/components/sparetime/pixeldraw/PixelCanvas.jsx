@@ -123,13 +123,13 @@ export default function PixelCanvas({ cells, version, value }) {
 
   const cssSize = (SIZE * metrics.cellPx) / metrics.dpr;
   return (
-    <div ref={wrapRef} className="w-[min(100%,62dvh)] landscape:w-[min(58%,62dvh)]">
+    <div ref={wrapRef} className="w-[min(100%,62dvh)] window-wide:w-[min(58%,62dvh)]">
       <canvas
         ref={canvasRef}
         tabIndex={0}
         role="application"
         aria-label="Drawing, 32 by 32 cells. Arrow keys move the cell marker. Space or Enter applies the selected tool."
-        style={{ width: cssSize, height: cssSize, touchAction: "none" }}
+        style={{ width: cssSize, aspectRatio: "1 / 1", height: "auto", touchAction: "none" }}
         className="mx-auto block max-w-full cursor-crosshair border border-[var(--st-ink)] bg-white [image-rendering:pixelated]"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

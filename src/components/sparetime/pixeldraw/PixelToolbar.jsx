@@ -5,7 +5,7 @@ const ON = "bg-[var(--st-ink)] text-[var(--st-surface)]";
 
 export default function PixelToolbar({ tool, onTool, canUndo, onUndo, onClear, onExport }) {
   return (
-    <div className="grid w-full grid-cols-2 gap-2 landscape:w-auto landscape:min-w-[8rem] landscape:grid-cols-1">
+    <div className="grid w-full grid-cols-2 gap-2 window-wide:w-auto window-wide:min-w-[8rem] window-wide:grid-cols-1">
       <button type="button" aria-pressed={tool === "pencil"} onClick={() => onTool("pencil")} className={`${BUTTON} ${tool === "pencil" ? ON : IDLE}`}>
         Pencil
       </button>
@@ -18,7 +18,7 @@ export default function PixelToolbar({ tool, onTool, canUndo, onUndo, onClear, o
       <button type="button" onClick={onClear} className={`${BUTTON} ${IDLE}`}>
         Clear
       </button>
-      <button type="button" onClick={onExport} className={`${BUTTON} ${IDLE} col-span-2 landscape:col-span-1`}>
+      <button type="button" onClick={onExport} className={`${BUTTON} ${IDLE} col-span-2 window-wide:col-span-1`}>
         Export PNG
       </button>
     </div>

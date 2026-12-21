@@ -54,7 +54,7 @@ export default function SignalRoomProgram() {
             onDesktop={closeProgram}
           />
         ) : (
-          <div className="grid gap-4 landscape:grid-cols-2 landscape:items-start">
+          <div className="grid gap-4 window-wide:grid-cols-2 window-wide:items-start">
             <div className="space-y-3">
               <DeskPanel desk={desk} />
               <OperatorNote />

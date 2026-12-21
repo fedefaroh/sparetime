@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 
+import WindowResizeHandles from "@/components/sparetime/WindowResizeHandles";
+import { windowProfile } from "@/lib/window-resize";
 import useWindowMovement from "@/hooks/useWindowMovement";
 import { acceptWindowAction, panelPlacement } from "@/lib/window-geometry";
 import { getTabStops, tabDestination } from "@/lib/window-focus";
@@ -50,7 +52,7 @@ export default function ProgramWindow({
   const titleBarRef = useRef(null);
   const panelRef = useRef(null);
   const lastClose = useRef(null);
-  const movement = useWindowMovement(shellRef, viewportRef, keyboardBox);
+  const movement = useWindowMovement(shellRef, viewportRef, keyboardBox, windowProfile(title));
   const panelId = useId();
   const [placement, setPlacement] = useState({ upward: false, maxHeight: 240 });
   const menuTriggerRef = useRef(null);
@@ -145,7 +147,7 @@ export default function ProgramWindow({
       window.removeEventListener("resize", update);
       window.visualViewport?.removeEventListener("resize", update);
     };
-  }, [panel, movement.offset, keyboardBox]);
+  }, [panel, movement.offset, movement.box, keyboardBox]);
 
   // A press outside the panel (and its trigger) closes it.
   useEffect(() => {
@@ -164,6 +166,11 @@ export default function ProgramWindow({
     if (event.defaultPrevented || event.nativeEvent.isComposing) return;
     const shell = shellRef.current;
     const nested = Array.from(shell.querySelectorAll('[role="dialog"][aria-modal="true"]')).at(-1);
+    if (!nested && event.target === shell && movement.keyboardResize(event)) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     if (event.key === "Escape") {
       // A nested program dialog owns Escape; never close the entire program.
       if (nested || event.repeat) return;
@@ -196,17 +203,20 @@ export default function ProgramWindow({
         ref={shellRef}
         role="dialog"
         data-sparetime-program-window
+        data-window-resized={String(Boolean(movement.box))}
+        aria-keyshortcuts="Alt+Shift+ArrowLeft Alt+Shift+ArrowRight Alt+Shift+ArrowUp Alt+Shift+ArrowDown"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={handleKeyDown}
         data-reduce-motion={String(reduceMotion)}
-        style={{ left: movement.offset.x, top: movement.offset.y, "--st-window-width": desktopWidth }}
+        style={{ ...movement.style, "--st-window-width": desktopWidth }}
         className={`st-fade-in relative flex h-full max-h-full min-w-0 w-full flex-col border border-[var(--st-ink)] bg-[var(--st-surface)] outline-none sm:max-h-[min(88dvh,46rem,100%)] sm:w-[min(var(--st-window-width),92vw)] ${
           flush ? "sm:h-[min(88dvh,46rem)]" : "sm:h-auto"
         }`}
       >
-        <div ref={titleBarRef} {...movement.handlers} className="relative flex shrink-0 items-center justify-between gap-2 border-b border-[var(--st-ink)] px-2 py-1">
+        <div ref={titleBarRef} {...movement.handlers} data-window-titlebar
+          className="relative flex shrink-0 items-center justify-between gap-2 border-b border-[var(--st-ink)] px-2 py-1">
           <h2 id={titleId} className="min-w-0 truncate px-1 font-display text-[12px] tracking-wide">
             {title}
           </h2>
@@ -276,12 +286,13 @@ export default function ProgramWindow({
           ref={bodyRef}
           className={
             flush
-              ? "relative min-h-0 flex-1 overflow-hidden"
-              : "min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6 sm:py-6"
+              ? "st-window-body relative min-h-0 flex-1 overflow-hidden"
+              : "st-window-body min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain px-4 py-5 sm:px-6 sm:py-6"
           }
         >
           {children}
         </div>
+        {!keyboardBox && <WindowResizeHandles handlers={movement.resizeHandlers} />}
       </div>
     </div>
   );

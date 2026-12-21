@@ -23,7 +23,7 @@ export default function RadioProgram() {
 
   return (
     <ProgramWindow title="Radio" onClose={closeProgram}>
-      <div className="mx-auto grid w-full max-w-[40rem] gap-4 landscape:grid-cols-2 landscape:items-start">
+      <div className="mx-auto grid w-full max-w-[40rem] gap-4 window-wide:grid-cols-2 window-wide:items-start">
         <section aria-label="Now playing" className="space-y-3 border border-[var(--st-ink)] p-4">
           <p className="text-[10px] uppercase tracking-[0.18em] text-[var(--st-ink-soft)]">
             {radio.used ? "Selected" : "Ready to play"}

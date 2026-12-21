@@ -5,7 +5,7 @@ export default function Board({ board, line, over }) {
     <div
       role="group"
       aria-label="Tic-Tac-Toe board"
-      className="grid w-[min(100%,48dvh)] grid-cols-3 gap-2 landscape:w-[min(60dvh,22rem)]"
+      className="grid w-[min(100%,48dvh)] max-w-full grid-cols-3 gap-2 window-wide:w-[min(60cqw,60dvh,22rem)]"
     >
       {board.map((mark, index) => {
         const winning = line?.includes(index);

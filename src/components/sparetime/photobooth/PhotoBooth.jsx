@@ -47,7 +47,7 @@ export default function PhotoBooth() {
   const { status } = camera;
   return (
     <ProgramWindow title="Photo Booth" onClose={closeProgram}>
-      <div className="mx-auto flex w-full max-w-[34rem] flex-col items-center gap-4 landscape:flex-row landscape:items-start landscape:justify-center">
+      <div className="mx-auto flex w-full max-w-[34rem] flex-col items-center gap-4 window-wide:flex-row window-wide:items-start window-wide:justify-center">
         {/* Always mounted so a stream can attach; never shown directly. */}
         <video ref={camera.videoRef} playsInline muted className="pointer-events-none absolute h-px w-px opacity-0" />
 
@@ -104,7 +104,7 @@ export default function PhotoBooth() {
         {!strip && status === "live" ? (
           <>
             <Stage camera={camera} canvasRef={canvasRef} size={size} onSize={onSize} seq={seq} thumbs={booth.thumbs} />
-            <div className={`${ROW} landscape:flex-col`}>
+            <div className={`${ROW} window-wide:flex-col`}>
               {seq ? (
                 <button type="button" onClick={booth.cancel} className={BUTTON}>
                   Cancel

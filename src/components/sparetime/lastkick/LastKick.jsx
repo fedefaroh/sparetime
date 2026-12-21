@@ -18,8 +18,8 @@ export default function LastKick() {
 
   return (
     <ProgramWindow title="Last Kick" onClose={closeProgram}>
-      <div className="mx-auto flex w-full max-w-[44rem] flex-col items-center gap-3 landscape:flex-row landscape:items-start landscape:justify-center">
-        <div className="relative order-1 w-full max-w-[min(100%,calc((100dvh_-_20rem)*1.1))] landscape:order-2 landscape:max-w-[min(60%,calc((100dvh_-_6rem)*1.1))]">
+      <div className="mx-auto flex w-full max-w-[44rem] flex-col items-center gap-3 window-wide:flex-row window-wide:items-start window-wide:justify-center">
+        <div className="relative order-1 w-full max-w-[min(100%,calc((100dvh_-_20rem)*1.1))] window-wide:order-2 window-wide:max-w-[min(60%,calc((100dvh_-_6rem)*1.1))]">
           <Field game={game} />
           {ui.label && !paused ? (
             <p
@@ -31,7 +31,7 @@ export default function LastKick() {
           ) : null}
           <Overlay ui={ui} paused={paused} game={game} />
         </div>
-        <div className="order-2 w-full space-y-2 landscape:order-1 landscape:w-48">
+        <div className="order-2 w-full space-y-2 window-wide:order-1 window-wide:w-48">
           <div className="flex items-baseline justify-between gap-2">
             <p className="font-display text-[0.9375rem]">
               {ui.scene + 1}. {scene.name}
