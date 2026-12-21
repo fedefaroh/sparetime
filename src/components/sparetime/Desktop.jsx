@@ -20,6 +20,7 @@ export default function Desktop({ background = false }) {
   const navigate = useNavigate();
   const { rememberOpen, takeDesktopReturn, reduceMotion } = useSparetime();
   const shellRef = useRef(null);
+  const openingRef = useRef(false);
   const testAccess = useTestAccess();
   const { owned } = useOwnership();
   const ownedPrograms = PAID_PROGRAMS.filter((program) => owned.has(program.id));
@@ -36,9 +37,15 @@ export default function Desktop({ background = false }) {
     (icon ?? shellRef.current)?.focus({ preventScroll: true });
   }, [background, takeDesktopReturn]);
 
-  const openProgram = (program) => {
-    rememberOpen(program.id);
-    navigate({ to: "/program/$programId", params: { programId: program.id } });
+  const openProgram = async (program) => {
+    if (background || openingRef.current || !isProgramAvailable(program.id)) return;
+    openingRef.current = true;
+    try {
+      rememberOpen(program.id);
+      await navigate({ to: "/program/$programId", params: { programId: program.id } });
+    } finally {
+      openingRef.current = false;
+    }
   };
 
   return (
