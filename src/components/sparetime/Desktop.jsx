@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import RadioDock from "@/components/sparetime/RadioDock";
 import ProgramIcon from "@/components/sparetime/ProgramIcon";
@@ -6,7 +6,8 @@ import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { useOwnership } from "@/components/sparetime/OwnershipProvider";
 import { PAID_PROGRAMS } from "@/lib/paid-catalog";
 import { clearInternetReturn } from "@/lib/internet-return";
-import { isProgramAvailable } from "@/lib/program-registry";
+import { useProgramResolver } from "@/hooks/useProgramResolver";
+import { createActivationGuard } from "@/lib/program-activation";
 import { MORE_PROGRAMS, RESERVED_PROGRAMS, SETTINGS_PROGRAM, TEST_ACCESS_PROGRAMS, TEST_PROGRAM } from "@/lib/programs";
 import { useTestAccess } from "@/hooks/useTestAccess";
 
@@ -20,7 +21,8 @@ export default function Desktop({ background = false }) {
   const navigate = useNavigate();
   const { rememberOpen, takeDesktopReturn, reduceMotion } = useSparetime();
   const shellRef = useRef(null);
-  const openingRef = useRef(false);
+  const [activate] = useState(createActivationGuard);
+  const resolve = useProgramResolver();
   const testAccess = useTestAccess();
   const { owned } = useOwnership();
   const ownedPrograms = PAID_PROGRAMS.filter((program) => owned.has(program.id));
@@ -30,22 +32,23 @@ export default function Desktop({ background = false }) {
   useEffect(() => {
     if (background) return;
     clearInternetReturn(); // reaching the desktop ends any pending trip back to an article
+    // Without a return record (e.g. a program opened by URL then closed) the
+    // desktop shell itself is the focus target.
     const next = takeDesktopReturn();
-    if (!next) return;
-    window.scrollTo(0, next.scrollY);
-    const icon = next.id ? document.getElementById(`program-${next.id}`) : null;
+    if (next) window.scrollTo(0, next.scrollY);
+    const icon = next?.id ? document.getElementById(`program-${next.id}`) : null;
     (icon ?? shellRef.current)?.focus({ preventScroll: true });
   }, [background, takeDesktopReturn]);
 
-  const openProgram = async (program) => {
-    if (background || openingRef.current || !isProgramAvailable(program.id)) return;
-    openingRef.current = true;
-    try {
+  // Every icon opens through the central resolver. Resolved and locked both
+  // navigate to the program route, which shows the program or its locked state;
+  // unknown does nothing. The guard turns repeated input into one navigation.
+  const openProgram = (program) => {
+    if (background || resolve(program.id).status === "unknown") return;
+    return activate(async () => {
       rememberOpen(program.id);
       await navigate({ to: "/program/$programId", params: { programId: program.id } });
-    } finally {
-      openingRef.current = false;
-    }
+    });
   };
 
   return (
@@ -70,7 +73,7 @@ export default function Desktop({ background = false }) {
             <li key={program.id}>
               <ProgramIcon
                 program={program}
-                available={isProgramAvailable(program.id)}
+                available={resolve(program.id).status !== "unknown"}
                 onOpen={openProgram}
               />
             </li>

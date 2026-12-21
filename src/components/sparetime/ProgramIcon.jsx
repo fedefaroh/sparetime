@@ -49,7 +49,11 @@ export default function ProgramIcon({ program, available = false, onOpen }) {
       id={`program-${program.id}`}
       type="button"
       onClick={() => onOpen(program)}
-      className="st-hand flex w-full flex-col items-center gap-2 border border-transparent px-1 py-2 text-center transition-colors hover:border-[var(--st-line)] hover:bg-[var(--st-paper-deep)] active:translate-y-px"
+      onKeyDown={(event) => {
+        // A held Enter or Space must not keep re-activating the icon.
+        if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault();
+      }}
+      className="st-hand flex min-h-[2.75rem] min-w-[2.75rem] w-full flex-col items-center gap-2 border border-transparent px-1 py-2 text-center transition-colors hover:border-[var(--st-line)] hover:bg-[var(--st-paper-deep)] active:translate-y-px"
     >
       <IconArt src={program.icon} name={program.name} />
       <span className="text-[10px] leading-[1.3] sm:text-[11px]">{program.name}</span>

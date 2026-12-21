@@ -1,15 +1,15 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { Navigate, createFileRoute, redirect } from "@tanstack/react-router";
 import AccessGate from "@/components/sparetime/AccessGate";
 import Desktop from "@/components/sparetime/Desktop";
-import { isPaidProgram } from "@/lib/paid-catalog";
-import { PROGRAM_COMPONENTS, isProgramAvailable } from "@/lib/program-registry";
+import { useProgramResolver } from "@/hooks/useProgramResolver";
+import { resolveProgram } from "@/lib/program-registry";
 
 export const Route = createFileRoute("/program/$programId")({
   // `locked` names the paid program a visitor was sent away from; other params pass through.
   validateSearch: (search) => ({ ...search, locked: typeof search.locked === "string" ? search.locked : undefined }),
-  // An unrecognized or not-yet-available program location recovers to the desktop.
+  // An unknown or malformed program location recovers to the desktop.
   beforeLoad: ({ params }) => {
-    if (!isProgramAvailable(params.programId)) throw redirect({ to: "/desktop" });
+    if (resolveProgram(params.programId).status === "unknown") throw redirect({ to: "/desktop" });
   },
   head: () => ({
     meta: [
@@ -20,25 +20,17 @@ export const Route = createFileRoute("/program/$programId")({
   component: ProgramRoute,
 });
 
-// Signal Room is open to everyone; only its full investigation checks ownership.
-const OPEN_TO_GUESTS = new Set(["signal-room"]);
-
 function ProgramRoute() {
   const { programId } = Route.useParams();
-  const Program = PROGRAM_COMPONENTS[programId];
-  if (!Program) return null;
-  const gated = isPaidProgram(programId) && !OPEN_TO_GUESTS.has(programId);
+  const resolve = useProgramResolver();
+  const result = resolve(programId);
+  if (result.status === "unknown") return <Navigate to="/desktop" replace />;
+  const Program = result.component;
 
   return (
     <>
       <Desktop background />
-      {gated ? (
-        <AccessGate programId={programId}>
-          <Program />
-        </AccessGate>
-      ) : (
-        <Program />
-      )}
+      {result.status === "resolved" ? <Program /> : <AccessGate programId={programId} pending={result.pending} />}
     </>
   );
 }

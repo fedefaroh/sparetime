@@ -16,6 +16,7 @@ import SignalRoomProgram from "@/components/sparetime/programs/SignalRoomProgram
 import TicTacToeProgram from "@/components/sparetime/programs/TicTacToeProgram";
 import VideoProgram from "@/components/sparetime/programs/VideoProgram";
 import WindowTestProgram from "@/components/sparetime/programs/WindowTestProgram";
+import { resolveProgramIn } from "@/lib/program-resolve";
 
 // Available programs, by catalog id. Adding a program means one entry here plus
 // its catalog row; the desktop grid and the window frame stay untouched.
@@ -40,8 +41,11 @@ export const PROGRAM_COMPONENTS = {
   "window-test": WindowTestProgram,
 };
 
-// Every registered program has a route. Whether a visitor may open a paid one is
-// decided by account ownership at the route (AccessGate), not here.
-export function isProgramAvailable(programId) {
-  return Object.prototype.hasOwnProperty.call(PROGRAM_COMPONENTS, programId);
+/**
+ * The single resolution path for every program opening. Returns resolved,
+ * locked or unknown (see program-resolve.js). Pass `access` (from
+ * useProgramResolver) to apply the existing paid-program rule.
+ */
+export function resolveProgram(programId, access) {
+  return resolveProgramIn(PROGRAM_COMPONENTS, programId, access);
 }

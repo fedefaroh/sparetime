@@ -1,3 +1,8 @@
+import { PAID_PROGRAMS } from "./paid-catalog.js";
+
+// Desktop display catalog (presentation only). Every id here must be a key of
+// PROGRAM_COMPONENTS in program-registry.js, the authoritative program registry;
+// tests/a03-routing.test.js checks this.
 // One catalog for every screen size: stable id, display name, local icon asset
 // and availability. The reserved positions keep this order as the grid reflows.
 export const RESERVED_PROGRAMS = [
@@ -32,12 +37,12 @@ export const SETTINGS_PROGRAM = {
 };
 
 // Shown on the desktop only with development test access.
-export const TEST_ACCESS_PROGRAMS = [
-  { id: "mothlight", name: "Mothlight", icon: "/icons/mothlight.svg" },
-  { id: "photo-booth", name: "Photo Booth", icon: "/icons/photo-booth.svg" },
-  { id: "pattern-maker", name: "Pattern Maker", icon: "/icons/pattern-maker.svg" },
-  { id: "last-kick", name: "Last Kick", icon: "/icons/last-kick.svg" },
-];
+// Names and icons come from the paid catalog so the two can never drift.
+const TEST_ACCESS_IDS = ["mothlight", "photo-booth", "pattern-maker", "last-kick"];
+export const TEST_ACCESS_PROGRAMS = TEST_ACCESS_IDS.map((id) => {
+  const { name, icon } = PAID_PROGRAMS.find((program) => program.id === id);
+  return { id, name, icon };
+});
 
 export const TEST_PROGRAM = {
   id: "window-test",
