@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+const isSpaceKey = (event) => event.key === " " || event.key === "Spacebar" || event.key === "Space" || event.code === "Space";
+
 function IconArt({ src, name }) {
   const [failed, setFailed] = useState(false);
 
@@ -53,12 +55,20 @@ export default function ProgramIcon({ program, available = false, onOpen }) {
         // Activate Space on keydown as well as environments that do not synthesize
         // a native button click on keyup. Prevent the default to avoid a second
         // activation and page scroll; held keys never open another window.
-        if (event.key === " " || event.key === "Spacebar") {
+        if (isSpaceKey(event)) {
           event.preventDefault();
           if (!event.repeat) onOpen(program);
           return;
         }
         if (event.repeat && event.key === "Enter") event.preventDefault();
+      }}
+      onKeyUp={(event) => {
+        // Some keyboard drivers dispatch the Space activation only on keyup.
+        // The shared activation guard coalesces keydown/keyup into one opening.
+        if (isSpaceKey(event)) {
+          event.preventDefault();
+          onOpen(program);
+        }
       }}
       className="st-hand flex min-h-[2.75rem] min-w-[2.75rem] w-full flex-col items-center gap-2 border border-transparent px-1 py-2 text-center transition-colors hover:border-[var(--st-line)] hover:bg-[var(--st-paper-deep)] active:translate-y-px"
     >
