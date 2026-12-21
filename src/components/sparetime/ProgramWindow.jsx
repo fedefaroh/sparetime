@@ -231,7 +231,7 @@ export default function ProgramWindow({
         onKeyDown={handleKeyDown}
         data-reduce-motion={String(reduceMotion)}
         style={{ ...movement.style, "--st-window-width": desktopWidth }}
-        className={`st-fade-in relative flex h-full max-h-full min-w-0 w-full flex-col border border-[var(--st-ink)] bg-[var(--st-surface)] outline-none sm:max-h-[min(88dvh,46rem,100%)] sm:w-[min(var(--st-window-width),92vw)] ${
+        className={`st-fade-in relative flex h-full max-h-full min-w-0 w-full flex-col border border-[var(--st-ink)] bg-[var(--st-surface)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[var(--st-ink)] sm:max-h-[min(88dvh,46rem,100%)] sm:w-[min(var(--st-window-width),92vw)] ${
           flush ? "sm:h-[min(88dvh,46rem)]" : "sm:h-auto"
         }`}
       >
