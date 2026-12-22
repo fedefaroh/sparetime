@@ -6,6 +6,7 @@
 // access for the test-access programs).
 import { MORE_PROGRAMS, RESERVED_PROGRAMS, SETTINGS_PROGRAM, TEST_ACCESS_PROGRAMS, TEST_PROGRAM } from "./programs.js";
 import { PAID_PROGRAMS } from "./paid-catalog.js";
+import { APP_STORE_PROGRAMS } from "./app-catalog.js";
 
 // Program categories are registry metadata (Settings shows the label). Since
 // Phase 1F they no longer color the system interface.
@@ -33,6 +34,7 @@ export const PROGRAM_META = [
   { id: "pattern-maker", category: "make", layout: "stage" },
   { id: "tic-tac-toe", category: "play", layout: "pocket", description: "Noughts and crosses, with the score kept." },
   { id: "mothlight", category: "play", layout: "stage" },
+  { id: "falcon", category: "play", layout: "stage", description: "Fly through an ever-tightening sky." },
   { id: "last-kick", category: "play", layout: "stage" },
   { id: "signal-room", category: "play", layout: "page" },
   { id: "radio", category: "listen", layout: "pocket", description: "Quiet music while you do other things." },
@@ -44,7 +46,7 @@ export const PROGRAM_META = [
 ];
 
 const DISPLAY = Object.fromEntries(
-  [...RESERVED_PROGRAMS, MORE_PROGRAMS, SETTINGS_PROGRAM, TEST_PROGRAM, ...PAID_PROGRAMS].map(({ id, name, icon, blurb }) => [
+  [...RESERVED_PROGRAMS, MORE_PROGRAMS, SETTINGS_PROGRAM, TEST_PROGRAM, ...PAID_PROGRAMS, ...APP_STORE_PROGRAMS].map(({ id, name, icon, blurb }) => [
     id,
     { id, name, icon, blurb },
   ]),
@@ -52,6 +54,7 @@ const DISPLAY = Object.fromEntries(
 const META = Object.fromEntries(PROGRAM_META.map((meta) => [meta.id, meta]));
 const PAID_IDS = new Set(PAID_PROGRAMS.map((program) => program.id));
 const TEST_IDS = new Set(TEST_ACCESS_PROGRAMS.map((program) => program.id));
+const APP_STORE_IDS = new Set(APP_STORE_PROGRAMS.map((program) => program.id));
 
 export const DEFAULT_PREVIEW = "notes";
 
@@ -71,13 +74,20 @@ export function programEntry(id) {
 }
 
 /**
- * The visible Program Library, in order. Free programs always; a paid program
- * only when owned, or with test access for the test-access programs.
+ * The visible Program Library, in order. Built-ins are always visible; store
+ * programs require installation; legacy paid programs also require ownership
+ * or test access.
  * `owned` is a Set of program ids.
  */
-export function libraryPrograms({ owned = new Set(), testAccess = false } = {}) {
+export function libraryPrograms({ owned = new Set(), testAccess = false, installed } = {}) {
   return PROGRAM_META.filter(
-    (meta) => !meta.hidden && (!PAID_IDS.has(meta.id) || owned.has(meta.id) || (testAccess && TEST_IDS.has(meta.id))),
+    (meta) => {
+      if (meta.hidden) return false;
+      if (APP_STORE_IDS.has(meta.id)) return installed?.has(meta.id) === true;
+      if (!PAID_IDS.has(meta.id)) return true;
+      const installedHere = installed === undefined || installed.has(meta.id);
+      return installedHere && (owned.has(meta.id) || (testAccess && TEST_IDS.has(meta.id)));
+    },
   ).map((meta) => programEntry(meta.id));
 }
 
