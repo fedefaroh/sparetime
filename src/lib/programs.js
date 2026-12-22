@@ -44,6 +44,8 @@ export const TEST_ACCESS_PROGRAMS = TEST_ACCESS_IDS.map((id) => {
   return { id, name, icon };
 });
 
+export { TEST_ACCESS_IDS };
+
 export const TEST_PROGRAM = {
   id: "window-test",
   name: "Window Test",
