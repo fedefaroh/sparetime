@@ -7,6 +7,7 @@
 import { MORE_PROGRAMS, RESERVED_PROGRAMS, SETTINGS_PROGRAM, TEST_ACCESS_PROGRAMS, TEST_PROGRAM } from "./programs.js";
 import { PAID_PROGRAMS } from "./paid-catalog.js";
 import { APP_STORE_PROGRAMS } from "./app-catalog.js";
+import { isProgramListed } from "./availability.js";
 
 // Program categories are registry metadata (Settings shows the label). Since
 // Phase 1F they no longer color the system interface.
@@ -35,6 +36,7 @@ export const PROGRAM_META = [
   { id: "tic-tac-toe", category: "play", layout: "pocket", description: "Noughts and crosses, with the score kept." },
   { id: "mothlight", category: "play", layout: "stage" },
   { id: "falcon", category: "play", layout: "stage", description: "Fly through an ever-tightening sky." },
+  { id: "hangman", category: "play", layout: "page", description: "Find the word before the last line is drawn." },
   { id: "last-kick", category: "play", layout: "stage" },
   { id: "signal-room", category: "play", layout: "page" },
   { id: "radio", category: "listen", layout: "pocket", description: "Quiet music while you do other things." },
@@ -83,6 +85,7 @@ export function libraryPrograms({ owned = new Set(), testAccess = false, install
   return PROGRAM_META.filter(
     (meta) => {
       if (meta.hidden) return false;
+      if (!isProgramListed(meta.id)) return false;
       if (APP_STORE_IDS.has(meta.id)) return installed?.has(meta.id) === true;
       if (!PAID_IDS.has(meta.id)) return true;
       const installedHere = installed === undefined || installed.has(meta.id);
