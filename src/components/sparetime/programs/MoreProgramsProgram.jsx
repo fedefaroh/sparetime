@@ -7,6 +7,7 @@ import { createActivationGuard } from "@/lib/program-activation";
 import { useOwnership } from "@/components/sparetime/OwnershipProvider";
 import { useTestAccess } from "@/hooks/useTestAccess";
 import { APP_STORE_PROGRAMS } from "@/lib/app-catalog";
+import { isProgramListed } from "@/lib/availability";
 import { isRegisteredProgram } from "@/lib/program-registry";
 import { isValidDestination, openedFrom } from "@/lib/program-history";
 import { currentEntryReturn, markCurrentEntry, stageReturn, takeReturn } from "@/lib/program-return";
@@ -64,7 +65,7 @@ export default function MoreProgramsProgram() {
             </span>
           </div>
           <ul className="grid gap-3 window-wide:grid-cols-2">
-            {APP_STORE_PROGRAMS.map((program) => {
+            {APP_STORE_PROGRAMS.filter((program) => isProgramListed(program.id)).map((program) => {
               const installedHere = isInstalled(program.id);
               const openable = canOpen(program.id);
               return (
