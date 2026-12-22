@@ -4,7 +4,7 @@ import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { evaluate, newRound, resetScore, useTicTacToe } from "@/lib/ttt-logic";
 
 const BTN =
-  "st-hand inline-flex min-h-[2.75rem] w-full items-center justify-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-3 text-sm whitespace-nowrap hover:bg-[var(--st-paper-deep)] active:translate-y-px";
+  "st-hand inline-flex min-h-[2.75rem] w-full items-center justify-center border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-3 text-sm whitespace-nowrap hover:bg-[var(--st-paper-deep)] active:opacity-75";
 
 /** Tic-Tac-Toe for two people on one device; X always starts. */
 export default function TicTacToeProgram() {

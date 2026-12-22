@@ -12,9 +12,9 @@ export default function TrackList({ currentId }) {
               type="button"
               aria-pressed={current}
               onClick={() => selectTrack(track.id)}
-              className={`st-hand flex min-h-[2.75rem] w-full flex-col items-start border border-[var(--st-ink)] px-3 py-2 text-left active:translate-y-px ${
+              className={`st-hand flex min-h-[2.75rem] w-full flex-col items-start border border-[var(--st-border-strong)] px-3 py-2 text-left active:opacity-75 ${
                 current
-                  ? "bg-[var(--st-ink)] text-[var(--st-surface)]"
+                  ? "st-on"
                   : "bg-[var(--st-surface)] hover:bg-[var(--st-paper-deep)]"
               }`}
             >

@@ -131,7 +131,7 @@ export default function PixelCanvas({ cells, version, value }) {
         role="application"
         aria-label="Drawing, 32 by 32 cells. Arrow keys move the cell marker. Space or Enter applies the selected tool."
         style={{ width: cssSize, aspectRatio: "1 / 1", height: "auto", touchAction: "none" }}
-        className="mx-auto block max-w-full cursor-crosshair border border-[var(--st-ink)] bg-white [image-rendering:pixelated]"
+        className="mx-auto block max-w-full cursor-crosshair border border-[var(--st-border-strong)] bg-white [image-rendering:pixelated]"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={finish}

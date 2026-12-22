@@ -10,7 +10,7 @@ export default function PointerSettings() {
   return (
     <>
       <fieldset className="space-y-2">
-        <legend className="mb-2 font-display text-[1rem]">Cursor</legend>
+        <legend className="mb-2 text-[16px] font-semibold">Cursor</legend>
         {CURSOR_IDS.map((id) => (
           <label key={id} className="flex min-h-[2.75rem] items-center gap-3 border border-[var(--st-line)] px-3">
             <input
@@ -33,7 +33,7 @@ export default function PointerSettings() {
       </fieldset>
 
       <fieldset className="space-y-2">
-        <legend className="mb-2 font-display text-[1rem]">Pointer trail</legend>
+        <legend className="mb-2 text-[16px] font-semibold">Pointer trail</legend>
         <label className="flex items-start gap-3 border border-[var(--st-line)] p-3">
           <input
             type="checkbox"

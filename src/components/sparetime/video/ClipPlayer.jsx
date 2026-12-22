@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { SOURCES, SWITCH_GRACE, acquirePlayback, releasePlayback } from "@/lib/playback";
 
 const BUTTON =
-  "st-hand inline-flex min-h-[2.75rem] items-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-3 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px";
+  "st-hand inline-flex min-h-[2.75rem] items-center border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-3 text-sm hover:bg-[var(--st-paper-deep)] active:opacity-75";
 
 /**
  * The single player. Nothing plays until the visitor presses Play. It tells the
@@ -39,7 +39,7 @@ export default function ClipPlayer({ clip, onBack }) {
       </header>
 
       {failed ? (
-        <p role="alert" className="border border-[var(--st-ink)] p-4 text-sm">
+        <p role="alert" className="border border-[var(--st-border-strong)] p-4 text-sm">
           This clip could not be loaded. Go back to all clips and choose another.
         </p>
       ) : (
@@ -50,7 +50,7 @@ export default function ClipPlayer({ clip, onBack }) {
           playsInline
           preload="metadata"
           aria-label={`${clip.title}, video`}
-          className="aspect-video w-full border border-[var(--st-ink)] bg-black grayscale"
+          className="aspect-video w-full border border-[var(--st-border-strong)] bg-black grayscale"
           onPlay={() => acquirePlayback(SOURCES.video)}
           onPause={(event) => {
             if (!event.currentTarget.ended) release();

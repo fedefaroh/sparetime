@@ -1,5 +1,5 @@
 const BTN =
-  "st-hand inline-flex min-h-[3rem] select-none items-center justify-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-2 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40";
+  "st-hand inline-flex min-h-[3rem] select-none items-center justify-center border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-2 text-sm hover:bg-[var(--st-paper-deep)] active:opacity-75 disabled:cursor-not-allowed disabled:opacity-40";
 
 /** Left, Kick and Right. Kick charges while held (pointer or Space) and kicks on release. */
 export default function Controls({ game, canAct }) {

@@ -10,9 +10,9 @@ export default function SelfTimerControl({ value, onChange, disabled = false }) 
       <span id={labelId} className="text-sm text-[var(--st-ink-soft)]">
         Self-timer
       </span>
-      <div className="flex overflow-hidden rounded-[var(--st-radius)] border-2 border-[var(--st-outline-color)]">
+      <div className="flex overflow-hidden rounded-[var(--st-radius)] border border-[var(--st-border-strong)]">
         {SELF_TIMER_OPTIONS.map((seconds) => (
-          <label key={seconds} className="relative border-l-2 border-[var(--st-outline-color)] first:border-l-0">
+          <label key={seconds} className="relative border-l border-[var(--st-border-strong)] first:border-l-0">
             <input
               type="radio"
               name={name}

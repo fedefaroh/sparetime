@@ -39,7 +39,7 @@ export default function CalculatorProgram() {
           aria-live="polite"
           aria-atomic="true"
           aria-label="Display"
-          className="border border-[var(--st-ink)] bg-[var(--st-paper)] px-3 py-2 text-right"
+          className="border border-[var(--st-line)] bg-[var(--st-paper)] px-3 py-2 text-right"
         >
           <p className="h-4 truncate text-xs text-[var(--st-ink-soft)]">{pendingText(state)}</p>
           <p className="truncate font-display text-[1.75rem] leading-tight tabular-nums">

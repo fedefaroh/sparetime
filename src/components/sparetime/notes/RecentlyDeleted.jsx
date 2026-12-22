@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 const BUTTON =
-  "st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-3 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px";
+  "st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-3 text-sm hover:bg-[var(--st-paper-deep)] active:opacity-75";
 
 function formatTime(value) {
   return new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -16,7 +16,7 @@ export default function RecentlyDeleted({ notes, onBack, onRestore, onPurge }) {
         <button type="button" onClick={onBack} className={BUTTON}>
           &larr; Back to notes
         </button>
-        <h3 className="font-display text-[13px]">Recently Deleted</h3>
+        <h3 className="text-[14px] font-semibold">Recently Deleted</h3>
       </div>
 
       {notes.length === 0 ? (

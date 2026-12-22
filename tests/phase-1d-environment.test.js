@@ -5,11 +5,9 @@ import {
   CATEGORIES,
   LAYOUTS,
   PROGRAM_META,
-  emptySlots,
   layoutFor,
   libraryPrograms,
   previewProgram,
-  slotCount,
 } from "../src/lib/machine.js";
 import { OPENED_IN_APP, openedFrom, planClose, switchedState } from "../src/lib/program-history.js";
 
@@ -30,12 +28,13 @@ test("1D library: default order with every program visible", () => {
   ]);
 });
 
-test("1D library: every program has a valid layout, category and color, and is registered", () => {
+// Updated in Phase 1F: categories stay as metadata (label) but no longer carry a color.
+test("1D library: every program has a valid layout and category, and is registered", () => {
   const registry = read("src/lib/program-registry.js");
   for (const meta of PROGRAM_META) {
     assert.ok(LAYOUTS.includes(meta.layout), meta.id);
-    assert.ok(CATEGORIES[meta.category], meta.id);
-    assert.match(CATEGORIES[meta.category].color, /^var\(--st-cat-/);
+    assert.ok(CATEGORIES[meta.category]?.label, meta.id);
+    assert.equal(CATEGORIES[meta.category].color, undefined, meta.id);
     assert.ok(registry.includes(`${meta.id.includes("-") ? `"${meta.id}"` : meta.id}:`), `${meta.id} is registered`);
   }
   for (const program of libraryPrograms({ owned: ALL_PAID, testAccess: true })) {
@@ -58,29 +57,25 @@ test("1D library: Window Test never appears but keeps its route", () => {
   assert.match(read("src/lib/program-registry.js"), /"window-test": WindowTestProgram/);
 });
 
-test("1D library: slots complete the last group of six", () => {
-  assert.equal(slotCount(12), 12);
-  assert.equal(slotCount(16), 18);
-  assert.equal(slotCount(17), 18);
-  assert.equal(slotCount(0), 0);
-  assert.equal(emptySlots(17), 1);
-  assert.equal(emptySlots(12), 0);
-});
-
-test("1D library: empty slots are quiet, hidden and not controls; positions never reorder", () => {
+// Phase 1F removed the empty-slot placeholders (and their slot helpers) with
+// the tile library. The open program keeps its place as the selected row.
+test("1D library: positions never reorder; the open program is the selected row", () => {
   const source = read("src/components/sparetime/ProgramLibrary.jsx");
-  assert.match(source, /<li key=\{`empty-\$\{i\}`\} aria-hidden="true" className="st-tile-slot">\s*<span /);
   assert.match(source, /programs\.map\(\(program, index\)/);
   assert.match(source, /active=\{program\.id === activeId\}/);
-  assert.ok(!/programs\.filter/.test(source));
+  assert.ok(!/programs\.filter|empty-/.test(source));
   const icon = read("src/components/sparetime/ProgramIcon.jsx");
-  assert.match(icon, /if \(active\) \{\s*return \(\s*<div/);
+  assert.match(icon, /aria-current=\{active \? "page" : undefined\}/);
 });
 
-test("1D library: icon-only tiles keep an accessible name and a tooltip", () => {
+test("1D library: icon-only rows keep an accessible name and a tooltip", () => {
   const icon = read("src/components/sparetime/ProgramIcon.jsx");
   assert.match(icon, /title=\{compact \? program\.name : undefined\}/);
-  assert.match(icon, /compact \? "sr-only" : "st-tile-label"/);
+  assert.match(icon, /<span className="st-nav-label">\{program\.name\}<\/span>/);
+  // The compact Stage library hides the name visually (clip), never with display: none.
+  const compact = read("src/index.css").match(/\.st-machine\[data-layout="stage"\] \.st-nav-label \{([\s\S]*?)\}/)[1];
+  assert.match(compact, /clip: rect\(0 0 0 0\)/);
+  assert.ok(!/display:\s*none/.test(compact));
 });
 
 // ---------- Navigation ----------
@@ -110,8 +105,10 @@ test("1D switching replaces the entry; opening from home pushes one", () => {
   assert.match(desktop, /params: \{ programId: program\.id \}, replace: true, state \}/);
   assert.match(desktop, /params: \{ programId: program\.id \}, state: openedFrom\(origin\) \}/);
   assert.match(desktop, /if \(program\.id === activeId \|\| resolve\(program\.id\)\.status === "unknown"\) return;/);
-  // Programs control on small screens uses the existing close action.
-  assert.match(desktop, /onPrograms=\{activeId \? closeProgram : undefined\}/);
+  // Updated in Phase 1F: "Sparetime" in the header returns home through the
+  // existing close action; small screens reach other programs through a drawer.
+  assert.match(desktop, /onHome=\{activeId \? closeProgram : undefined\}/);
+  assert.match(desktop, /<ProgramDrawer programs=\{programs\} activeId=\{activeId\} onOpen=\{openProgram\} \/>/);
 });
 
 test("1D routes: the program route keeps its guard and renders inside the environment", () => {

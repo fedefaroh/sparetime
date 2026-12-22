@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { formatPrice } from "@/lib/paid-catalog";
 
 const BTN =
-  "st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-4 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px disabled:opacity-50";
+  "st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-4 text-sm hover:bg-[var(--st-paper-deep)] active:opacity-75 disabled:opacity-50";
 
 const Row = ({ label, value, strong }) => (
   <div className={`flex justify-between gap-3 text-sm ${strong ? "font-medium" : ""}`}>
@@ -58,8 +58,8 @@ export default function PurchaseDialog({ purchase }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3" role="presentation">
       <div role="dialog" aria-modal="true" aria-label={title} ref={ref} tabIndex={-1} onKeyDown={(e) => e.key === "Escape" && !busy && close()}
-        className="max-h-full w-full max-w-md space-y-3 overflow-auto border-2 border-[var(--st-ink)] bg-[var(--st-surface)] p-4">
-        <h2 className="font-display text-base">{title}</h2>
+        className="max-h-full w-full max-w-md space-y-3 overflow-auto rounded-[var(--st-radius-lg)] border border-[var(--st-line)] bg-[var(--st-dialog)] p-5">
+        <h2 className="text-[17px] font-semibold">{title}</h2>
         {busy && !quote ? <p className="text-sm">Checking prices...</p> : null}
         {done ? <p role="status" className="text-sm">Unlocked. Your programs are updated and your balance is {formatPrice(quote.balanceAfter)}.</p> : null}
         {quote && !done ? <Body quote={quote} /> : null}

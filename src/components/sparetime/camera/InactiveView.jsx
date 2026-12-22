@@ -1,6 +1,7 @@
 import { CAMERA_ERRORS, CAMERA_STATUS_TEXT, PRIVACY_NOTE } from "@/lib/camera-errors";
 
-const ACTION = "st-hand st-button st-button-make";
+// On the dark viewfinder: the light outlined action, readable in both appearances.
+const ACTION = "st-hand st-button st-button-display";
 const PENDING = ["requesting", "starting", "switching"];
 
 /**

@@ -5,7 +5,7 @@ import { authQuery, useAuth } from "@/lib/AuthContext";
 import { formatPrice, SHOW_FREE_PROGRAM_PRICES } from "@/lib/paid-catalog";
 
 const BTN =
-  "st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-4 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px";
+  "st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-4 text-sm hover:bg-[var(--st-paper-deep)] active:opacity-75";
 
 /** Sign in and out, the program credit balance and the $1 top-up. The free desktop never depends on it. */
 export default function AccountPanel({ balanceCents, onAddCredit }) {

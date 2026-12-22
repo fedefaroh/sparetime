@@ -1,7 +1,7 @@
 const BUTTON =
-  "st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-ink)] px-3 text-sm active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40";
+  "st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-border-strong)] px-3 text-sm active:opacity-75 disabled:cursor-not-allowed disabled:opacity-40";
 const IDLE = "bg-[var(--st-surface)] hover:bg-[var(--st-paper-deep)]";
-const ON = "bg-[var(--st-ink)] text-[var(--st-surface)]";
+const ON = "st-on";
 
 export default function PixelToolbar({ tool, onTool, canUndo, onUndo, onClear, onExport }) {
   return (

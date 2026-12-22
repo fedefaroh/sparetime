@@ -1,0 +1,133 @@
+# Sparetime Design System
+
+**Status:** Authoritative. Established in Phase 1F (Visual Identity Consolidation). Supersedes the visual decisions of Phases 1C–1E (category-colored tiles and title bars, heavy outlines, raised controls, casing). Every later phase and program follows this document.
+
+**Source of truth in code:** `src/index.css` (tokens and shared components). Do not create a second token system.
+
+---
+
+## 1. Identity
+
+Sparetime is a quiet, independent personal computing environment that exists inside the user's computer. It is software-first, sophisticated, personal and atmospheric, with a subtle vintage soul expressed through atmosphere (the rain window, the wordmark, the entrance) rather than retro decoration.
+
+Sparetime is **not** a gaming console, game launcher, cartridge machine, copy of any existing operating system, generic SaaS dashboard or retro novelty.
+
+**Governing principle:** *The system is monochromatic. The programs are selectively expressive.*
+
+## 2. Palette
+
+Core neutrals: Black `#0D0D0D` · Carbon `#171717` · Graphite `#242424` · Charcoal `#383838` · Slate `#666666` · Silver `#A3A3A3` · Cloud `#E5E5E5` · Paper `#F7F7F7`. Intermediate neutral grays are allowed; every system surface and text token is a pure neutral (R = G = B).
+
+## 3. Semantic tokens
+
+Use tokens, never raw values, in interface code. Light / Dark values:
+
+| Role | Token | Light | Dark |
+|---|---|---|---|
+| Application background | `--st-app` | #E5E5E5 | #171717 |
+| Navigation (header, library, status) | `--st-nav` | #EEEEEE | #202020 |
+| Workspace / program surface | `--st-surface` | #F7F7F7 | #242424 |
+| Secondary surface (title bars, panels) | `--st-surface-2` | #EFEFEF | #2A2A2A |
+| Quiet fills inside programs | `--st-paper` / `--st-paper-deep` | #F2F2F2 / #E5E5E5 | #2A2A2A / #333333 |
+| Input surface | `--st-field` | #FFFFFF | #1A1A1A |
+| Menu / dialog | `--st-menu` / `--st-dialog` | #F7F7F7 | #2A2A2A |
+| Atmospheric display | `--st-display` | #1F1F1F | #141414 |
+| Pocket backdrop | `--st-backdrop` | #E9E9E9 | #1C1C1C |
+| Primary text | `--st-ink` | #171717 | #F7F7F7 |
+| Secondary text | `--st-ink-soft` | #666666 | #B3B3B3 |
+| Muted text | `--st-ink-faint` | #6E6E6E | #8F8F8F |
+| Disabled text | `--st-disabled` | #A3A3A3 | #666666 |
+| Display text / soft | `--st-display-text` / `--st-display-soft` | #F7F7F7 / #A3A3A3 | same |
+| Divider | `--st-line` | #D9D9D9 | #383838 |
+| Control border | `--st-border-strong` | #A3A3A3 | #5C5C5C |
+| Hover / pressed | `--st-hover` / `--st-pressed` | #E5E5E5 / #D5D5D5 | #303030 / #383838 |
+| Selected / selected text | `--st-selected` / `--st-selected-text` | #D5D5D5 / #171717 | #383838 / #F7F7F7 |
+| Focus | `--st-focus` | #171717 | #F7F7F7 |
+| Primary action / text / hover | `--st-primary` / `--st-on-primary` / `--st-primary-hover` | #171717 / #F7F7F7 / #383838 | #E5E5E5 / #171717 / #F7F7F7 |
+| Destructive / success feedback | `--st-danger` / `--st-success` | #A3261D / #2F6B45 | #FF8F84 / #8FD9AD |
+| Overlay | `--st-overlay` | 40% black | 60% black |
+
+shadcn roles (`--background`, `--primary`, …) carry the same neutrals so dialogs, menus, toasts and account pages follow. `--st-cat-*` remain as program category metadata only; no system interface uses them.
+
+## 4. Appearance
+
+- Light, Dark and System. One attribute, `data-appearance` on `<html>`, set before first paint by the boot script and kept by `PreferencesProvider`. Key `sparetime.appearance`. System listens to `prefers-color-scheme` only while chosen.
+- Dark is built from charcoal tokens, never an inversion filter. No light navigation surfaces inside Dark.
+- The Settings previews use `.st-appearance-light` / `.st-appearance-dark`, the same palettes.
+
+## 5. Selective color
+
+Color is allowed only where it carries meaning: user content (drawings, patterns, photos, strips), media artwork, game artwork, creative tool palettes, and functional success/warning/error feedback. Not allowed: category-colored title bars or navigation, saturated control fills, colored system panels, neon accents, decorative gradients.
+
+## 6. Typography
+
+- **Anybody** (identity): the wordmark (`.st-wordmark`, `.st-display-xl`, 800, 140% width), entrance and home display, and selected editorial or display information (`.font-display`, 600, normal width): clock and calculator readouts, article headings, game overlays. Ligatures off.
+- **Atkinson Hyperlegible Next** (function): everything else: program names, navigation, title bars (`.st-title`, 600), body, menus, buttons, inputs, settings, dates, status.
+- Sizes: metadata ≥ 13px (`text-xs` is 13px inside the environment); secondary 14px (`text-sm`); body and navigation 15–16px; program titles 16–17px; program headings about 22–28px; display sizes follow the available space (container units on home).
+
+## 7. Geometry
+
+- Borders 1px. Dividers `--st-line`; control borders `--st-border-strong`.
+- Radii: `--st-radius-sm` 4px (media), `--st-radius` 6px (controls, fields), `--st-radius-lg` 8px (panels, dialogs, pocket frame).
+- Spacing scale 4 / 8 / 12 / 16 / 24 (`--st-space-*`). Header 46px (48px on phones), status bar 34px, library rows 40px (44px on touch), touch target 44px, workspace padding 24px.
+- No raised lower edges, no press displacement, no blurred shadows, no glass.
+
+## 8. Shared components
+
+- `.st-button` (outlined, neutral), `.st-button-primary` (filled primary), `.st-button-quiet` / `.st-button-chrome` (borderless, for bars), `.st-button-display` (on the dark display). Hover `--st-hover`, pressed `--st-pressed`, disabled at 45% opacity.
+- `.st-on`: selected or toggled-on controls inside programs: selected surface, full-strength outline, semibold text. State never depends on tone alone; pair with `aria-pressed` / `aria-checked` / `aria-current`.
+- `.st-panel` (program Menu/Settings), `.st-viewfinder`, `.st-system-surface`, `.st-program-frame` / `.st-program-titlebar`.
+- Shared components live in `@layer components` so utilities can refine them.
+- Focus: a visible 2px `--st-focus` outline everywhere.
+
+## 9. System composition
+
+One environment (`Machine.jsx`, driven by `Desktop.jsx`) for `/desktop` and every `/program/{id}`:
+
+1. **System Header**: Sparetime (returns home through the existing close action when a program is open), date and time; on small screens the Programs button.
+2. **Program Library**: a vertical list of icon + name rows in the person's order (`useLibraryPrograms`). The open program is the selected row (`aria-current="page"`); selecting it does nothing. No tiles, no empty slots, no category colors.
+3. **Workspace**: the one `main` landmark. Home shows the dark display with rain, the mark, the wordmark and the tagline, plus a quiet line naming the highlighted or last program. With a program open it shows the program window: neutral 44px title bar, Menu / Settings / Close, a body that scrolls inside itself.
+4. **Status Bar**: Radio while in use, loading and status text.
+
+One program at a time. No hardware casing, cartridges or console imagery.
+
+## 10. Workspace classifications
+
+Defined per program in `src/lib/machine.js`:
+
+- **Home**: atmospheric display with persistent navigation.
+- **Pocket** (Calendar, Clock, Calculator, Tic-Tac-Toe, Radio, Settings): a constrained surface up to 520px wide, centered on the backdrop, with a fine border (desktop).
+- **Page** (Notes, Internet, Signal Room, More Programs): spacious content up to 60rem.
+- **Stage** (Camera, Photo Booth, Pixel Draw, Pattern Maker, Mothlight, Last Kick, Video): the largest workspace; from 900 to 1279px wide the library becomes icon-only (names kept as accessible names and tooltips).
+
+## 11. Responsive standards
+
+- ≥ 900px: header across, library left (`clamp(184px, 15vw, 224px)`), workspace right, status bar across.
+- < 900px: home stacks header, display (42%), library list and status bar; with a program open the workspace takes the screen and the Programs button opens a modal drawer (focus trap, Escape, focus return; choosing a program switches without closing anything else; Radio keeps playing).
+- On-screen keyboard: the active program alone, fitted to the visible area.
+- Respect safe areas and dynamic viewport units; no horizontal page overflow; scroll inside regions.
+
+## 12. Accessibility
+
+WCAG AA contrast for functional text and controls in both appearances (checked in `tests/phase-1f-identity.test.js`). Visible focus, accessible names, landmarks (`header`, `nav`, `main`, `footer`), logical tab order (header, library, workspace, status), focus transfer to the opened program title and back to its library row, nested dialog protections, reduced motion (rain still, no draw-in or glitch). No focus trap in the persistent workspace or desktop library; only genuine modals trap focus.
+
+## 13. Program expressive freedom and content preservation
+
+Programs may keep their own character inside the shared frame: game artwork, creative palettes, media and editorial typography. Never recolor drawings, Pattern Maker output, photos, photo strips, video, game artwork or user content to fit the system palette, and never change processing, export, gameplay or playback to implement monochrome.
+
+## 14. Visual acceptance criteria
+
+- No console, cartridge or hardware appearance; no dominant saturated category color; no raised arcade controls.
+- No mixed Light and Dark surfaces within one appearance.
+- No program with a disconnected interface language.
+- No clipped text, inaccessible controls or text below 13px in the environment.
+- Content unchanged.
+- Check at 1920×1080, 1440×900, 1280×720, 1024×768, 768×1024, 390×844, 360×640 and phone landscape, in Light and Dark.
+
+## 15. Prohibited patterns
+
+Category-colored title bars or rows; tile grids for navigation; empty slot placeholders; 2–4px black outlines; raised lower edges and translate-on-press; casing frames; colored system backgrounds; warm beige foundations; neon; gradients; glassmorphism; blurred shadows; inversion filters; per-program token systems; new fonts.
+
+## 16. Future programs
+
+**Future programs must inherit this design system** rather than introduce disconnected visual systems. This applies to Phase 2B (Listening & Viewing) and all later work, including future media tools, App Store functionality, Falcon, Bulletin, artificial intelligence and commercial interfaces. A new program: registers presentation metadata (category, layout) in `machine.js`; renders inside `ProgramWindow`; uses the semantic tokens and shared components above; keeps its own expressive content where it carries meaning; and is reviewed against section 14 in Light and Dark at the listed sizes.

@@ -11,7 +11,7 @@ export default function PowerBar({ power, scene }) {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={power}
-        className="relative h-4 flex-1 border border-[var(--st-ink)] bg-[var(--st-surface)]"
+        className="relative h-4 flex-1 border border-[var(--st-border-strong)] bg-[var(--st-surface)]"
       >
         <div className="h-full bg-[var(--st-ink)]" style={{ width: `${power}%` }} />
         <div

@@ -1,5 +1,7 @@
 # Phase 2 — Programs
 
+> **Design governance.** Every Phase 2 program (including 2B — Listening & Viewing) inherits the shared visual and interaction system in [`docs/design/SPARETIME-DESIGN-SYSTEM.md`](../design/SPARETIME-DESIGN-SYSTEM.md). Since Phase 1F, Camera and Photo Booth use the monochrome primary action instead of the Make-category yellow; their capture, processing and export are unchanged.
+
 ## 2A — Photography & Capture (A07)
 
 **Status: Photography & Capture — Implemented, Unverified.** Starting revision `6811914` (Phase 1E present; Phase 1D at `002e00b` beneath it). Resulting revision: the next commit after `6811914` (not known to the building agent). Not published. Phases 1D and 1E remain Implemented, Unverified.

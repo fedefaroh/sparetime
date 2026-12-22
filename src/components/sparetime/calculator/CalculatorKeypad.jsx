@@ -20,7 +20,7 @@ const KEYS = [
 ];
 
 const BASE =
-  "st-hand flex items-center justify-center border border-[var(--st-ink)] text-lg active:translate-y-px";
+  "st-hand flex items-center justify-center border border-[var(--st-border-strong)] text-lg active:opacity-75";
 
 export default function CalculatorKeypad({ pendingOp, onAction }) {
   return (
@@ -29,7 +29,7 @@ export default function CalculatorKeypad({ pendingOp, onAction }) {
         const isOp = key.action.type === "operator";
         const active = isOp && key.action.op === pendingOp;
         const tone = active
-          ? "bg-[var(--st-ink)] text-[var(--st-surface)]"
+          ? "st-on"
           : isOp || key.action.type === "equals"
             ? "bg-[var(--st-paper-deep)] hover:bg-[var(--st-line)]"
             : "bg-[var(--st-surface)] hover:bg-[var(--st-paper-deep)]";

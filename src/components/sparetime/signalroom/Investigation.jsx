@@ -8,7 +8,7 @@ import { answerFinding, getInvestigation } from "@/lib/investigation-fns";
 import { clearChannelThreeMix } from "@/lib/line-mix";
 
 const BTN =
-  "st-hand inline-flex min-h-[2.75rem] items-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-3 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px";
+  "st-hand inline-flex min-h-[2.75rem] items-center border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-3 text-sm hover:bg-[var(--st-paper-deep)] active:opacity-75";
 
 /** The full investigation: three recordings, a finding, one log correction. Content comes from the server. */
 export default function Investigation({ desk, archiveLabel, onLeave, onArchive, onDesktop }) {

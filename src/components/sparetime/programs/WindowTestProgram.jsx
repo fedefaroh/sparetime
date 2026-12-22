@@ -38,7 +38,7 @@ export default function WindowTestProgram() {
         <p className="text-xs uppercase tracking-[0.18em] text-[var(--st-ink-soft)]">
           Temporary development program
         </p>
-        <h3 className="mt-3 font-display text-[14px]">Window Test</h3>
+        <h3 className="mt-3 text-[15px] font-semibold">Window Test</h3>
 
         <div className="mt-4 space-y-4 text-sm leading-relaxed">
           <p>
@@ -69,7 +69,7 @@ export default function WindowTestProgram() {
           <button
             type="button"
             onClick={() => setTest((current) => ({ ...current, count: current.count + 1 }))}
-            className="st-hand inline-flex min-h-[2.5rem] items-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-4 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px"
+            className="st-hand inline-flex min-h-[2.5rem] items-center border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-4 text-sm hover:bg-[var(--st-paper-deep)] active:opacity-75"
           >
             Increment
           </button>
@@ -111,7 +111,7 @@ export default function WindowTestProgram() {
               setTest((current) => ({ ...current, text: event.target.value }))
             }
             placeholder="Type here…"
-            className="mt-3 w-full resize-y cursor-text border border-[var(--st-ink)] bg-[var(--st-field)] px-3 py-2 text-sm"
+            className="mt-3 w-full resize-y cursor-text border border-[var(--st-border-strong)] bg-[var(--st-field)] px-3 py-2 text-sm"
           />
           <p className="mt-2 text-xs text-[var(--st-ink-soft)]">{test.text.length} characters</p>
         </div>

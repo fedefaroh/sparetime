@@ -15,10 +15,10 @@ export default function Board({ board, line, over }) {
             type="button"
             aria-label={`${SQUARE_NAMES[index]}, ${mark ?? "empty"}${winning ? ", winning square" : ""}`}
             onClick={() => play(index)}
-            className={`st-hand flex aspect-square items-center justify-center border text-[2.25rem] leading-none active:translate-y-px sm:text-[3rem] ${
+            className={`st-hand flex aspect-square items-center justify-center border text-[2.25rem] leading-none active:opacity-75 sm:text-[3rem] ${
               winning
-                ? "border-4 border-[var(--st-ink)] bg-[var(--st-ink)] text-[var(--st-surface)]"
-                : `border-[var(--st-ink)] bg-[var(--st-surface)] ${over || mark ? "" : "hover:bg-[var(--st-paper-deep)]"}`
+                ? "border border-[var(--st-ink)] bg-[var(--st-ink)] text-[var(--st-surface)]"
+                : `border-[var(--st-border-strong)] bg-[var(--st-surface)] ${over || mark ? "" : "hover:bg-[var(--st-paper-deep)]"}`
             }`}
           >
             <span className="font-display">{mark}</span>

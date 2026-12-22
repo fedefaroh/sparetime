@@ -19,9 +19,9 @@ export default function ModeRow({ mode }) {
             role="radio"
             aria-checked={on}
             onClick={() => setMode(item.id)}
-            className={`st-hand inline-flex min-h-[2.75rem] items-center justify-center gap-1.5 border border-[var(--st-ink)] px-1 text-[13px] active:translate-y-px sm:text-sm ${
+            className={`st-hand inline-flex min-h-[2.75rem] items-center justify-center gap-1.5 border border-[var(--st-border-strong)] px-1 text-[13px] active:opacity-75 sm:text-sm ${
               on
-                ? "bg-[var(--st-ink)] text-[var(--st-surface)]"
+                ? "st-on"
                 : "bg-[var(--st-surface)] hover:bg-[var(--st-paper-deep)]"
             }`}
           >

@@ -28,7 +28,7 @@ export default function Field({ game }) {
       onKeyDown={onKeyDown}
       onKeyUp={onKeyUp}
       onBlur={game.cancel}
-      className="block w-full select-none border border-[var(--st-ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--st-ink)]"
+      className="block w-full select-none border border-[var(--st-border-strong)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--st-ink)]"
       style={{ aspectRatio: `${VIEW_W} / ${VIEW_H}` }}
     >
       <canvas

@@ -24,7 +24,7 @@ export default function MothlightGame() {
             type="button"
             disabled={!canPause}
             onClick={game.pause}
-            className="st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-4 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px disabled:opacity-40"
+            className="st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-4 text-sm hover:bg-[var(--st-paper-deep)] active:opacity-75 disabled:opacity-40"
           >
             Pause
           </button>

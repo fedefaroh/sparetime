@@ -19,7 +19,7 @@ import {
   parseOrder,
   reconcileDraft,
 } from "../src/lib/program-order.js";
-import { emptySlots, libraryPrograms, slotCount } from "../src/lib/machine.js";
+import { libraryPrograms } from "../src/lib/machine.js";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const ids = (list) => list.map((program) => program.id);
@@ -91,23 +91,19 @@ test("1E appearance: one owner; System listens only while chosen and removes its
   }
 });
 
-test("1E appearance: light palette preserved, dark palette as approved, categories unchanged, no inversion", () => {
+// Updated in Phase 1F: both palettes are now the approved monochrome
+// palettes (see tests/phase-1f-identity.test.js); the structure is unchanged.
+test("1E appearance: one light and one dark palette block, categories kept as metadata, no inversion", () => {
   const css = read("src/index.css");
   const light = css.match(/:root,\s*\.st-appearance-light \{([\s\S]*?)\n  \}/)[1];
   const dark = css.match(/:root\[data-appearance="dark"\],\s*\.st-appearance-dark \{([\s\S]*?)\n  \}/)[1];
-  for (const [name, value] of [["paper", "#f3efe4"], ["surface", "#fbf8f0"], ["ink", "#12110f"], ["casing", "#dcd6c8"], ["display", "#15161c"], ["tile", "#efebe0"]]) {
-    assert.match(light, new RegExp(`--st-${name}: ${value};`), name);
-  }
-  for (const [name, value] of [["casing", "#25262a"], ["casing-edge", "#38393d"], ["display", "#111216"], ["tile", "#303136"], ["surface", "#1e1f23"], ["ink", "#eae7df"]]) {
-    assert.match(dark, new RegExp(`--st-${name}: ${value};`), name);
-  }
+  assert.match(light, /color-scheme: light;/);
+  assert.match(dark, /color-scheme: dark;/);
   for (const [name, value] of [["everyday", "#8db4ff"], ["make", "#ffc93c"], ["play", "#ff8b6a"], ["listen", "#7fd3a6"], ["system", "#c9c2b2"]]) {
     assert.match(light, new RegExp(`--st-cat-${name}: ${value};`));
     assert.match(dark, new RegExp(`--st-cat-${name}: ${value};`));
   }
   assert.ok(!/filter:\s*invert/.test(css));
-  // Ink stays dark on category colors in both appearances.
-  assert.match(css, /background-color: var\(--st-tile-color, var\(--st-tile\)\);\s*color: var\(--st-on-color\);/);
 });
 
 test("1E appearance: game artwork and drawings never follow the appearance", () => {
@@ -165,16 +161,13 @@ test("1E order: saving keeps the places of programs not shown now", () => {
   assert.ok(!next.includes("signal-room")); // never saved, so it will join the end when available
 });
 
-test("1E order: draft reconciliation, moves, default arrangement and empty slots", () => {
+test("1E order: draft reconciliation, moves and default arrangement", () => {
   assert.deepEqual(reconcileDraft(["clock", "gone", "notes"], ["notes", "clock", "radio"]), ["clock", "notes", "radio"]);
   assert.deepEqual(moveItem(["a", "b", "c"], 2, 0), ["c", "a", "b"]);
   const same = ["a", "b"];
   assert.equal(moveItem(same, 0, 5), same);
   assert.equal(moveItem(same, -1, 0), same);
   assert.deepEqual(defaultArrangement(["settings", "notes", "radio"]), ["notes", "radio", "settings"]);
-  const visible = orderPrograms(libraryPrograms({ testAccess: true }), ["video", "notes"]);
-  assert.equal(slotCount(visible.length), 18);
-  assert.equal(emptySlots(visible.length), 2);
 });
 
 test("1E order: one derivation for the environment and Settings; positions kept for the open program", () => {

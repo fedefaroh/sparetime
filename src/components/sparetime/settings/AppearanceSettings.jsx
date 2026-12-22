@@ -2,8 +2,8 @@ import { usePreferences } from "@/components/sparetime/PreferencesProvider";
 import AppearancePreview from "@/components/sparetime/settings/AppearancePreview";
 
 const OPTIONS = [
-  { id: "light", label: "Light", detail: "Always the warm light appearance." },
-  { id: "dark", label: "Dark", detail: "Always the graphite dark appearance." },
+  { id: "light", label: "Light", detail: "Always the light gray appearance." },
+  { id: "dark", label: "Dark", detail: "Always the charcoal dark appearance." },
   { id: "system", label: "System", detail: "Follows this device’s light or dark setting." },
 ];
 
@@ -13,15 +13,15 @@ export default function AppearanceSettings() {
 
   return (
     <fieldset className="space-y-2">
-      <legend className="mb-2 font-display text-[1rem]">Appearance</legend>
+      <legend className="mb-2 text-[16px] font-semibold">Appearance</legend>
       <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
         {OPTIONS.map((option) => {
           const checked = appearance === option.id;
           return (
             <label
               key={option.id}
-              className={`st-hand flex flex-col gap-2 rounded-[var(--st-radius)] border-2 p-2 ${
-                checked ? "border-[var(--st-ink)] bg-[var(--st-paper)]" : "border-[var(--st-line)]"
+              className={`st-hand flex flex-col gap-2 rounded-[var(--st-radius)] border p-2 hover:bg-[var(--st-hover)] ${
+                checked ? "border-[var(--st-ink)] bg-[var(--st-selected)]" : "border-[var(--st-line)]"
               }`}
             >
               <AppearancePreview kind={option.id} />

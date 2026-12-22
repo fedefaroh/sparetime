@@ -7,12 +7,14 @@
 import { MORE_PROGRAMS, RESERVED_PROGRAMS, SETTINGS_PROGRAM, TEST_ACCESS_PROGRAMS, TEST_PROGRAM } from "./programs.js";
 import { PAID_PROGRAMS } from "./paid-catalog.js";
 
+// Program categories are registry metadata (Settings shows the label). Since
+// Phase 1F they no longer color the system interface.
 export const CATEGORIES = {
-  everyday: { label: "Everyday", color: "var(--st-cat-everyday)" },
-  make: { label: "Make", color: "var(--st-cat-make)" },
-  play: { label: "Play", color: "var(--st-cat-play)" },
-  listen: { label: "Listen and Watch", color: "var(--st-cat-listen)" },
-  system: { label: "System", color: "var(--st-cat-system)" },
+  everyday: { label: "Everyday" },
+  make: { label: "Make" },
+  play: { label: "Play" },
+  listen: { label: "Listen and Watch" },
+  system: { label: "System" },
 };
 
 // Internal workspace layouts. Never shown to the user.
@@ -64,7 +66,6 @@ export function programEntry(id) {
     icon: display.icon,
     category: meta.category,
     layout: meta.layout,
-    color: CATEGORIES[meta.category].color,
     description: meta.description ?? display.blurb ?? "",
   };
 }
@@ -80,18 +81,11 @@ export function libraryPrograms({ owned = new Set(), testAccess = false } = {}) 
   ).map((meta) => programEntry(meta.id));
 }
 
-/** Slots complete the final group of six: 12 → 12, 17 → 18. */
-export const slotCount = (visible) => Math.ceil(Math.max(0, visible) / 6) * 6;
-export const emptySlots = (visible) => slotCount(visible) - Math.max(0, visible);
-
 /** Workspace layout: "home" with no program, else the program's layout ("page" if unlisted). */
 export function layoutFor(programId) {
   if (!programId) return "home";
   return META[programId]?.layout ?? "page";
 }
-
-/** Category color for a program's title bar; System for anything unlisted. */
-export const colorFor = (programId) => CATEGORIES[META[programId]?.category ?? "system"].color;
 
 /** The home preview: the remembered program when it is still visible, else Notes (or the first visible). */
 export function previewProgram(rememberedId, visible) {

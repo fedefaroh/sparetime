@@ -6,11 +6,10 @@ import { getTabStops, tabDestination } from "@/lib/window-focus";
 const CHROME_BUTTON = "st-hand st-button st-button-chrome";
 
 /**
- * The shared program frame inside the Workspace (Phase 1D). The program is
- * part of the environment, not a page-covering modal: a labelled region in the
- * Workspace's main landmark, with a 48px title bar in the program's category
- * color, Menu / Settings / Close in the same places, and a body that scrolls
- * inside itself. Genuine nested dialogs keep their own focus trap, and Escape
+ * The shared program frame inside the Workspace. The program is part of the
+ * environment, not a page-covering modal: a labelled region in the
+ * Workspace's main landmark, with a neutral 44px title bar (Phase 1F), Menu /
+ * Settings / Close in the same places, and a body that scrolls inside itself. Genuine nested dialogs keep their own focus trap, and Escape
  * closes the program only when nothing inside has already used it.
  */
 export default function ProgramWindow({
@@ -171,7 +170,7 @@ export default function ProgramWindow({
     >
       <div ref={frameRef} className="st-program-frame">
         <div ref={titleBarRef} data-window-titlebar className="st-program-titlebar">
-          <h2 id={titleId} ref={titleRef} tabIndex={-1} className="st-title min-w-0 truncate px-1 text-[17px] outline-none focus-visible:underline">
+          <h2 id={titleId} ref={titleRef} tabIndex={-1} className="st-title min-w-0 truncate px-1 text-[16px] outline-none decoration-[var(--st-border-strong)] underline-offset-4 focus-visible:underline sm:text-[17px]">
             {title}
           </h2>
           <div className="flex shrink-0 items-center gap-1.5">
@@ -199,7 +198,7 @@ export default function ProgramWindow({
                 Settings
               </button>
             ) : null}
-            <button type="button" onClick={requestClose} className={`${CHROME_BUTTON} st-button-close`}>
+            <button type="button" onClick={requestClose} className={CHROME_BUTTON}>
               Close
             </button>
           </div>
@@ -222,7 +221,7 @@ export default function ProgramWindow({
                           closePanel();
                           item.onSelect();
                         }}
-                        className="st-hand block w-full rounded-[6px] px-3 py-2 text-left text-[15px] hover:bg-[var(--st-paper-deep)]"
+                        className="st-hand block w-full rounded-[6px] px-3 py-2 text-left text-[15px] hover:bg-[var(--st-hover)] active:bg-[var(--st-pressed)]"
                       >
                         {item.label}
                       </button>

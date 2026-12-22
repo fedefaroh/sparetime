@@ -64,10 +64,10 @@ export default function SearchHome({ query, onQuery, startOpen, onOpen, onAbout 
           onFocus={() => setOpen(true)}
           onClick={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          className="min-h-[2.75rem] w-full cursor-text border border-[var(--st-ink)] bg-[var(--st-field)] px-3 text-base text-[var(--st-ink)]"
+          className="min-h-[2.75rem] w-full cursor-text border border-[var(--st-border-strong)] bg-[var(--st-field)] px-3 text-base text-[var(--st-ink)]"
         />
         {open ? (
-          <ul id="internet-results" role="listbox" aria-label="Suggested phrases" className="border border-t-0 border-[var(--st-ink)] bg-[var(--st-surface)]">
+          <ul id="internet-results" role="listbox" aria-label="Suggested phrases" className="border border-t-0 border-[var(--st-border-strong)] bg-[var(--st-surface)]">
             {matches.length === 0 ? (
               <li className="px-3 py-3 text-sm text-[var(--st-ink-soft)]">Nothing in this archive matches.</li>
             ) : (

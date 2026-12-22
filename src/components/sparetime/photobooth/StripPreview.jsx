@@ -9,14 +9,14 @@ export default function StripPreview({ thumbs, slot, column, current = 0 }) {
   return (
     <ol
       aria-label="Strip preview"
-      className={`flex shrink-0 gap-1.5 rounded-[6px] border-2 border-[var(--st-outline-color)] bg-[var(--st-surface)] p-1.5 ${column ? "flex-col" : "flex-row"}`}
+      className={`flex shrink-0 gap-1.5 rounded-[var(--st-radius)] border border-[var(--st-line)] bg-[var(--st-surface-2)] p-1.5 ${column ? "flex-col" : "flex-row"}`}
     >
       {Array.from({ length: SHOTS }, (_, i) => (
         <li
           key={i}
           aria-label={`Shot ${i + 1}: ${thumbs[i] ? "taken" : "waiting"}`}
           style={{ width: slot.width, height: slot.height }}
-          className={`relative flex items-center justify-center overflow-hidden border border-[var(--st-ink)] ${
+          className={`relative flex items-center justify-center overflow-hidden border border-[var(--st-border-strong)] ${
             current === i + 1 && !thumbs[i] ? "border-dashed bg-[var(--st-hover)]" : "bg-[var(--st-paper)]"
           }`}
         >

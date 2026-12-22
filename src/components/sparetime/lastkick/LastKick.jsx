@@ -24,7 +24,7 @@ export default function LastKick() {
           {ui.label && !paused ? (
             <p
               role="status"
-              className="absolute left-1/2 top-[55%] -translate-x-1/2 border border-[var(--st-ink)] bg-[var(--st-surface)] px-3 py-1 font-display text-[1.25rem]"
+              className="absolute left-1/2 top-[55%] -translate-x-1/2 border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-3 py-1 font-display text-[1.25rem]"
             >
               {ui.label}
             </p>
@@ -47,7 +47,7 @@ export default function LastKick() {
             type="button"
             onClick={game.pause}
             disabled={paused || ui.phase === "end" || ui.phase === "failed"}
-            className="st-hand inline-flex min-h-[2.5rem] w-full items-center justify-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-4 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px disabled:opacity-40"
+            className="st-hand inline-flex min-h-[2.5rem] w-full items-center justify-center border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-4 text-sm hover:bg-[var(--st-paper-deep)] active:opacity-75 disabled:opacity-40"
           >
             Pause
           </button>

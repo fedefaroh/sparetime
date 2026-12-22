@@ -16,11 +16,11 @@ export function DefaultCatchBoundary({ error }) {
           Try again
         </button>
         {isRoot ? (
-          <Link to="/" className="st-hand st-button st-button-close">
+          <Link to="/" className="st-hand st-button st-button-primary">
             Home
           </Link>
         ) : (
-          <Link to="/" className="st-hand st-button st-button-close" onClick={(e) => { e.preventDefault(); window.history.back(); }}>
+          <Link to="/" className="st-hand st-button st-button-primary" onClick={(e) => { e.preventDefault(); window.history.back(); }}>
             Go back
           </Link>
         )}

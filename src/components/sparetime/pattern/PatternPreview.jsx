@@ -12,7 +12,7 @@ export default function PatternPreview({ pixels }) {
       ref={ref}
       role="img"
       aria-label="Pattern preview, 4 by 4 tiles"
-      className="mx-auto block aspect-square w-full border border-[var(--st-ink)] bg-white [image-rendering:pixelated]"
+      className="mx-auto block aspect-square w-full border border-[var(--st-border-strong)] bg-white [image-rendering:pixelated]"
     />
   );
 }

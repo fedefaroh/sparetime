@@ -1,6 +1,6 @@
 import DeviceSelect from "@/components/sparetime/camera/DeviceSelect";
 
-const PRIMARY = "st-hand st-button st-button-make min-h-[3.25rem] px-7 text-base";
+const PRIMARY = "st-hand st-button st-button-primary min-h-[3.25rem] px-7 text-base";
 const QUIET = "st-hand st-button st-button-quiet";
 
 /** Live booth controls: Start strip (or Cancel during the sequence), camera choice, Camera off. */

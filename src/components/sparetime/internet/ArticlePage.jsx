@@ -1,20 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 
 const BUTTON =
-  "st-hand inline-flex min-h-[2.75rem] items-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-3 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px";
+  "st-hand inline-flex min-h-[2.75rem] items-center border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-3 text-sm hover:bg-[var(--st-paper-deep)] active:opacity-75";
 
 function Block({ item }) {
   if (typeof item === "string") return <p>{item}</p>;
   if (item.type === "quote") {
     return (
-      <blockquote className="border-l-4 border-[var(--st-ink)] pl-4">
+      <blockquote className="border-l-2 border-[var(--st-border-strong)] pl-4">
         <p className="font-display text-[1.125rem] leading-snug">“{item.text}”</p>
         <footer className="mt-1 text-xs text-[var(--st-ink-soft)]">{item.cite}</footer>
       </blockquote>
     );
   }
   return (
-    <figure className="border border-dashed border-[var(--st-ink)] bg-[var(--st-paper)] px-4 py-3">
+    <figure className="border border-dashed border-[var(--st-border-strong)] bg-[var(--st-paper)] px-4 py-3">
       <figcaption className="text-xs uppercase tracking-[0.18em] text-[var(--st-ink-soft)]">{item.label}</figcaption>
       <p className="mt-2 font-display text-[1.125rem] tracking-[0.12em]">{item.text}</p>
     </figure>

@@ -6,6 +6,8 @@ This is a Base44 app repository built with **TanStack Start** (React 19, plain J
 
 Start with `README.md` for local setup and the publish workflow.
 
+Sparetime's visual and interaction rules live in `docs/design/SPARETIME-DESIGN-SYSTEM.md`. Every new program and interface inherits that design system; do not introduce a separate visual language.
+
 ## Base44 References
 
 - CLI overview: https://docs.base44.com/developers/references/cli/get-started/overview.md

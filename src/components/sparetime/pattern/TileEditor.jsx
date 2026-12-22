@@ -110,7 +110,7 @@ export default function TileEditor({ cells, value }) {
         role="application"
         aria-label="Tile, 8 by 8 cells. Arrow keys move the cell marker. Space or Enter applies the selected tool."
         style={{ touchAction: "none" }}
-        className="mx-auto block aspect-square w-full cursor-crosshair border border-[var(--st-ink)] bg-white [image-rendering:pixelated]"
+        className="mx-auto block aspect-square w-full cursor-crosshair border border-[var(--st-border-strong)] bg-white [image-rendering:pixelated]"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={finish}

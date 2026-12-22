@@ -15,7 +15,7 @@ export default function OperatorNote() {
         Operator&apos;s note
       </button>
       {open ? (
-        <p id="operator-note" className="border border-dashed border-[var(--st-ink)] bg-[var(--st-paper)] px-3 py-2 text-sm">
+        <p id="operator-note" className="border border-dashed border-[var(--st-border-strong)] bg-[var(--st-paper)] px-3 py-2 text-sm">
           A card is taped under the desk lamp. It reads, in pencil:{" "}
           <span className="font-display tracking-[0.08em]">LISTEN WITH THE SPEAKER OFF.</span>
         </p>

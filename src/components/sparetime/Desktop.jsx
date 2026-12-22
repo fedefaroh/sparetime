@@ -4,6 +4,8 @@ import Machine from "@/components/sparetime/Machine";
 import HomeWorkspace from "@/components/sparetime/HomeWorkspace";
 import ProgramLibrary from "@/components/sparetime/ProgramLibrary";
 import SystemBar from "@/components/sparetime/SystemBar";
+import SystemHeader from "@/components/sparetime/SystemHeader";
+import ProgramDrawer from "@/components/sparetime/ProgramDrawer";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { clearReturn, currentEntryReturn, markCurrentEntry } from "@/lib/program-return";
 import { useProgramResolver } from "@/hooks/useProgramResolver";
@@ -91,12 +93,17 @@ export default function Desktop({ activeId = null, children }) {
     <Machine
       shellRef={shellRef}
       layout={layout}
-      programId={activeId}
       keyboard={keyboard}
       glitch={glitch}
       reduceMotion={reduceMotion}
-      workspace={activeId ? children : <HomeWorkspace key={preview?.id} program={preview} rainFalling={!reduceMotion} />}
-      bar={<SystemBar status={status} onPrograms={activeId ? closeProgram : undefined} hideRadio={activeId === "radio"} />}
+      header={
+        <SystemHeader
+          onHome={activeId ? closeProgram : undefined}
+          drawer={activeId ? <ProgramDrawer programs={programs} activeId={activeId} onOpen={openProgram} /> : null}
+        />
+      }
+      workspace={activeId ? children : <HomeWorkspace program={preview} rainFalling={!reduceMotion} />}
+      bar={<SystemBar status={status} hideRadio={activeId === "radio"} />}
       library={
         <ProgramLibrary
           programs={programs}

@@ -1,8 +1,8 @@
 import { CHANNELS } from "@/lib/signal-room-script";
 
 const BASE =
-  "st-hand flex min-h-[2.75rem] flex-col items-center justify-center border border-[var(--st-ink)] px-2 py-1 text-center text-sm active:translate-y-px";
-const ON = "bg-[var(--st-ink)] text-[var(--st-surface)]";
+  "st-hand flex min-h-[2.75rem] flex-col items-center justify-center border border-[var(--st-border-strong)] px-2 py-1 text-center text-sm active:opacity-75";
+const ON = "st-on";
 const OFF = "bg-[var(--st-surface)] hover:bg-[var(--st-paper-deep)]";
 
 function outputLabel(speaker, headphones) {
@@ -16,7 +16,7 @@ function outputLabel(speaker, headphones) {
 export default function DeskPanel({ desk }) {
   const channel = CHANNELS.find((c) => c.id === desk.channel);
   return (
-    <section aria-label="Operator's desk" className="space-y-3 border border-[var(--st-ink)] p-3">
+    <section aria-label="Operator's desk" className="space-y-3 border border-[var(--st-border-strong)] p-3">
       <div role="group" aria-label="Channel" className="grid grid-cols-3 gap-2">
         {CHANNELS.map((c) => (
           <button
@@ -56,7 +56,7 @@ export default function DeskPanel({ desk }) {
       <button
         type="button"
         onClick={desk.togglePlay}
-        className="st-hand inline-flex min-h-[3rem] w-full items-center justify-center border border-[var(--st-ink)] bg-[var(--st-ink)] px-4 text-sm text-[var(--st-surface)] active:translate-y-px"
+        className="st-hand inline-flex min-h-[3rem] w-full items-center justify-center border border-[var(--st-border-strong)] bg-[var(--st-ink)] px-4 text-sm text-[var(--st-surface)] active:opacity-75"
       >
         {desk.playing ? "Stop" : "Play"}
       </button>

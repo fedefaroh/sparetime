@@ -24,7 +24,7 @@ export default function RadioProgram() {
   return (
     <ProgramWindow title="Radio" onClose={closeProgram}>
       <div className="mx-auto grid w-full max-w-[40rem] gap-4 window-wide:grid-cols-2 window-wide:items-start">
-        <section aria-label="Now playing" className="space-y-3 border border-[var(--st-ink)] p-4">
+        <section aria-label="Now playing" className="space-y-3 rounded-[var(--st-radius-lg)] border border-[var(--st-line)] bg-[var(--st-surface-2)] p-4">
           <p className="text-xs uppercase tracking-[0.18em] text-[var(--st-ink-soft)]">
             {radio.used ? "Selected" : "Ready to play"}
           </p>
@@ -35,7 +35,7 @@ export default function RadioProgram() {
           <button
             type="button"
             onClick={toggleRadio}
-            className="st-hand inline-flex min-h-[3rem] w-full items-center justify-center border border-[var(--st-ink)] bg-[var(--st-ink)] px-4 text-sm text-[var(--st-surface)] active:translate-y-px"
+            className="st-hand inline-flex min-h-[3rem] w-full items-center justify-center rounded-[var(--st-radius)] border border-[var(--st-primary)] bg-[var(--st-primary)] px-4 text-sm font-semibold text-[var(--st-on-primary)] hover:bg-[var(--st-primary-hover)] active:opacity-75"
           >
             {radio.playing ? "Pause" : "Play"}
           </button>

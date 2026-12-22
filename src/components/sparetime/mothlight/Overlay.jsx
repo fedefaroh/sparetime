@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { LIGHTS } from "@/lib/mothlight-engine";
 
 const BTN =
-  "st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-ink)] bg-[var(--st-ink)] px-5 text-sm text-[var(--st-surface)] active:translate-y-px";
+  "st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-border-strong)] bg-[var(--st-ink)] px-5 text-sm text-[var(--st-surface)] active:opacity-75";
 
 const REASONS = {
   missed: "The moth flew past the light.",
@@ -39,7 +39,7 @@ export default function Overlay({ ui, paused, onResume, onRestart }) {
     <div
       role="alertdialog"
       aria-label={kind === "paused" ? "Paused" : "Run finished"}
-      className="absolute inset-0 flex flex-col items-center justify-center gap-3 border border-[var(--st-ink)] bg-[var(--st-surface)]/90 p-4 text-center"
+      className="absolute inset-0 flex flex-col items-center justify-center gap-3 border border-[var(--st-border-strong)] bg-[var(--st-surface)]/90 p-4 text-center"
     >
       {kind === "paused" ? (
         <>

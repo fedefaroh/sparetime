@@ -15,9 +15,9 @@ export default function ViewSwitch({ view, onChange, timerDone }) {
             type="button"
             aria-pressed={active}
             onClick={() => onChange(item.id)}
-            className={`st-hand flex min-h-[2.75rem] items-center justify-center gap-1.5 border border-[var(--st-ink)] px-1 text-[12px] active:translate-y-px ${
+            className={`st-hand flex min-h-[2.75rem] items-center justify-center gap-1.5 border border-[var(--st-border-strong)] px-1 text-[13px] active:opacity-75 ${
               active
-                ? "bg-[var(--st-ink)] text-[var(--st-surface)]"
+                ? "st-on"
                 : "bg-[var(--st-surface)] hover:bg-[var(--st-paper-deep)]"
             }`}
           >

@@ -1,64 +1,36 @@
-import { useState } from "react";
+import ProgramGlyph from "@/components/sparetime/ProgramGlyph";
 
 const isSpaceKey = (event) => event.key === " " || event.key === "Spacebar" || event.key === "Space" || event.code === "Space";
 
-function IconArt({ src, name }) {
-  const [failed, setFailed] = useState(false);
-
-  // A missing local asset must not break the library: fall back to a plain letter.
-  if (failed) {
-    return (
-      <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center text-sm font-bold leading-none">
-        {name.slice(0, 1)}
-      </span>
-    );
-  }
-
-  return (
-    <img src={src} alt="" width={32} height={32} draggable={false} className="h-8 w-8 [image-rendering:pixelated]" onError={() => setFailed(true)} />
-  );
-}
-
-// While the library loads in, an empty frame shows first and the picture draws in by quarters.
+// While the library loads in, an empty frame shows first and the icon draws in by quarters.
 function Picture({ program, drawing }) {
   return (
-    <span className="pointer-events-none relative flex h-8 w-8 shrink-0">
-      {drawing ? <span aria-hidden="true" className="st-draw-frame absolute -inset-1 border border-[var(--st-ink-soft)]" /> : null}
-      <span className={drawing ? "st-draw" : undefined}>
-        <IconArt src={program.icon} name={program.name} />
+    <span className="pointer-events-none relative flex h-4 w-4 shrink-0">
+      {drawing ? <span aria-hidden="true" className="st-draw-frame absolute -inset-1 border border-[var(--st-ink-faint)]" /> : null}
+      <span className={drawing ? "st-draw flex" : "flex"}>
+        <ProgramGlyph program={program} />
       </span>
     </span>
   );
 }
 
 /**
- * One Program Library tile, colored by category. `compact` shows the icon
- * only (Stage); the name stays as the accessible name and the tooltip.
- * `active` is the program now open: same place, quiet, not a control.
+ * One Program Library row: the program's icon and name. `active` is the
+ * program now open: a neutral selected row (aria-current="page"); selecting
+ * it again does nothing (Desktop ignores it). `compact` adds the name as a
+ * tooltip for the icon-only Stage library; the name stays the accessible
+ * name. `withId` is off for the drawer copy, so ids stay unique.
  */
-export default function ProgramIcon({ program, drawing = false, compact = false, active = false, onOpen, onHint }) {
-  const label = <span className={compact ? "sr-only" : "st-tile-label"}>{program.name}</span>;
-  const style = { "--st-tile-color": program.color };
-
-  if (active) {
-    return (
-      <div className={`st-tile st-tile-active ${compact ? "st-tile-compact" : ""}`} style={style} title={compact ? program.name : undefined}>
-        <Picture program={program} drawing={false} />
-        {label}
-        <span className="sr-only"> (open)</span>
-      </div>
-    );
-  }
-
+export default function ProgramIcon({ program, drawing = false, compact = false, active = false, withId = true, onOpen, onHint }) {
   const hint = () => onHint?.(program);
   const clearHint = () => onHint?.(null);
 
   return (
     <button
-      id={`program-${program.id}`}
+      id={withId ? `program-${program.id}` : undefined}
       type="button"
+      aria-current={active ? "page" : undefined}
       title={compact ? program.name : undefined}
-      style={style}
       onClick={() => onOpen(program)}
       onPointerEnter={hint}
       onPointerLeave={clearHint}
@@ -83,10 +55,10 @@ export default function ProgramIcon({ program, drawing = false, compact = false,
           onOpen(program);
         }
       }}
-      className={`st-hand st-tile st-tile-button ${compact ? "st-tile-compact" : ""}`}
+      className="st-hand st-nav-item"
     >
       <Picture program={program} drawing={drawing} />
-      {label}
+      <span className="st-nav-label">{program.name}</span>
     </button>
   );
 }

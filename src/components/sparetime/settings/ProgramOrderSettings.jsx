@@ -3,7 +3,7 @@ import OrderRow from "@/components/sparetime/settings/OrderRow";
 import { useOrderEditor } from "@/hooks/useOrderEditor";
 
 const BTN =
-  "st-hand inline-flex min-h-[2.75rem] items-center justify-center rounded-[var(--st-radius)] border border-[var(--st-ink)] bg-[var(--st-surface)] px-4 text-sm hover:bg-[var(--st-hover)] disabled:border-[var(--st-line)] disabled:text-[var(--st-disabled)]";
+  "st-hand inline-flex min-h-[2.75rem] items-center justify-center rounded-[var(--st-radius)] border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-4 text-sm hover:bg-[var(--st-hover)] disabled:border-[var(--st-line)] disabled:text-[var(--st-disabled)]";
 
 /** Settings > Program Library: the current order, Edit Order, Done, Cancel, Restore Default Order. */
 export default function ProgramOrderSettings() {
@@ -13,7 +13,7 @@ export default function ProgramOrderSettings() {
 
   return (
     <section aria-labelledby="program-library-heading" className="space-y-2">
-      <h3 id="program-library-heading" className="mb-2 font-display text-[1rem]">Program Library</h3>
+      <h3 id="program-library-heading" className="mb-2 text-[16px] font-semibold">Program Library</h3>
       <p className="text-xs leading-snug text-[var(--st-ink-soft)]">
         {editing ? "Move programs earlier or later. Nothing changes until Done." : "The order of your programs in the library."}
       </p>

@@ -13,7 +13,7 @@ export default function Playfield({ canvasRef, fieldRef, field }) {
       role="application"
       aria-label="Mothlight playfield. Hold to climb. Release to land. You can also hold Space."
       {...field}
-      className="block w-full select-none border border-[var(--st-ink)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--st-ink)]"
+      className="block w-full select-none border border-[var(--st-border-strong)] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--st-ink)]"
       style={{ aspectRatio: `${VIEW_W} / ${VIEW_H}`, touchAction: "none", WebkitTouchCallout: "none", cursor: "pointer" }}
     >
       <canvas

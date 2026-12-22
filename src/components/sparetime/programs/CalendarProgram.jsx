@@ -6,7 +6,7 @@ import { useNow } from "@/hooks/useNow";
 import { MONTHS, monthFor } from "@/lib/calendar-grid";
 
 const BUTTON =
-  "st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-3 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px";
+  "st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-3 text-sm hover:bg-[var(--st-paper-deep)] active:opacity-75";
 
 /**
  * Calendar: a read-only local month. The shown month is "this many months from
@@ -28,7 +28,7 @@ export default function CalendarProgram() {
           <button type="button" aria-label="Previous month" onClick={() => setShift(shift - 1)} className={BUTTON}>
             Prev
           </button>
-          <h3 aria-live="polite" className="min-h-[1.5rem] text-center font-display text-[15px]">
+          <h3 aria-live="polite" className="min-h-[1.5rem] text-center text-[16px] font-semibold">
             {month ? `${MONTHS[month.month]} ${month.year}` : ""}
           </h3>
           <button type="button" aria-label="Next month" onClick={() => setShift(shift + 1)} className={BUTTON}>

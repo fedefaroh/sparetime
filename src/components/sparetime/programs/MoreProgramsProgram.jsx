@@ -17,7 +17,7 @@ import { currentEntryReturn, markCurrentEntry, stageReturn, takeReturn } from "@
 import { COLLECTION_TOTAL_CENTS, PAID_PROGRAMS, SHOW_FREE_PROGRAM_PRICES, findPaidProgram, formatPrice } from "@/lib/paid-catalog";
 
 const BTN =
-  "st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-4 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px";
+  "st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-4 text-sm hover:bg-[var(--st-paper-deep)] active:opacity-75";
 
 /** More Programs: the five paid programs, the account, its credit, and purchases. */
 export default function MoreProgramsProgram() {
@@ -64,7 +64,7 @@ export default function MoreProgramsProgram() {
     <ProgramWindow title="More Programs" bodyRef={bodyRef} onClose={closeProgram}>
       <div className="mx-auto w-full max-w-[60rem] space-y-4">
         {showLocked ? (
-          <p role="status" className="border-2 border-[var(--st-ink)] p-3 text-sm">
+          <p role="status" className="rounded-[var(--st-radius)] border border-[var(--st-line)] bg-[var(--st-surface-2)] p-3 text-sm">
             {status === "error" ? (
               <>Sparetime couldn’t check this account’s access just now.{" "}
                 <button type="button" onClick={refresh} className="st-hand underline">Try again</button></>

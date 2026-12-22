@@ -3,7 +3,7 @@ import { downloadText } from "@/lib/notes-export";
 import { retryLoad, startNewPattern } from "@/lib/pattern-store";
 
 const BUTTON =
-  "st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-4 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px";
+  "st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-4 text-sm hover:bg-[var(--st-paper-deep)] active:opacity-75";
 
 export default function PatternRecovery({ raw }) {
   const [message, setMessage] = useState("");
@@ -16,7 +16,7 @@ export default function PatternRecovery({ raw }) {
 
   return (
     <div className="mx-auto max-w-[56ch] space-y-4 text-sm leading-relaxed">
-      <h3 className="font-display text-[14px]">Your saved pattern could not be opened</h3>
+      <h3 className="text-[15px] font-semibold">Your saved pattern could not be opened</h3>
       <p>
         The pattern stored on this device looks damaged. Nothing has been changed or deleted. You
         can try again, export the raw saved text, or start a new pattern. Starting a new pattern

@@ -1,7 +1,7 @@
 import SelfTimerControl from "@/components/sparetime/camera/SelfTimerControl";
 import DeviceSelect from "@/components/sparetime/camera/DeviceSelect";
 
-const PRIMARY = "st-hand st-button st-button-make min-h-[3.25rem] px-7 text-base";
+const PRIMARY = "st-hand st-button st-button-primary min-h-[3.25rem] px-7 text-base";
 const QUIET = "st-hand st-button st-button-quiet";
 
 /** Live controls: Take photo (or Cancel timer), self-timer, camera choice, Camera off. */

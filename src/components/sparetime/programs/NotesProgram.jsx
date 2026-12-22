@@ -108,7 +108,7 @@ export default function NotesProgram() {
           {notice ? (
             <div
               role="alert"
-              className="flex items-center justify-between gap-2 border-b border-[var(--st-ink)] bg-[var(--st-paper-deep)] px-3 py-2 text-sm"
+              className="flex items-center justify-between gap-2 border-b border-[var(--st-line)] bg-[var(--st-paper-deep)] px-3 py-2 text-sm"
             >
               <span>{notice}</span>
               <button

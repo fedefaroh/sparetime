@@ -1,4 +1,4 @@
-const PRIMARY = "st-hand st-button st-button-make min-h-[3.25rem] px-7 text-base";
+const PRIMARY = "st-hand st-button st-button-primary min-h-[3.25rem] px-7 text-base";
 const QUIET = "st-hand st-button min-h-[3.25rem]";
 
 /** After a capture: Save (download the PNG) and Retake (restart the camera). */

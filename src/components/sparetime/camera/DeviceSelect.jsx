@@ -12,7 +12,7 @@ export default function DeviceSelect({ devices, deviceId, onSelect, disabled = f
         value={known ? deviceId : ""}
         onChange={(event) => onSelect(event.target.value)}
         disabled={disabled}
-        className="st-hand min-h-[2.5rem] max-w-[14rem] rounded-[6px] border-2 border-[var(--st-outline-color)] bg-[var(--st-field)] px-2 text-sm text-[var(--st-ink)] disabled:opacity-50"
+        className="st-hand min-h-[2.5rem] max-w-[14rem] rounded-[var(--st-radius)] border border-[var(--st-border-strong)] bg-[var(--st-field)] px-2 text-sm text-[var(--st-ink)] disabled:opacity-50"
       >
         {known ? null : <option value="">Current camera</option>}
         {devices.map((device) => (

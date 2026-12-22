@@ -1,5 +1,5 @@
 const BTN =
-  "st-hand inline-flex min-h-[2.75rem] items-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-3 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px";
+  "st-hand inline-flex min-h-[2.75rem] items-center border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-3 text-sm hover:bg-[var(--st-paper-deep)] active:opacity-75";
 
 /** Three findings, offered once all recordings are heard. Judged by the server. Can be revised. */
 export default function Findings({ unlocked, findings, answer, verdict, busy, onAnswer, onHear, onRecord }) {
@@ -11,8 +11,8 @@ export default function Findings({ unlocked, findings, answer, verdict, busy, on
     );
   }
   return (
-    <section aria-labelledby="findings" className="space-y-3 border border-[var(--st-ink)] p-3">
-      <h3 id="findings" className="font-display text-[1rem] leading-tight">
+    <section aria-labelledby="findings" className="space-y-3 border border-[var(--st-border-strong)] p-3">
+      <h3 id="findings" className="text-[16px] font-semibold leading-tight">
         Where did the piano on Channel Three come from?
       </h3>
       <div role="group" aria-label="Findings" className="space-y-2">
@@ -23,7 +23,7 @@ export default function Findings({ unlocked, findings, answer, verdict, busy, on
             disabled={busy}
             aria-pressed={answer === f.id}
             onClick={() => onAnswer(f.id)}
-            className={`${BTN} w-full justify-start text-left ${answer === f.id ? "bg-[var(--st-ink)] text-[var(--st-surface)] hover:bg-[var(--st-ink)]" : ""}`}
+            className={`${BTN} w-full justify-start text-left ${answer === f.id ? "st-on" : ""}`}
           >
             {f.label}
           </button>

@@ -10,7 +10,7 @@ import {
 } from "@/lib/clock-store";
 
 const BUTTON =
-  "st-hand inline-flex min-h-[2.75rem] min-w-[6rem] items-center justify-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-4 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px";
+  "st-hand inline-flex min-h-[2.75rem] min-w-[6rem] items-center justify-center border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-4 text-sm hover:bg-[var(--st-paper-deep)] active:opacity-75";
 
 const FIELDS = [
   { id: "h", label: "Hours" },
@@ -38,7 +38,7 @@ export default function TimerView({ clock, now, refresh }) {
   return (
     <div className="space-y-4 py-4 text-center">
       {status === "done" ? (
-        <p role="alert" className="border border-[var(--st-ink)] bg-[var(--st-ink)] px-3 py-2 text-sm text-[var(--st-surface)]">
+        <p role="alert" className="rounded-[var(--st-radius)] border border-[var(--st-ink)] bg-[var(--st-selected)] px-3 py-2 text-sm font-semibold text-[var(--st-selected-text)]">
           Time's up. The timer has finished.
         </p>
       ) : null}
@@ -63,7 +63,7 @@ export default function TimerView({ clock, now, refresh }) {
                   setMessage("");
                   setTimerInput(field.id, event.target.value);
                 }}
-                className="mt-1 min-h-[2.75rem] w-full cursor-text border border-[var(--st-ink)] bg-[var(--st-field)] px-2 text-center text-lg tracking-normal text-[var(--st-ink)] tabular-nums"
+                className="mt-1 min-h-[2.75rem] w-full cursor-text border border-[var(--st-border-strong)] bg-[var(--st-field)] px-2 text-center text-lg tracking-normal text-[var(--st-ink)] tabular-nums"
               />
             </label>
           ))}

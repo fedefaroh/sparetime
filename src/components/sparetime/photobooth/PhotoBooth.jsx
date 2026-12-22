@@ -58,7 +58,7 @@ export default function PhotoBooth() {
             src={strip.url}
             alt="Your photo strip"
             style={{ maxHeight: space ? Math.max(240, space.height) : "calc(100dvh - 12rem)" }}
-            className="block h-auto w-auto max-w-full border border-[var(--st-ink)] [image-rendering:pixelated]"
+            className="block h-auto w-auto max-w-full border border-[var(--st-line)] [image-rendering:pixelated]"
           />
         ) : (
           <div className="flex max-w-full items-start justify-center gap-6">

@@ -13,7 +13,7 @@ import { useProgramAccess } from "@/hooks/useProgramAccess";
 import { createActivationGuard } from "@/lib/program-activation";
 
 const BUTTON =
-  "st-hand inline-flex min-h-[2.75rem] items-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-3 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px";
+  "st-hand inline-flex min-h-[2.75rem] items-center border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-3 text-sm hover:bg-[var(--st-paper-deep)] active:opacity-75";
 
 /**
  * Signal Room. The free transmission is open to guests and ends at its log

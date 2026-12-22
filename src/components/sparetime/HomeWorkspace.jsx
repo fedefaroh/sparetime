@@ -1,41 +1,28 @@
-import { useState } from "react";
 import PixelWindowMark from "@/components/sparetime/PixelWindowMark";
 import Rain from "@/components/sparetime/Rain";
 
 /**
- * The home display: dark glass, slow faint rain, the mark, and a large
- * preview of the highlighted program (icon, name, one line). Activation stays
- * in the Program Library; the preview is information only.
+ * The home display: dark charcoal, slow faint rain, the mark, the wordmark
+ * and the tagline. A quiet line names the highlighted (or last) program;
+ * activation stays in the Program Library and the line is information only.
  */
 export default function HomeWorkspace({ program, rainFalling }) {
-  const [failed, setFailed] = useState(false);
   return (
-    <div className="st-display relative flex h-full min-h-0 flex-col overflow-hidden">
+    <div className="st-display relative flex h-full min-h-0 flex-col overflow-hidden [container-type:inline-size]">
       <Rain falling={rainFalling} />
-      <PixelWindowMark size={40} className="absolute left-4 top-4 h-8 w-8 text-[var(--st-display-text)] sm:left-6 sm:top-6 sm:h-10 sm:w-10" />
-      {program ? (
-        <div className="relative mt-auto flex min-w-0 flex-col gap-3 p-4 sm:gap-4 sm:p-8">
-          <span
-            className="flex h-[clamp(4.5rem,11vw,9rem)] w-[clamp(4.5rem,11vw,9rem)] items-center justify-center rounded-[var(--st-radius)] rounded-tr-[var(--st-radius-corner)] border-2 border-[var(--st-on-color)]"
-            style={{ backgroundColor: program.color }}
-          >
-            {failed ? null : (
-              <img
-                key={program.id}
-                src={program.icon}
-                alt=""
-                width={64}
-                height={64}
-                draggable={false}
-                onError={() => setFailed(true)}
-                className="h-1/2 w-1/2 [image-rendering:pixelated]"
-              />
-            )}
-          </span>
-          <h1 className="st-display-xl min-w-0 break-words text-[clamp(2rem,6vw,5rem)]">{program.name}</h1>
-          <p className="max-w-[36ch] text-base text-[var(--st-display-text)] opacity-80">{program.description}</p>
-        </div>
-      ) : null}
+      <div className="relative flex items-start justify-between gap-4 p-5 sm:p-8">
+        <PixelWindowMark size={40} className="h-8 w-8 shrink-0 text-[var(--st-display-text)] sm:h-10 sm:w-10" />
+        {program ? (
+          <p aria-hidden="true" className="hidden max-w-[30ch] text-right text-[13px] leading-snug text-[var(--st-display-soft)] sm:block">
+            <span className="font-semibold text-[var(--st-display-text)]">{program.name}</span>
+            {program.description ? <span className="block">{program.description}</span> : null}
+          </p>
+        ) : null}
+      </div>
+      <div className="relative mt-auto flex min-w-0 flex-col gap-2 p-5 sm:gap-3 sm:p-8">
+        <h1 className="st-display-xl whitespace-nowrap text-[clamp(2.25rem,9cqi,6rem)]">Sparetime</h1>
+        <p className="text-[15px] text-[var(--st-display-soft)] sm:text-base">A quiet little computer for spare moments.</p>
+      </div>
     </div>
   );
 }

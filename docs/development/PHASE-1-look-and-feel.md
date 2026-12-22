@@ -147,3 +147,77 @@ Removed: none.
 
 ### Outstanding external verification
 `node --test tests/*.test.js` (expect 174), `npm run lint`, `npm run build`; browser checks of Light, Dark and System (including an OS change while open), refresh without flash, every program and system page in Dark, order editing by drag, buttons, keyboard and touch, Done, Cancel, Restore, persistence after refresh, order across Home, Pocket, Page and Stage at desktop, tablet and phone sizes, short viewports, zoom and reduced motion.
+
+## 1F — Visual Identity Consolidation
+
+**Status: Visual Identity Consolidation — Implemented, Unverified.** Starting revision `cc96c8f` (Phase 2A commit; Phases 1D `002e00b` and 1E `6811914` present beneath it; no uncommitted changes). Resulting revision: the next commit after `cc96c8f` (not known to the building agent). Not published. Phases 1D, 1E and 2A remain Implemented, Unverified. Governing reference: [`docs/design/SPARETIME-DESIGN-SYSTEM.md`](../design/SPARETIME-DESIGN-SYSTEM.md) (new, authoritative).
+
+### Shared environment
+- **Four regions** in the existing `Machine.jsx` (still driven by `Desktop.jsx`; routes, resolver, access, history and services unchanged): **System Header** (`SystemHeader.jsx`, new: Sparetime, date, time; with a program open "Sparetime" is a button using the existing close action; on small screens the Programs drawer button), **Program Library** (left column), **Workspace** (the one `main`), **Status Bar** (`SystemBar.jsx`, now only Radio and status text). DOM and tab order: header, library, workspace, status.
+- **Program Library** rewritten as a vertical list of icon + name rows (`.st-nav-item`, 40px, 44px on touch), width `clamp(184px, 15vw, 224px)`. The open program is a neutral selected row (`aria-current="page"`, semibold) and selecting it does nothing (existing guard). Tiles, category colors, raised edges and empty slots removed. Order, access filtering, ids, icons and personalization unchanged (`useLibraryPrograms`).
+- **Icons** (`ProgramGlyph.jsx`, new) are drawn from the original files through a CSS mask in the current text color, so they read in Light and Dark; a hidden probe image keeps the letter fallback. No artwork file changed.
+- **Home**: dark charcoal display, the existing rain (16%), the mark, the wordmark "Sparetime" (container-sized, never clipped) and the tagline. The previous large program preview is now one quiet line (name and description) at the upper right, still driven by `sparetime.home-preview` (key and format unchanged); hidden below 640px.
+- **Program window**: neutral 44px title bar (`--st-surface-2`, 1px divider), title in Atkinson 600 at 16–17px, Menu / Settings / Close as borderless chrome buttons. Keyboard behavior, focus transfer and restoration, Escape rules and nested dialog traps unchanged.
+- **Layouts**: Pocket is a surface up to 520px, centered on a backdrop with a fine border (desktop); Page content up to 60rem; Stage full width and, from 900 to 1279px wide, an icon-only 64px library (names clipped visually but kept as accessible names, tooltips via `title`). The 1D Pocket time display (`PocketInfo.jsx`) is removed: the header already shows date and time.
+- **Small screens (< 900px)**: home stacks header, display (42%), library list and status bar. With a program open the workspace fills the screen and the header's Programs button opens `ProgramDrawer.jsx` (new, Radix Dialog: focus trap, Escape, overlay, focus return to the button; choosing another program switches through the same `openProgram` and lets the new program take focus; nothing closes and Radio keeps playing). The 1D "Programs" button in the System Bar (which closed the program) is replaced by this drawer. On-screen keyboard handling unchanged (the program alone).
+- **Entrance**: full-screen dark display with rain, the mark upper left, the centered wordmark (`min(9.5vw, 18dvh, 9rem)`), the tagline and a light outlined **Press to enter**. Casing removed. Blur, buffer ring, glitch, timing and entry logic unchanged.
+- **System pages** (`SystemSurface.jsx`, auth layout, MFA screen, not-found, error): neutral background, 1px bordered surface, neutral title bar, neutral icon badge; primary actions use `.st-button-primary`. Visual only.
+
+### Tokens (one system, `src/index.css`)
+- Light and Dark palettes rebuilt from the approved neutrals: surfaces `--st-app`, `--st-nav`, `--st-surface`, `--st-surface-2`, `--st-paper`, `--st-paper-deep`, `--st-field`, `--st-menu`, `--st-dialog`, `--st-display`, `--st-backdrop`; text `--st-ink`, `--st-ink-soft`, `--st-ink-faint`, `--st-disabled`, `--st-display-text`, `--st-display-soft`, `--st-on-primary`; lines `--st-line`, `--st-border-strong`, `--st-scroll-thumb`; interaction `--st-hover`, `--st-pressed`, `--st-selected`, `--st-selected-text`, `--st-focus`, `--st-primary`, `--st-primary-hover`, `--st-danger`, `--st-success`, `--st-overlay`. Values in the design system document.
+- New geometry: `--st-radius-sm/-lg`, `--st-space-1…6`, `--st-header-h`, `--st-status-h`, `--st-row-h`, `--st-touch`, `--st-workspace-pad`, `--st-nav-w`; `--st-radius` 6px, `--st-outline` 1px.
+- Removed: `--st-casing`, `--st-casing-edge`, `--st-tile`, `--st-on-color`, `--st-outline-color`, `--st-radius-corner`, `--st-edge` (no remaining use), the unused shadcn `.dark` block, and the CSS for tiles, empty slots, category title bars, raised button edges, `.st-button-close`, `.st-button-make`, the Pocket info display and the dark-only ink-border override.
+- `--st-cat-*` kept with the same values as category metadata; no interface uses them. `CATEGORIES` in `machine.js` keeps labels only; `colorFor`, `program.color`, `slotCount` and `emptySlots` removed (no remaining use).
+- shadcn roles moved to the same neutrals (Light and Dark).
+- Shared components (`.st-button*`, `.st-nav-item`, `.st-panel`, `.st-viewfinder`, program frame and title bar, system surface, drawer) now live in `@layer components`, so utilities on an element can refine them. `.st-on` (new) is the shared selected/toggled-on state: selected surface, full-strength outline, semibold.
+- Type: `.st-title` and `.font-heading` are Atkinson 600; `.font-display` is Anybody 600 at normal width (display readouts and editorial headings only); the wordmark keeps Anybody 800 at 140%. `--font-heading` is now Atkinson. Inside the environment `text-xs` is 13px and `text-sm` 14px.
+
+### Program alignment (all seventeen)
+Shared changes reach every program: neutral title bar, neutral surfaces, 1px controls with 6px corners, rounded fields, scrollbars, focus. In addition, per program:
+- **Notes**: outlined buttons and dividers neutral; list header divider `--st-line`; recovery and Recently Deleted headings Atkinson.
+- **Calendar**: buttons neutral; month heading Atkinson 600.
+- **Clock**: buttons and fields neutral; view switch uses `.st-on`, labels raised to 13px; timer-finished notice uses the selected surface with an outline instead of a black block.
+- **Calculator**: display frame `--st-line`; keys neutral; pending operator uses `.st-on`.
+- **Internet**: search field, results and buttons neutral; pull quote rule 2px neutral.
+- **Camera**: controls neutral; Take photo / Save photo are the monochrome primary (was Make yellow); Enable camera on the dark viewfinder is the light outlined display button; device menu and self-timer 1px. Capture, processing and export unchanged.
+- **Pixel Draw**, **Pattern Maker**: toolbars neutral, active tool/mode `.st-on`; canvases stay white with their own colors.
+- **Photo Booth**: strip preview on `--st-surface-2` with a fine border; controls as Camera.
+- **Tic-Tac-Toe**: buttons and cells neutral; the winning line keeps its inverted cells with a 1px edge (was 4px).
+- **Mothlight**, **Last Kick**: frames and controls neutral; overlays keep their primary buttons; game artwork unchanged.
+- **Signal Room**: panels and buttons neutral; selected evidence, desk controls and chosen finding `.st-on`; headings Atkinson where functional.
+- **Radio**: Now playing panel on `--st-surface-2` with a fine border and 8px corners; Play is the monochrome primary; current track `.st-on`. No playback change.
+- **Video**: shelf and player borders neutral; shelf heading Atkinson. Video content unchanged.
+- **More Programs**: catalog cards 1px with 8px corners (highlighted card: ink outline on the secondary surface); status and order banners neutral, an order error uses `--st-danger`; purchase dialog on `--st-dialog` with 8px corners. Purchase logic unchanged.
+- **Settings**: headings Atkinson; appearance cards 1px (selected: ink outline on the selected surface); previews redrawn as the new header, library and display in each palette; order rows show the masked icon on a quiet fill; move buttons neutral.
+- Every `active:translate-y-px` press shift became `active:opacity-75`; every 2px/4px border in programs became 1px.
+
+### Files
+Created: `docs/design/SPARETIME-DESIGN-SYSTEM.md` · `src/components/sparetime/SystemHeader.jsx` · `ProgramDrawer.jsx` · `ProgramGlyph.jsx` · `tests/phase-1f-identity.test.js`.
+
+Rewritten: `src/index.css` · `src/components/sparetime/Machine.jsx` · `ProgramLibrary.jsx` · `ProgramIcon.jsx` · `SystemBar.jsx` · `HomeWorkspace.jsx` · `Entrance.jsx` · `SystemSurface.jsx` · `settings/AppearancePreview.jsx`.
+
+Modified: `src/components/sparetime/Desktop.jsx` · `ProgramWindow.jsx` · `RadioDock.jsx` · `src/lib/machine.js` · `settings/AppearanceSettings.jsx`, `OrderRow.jsx`, `ProgramOrderSettings.jsx`, `PointerSettings.jsx` · `src/components/auth/AuthLayout.jsx`, `MfaParts.jsx` (styles only) · `src/components/NotFound.jsx`, `DefaultCatchBoundary.jsx` · program interiors (classes only): `calculator/CalculatorKeypad`, `clock/StopwatchView`, `clock/TimerView`, `clock/ViewSwitch`, `internet/ArticlePage`, `internet/SearchHome`, `lastkick/Controls`, `Field`, `LastKick`, `Overlay`, `PowerBar`, `more/AccountPanel`, `CatalogEntry`, `OrderBanner`, `PurchaseDialog`, `mothlight/MothlightGame`, `Overlay`, `Playfield`, `notes/NoteEditor`, `NotesList`, `NotesRecovery`, `RecentlyDeleted`, `pattern/ModeRow`, `PatternMaker`, `PatternPreview`, `PatternRecovery`, `TileEditor`, `ToolRow`, `photobooth/PhotoBooth`, `StripPreview`, `BoothControls`, `pixeldraw/PixelCanvas`, `PixelRecovery`, `PixelToolbar`, `camera/InactiveView`, `ReviewControls`, `CameraControls`, `DeviceSelect`, `SelfTimerControl`, `programs/CalculatorProgram`, `CalendarProgram`, `MoreProgramsProgram`, `NotesProgram`, `RadioProgram`, `SettingsProgram`, `SignalRoomProgram`, `TicTacToeProgram`, `WindowTestProgram`, `radio/TrackList`, `signalroom/CompletedLog`, `DeskPanel`, `EvidenceList`, `Findings`, `Investigation`, `OperatorNote`, `StationLog`, `tictactoe/Board`, `video/ClipPlayer`, `ClipShelf` · `docs/development/PHASE-2-programs.md` (design governance note) · `AGENTS.md` (pointer to the design system) · tests below.
+
+Removed: `src/components/sparetime/PocketInfo.jsx`.
+
+### Tests
+- Added `tests/phase-1f-identity.test.js` (15 tests): Light and Dark target values; every system token neutral; WCAG AA contrast for functional text pairs in both appearances (computed); appearance default, Dark, System resolution, key and boot script unchanged, environment not reading appearance; no category colors in the interface; no raised edges, press shifts, 2–4px borders or cartridge styles; library order, access filtering and ids; selected row and duplicate-activation guard; labelled landmark and unique ids; drawer semantics (genuine dialog, title, label, hidden from 900px, focus handling, never closes the program) and layout rules; header home action, Radio in the status bar, Close kept; workspace classifications; content colors (strip, camera, canvases, icons) unchanged; storage keys, entrance timing and routes unchanged, design system present.
+- Updated `tests/phase-1d-environment.test.js`: categories checked for labels without colors; the slot test removed and the empty-slot test replaced by "positions never reorder; the open program is the selected row"; the icon-only test checks the visually clipped label; the switching test checks the header home action and the drawer instead of the System Bar Programs button. (17 → 16 tests.)
+- Updated `tests/phase-1e-personalization.test.js`: the palette test checks the two palette blocks, category metadata and no inversion (new values are asserted in the 1F file); slot assertions removed from the order test. (18 tests.)
+- Expected total 203 (189 reported for 2A, −1, +15). **Not executed.**
+
+### Inspection performed
+Source inspection of every program and system surface. Preview screenshots (Light only, the preview cannot set the stored appearance): home at 1440×900, Calculator (Pocket) at 1440×900, Settings at 1280×720, Camera (Stage, icon-only library) at 1024×768, Notes and the entrance at phone size. They led to two fixes (entrance wordmark clipped on phones; the primary button on the dark viewfinder). Dark appearance, the drawer, every program interior and the remaining sizes were not seen in a browser.
+
+### Known limitations and deviations
+- The home preview is reduced to a quiet line rather than removed; it is hidden on phones.
+- Camera and Photo Booth lost the Make-yellow primary action (2A) in favor of the monochrome primary, per the selective-color rule.
+- Selected states inside programs moved from inverted black fills to `.st-on` (gray surface with an ink outline and semibold text). The Tic-Tac-Toe winning line and in-game primary buttons stay inverted.
+- Program interiors were aligned through shared tokens and class-level edits; layouts and markup of programs were not redesigned.
+- Pressed feedback in program interiors is `opacity-75` rather than a pressed token, to stay correct on both outlined and filled controls.
+- The mask icons need a browser with CSS mask support (all current browsers); the letter fallback covers missing files, not missing mask support.
+- The persistent library shows on home below 900px as a list under the display; a separate drawer is used only with a program open.
+- `--st-cat-*` values remain defined (category metadata) although nothing paints them.
+
+### Outstanding verification
+`node --test tests/*.test.js` (expect 203), `npm run lint`, `npm run build`. Browser review in Light and Dark (and System with an OS change) at 1920×1080, 1440×900, 1280×720, 1024×768, 768×1024, 390×844, 360×640 and phone landscape: entrance, home, every program (Pocket, Page, Stage), the drawer (keyboard, Escape, focus return, switching, Radio continuity), header home action, Close, Back/Forward, refresh, direct links, Settings (appearance, order editing by drag, buttons, touch), account pages, purchase dialog, zoom, reduced motion and the on-screen keyboard.

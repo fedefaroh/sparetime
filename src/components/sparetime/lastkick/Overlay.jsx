@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { SCENES } from "@/lib/lastkick-engine";
 
 const BTN =
-  "st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-ink)] bg-[var(--st-ink)] px-5 text-sm text-[var(--st-surface)] active:translate-y-px";
+  "st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-border-strong)] bg-[var(--st-ink)] px-5 text-sm text-[var(--st-surface)] active:opacity-75";
 
 /** Pause, out of shots, and the end of the run. A sibling of the pitch. */
 export default function Overlay({ ui, paused, game }) {
@@ -18,7 +18,7 @@ export default function Overlay({ ui, paused, game }) {
     <div
       role="alertdialog"
       aria-label={kind === "paused" ? "Paused" : kind === "failed" ? "Out of shots" : "Run finished"}
-      className="absolute inset-0 flex flex-col items-center justify-center gap-3 border border-[var(--st-ink)] bg-[var(--st-surface)]/90 p-4 text-center"
+      className="absolute inset-0 flex flex-col items-center justify-center gap-3 border border-[var(--st-border-strong)] bg-[var(--st-surface)]/90 p-4 text-center"
     >
       {kind === "paused" ? (
         <>
