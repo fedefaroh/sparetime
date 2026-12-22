@@ -1,150 +1,81 @@
-import { useCallback, useRef, useState } from "react";
+import { useRef } from "react";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
-import Viewfinder from "@/components/sparetime/camera/Viewfinder";
+import ViewfinderBox from "@/components/sparetime/camera/ViewfinderBox";
+import LiveView from "@/components/sparetime/camera/LiveView";
+import InactiveView from "@/components/sparetime/camera/InactiveView";
+import CameraControls from "@/components/sparetime/camera/CameraControls";
+import ReviewControls from "@/components/sparetime/camera/ReviewControls";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { useCamera } from "@/hooks/useCamera";
-import { CAMERA_ERRORS } from "@/lib/camera-errors";
-import { savePhotoPng, snapshotCanvas } from "@/lib/camera-image";
-
-const BUTTON =
-  "st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-5 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50";
-
-const ERRORS = CAMERA_ERRORS;
+import { useCameraCapture } from "@/hooks/useCameraCapture";
+import { usePhotoExport } from "@/hooks/usePhotoExport";
+import { useStageSpace } from "@/hooks/useStageSpace";
+import { fitFrame } from "@/lib/camera-layout";
 
 /**
- * Camera: monochrome dithered photos, processed only on this device. Nothing is
- * kept unless the visitor presses Save photo, and leaving the window (Close,
- * Back, or any route change) unmounts this and releases the camera. Reopening
- * always starts at Enable camera.
+ * Camera: one black-and-white, pixel-dithered photo at a time, made only on
+ * this device. The camera starts from a press, is released while a photo is
+ * reviewed (the photo stays even if the camera is lost) and when the program
+ * closes. Nothing is kept unless the visitor downloads it.
  */
 export default function CameraProgram() {
   const closeProgram = useCloseProgram();
   const camera = useCamera();
   const canvasRef = useRef(null);
-  const [size, setSize] = useState(null);
-  const [photo, setPhoto] = useState(null); // { canvas, url }
-  const [saved, setSaved] = useState("");
+  const bodyRef = useRef(null);
+  const belowRef = useRef(null);
+  const capture = useCameraCapture({ camera, canvasRef });
+  const exporter = usePhotoExport();
+  const space = useStageSpace(bodyRef, belowRef);
 
-  const onSize = useCallback((next) => setSize(next), []);
-
-  const enable = () => {
-    setSize(null);
-    setPhoto(null);
-    setSaved("");
-    camera.start();
-  };
-  const switchCamera = () => {
-    setSize(null);
-    setPhoto(null);
-    setSaved("");
-    camera.switchCamera();
-  };
-
-  const shutter = () => {
-    if (!canvasRef.current || !size) return;
-    const canvas = snapshotCanvas(canvasRef.current);
-    setSaved("");
-    setPhoto({ canvas, url: canvas.toDataURL("image/png") });
-  };
-
-  const save = async () => {
-    const ok = await savePhotoPng(photo.canvas);
-    setSaved(ok ? "PNG download started." : "The photo could not be saved.");
-  };
-
-  const { status } = camera;
+  const { photo } = capture;
+  const size = photo ? photo.canvas : camera.frameSize;
   const ratio = size ? size.width / size.height : 4 / 3;
-  const stageStyle = {
-    aspectRatio: `${size?.width ?? 4} / ${size?.height ?? 3}`,
-    width: `min(100%, calc((100dvh - 16rem) * ${ratio}))`,
+  const box = fitFrame(space, ratio);
+  const live = !photo && camera.status === "live";
+  const message = photo ? exporter.message : capture.notice;
+
+  const retake = () => {
+    exporter.reset();
+    capture.retake();
   };
 
   return (
-    <ProgramWindow title="Camera" onClose={closeProgram}>
-      <div className="mx-auto flex w-full max-w-[60rem] flex-col items-center gap-4">
+    <ProgramWindow title="Camera" onClose={closeProgram} bodyRef={bodyRef}>
+      <div className="mx-auto flex w-full flex-col items-center gap-4">
         {/* Always mounted so a stream can attach; never shown directly. */}
         <video ref={camera.videoRef} playsInline muted className="pointer-events-none absolute h-px w-px opacity-0" />
 
-        {status === "idle" ? (
-          <div className="w-full space-y-4 text-center text-sm leading-relaxed">
-            <p>
-              Take a black-and-white, pixel-dithered photo. The picture is made on this device and
-              nothing is saved until you press Save photo.
+        <ViewfinderBox size={box} ratio={ratio} inactive={!photo && !live}>
+          {photo ? (
+            <img src={photo.url} alt="Captured photo" className="block h-full w-full [image-rendering:pixelated]" />
+          ) : live ? (
+            <LiveView camera={camera} canvasRef={canvasRef} count={capture.count} />
+          ) : (
+            <InactiveView camera={camera} intro="Take a black-and-white, pixel-dithered photo." />
+          )}
+        </ViewfinderBox>
+
+        <div ref={belowRef} className="flex w-full flex-col items-center gap-3">
+          {photo ? (
+            <ReviewControls
+              saveLabel="Save photo"
+              saving={exporter.saving}
+              onSave={() => exporter.save(photo.canvas, "photo", "photo")}
+              onRetake={retake}
+            />
+          ) : live ? (
+            <CameraControls camera={camera} capture={capture} />
+          ) : null}
+          {message ? (
+            <p role="status" className="text-center text-sm text-[var(--st-ink-soft)]">
+              {message}
             </p>
-            <button type="button" onClick={enable} className={BUTTON}>
-              Enable camera
-            </button>
-          </div>
-        ) : null}
-
-        {status === "requesting" ? (
-          <p role="status" className="py-10 text-sm text-[var(--st-ink-soft)]">
-            Waiting for the camera. Allow access if your browser asks.
+          ) : null}
+          <p role="status" className="sr-only">
+            {capture.announcement}
           </p>
-        ) : null}
-
-        {status === "error" && !photo ? (
-          <div role="alert" className="w-full space-y-4 py-6 text-center text-sm leading-relaxed">
-            <p>{ERRORS[camera.error] ?? ERRORS.failed}</p>
-            {camera.error !== "unsupported" ? (
-              <button type="button" onClick={enable} className={BUTTON}>
-                Try again
-              </button>
-            ) : null}
-          </div>
-        ) : null}
-
-        {/* A captured photo stays (with Save and Retake) even if the camera drops. */}
-        {status === "live" || (status === "error" && photo) ? (
-          <>
-            <div style={stageStyle} className="border border-[var(--st-ink)] bg-[var(--st-ink)]">
-              {photo ? (
-                <img
-                  src={photo.url}
-                  alt="Captured photo"
-                  className="block h-full w-full [image-rendering:pixelated]"
-                />
-              ) : (
-                <Viewfinder
-                  videoRef={camera.videoRef}
-                  canvasRef={canvasRef}
-                  running
-                  mirrored={camera.mirrored}
-                  onSize={onSize}
-                />
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              {photo ? (
-                <>
-                  <button type="button" onClick={() => { setPhoto(null); setSaved(""); }} className={BUTTON}>
-                    Retake
-                  </button>
-                  <button type="button" onClick={save} className={BUTTON}>
-                    Save photo
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button type="button" onClick={shutter} disabled={!size} className={BUTTON}>
-                    Take photo
-                  </button>
-                  {camera.canSwitch ? (
-                    <button type="button" onClick={switchCamera} className={BUTTON}>
-                      Switch camera
-                    </button>
-                  ) : null}
-                </>
-              )}
-            </div>
-            {saved ? (
-              <p role="status" className="text-xs text-[var(--st-ink-soft)]">
-                {saved}
-              </p>
-            ) : null}
-          </>
-        ) : null}
+        </div>
       </div>
     </ProgramWindow>
   );

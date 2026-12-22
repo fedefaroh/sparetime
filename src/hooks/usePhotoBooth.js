@@ -1,102 +1,94 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { snapshotCanvas } from "@/lib/camera-image";
 import { composeStrip } from "@/lib/photo-strip";
+import { BOOTH_COUNTDOWN, SHOTS, createBoothSequence, createSequencer } from "@/lib/capture-sequence";
 
-export const SHOTS = 4;
-const COUNTDOWN = 3;
-const CONFIRM_MS = 700;
+export { SHOTS };
+
+const ABORT_TEXT = {
+  cancelled: "Strip cancelled. No photos were kept.",
+  interrupted: "The strip stopped because the camera was interrupted. No photos were kept.",
+  orientation: "The camera changed shape partway through, so the strip stopped. Hold the device steady and start again.",
+  hidden: "The strip stopped because Sparetime was hidden. Turn the camera on to start again.",
+};
 
 /**
- * The booth sequence. Every start gets a token; each timer checks it before it
- * acts, and cancel bumps it and clears the timer, so no exposure can fire late
- * or twice. The sequence is cancelled when the tab hides, the camera stops, or
- * the program unmounts.
+ * The booth: four timed exposures from the shared camera, composed into one
+ * strip (sequence rules in capture-sequence.js). It is cancelled when the
+ * camera stops, the page hides or the program unmounts; an unfinished
+ * sequence is never shown as a strip. When the strip is done the camera is
+ * released and the strip stays on screen.
  */
-export function usePhotoBooth({ camera, canvasRef, ready }) {
+export function usePhotoBooth({ camera, canvasRef }) {
   const [seq, setSeq] = useState(null); // { shot, count, confirm }
   const [thumbs, setThumbs] = useState([]);
   const [strip, setStrip] = useState(null); // { canvas, url }
-  const token = useRef(0);
-  const timer = useRef(null);
-  const frames = useRef([]);
-  const active = useRef(false);
-  const stopCamera = camera.stop;
+  const [notice, setNotice] = useState("");
+  const [announcement, setAnnouncement] = useState("");
+  const boothRef = useRef(null);
+  const { canCapture, stop, start: startCamera, status, reason, frameReady, deviceId } = camera;
 
-  const cancel = useCallback(() => {
-    token.current += 1;
-    clearTimeout(timer.current);
-    timer.current = null;
-    active.current = false;
-    frames.current = [];
-    setThumbs([]);
-    setSeq(null);
-  }, []);
+  useEffect(() => {
+    const booth = createBoothSequence({
+      seq: createSequencer(),
+      grab: () => (canCapture() && canvasRef.current?.width ? snapshotCanvas(canvasRef.current) : null),
+      onUpdate: (next) => {
+        setSeq(next);
+        if (next.confirm) setAnnouncement(`Shot ${next.shot} of ${SHOTS} captured.`);
+        else if (next.count === BOOTH_COUNTDOWN) setAnnouncement(`Shot ${next.shot} of ${SHOTS}. Get ready.`);
+      },
+      onShot: (frame, index) =>
+        setThumbs((list) => {
+          const next = list.slice();
+          next[index] = frame.toDataURL("image/png");
+          return next;
+        }),
+      onComplete: (frames) => {
+        setSeq(null);
+        setThumbs([]);
+        try {
+          const canvas = composeStrip(frames);
+          setStrip({ canvas, url: canvas.toDataURL("image/png") });
+          setNotice("");
+          setAnnouncement("Strip complete.");
+        } catch {
+          setNotice("The strip could not be put together. Start again when you're ready.");
+        }
+        stop("complete");
+      },
+      onAbort: (why) => {
+        setSeq(null);
+        setThumbs([]);
+        setNotice(ABORT_TEXT[why] ?? "");
+        setAnnouncement(ABORT_TEXT[why] ?? "");
+      },
+    });
+    boothRef.current = booth;
+    return () => booth.dispose();
+  }, [canCapture, canvasRef, stop]);
 
-  const later = (id, ms, fn) => {
-    timer.current = setTimeout(() => {
-      if (id === token.current) fn();
-    }, ms);
-  };
-
-  const finish = () => {
-    const canvas = composeStrip(frames.current);
-    active.current = false;
-    frames.current = [];
-    setThumbs([]);
-    setSeq(null);
-    setStrip({ canvas, url: canvas.toDataURL("image/png") });
-    stopCamera(); // done with the camera: release it
-  };
-
-  const capture = (id, shot) => {
-    const source = canvasRef.current;
-    if (!source || !source.width) {
-      cancel();
-      return;
+  // The camera stopped, failed, switched or the page hid mid-sequence.
+  useEffect(() => {
+    if (status !== "live" && boothRef.current?.isRunning()) {
+      boothRef.current.cancel(reason === "hidden" ? "hidden" : "interrupted");
     }
-    const frame = snapshotCanvas(source);
-    frames.current.push(frame);
-    setThumbs((list) => [...list, frame.toDataURL("image/png")]);
-    if (shot >= SHOTS) {
-      finish();
-      return;
-    }
-    setSeq({ shot, count: 0, confirm: true });
-    later(id, CONFIRM_MS, () => countdown(id, shot + 1, COUNTDOWN));
-  };
-
-  const countdown = (id, shot, count) => {
-    setSeq({ shot, count, confirm: false });
-    later(id, 1000, () => (count > 1 ? countdown(id, shot, count - 1) : capture(id, shot)));
-  };
+  }, [status, reason]);
 
   const start = () => {
-    if (active.current || !ready) return;
-    active.current = true;
-    token.current += 1;
-    frames.current = [];
-    setThumbs([]);
+    if (!frameReady || !canCapture()) return;
+    setNotice("");
     setStrip(null);
-    countdown(token.current, 1, COUNTDOWN);
+    boothRef.current?.start();
   };
+
+  const cancel = useCallback(() => boothRef.current?.cancel("cancelled"), []);
 
   const retake = () => {
     setStrip(null);
-    camera.start();
+    setNotice("");
+    setAnnouncement("");
+    startCamera(deviceId);
   };
 
-  // Hidden tab, or the camera no longer live: cancel; a fresh Start is required.
-  useEffect(() => {
-    const onVisibility = () => document.hidden && cancel();
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => document.removeEventListener("visibilitychange", onVisibility);
-  }, [cancel]);
-
-  useEffect(() => {
-    if (active.current && camera.status !== "live") cancel();
-  }, [camera.status, cancel]);
-
-  useEffect(() => cancel, [cancel]);
-
-  return { seq, thumbs, strip, start, cancel, retake };
+  return { seq, thumbs, strip, notice, announcement, start, cancel, retake };
 }

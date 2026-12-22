@@ -1,13 +1,13 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { drawDitheredFrame } from "@/lib/camera-image";
 
 /**
- * The live black-and-white viewfinder. The frame loop only runs while `running`
- * is true, so it stops the moment a captured photo is on screen or the view goes.
+ * The live black-and-white viewfinder. The frame loop runs only while
+ * `running`; every drawn frame is reported with the camera session it belongs
+ * to, and leaving (unmount, stop, new session) clears frame readiness, so a
+ * capture can only use a fresh frame from the current camera.
  */
-export default function Viewfinder({ videoRef, canvasRef, running, mirrored, onSize }) {
-  const sizeKey = useRef("");
-
+export default function Viewfinder({ videoRef, canvasRef, running, mirrored, session, onFrame, onClear }) {
   useEffect(() => {
     if (!running) return undefined;
     const canvas = canvasRef.current;
@@ -24,19 +24,16 @@ export default function Viewfinder({ videoRef, canvasRef, running, mirrored, onS
       const video = videoRef.current;
       if (!video || video.readyState < 2) return;
       if (drawDitheredFrame(video, canvas, ctx, mirrored)) {
-        const key = `${canvas.width}x${canvas.height}`;
-        if (key !== sizeKey.current) {
-          sizeKey.current = key;
-          onSize({ width: canvas.width, height: canvas.height });
-        }
+        onFrame(session, { width: canvas.width, height: canvas.height });
       }
     };
     raf = requestAnimationFrame(tick);
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf);
+      onClear();
     };
-  }, [running, mirrored, videoRef, canvasRef, onSize]);
+  }, [running, mirrored, session, videoRef, canvasRef, onFrame, onClear]);
 
   return (
     <canvas

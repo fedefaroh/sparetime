@@ -599,6 +599,31 @@
 .st-button-close:hover { background-color: var(--st-on-color); color: var(--st-display-text); }
 .st-button-primary,
 .st-button-primary:hover { background-color: var(--st-cat-play); color: var(--st-on-color); }
+/* Phase 2A: the Make-category yellow, used only for the main photographic action. */
+.st-button-make,
+.st-button-make:hover { background-color: var(--st-cat-make); color: var(--st-on-color); }
+.st-button:disabled {
+  opacity: 0.5;
+  transform: none;
+  box-shadow: 0 1px 0 var(--st-outline-color);
+}
+
+/* Phase 2A: the viewfinder frame. Always the dark display, in both appearances;
+   the photo inside is never recolored. */
+.st-viewfinder {
+  border: var(--st-outline) solid var(--st-outline-color);
+  border-radius: 6px;
+  background-color: var(--st-display);
+  color: var(--st-display-text);
+}
+.st-viewfinder[data-inactive="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 1px solid color-mix(in srgb, var(--st-display-text) 22%, transparent);
+  border-radius: 4px;
+  pointer-events: none;
+}
 @media (pointer: coarse) {
   .st-button-chrome, .st-button-quiet { min-height: 2.5rem; }
 }

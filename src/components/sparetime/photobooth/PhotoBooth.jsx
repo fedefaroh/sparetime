@@ -1,129 +1,93 @@
-import { useCallback, useRef, useState } from "react";
+import { useRef } from "react";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import Stage from "@/components/sparetime/photobooth/Stage";
+import StripPreview from "@/components/sparetime/photobooth/StripPreview";
+import BoothControls from "@/components/sparetime/photobooth/BoothControls";
+import ReviewControls from "@/components/sparetime/camera/ReviewControls";
 import { useCamera } from "@/hooks/useCamera";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { usePhotoBooth } from "@/hooks/usePhotoBooth";
-import { savePhotoPng } from "@/lib/camera-image";
-import { CAMERA_ERRORS } from "@/lib/camera-errors";
+import { usePhotoExport } from "@/hooks/usePhotoExport";
+import { useStageSpace } from "@/hooks/useStageSpace";
+import { BOOTH_SIDE_MIN, fitFrame } from "@/lib/camera-layout";
 
-const BUTTON =
-  "st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-ink)] bg-[var(--st-surface)] px-5 text-sm hover:bg-[var(--st-paper-deep)] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50";
-const ROW = "flex flex-wrap items-center justify-center gap-3";
+const ROW_SLOT_HEIGHT = 56;
 
 /**
- * Photo Booth: four timed exposures become one vertical strip. Images live in
- * memory only; leaving the program discards them and releases the camera.
+ * Photo Booth: preparation (viewfinder and an empty strip), the four-exposure
+ * sequence (the strip fills as each photo is taken), then the finished strip.
+ * Images live in memory only; the camera is released when the strip is done
+ * and when the program closes.
  */
 export default function PhotoBooth() {
   const closeProgram = useCloseProgram();
   const camera = useCamera({ facing: "user" });
   const canvasRef = useRef(null);
-  const [size, setSize] = useState(null);
-  const [saved, setSaved] = useState("");
-  const onSize = useCallback((next) => setSize(next), []);
-  const booth = usePhotoBooth({ camera, canvasRef, ready: camera.status === "live" && Boolean(size) });
-  const { seq, strip } = booth;
+  const bodyRef = useRef(null);
+  const belowRef = useRef(null);
+  const booth = usePhotoBooth({ camera, canvasRef });
+  const exporter = usePhotoExport();
+  const space = useStageSpace(bodyRef, belowRef);
+  const { strip, seq } = booth;
 
-  const enable = () => {
-    setSize(null);
-    setSaved("");
-    camera.start();
-  };
-  const switchCamera = () => {
-    setSize(null);
-    camera.switchCamera();
-  };
+  const size = camera.frameSize;
+  const ratio = size ? size.width / size.height : 3 / 4;
+  const side = Boolean(space && space.width >= BOOTH_SIDE_MIN);
+  // Beside the viewfinder the strip column takes about a quarter of its width.
+  const box = fitFrame(side ? { width: (space.width - 40) / 1.25, height: space.height } : space, ratio);
+  const columnSlotHeight = box ? Math.max(24, Math.floor((box.height - 30) / 4)) : 64;
+  const slot = side
+    ? { width: Math.floor(columnSlotHeight * ratio), height: columnSlotHeight }
+    : { width: Math.floor(ROW_SLOT_HEIGHT * ratio), height: ROW_SLOT_HEIGHT };
+  const preview = <StripPreview thumbs={booth.thumbs} slot={slot} column={side} current={seq && !seq.confirm ? seq.shot : 0} />;
+
   const retake = () => {
-    setSize(null);
-    setSaved("");
+    exporter.reset();
     booth.retake();
   };
-  const save = async () => {
-    const ok = await savePhotoPng(strip.canvas, "sparetime-photo-strip.png");
-    setSaved(ok ? "PNG download started." : "The strip could not be saved.");
-  };
+  const message = strip ? exporter.message : booth.notice;
 
-  const { status } = camera;
   return (
-    <ProgramWindow title="Photo Booth" onClose={closeProgram}>
-      <div className="mx-auto flex w-full max-w-[60rem] flex-col items-center gap-4 window-wide:flex-row window-wide:items-start window-wide:justify-center">
+    <ProgramWindow title="Photo Booth" onClose={closeProgram} bodyRef={bodyRef}>
+      <div className="mx-auto flex w-full flex-col items-center gap-4">
         {/* Always mounted so a stream can attach; never shown directly. */}
         <video ref={camera.videoRef} playsInline muted className="pointer-events-none absolute h-px w-px opacity-0" />
 
         {strip ? (
-          <>
-            <img
-              src={strip.url}
-              alt="Your photo strip"
-              style={{ maxHeight: "calc(100dvh - 12rem)" }}
-              className="block h-auto w-auto max-w-full border border-[var(--st-ink)] [image-rendering:pixelated]"
+          <img
+            src={strip.url}
+            alt="Your photo strip"
+            style={{ maxHeight: space ? Math.max(240, space.height) : "calc(100dvh - 12rem)" }}
+            className="block h-auto w-auto max-w-full border border-[var(--st-ink)] [image-rendering:pixelated]"
+          />
+        ) : (
+          <div className="flex max-w-full items-start justify-center gap-6">
+            <Stage camera={camera} canvasRef={canvasRef} box={box} ratio={ratio} seq={seq} />
+            {side ? preview : null}
+          </div>
+        )}
+
+        <div ref={belowRef} className="flex w-full flex-col items-center gap-3">
+          {!strip && !side ? preview : null}
+          {strip ? (
+            <ReviewControls
+              saveLabel="Save strip"
+              saving={exporter.saving}
+              onSave={() => exporter.save(strip.canvas, "strip", "strip")}
+              onRetake={retake}
             />
-            <div className="flex flex-col items-center gap-3">
-              <div className={ROW}>
-                <button type="button" onClick={save} className={BUTTON}>
-                  Save strip
-                </button>
-                <button type="button" onClick={retake} className={BUTTON}>
-                  Retake
-                </button>
-              </div>
-              {saved ? (
-                <p role="status" className="text-xs text-[var(--st-ink-soft)]">
-                  {saved}
-                </p>
-              ) : null}
-            </div>
-          </>
-        ) : null}
-
-        {!strip && status === "idle" ? (
-          <div className="w-full space-y-4 text-center text-sm leading-relaxed">
-            <p>Four timed black-and-white photos, stacked in one strip. Nothing is saved until you press Save strip.</p>
-            <button type="button" onClick={enable} className={BUTTON}>
-              Enable camera
-            </button>
-          </div>
-        ) : null}
-
-        {!strip && status === "requesting" ? (
-          <p role="status" className="py-10 text-sm text-[var(--st-ink-soft)]">
-            Waiting for the camera. Allow access if your browser asks.
+          ) : camera.status === "live" ? (
+            <BoothControls camera={camera} booth={booth} />
+          ) : null}
+          {message ? (
+            <p role="status" className="max-w-md text-center text-sm text-[var(--st-ink-soft)]">
+              {message}
+            </p>
+          ) : null}
+          <p role="status" className="sr-only">
+            {booth.announcement}
           </p>
-        ) : null}
-
-        {!strip && status === "error" ? (
-          <div role="alert" className="w-full space-y-4 py-6 text-center text-sm leading-relaxed">
-            <p>{CAMERA_ERRORS[camera.error] ?? CAMERA_ERRORS.failed}</p>
-            <button type="button" onClick={camera.error === "unsupported" ? closeProgram : enable} className={BUTTON}>
-              {camera.error === "unsupported" ? "Close" : "Try again"}
-            </button>
-          </div>
-        ) : null}
-
-        {!strip && status === "live" ? (
-          <>
-            <Stage camera={camera} canvasRef={canvasRef} size={size} onSize={onSize} seq={seq} thumbs={booth.thumbs} />
-            <div className={`${ROW} window-wide:flex-col`}>
-              {seq ? (
-                <button type="button" onClick={booth.cancel} className={BUTTON}>
-                  Cancel
-                </button>
-              ) : (
-                <>
-                  <button type="button" onClick={booth.start} disabled={!size} className={BUTTON}>
-                    Start strip
-                  </button>
-                  {camera.canSwitch ? (
-                    <button type="button" onClick={switchCamera} className={BUTTON}>
-                      Switch camera
-                    </button>
-                  ) : null}
-                </>
-              )}
-            </div>
-          </>
-        ) : null}
+        </div>
       </div>
     </ProgramWindow>
   );
