@@ -1,4 +1,5 @@
 import CalculatorProgram from "@/components/sparetime/programs/CalculatorProgram";
+import FalconProgram from "@/components/sparetime/programs/FalconProgram";
 import CalendarProgram from "@/components/sparetime/programs/CalendarProgram";
 import CameraProgram from "@/components/sparetime/programs/CameraProgram";
 import ClockProgram from "@/components/sparetime/programs/ClockProgram";
@@ -25,6 +26,7 @@ export const PROGRAM_COMPONENTS = {
   calendar: CalendarProgram,
   camera: CameraProgram,
   clock: ClockProgram,
+  falcon: FalconProgram,
   internet: InternetProgram,
   "last-kick": LastKickProgram,
   "more-programs": MoreProgramsProgram,
