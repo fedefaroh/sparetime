@@ -1,4 +1,5 @@
 import { useOwnership } from "@/components/sparetime/OwnershipProvider";
+import { useInstalledPrograms } from "@/components/sparetime/InstalledProgramsProvider";
 import { usePreferences } from "@/components/sparetime/PreferencesProvider";
 import { useTestAccess } from "@/hooks/useTestAccess";
 import { libraryPrograms } from "@/lib/machine";
@@ -12,6 +13,8 @@ import { orderPrograms } from "@/lib/program-order";
 export function useLibraryPrograms() {
   const testAccess = useTestAccess();
   const { owned } = useOwnership();
+  const { installed, ready } = useInstalledPrograms();
   const { programOrder } = usePreferences();
-  return orderPrograms(libraryPrograms({ owned, testAccess: testAccess === true }), programOrder);
+  const legacyInstalled = ready ? installed : undefined;
+  return orderPrograms(libraryPrograms({ owned, testAccess: testAccess === true, installed: legacyInstalled }), programOrder);
 }

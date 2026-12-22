@@ -27,8 +27,8 @@ const ALL_PAID = new Set(["signal-room", "mothlight", "photo-booth", "pattern-ma
 const APPROVED = [
   "notes", "calendar", "clock", "calculator", "internet",
   "camera", "pixel-draw", "photo-booth", "pattern-maker",
-  "tic-tac-toe", "mothlight", "last-kick", "signal-room",
-  "radio", "video", "more-programs", "settings",
+    "tic-tac-toe", "mothlight", "falcon", "hangman", "last-kick", "signal-room",
+    "radio", "video", "more-programs", "settings",
 ];
 
 // Runs the boot script against a fake browser and returns what it set on <html>.
@@ -118,13 +118,13 @@ test("1E appearance: game artwork and drawings never follow the appearance", () 
 test("1E order: default order is the approved Phase 1D order", () => {
   assert.equal(PROGRAM_ORDER_KEY, "sparetime.program-order");
   assert.deepEqual(DEFAULT_ORDER, APPROVED);
-  assert.deepEqual(ids(orderPrograms(libraryPrograms({ owned: ALL_PAID, testAccess: true }), null)), APPROVED);
+  assert.deepEqual(ids(orderPrograms(libraryPrograms({ owned: ALL_PAID, testAccess: true, installed: new Set([...ALL_PAID, "falcon", "hangman"]) }), null)), APPROVED);
 });
 
 test("1E order: stored values are validated (duplicates, unknown, malformed)", () => {
   assert.deepEqual(parseOrder('["notes","notes","clock"]'), ["notes", "clock"]);
-  assert.deepEqual(parseOrder('["falcon","notes",4,null,"window-test"]'), ["notes"]);
-  for (const raw of [null, "", "{", '"notes"', "{}", "[]", '["falcon"]']) assert.equal(parseOrder(raw), null, String(raw));
+  assert.deepEqual(parseOrder('["falcon","notes",4,null,"window-test"]'), ["falcon", "notes"]);
+  for (const raw of [null, "", "{", '"notes"', "{}", "[]"]) assert.equal(parseOrder(raw), null, String(raw));
 });
 
 test("1E order: a custom order arranges visible programs; missing ones follow in default order", () => {
@@ -172,7 +172,7 @@ test("1E order: draft reconciliation, moves and default arrangement", () => {
 
 test("1E order: one derivation for the environment and Settings; positions kept for the open program", () => {
   const hook = read("src/hooks/useLibraryPrograms.js");
-  assert.match(hook, /orderPrograms\(libraryPrograms\(\{ owned, testAccess: testAccess === true \}\), programOrder\)/);
+  assert.match(hook, /orderPrograms\(libraryPrograms\(\{ owned, testAccess: testAccess === true, installed: legacyInstalled \}\), programOrder\)/);
   const desktop = read("src/components/sparetime/Desktop.jsx");
   assert.match(desktop, /const programs = useLibraryPrograms\(\);/);
   assert.ok(!/libraryPrograms\(/.test(desktop));
