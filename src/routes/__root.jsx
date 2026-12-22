@@ -4,6 +4,7 @@ import { NotFound } from "@/components/NotFound";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/lib/AuthContext";
 import { OwnershipProvider } from "@/components/sparetime/OwnershipProvider";
+import { InstalledProgramsProvider } from "@/components/sparetime/InstalledProgramsProvider";
 import { SparetimeProvider } from "@/components/sparetime/SparetimeProvider";
 import { PreferencesProvider } from "@/components/sparetime/PreferencesProvider";
 import CursorTrail from "@/components/sparetime/CursorTrail";
@@ -41,13 +42,15 @@ function RootComponent() {
   return (
     <AuthProvider>
       <OwnershipProvider>
-        <SparetimeProvider>
-          <PreferencesProvider>
-            <Outlet />
-            <CursorTrail />
-            <Toaster />
-          </PreferencesProvider>
-        </SparetimeProvider>
+        <InstalledProgramsProvider>
+          <SparetimeProvider>
+            <PreferencesProvider>
+              <Outlet />
+              <CursorTrail />
+              <Toaster />
+            </PreferencesProvider>
+          </SparetimeProvider>
+        </InstalledProgramsProvider>
       </OwnershipProvider>
     </AuthProvider>
   );
