@@ -37,6 +37,7 @@ export const PROGRAM_META = [
   { id: "mothlight", category: "play", layout: "stage" },
   { id: "falcon", category: "play", layout: "stage", description: "Fly through an ever-tightening sky." },
   { id: "hangman", category: "play", layout: "page", description: "Find the word before the last line is drawn." },
+  { id: "exchange", category: "everyday", layout: "page", description: "Watch a fictional market and make simulated decisions." },
   { id: "last-kick", category: "play", layout: "stage" },
   { id: "signal-room", category: "play", layout: "page" },
   { id: "radio", category: "listen", layout: "pocket", description: "Quiet music while you do other things." },
