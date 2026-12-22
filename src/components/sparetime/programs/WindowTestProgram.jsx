@@ -111,7 +111,7 @@ export default function WindowTestProgram() {
               setTest((current) => ({ ...current, text: event.target.value }))
             }
             placeholder="Type here…"
-            className="mt-3 w-full resize-y cursor-text border border-[var(--st-ink)] bg-white px-3 py-2 text-sm"
+            className="mt-3 w-full resize-y cursor-text border border-[var(--st-ink)] bg-[var(--st-field)] px-3 py-2 text-sm"
           />
           <p className="mt-2 text-xs text-[var(--st-ink-soft)]">{test.text.length} characters</p>
         </div>

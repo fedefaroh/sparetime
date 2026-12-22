@@ -63,7 +63,7 @@ export default function TimerView({ clock, now, refresh }) {
                   setMessage("");
                   setTimerInput(field.id, event.target.value);
                 }}
-                className="mt-1 min-h-[2.75rem] w-full cursor-text border border-[var(--st-ink)] bg-white px-2 text-center text-lg tracking-normal text-[var(--st-ink)] tabular-nums"
+                className="mt-1 min-h-[2.75rem] w-full cursor-text border border-[var(--st-ink)] bg-[var(--st-field)] px-2 text-center text-lg tracking-normal text-[var(--st-ink)] tabular-nums"
               />
             </label>
           ))}

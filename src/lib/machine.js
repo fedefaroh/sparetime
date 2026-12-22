@@ -36,7 +36,7 @@ export const PROGRAM_META = [
   { id: "radio", category: "listen", layout: "pocket", description: "Quiet music while you do other things." },
   { id: "video", category: "listen", layout: "stage", description: "Short clips to watch." },
   { id: "more-programs", category: "system", layout: "page", description: "Find more programs for Sparetime." },
-  { id: "settings", category: "system", layout: "pocket", description: "Motion, cursor and other preferences." },
+  { id: "settings", category: "system", layout: "pocket", description: "Appearance, program order and the cursor." },
   // Keeps its route and works as before; never shown in the Program Library.
   { id: "window-test", category: "system", layout: "page", hidden: true },
 ];

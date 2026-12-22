@@ -30,14 +30,8 @@
     --chart-5: 27 87% 67%;
     --radius: 0.5rem;
 
-    /* Sparetime shared tokens: palette, geometry, control sizes, focus */
-    --st-paper: #f3efe4;
-    --st-paper-deep: #e8e2d3;
-    --st-surface: #fbf8f0;
-    --st-ink: #12110f;
-    --st-ink-soft: #55514a;
-    --st-ink-faint: #8b857a;
-    --st-line: #c9c2b2;
+    /* Sparetime shared tokens: geometry, control sizes, focus. Colors are in
+       the appearance blocks below. */
     --st-border: 1px;
     --st-border-heavy: 2px;
     --st-icon: 2.5rem;
@@ -46,17 +40,7 @@
     --st-focus-width: 2px;
     --st-focus-offset: 2px;
 
-    /* Phase 1D materials */
-    --st-casing: #dcd6c8;
-    --st-casing-edge: #b9b2a1;
-    --st-tile: #efebe0;
-    --st-display: #15161c;
-    --st-display-text: #f3efe4;
-    --st-cat-everyday: #8db4ff;
-    --st-cat-make: #ffc93c;
-    --st-cat-play: #ff8b6a;
-    --st-cat-listen: #7fd3a6;
-    --st-cat-system: #c9c2b2;
+    /* Phase 1D materials: geometry */
     --st-radius-display: 10px;
     --st-radius: 8px;
     --st-radius-corner: 16px;
@@ -111,6 +95,111 @@
     --sidebar-border: 240 3.7% 15.9%;
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
+
+  /*
+   * Phase 1E. Appearance. One attribute on <html> (data-appearance, set before
+   * paint and kept by PreferencesProvider) chooses the palette. Light is the
+   * approved Phase 1D palette, unchanged. The .st-appearance-* classes carry
+   * the same palettes for the small previews in Settings.
+   */
+  :root,
+  .st-appearance-light {
+    color-scheme: light;
+    --st-paper: #f3efe4;
+    --st-paper-deep: #e8e2d3;
+    --st-surface: #fbf8f0;
+    --st-ink: #12110f;
+    --st-ink-soft: #55514a;
+    --st-ink-faint: #8b857a;
+    --st-line: #c9c2b2;
+    --st-casing: #dcd6c8;
+    --st-casing-edge: #b9b2a1;
+    --st-tile: #efebe0;
+    --st-display: #15161c;
+    --st-display-text: #f3efe4;
+    --st-cat-everyday: #8db4ff;
+    --st-cat-make: #ffc93c;
+    --st-cat-play: #ff8b6a;
+    --st-cat-listen: #7fd3a6;
+    --st-cat-system: #c9c2b2;
+    /* Semantic roles (Phase 1E) */
+    --st-on-color: #12110f;
+    --st-outline-color: #12110f;
+    --st-border-strong: #12110f;
+    --st-field: #ffffff;
+    --st-hover: #e8e2d3;
+    --st-selected: #12110f;
+    --st-selected-text: #f3efe4;
+    --st-disabled: #8b857a;
+    --st-focus: #12110f;
+    --st-menu: #fbf8f0;
+    --st-dialog: #fbf8f0;
+    --st-scroll-thumb: #b9b2a1;
+    --st-danger: #a4302a;
+    --st-success: #2f6b45;
+    --st-overlay: rgba(18, 17, 15, 0.45);
+  }
+
+  /* Graphite: quiet, never pure black, category colors unchanged. */
+  :root[data-appearance="dark"],
+  .st-appearance-dark {
+    color-scheme: dark;
+    --st-paper: #26272b;
+    --st-paper-deep: #34353a;
+    --st-surface: #1e1f23;
+    --st-ink: #eae7df;
+    --st-ink-soft: #b4b0a7;
+    --st-ink-faint: #8a877f;
+    --st-line: #3d3e43;
+    --st-casing: #25262a;
+    --st-casing-edge: #38393d;
+    --st-tile: #303136;
+    --st-display: #111216;
+    --st-display-text: #eae7df;
+    --st-cat-everyday: #8db4ff;
+    --st-cat-make: #ffc93c;
+    --st-cat-play: #ff8b6a;
+    --st-cat-listen: #7fd3a6;
+    --st-cat-system: #c9c2b2;
+    --st-on-color: #12110f;
+    --st-outline-color: #0d0e11;
+    --st-border-strong: #8a877f;
+    --st-field: #17181b;
+    --st-hover: #34353a;
+    --st-selected: #eae7df;
+    --st-selected-text: #1e1f23;
+    --st-disabled: #6c6a65;
+    --st-focus: #eae7df;
+    --st-menu: #26272b;
+    --st-dialog: #26272b;
+    --st-scroll-thumb: #4a4b50;
+    --st-danger: #ff8f84;
+    --st-success: #8fd9ad;
+    --st-overlay: rgba(5, 6, 8, 0.6);
+  }
+
+  /* shadcn roles (dialogs, menus, toasts, account pages) follow the same graphite. */
+  :root[data-appearance="dark"] {
+    --background: 228 6% 15%;
+    --foreground: 43 22% 90%;
+    --card: 228 7% 13%;
+    --card-foreground: 43 22% 90%;
+    --popover: 228 6% 16%;
+    --popover-foreground: 43 22% 90%;
+    --primary: 43 22% 90%;
+    --primary-foreground: 228 7% 13%;
+    --secondary: 228 6% 20%;
+    --secondary-foreground: 43 22% 90%;
+    --muted: 228 6% 20%;
+    --muted-foreground: 40 6% 68%;
+    --accent: 228 6% 22%;
+    --accent-foreground: 43 22% 90%;
+    --destructive: 4 70% 62%;
+    --destructive-foreground: 228 7% 10%;
+    --border: 228 5% 25%;
+    --input: 228 5% 25%;
+    --ring: 43 22% 90%;
+  }
 }
 
 
@@ -146,7 +235,7 @@
 
   /* Visible keyboard focus everywhere, independent of the cursor. */
   :focus-visible {
-    outline: var(--st-focus-width) solid var(--st-ink);
+    outline: var(--st-focus-width) solid var(--st-focus);
     outline-offset: var(--st-focus-offset);
   }
 }
@@ -327,7 +416,7 @@
 .st-display {
   background-color: var(--st-display);
   color: var(--st-display-text);
-  border: var(--st-outline) solid var(--st-ink);
+  border: var(--st-outline) solid var(--st-outline-color);
   border-radius: var(--st-radius-display);
 }
 
@@ -364,7 +453,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 4px 8px 4px 14px;
-  border: var(--st-outline) solid var(--st-ink);
+  border: var(--st-outline) solid var(--st-outline-color);
   border-radius: var(--st-radius-display);
   background-color: var(--st-tile);
 }
@@ -443,20 +532,21 @@
   gap: 6px;
   margin-bottom: var(--st-edge);
   padding: 10px 6px 8px;
-  border: var(--st-outline) solid var(--st-ink);
+  border: var(--st-outline) solid var(--st-outline-color);
   border-radius: var(--st-radius) var(--st-radius-corner) var(--st-radius) var(--st-radius);
   background-color: var(--st-tile-color, var(--st-tile));
-  color: var(--st-ink);
+  color: var(--st-on-color);
   text-align: center;
 }
-.st-tile-button { box-shadow: 0 var(--st-edge) 0 var(--st-ink); }
+.st-tile-button { box-shadow: 0 var(--st-edge) 0 var(--st-outline-color); }
 .st-tile-button:hover { filter: brightness(1.05); }
-.st-tile-button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--st-ink); }
+.st-tile-button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--st-outline-color); }
 .st-tile-label { font-size: 13px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
 .st-tile-active {
   border-style: dashed;
   border-color: var(--st-ink-soft);
   background-color: var(--st-tile);
+  color: var(--st-ink);
 }
 .st-tile-active > :not(.sr-only) { opacity: 0.55; }
 .st-tile-active::after {
@@ -491,10 +581,10 @@
   justify-content: center;
   gap: 6px;
   padding: 0 0.875rem;
-  border: var(--st-outline) solid var(--st-ink);
+  border: var(--st-outline) solid var(--st-outline-color);
   border-radius: var(--st-radius);
   background-color: var(--st-surface);
-  box-shadow: 0 var(--st-edge) 0 var(--st-ink);
+  box-shadow: 0 var(--st-edge) 0 var(--st-outline-color);
   color: var(--st-ink);
   font-family: var(--font-body);
   font-size: 15px;
@@ -502,13 +592,13 @@
   white-space: nowrap;
 }
 .st-button:hover { background-color: var(--st-paper); }
-.st-button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--st-ink); }
-.st-button-chrome { min-height: 2rem; padding: 0 0.75rem; box-shadow: 0 2px 0 var(--st-ink); }
-.st-button-quiet { min-height: 2.25rem; box-shadow: 0 2px 0 var(--st-ink); }
+.st-button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--st-outline-color); }
+.st-button-chrome { min-height: 2rem; padding: 0 0.75rem; box-shadow: 0 2px 0 var(--st-outline-color); }
+.st-button-quiet { min-height: 2.25rem; box-shadow: 0 2px 0 var(--st-outline-color); }
 .st-button-close,
-.st-button-close:hover { background-color: var(--st-ink); color: var(--st-display-text); }
+.st-button-close:hover { background-color: var(--st-on-color); color: var(--st-display-text); }
 .st-button-primary,
-.st-button-primary:hover { background-color: var(--st-cat-play); }
+.st-button-primary:hover { background-color: var(--st-cat-play); color: var(--st-on-color); }
 @media (pointer: coarse) {
   .st-button-chrome, .st-button-quiet { min-height: 2.5rem; }
 }
@@ -522,7 +612,7 @@
   flex: 1 1 auto;
   flex-direction: column;
   overflow: hidden;
-  border: var(--st-outline) solid var(--st-ink);
+  border: var(--st-outline) solid var(--st-outline-color);
   border-radius: var(--st-radius-display);
   background-color: var(--st-surface);
 }
@@ -535,15 +625,16 @@
   justify-content: space-between;
   gap: 8px;
   padding: 0 8px 0 10px;
-  border-bottom: var(--st-outline) solid var(--st-ink);
+  border-bottom: var(--st-outline) solid var(--st-outline-color);
   background-color: var(--st-program-color, var(--st-cat-system));
-  color: var(--st-ink);
+  color: var(--st-on-color);
 }
 .st-panel {
-  border: var(--st-outline) solid var(--st-ink);
+  border: var(--st-outline) solid var(--st-outline-color);
   border-radius: var(--st-radius);
-  background-color: var(--st-surface);
-  box-shadow: 0 var(--st-edge) 0 var(--st-ink);
+  background-color: var(--st-menu);
+  color: var(--st-ink);
+  box-shadow: 0 var(--st-edge) 0 var(--st-outline-color);
 }
 
 /* Content width follows the workspace layout; Stage content sits centered. */
@@ -564,16 +655,24 @@
    edge on outlined buttons with a small pressed step, rounded fields. */
 .st-window-body button[class*="border"] { border-radius: var(--st-radius); }
 .st-window-body button[class~="border-[var(--st-ink)]"]:not(:disabled) {
-  box-shadow: 0 var(--st-edge) 0 var(--st-ink);
+  box-shadow: 0 var(--st-edge) 0 var(--st-outline-color);
 }
 .st-window-body button[class~="border-[var(--st-ink)]"]:not(:disabled):active {
   transform: translateY(2px);
-  box-shadow: 0 1px 0 var(--st-ink);
+  box-shadow: 0 1px 0 var(--st-outline-color);
 }
 .st-window-body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, select) {
   border-radius: 6px;
 }
 .st-window-body :is(video, img[class*="border"], canvas[class*="border"]) { border-radius: 6px; }
+
+/* Dark appearance inside programs and system pages: ink outlines soften to a
+   strong graphite border so controls stay clear without harsh contrast.
+   Content (canvases, photos, video, drawings) is never recolored. */
+:root[data-appearance="dark"] :is(.st-window-body, .st-system-surface) [class*="border-[var(--st-ink)]"] {
+  border-color: var(--st-border-strong);
+}
+:root[data-appearance="dark"] .st-window-body :disabled { color: var(--st-disabled); }
 
 /* Scrollbars: rounded thumb on the surface. Pointer devices only. */
 @media (pointer: fine) {
@@ -590,7 +689,7 @@
   }
   :is(.st-window-body, .st-machine-library)::-webkit-scrollbar-thumb,
   .st-window-body *::-webkit-scrollbar-thumb {
-    background: var(--st-casing-edge);
+    background: var(--st-scroll-thumb);
     border: 3px solid transparent;
     background-clip: padding-box;
     border-radius: 8px;
@@ -602,7 +701,7 @@
     .st-window-body,
     .st-window-body *,
     .st-machine-library {
-      scrollbar-color: var(--st-casing-edge) transparent;
+      scrollbar-color: var(--st-scroll-thumb) transparent;
     }
   }
 }
@@ -660,10 +759,10 @@
 /* Centered system surface for account, access, not-found and error pages. */
 .st-system-surface {
   overflow: hidden;
-  border: var(--st-outline) solid var(--st-ink);
+  border: var(--st-outline) solid var(--st-outline-color);
   border-radius: var(--st-radius-display);
   background-color: var(--st-surface);
-  box-shadow: 0 var(--st-edge) 0 var(--st-ink);
+  box-shadow: 0 var(--st-edge) 0 var(--st-outline-color);
 }
 
 /* Shared frame resizing: no extra chrome or controls on touch-only devices. */

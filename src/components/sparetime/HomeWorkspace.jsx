@@ -16,7 +16,7 @@ export default function HomeWorkspace({ program, rainFalling }) {
       {program ? (
         <div className="relative mt-auto flex min-w-0 flex-col gap-3 p-4 sm:gap-4 sm:p-8">
           <span
-            className="flex h-[clamp(4.5rem,11vw,9rem)] w-[clamp(4.5rem,11vw,9rem)] items-center justify-center rounded-[var(--st-radius)] rounded-tr-[var(--st-radius-corner)] border-2 border-[var(--st-ink)]"
+            className="flex h-[clamp(4.5rem,11vw,9rem)] w-[clamp(4.5rem,11vw,9rem)] items-center justify-center rounded-[var(--st-radius)] rounded-tr-[var(--st-radius-corner)] border-2 border-[var(--st-on-color)]"
             style={{ backgroundColor: program.color }}
           >
             {failed ? null : (

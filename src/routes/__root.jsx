@@ -9,6 +9,7 @@ import { PreferencesProvider } from "@/components/sparetime/PreferencesProvider"
 import CursorTrail from "@/components/sparetime/CursorTrail";
 import { Base44Scripts } from "base44:document";
 import appCss from "@/index.css?url";
+import { APPEARANCE_BOOT_SCRIPT } from "@/lib/appearance";
 
 export const Route = createRootRoute({
   // Per-page <title>/meta come from each route's head(); this is the shared base.
@@ -55,9 +56,12 @@ function RootComponent() {
 // The document. There is no index.html: the server renders <html> from here.
 function RootDocument({ children }) {
   return (
-    <html lang="en">
+    // suppressHydrationWarning: the appearance boot script sets data-appearance on <html> before React loads.
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
+        {/* Sets the saved appearance before the first paint, so a refresh never flashes. */}
+        <script dangerouslySetInnerHTML={{ __html: APPEARANCE_BOOT_SCRIPT }} />
       </head>
       {/* data-react-root: the builder's preview bridge looks for #root and falls back to this. */}
       <body data-react-root="true">

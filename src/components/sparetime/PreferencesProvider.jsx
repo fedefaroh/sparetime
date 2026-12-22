@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { CURSOR_IDS, DEFAULT_CURSOR, cursorToken } from "@/lib/cursors";
 import { readStoredBool, readStoredString, writeStoredBool, writeStoredString } from "@/lib/storage";
+import { useAppearanceState } from "@/hooks/useAppearanceState";
+import { useProgramOrderState } from "@/hooks/useProgramOrderState";
 
 const KEY_CURSOR = "sparetime.cursor";
 const KEY_TRAIL = "sparetime.cursor-trail";
@@ -8,9 +10,10 @@ const KEY_TRAIL = "sparetime.cursor-trail";
 const PreferencesContext = createContext(null);
 
 /**
- * Desktop preferences saved in this browser: the cursor choice and the pointer
- * trail. The cursor is applied on <html>, so the entrance, the desktop, program
- * windows and portaled menus all follow it.
+ * Desktop preferences saved in this browser: the cursor choice, the pointer
+ * trail, the appearance and the Program Library order. Cursor and appearance
+ * are applied on <html>, so the entrance, the environment, programs, system
+ * pages and portaled menus all follow them.
  */
 export function PreferencesProvider({ children }) {
   const [cursor, setCursorState] = useState(DEFAULT_CURSOR);
@@ -31,6 +34,10 @@ export function PreferencesProvider({ children }) {
   }, [cursor]);
 
   const [saveFailed, setSaveFailed] = useState(false);
+
+  // Phase 1E: appearance (light, dark, system) and the Program Library order.
+  const { appearance, resolvedAppearance, setAppearance } = useAppearanceState(setSaveFailed);
+  const { programOrder, saveProgramOrder, restoreProgramOrder } = useProgramOrderState(setSaveFailed);
 
   const setCursor = useCallback((id) => {
     if (!CURSOR_IDS.includes(id)) return;
@@ -53,8 +60,21 @@ export function PreferencesProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ cursor, trail, saveFailed, setCursor, setTrail, restoreDefaults }),
-    [cursor, trail, saveFailed, setCursor, setTrail, restoreDefaults],
+    () => ({
+      cursor,
+      trail,
+      saveFailed,
+      setCursor,
+      setTrail,
+      restoreDefaults,
+      appearance,
+      resolvedAppearance,
+      setAppearance,
+      programOrder,
+      saveProgramOrder,
+      restoreProgramOrder,
+    }),
+    [cursor, trail, saveFailed, setCursor, setTrail, restoreDefaults, appearance, resolvedAppearance, setAppearance, programOrder, saveProgramOrder, restoreProgramOrder],
   );
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;
 }

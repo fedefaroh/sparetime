@@ -64,7 +64,7 @@ export default function SearchHome({ query, onQuery, startOpen, onOpen, onAbout 
           onFocus={() => setOpen(true)}
           onClick={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          className="min-h-[2.75rem] w-full cursor-text border border-[var(--st-ink)] bg-white px-3 text-base text-[var(--st-ink)]"
+          className="min-h-[2.75rem] w-full cursor-text border border-[var(--st-ink)] bg-[var(--st-field)] px-3 text-base text-[var(--st-ink)]"
         />
         {open ? (
           <ul id="internet-results" role="listbox" aria-label="Suggested phrases" className="border border-t-0 border-[var(--st-ink)] bg-[var(--st-surface)]">

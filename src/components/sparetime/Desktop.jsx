@@ -5,14 +5,13 @@ import HomeWorkspace from "@/components/sparetime/HomeWorkspace";
 import ProgramLibrary from "@/components/sparetime/ProgramLibrary";
 import SystemBar from "@/components/sparetime/SystemBar";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
-import { useOwnership } from "@/components/sparetime/OwnershipProvider";
 import { clearReturn, currentEntryReturn, markCurrentEntry } from "@/lib/program-return";
 import { useProgramResolver } from "@/hooks/useProgramResolver";
 import { createActivationGuard } from "@/lib/program-activation";
 import { desktopReturnOf, openedFrom, switchedState } from "@/lib/program-history";
 import { isRegisteredProgram } from "@/lib/program-registry";
-import { layoutFor, libraryPrograms, previewProgram } from "@/lib/machine";
-import { useTestAccess } from "@/hooks/useTestAccess";
+import { layoutFor, previewProgram } from "@/lib/machine";
+import { useLibraryPrograms } from "@/hooks/useLibraryPrograms";
 import { useDesktopLoading } from "@/hooks/useDesktopLoading";
 import { useKeyboardInset } from "@/hooks/useKeyboardInset";
 import { useHomePreview } from "@/hooks/useHomePreview";
@@ -32,9 +31,8 @@ export default function Desktop({ activeId = null, children }) {
   const [rememberedPreview, rememberPreview] = useHomePreview();
   const keyboard = useKeyboardInset();
   const resolve = useProgramResolver();
-  const testAccess = useTestAccess();
-  const { owned } = useOwnership();
-  const programs = libraryPrograms({ owned, testAccess: testAccess === true });
+  // Visible programs (existing access rule) in the person's saved order.
+  const programs = useLibraryPrograms();
   // Arriving from the entrance plays the glitch and loads the library in once.
   const [glitch] = useState(() => !activeId && !reduceMotion && isFreshEntry());
   const { loading, shown } = useDesktopLoading(glitch, programs.length);

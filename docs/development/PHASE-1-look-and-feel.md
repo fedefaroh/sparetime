@@ -96,4 +96,54 @@ Removed: `src/components/sparetime/HomePane.jsx` · `TodayPane.jsx` · `Sill.jsx
 `node --test tests/*.test.js` (expect 156), `npm run lint`, `npm run build`; browser checks of every layout at desktop, tablet, phone portrait and landscape, short viewports and zoom; switching, Back/Forward, refresh and direct links; Close and Programs; keyboard focus and Escape; on-screen keyboard in Notes; Radio continuity; entrance timing; account pages; reduced motion.
 
 ### Next
-Phase 1E (Dark Appearance and Program Library Order), only after acceptance. Not started.
+Phase 1E, authorized by the founder before independent 1D verification (see below). 1D remains Implemented, Unverified.
+
+## 1E — Appearance & Program Library Personalization
+
+**Status: Appearance & Program Library Personalization — Implemented, Unverified.** Starting revision `002e00b` (Phase 1D present; no uncommitted changes). Resulting revision: the next commit after `002e00b` (not known to the building agent). Not published. Phase 1D has not been independently verified; this record does not change that.
+
+### Appearance architecture
+- **One preference, one resolved state.** `PreferencesProvider` (existing preference owner) holds the preference (`light`, `dark`, `system`) through `useAppearanceState`; the resolved appearance (`light`/`dark`) is applied once on `<html>` as `data-appearance` plus `color-scheme`. No other component reads or writes it. Rules live in `src/lib/appearance.js` (no React).
+- **No flash, no hydration mismatch:** a small inline script in `__root.jsx` `<head>` applies the saved appearance before the first paint, using the same key and rules; `<html>` carries `suppressHydrationWarning` for that attribute only. The provider applies nothing until storage has been read. The server always renders Light.
+- **System** reads `(prefers-color-scheme: dark)` and listens for changes only while System is chosen; the listener is removed when another choice is made. Light and Dark ignore the system. No time-based switching.
+- **Immediate:** a change re-renders nothing but the attribute's CSS; the route, the open program and Radio playback are untouched.
+
+### Tokens
+- The Phase 1D color tokens moved, unchanged, into `:root, .st-appearance-light`; the dark palette is `:root[data-appearance="dark"], .st-appearance-dark`. Founder values: casing `#25262a`, casing edge `#38393d`, display `#111216`, tile body `#303136`, program surface `#1e1f23`, primary text `#eae7df`. Supplementary dark values: paper `#26272b`, paper deep / hover `#34353a`, ink soft `#b4b0a7`, ink faint `#8a877f`, line `#3d3e43`, field `#17181b`, strong border `#8a877f`, menu and dialog `#26272b`, scroll thumb `#4a4b50`, disabled `#6c6a65`, danger `#ff8f84`, success `#8fd9ad`. Category colors identical in both.
+- **New semantic tokens (both appearances):** `--st-on-color` (ink on category colors, always `#12110f`), `--st-outline-color` (hardware outlines and lower edges), `--st-border-strong`, `--st-field`, `--st-hover`, `--st-selected`, `--st-selected-text`, `--st-disabled`, `--st-focus`, `--st-menu`, `--st-dialog`, `--st-scroll-thumb`, `--st-danger`, `--st-success`, `--st-overlay`. Light values equal the previous light rendering.
+- shadcn roles get graphite values under the dark attribute, so dialogs, menus, toasts and account pages follow.
+- Shared chrome uses the roles: tiles and title bars use `--st-on-color`; outlines and edges `--st-outline-color`; focus `--st-focus`; panels `--st-menu`; scrollbars `--st-scroll-thumb`; Close uses `--st-on-color`. Inside programs and system pages, ink borders soften to `--st-border-strong` in Dark; white fields in Notes, Internet search, the timer and Window Test use `--st-field`.
+- **Content is never recolored:** Pixel Draw and Pattern Maker canvases stay white with their own colors, exports are unchanged, camera, photos and video untouched. Mothlight and Last Kick read a fixed artwork palette (`readPalette` returns the approved light values instead of the live tokens), so gameplay looks the same in both appearances. No inversion filter.
+
+### Program Library order
+- `src/lib/program-order.js` (no React): `parseOrder` validates stored JSON (known library ids only, duplicates, unknown, obsolete and malformed entries dropped; nothing usable is the default), `orderPrograms` arranges the visible programs (from the unchanged `libraryPrograms` access rule) by the saved order and appends the rest in default order, `mergeOrder` saves an edited order while keeping the places of saved programs that are not visible now, `reconcileDraft` keeps a draft valid if visibility changes mid-edit.
+- Never-saved programs are not stored, so a program that becomes available later joins the end without rearranging the rest. Window Test is never part of the order.
+- `useLibraryPrograms` is the one derivation used by the environment (`Desktop.jsx`) and Settings. Home, Pocket, Page and Stage, every screen size, the open-program tile, empty slots (from the visible count), switching, Close and history work as in 1D. The library itself has no editing controls.
+
+### Settings
+Sections: **Appearance** (Light, Dark, System as labelled radio cards with small previews drawn from the real token palettes, "Selected" text, and "Showing Dark/Light to match this device" for System), **Program Library** (numbered list with icons, names and categories; Edit order; while editing, Move earlier / Move later buttons for each program, drag on mouse and trackpad, a polite live announcement of each move, focus kept on the moved program's button; Done saves, Cancel discards; Restore default order with an inline confirmation, clearing only the order key), then **Cursor** and **Pointer trail** unchanged with Restore defaults (still cursor and trail only) and the save status line. Settings stays in Pocket and scrolls inside its window.
+
+### Keys
+- `sparetime.appearance`: `light` | `dark` | `system`; anything else is Light.
+- `sparetime.program-order`: JSON array of program ids; validated on read.
+- No other key changed or cleared; `sparetime.cursor`, `sparetime.cursor-trail`, `sparetime.entered`, `sparetime.reduce-motion`, `sparetime.home-preview` and all saved work untouched. Local only, no account sync.
+
+### Files
+Created: `src/lib/appearance.js` · `src/lib/program-order.js` · `src/hooks/useAppearanceState.js` · `src/hooks/useProgramOrderState.js` · `src/hooks/useLibraryPrograms.js` · `src/hooks/useOrderEditor.js` · `src/components/sparetime/settings/AppearanceSettings.jsx` · `AppearancePreview.jsx` · `ProgramOrderSettings.jsx` · `OrderRow.jsx` · `PointerSettings.jsx` (existing cursor and trail controls, moved) · `tests/phase-1e-personalization.test.js`.
+
+Modified: `src/index.css` · `src/routes/__root.jsx` · `src/components/sparetime/PreferencesProvider.jsx` · `src/components/sparetime/programs/SettingsProgram.jsx` · `src/components/sparetime/Desktop.jsx` · `src/components/sparetime/HomeWorkspace.jsx` · `src/lib/machine.js` (Settings description only) · `src/lib/mothlight-draw.js` (fixed artwork palette) · `src/components/auth/AuthLayout.jsx`, `src/components/auth/MfaParts.jsx` (badge ink token only) · field token only: `notes/NoteEditor.jsx`, `internet/SearchHome.jsx`, `clock/TimerView.jsx`, `programs/WindowTestProgram.jsx`.
+
+Removed: none.
+
+### Tests
+`tests/phase-1e-personalization.test.js` (new, 18 tests): appearance defaults, fallback, explicit and System resolution, boot script behaviour, root application, single owner and listener cleanup, palette preservation and dark values, content not following appearance; order default, validation, custom order, access filtering, new programs at the end, kept places, draft and slots, single derivation, Done/Cancel/Restore, accessible non-opening rows; preference preservation. No existing test removed. Expected total 174 (156 reported for 1D plus 18). **Not executed.**
+
+### Known limitations and deviations
+- Program interiors follow Dark through shared tokens and shared rules (ink borders soften, fields use `--st-field`), not a per-program redesign; individual programs may still need visual review in Dark.
+- The sonner toaster keeps its own system theme setting; its colors come from the shadcn roles, which follow the appearance.
+- Drag and drop uses native browser dragging (mouse and trackpad); touch and keyboard use the Move buttons. No keyboard shortcut beyond the buttons.
+- Changing the order in one browser tab is not pushed to other open tabs until they reload.
+- Restore defaults keeps its earlier meaning (cursor and trail only); appearance and order have their own controls.
+
+### Outstanding external verification
+`node --test tests/*.test.js` (expect 174), `npm run lint`, `npm run build`; browser checks of Light, Dark and System (including an OS change while open), refresh without flash, every program and system page in Dark, order editing by drag, buttons, keyboard and touch, Done, Cancel, Restore, persistence after refresh, order across Home, Pocket, Page and Stage at desktop, tablet and phone sizes, short viewports, zoom and reduced motion.

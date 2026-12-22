@@ -41,7 +41,7 @@ export default function NoteEditor({
         placeholder="Untitled"
         aria-label="Note title"
         maxLength={200}
-        className="w-full cursor-text border-0 border-b border-[var(--st-line)] bg-white px-4 py-3 text-base outline-none focus-visible:outline-offset-[-2px]"
+        className="w-full cursor-text border-0 border-b border-[var(--st-line)] bg-[var(--st-field)] px-4 py-3 text-base outline-none focus-visible:outline-offset-[-2px]"
       />
 
       <textarea
@@ -49,7 +49,7 @@ export default function NoteEditor({
         onChange={(event) => onChange({ body: event.target.value })}
         placeholder="Write here…"
         aria-label="Note text"
-        className="min-h-0 w-full flex-1 cursor-text resize-none overflow-y-auto border-0 bg-white px-4 py-3 text-base leading-relaxed outline-none focus-visible:outline-offset-[-2px]"
+        className="min-h-0 w-full flex-1 cursor-text resize-none overflow-y-auto border-0 bg-[var(--st-field)] px-4 py-3 text-base leading-relaxed outline-none focus-visible:outline-offset-[-2px]"
       />
 
       <div className="border-t border-[var(--st-line)] p-2">

@@ -1,18 +1,12 @@
 import { COURSE_END, GROUND, LIGHTS, START, VIEW_H, VIEW_W } from "@/lib/mothlight-engine";
 
 // One art pixel is one course unit. Black and white only, with a dithered halo.
-const FALLBACK = { ink: "#12110f", soft: "#55514a", faint: "#8b857a", paper: "#f3efe4", surface: "#fbf8f0" };
+// Game artwork (Mothlight and Last Kick) is fixed: it is the approved light
+// palette and never follows the system appearance (Phase 1E).
+const ARTWORK = { ink: "#12110f", soft: "#55514a", faint: "#8b857a", paper: "#f3efe4", surface: "#fbf8f0" };
 
 export function readPalette() {
-  const css = getComputedStyle(document.documentElement);
-  const get = (name, fallback) => css.getPropertyValue(name).trim() || fallback;
-  return {
-    ink: get("--st-ink", FALLBACK.ink),
-    soft: get("--st-ink-soft", FALLBACK.soft),
-    faint: get("--st-ink-faint", FALLBACK.faint),
-    paper: get("--st-paper", FALLBACK.paper),
-    surface: get("--st-surface", FALLBACK.surface),
-  };
+  return { ...ARTWORK };
 }
 
 const MOTH_UP = ["X.....X", "XX.X.XX", ".XXXXX.", "..XXX..", "..X.X.."];

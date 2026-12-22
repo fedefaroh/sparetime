@@ -16,8 +16,8 @@ export function AuthLayout({ icon: Icon, title, subtitle, footer, children }) {
       }
     >
       <div className="mb-6 flex items-start gap-3">
-        <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--st-radius)] border-2 border-[var(--st-ink)] bg-[var(--st-cat-everyday)]">
-          <Icon className="h-5 w-5 text-[var(--st-ink)]" aria-hidden="true" />
+        <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--st-radius)] border-2 border-[var(--st-on-color)] bg-[var(--st-cat-everyday)]">
+          <Icon className="h-5 w-5 text-[var(--st-on-color)]" aria-hidden="true" />
         </span>
         <div className="min-w-0">
           <h1 className="st-title text-2xl leading-tight">{title}</h1>
