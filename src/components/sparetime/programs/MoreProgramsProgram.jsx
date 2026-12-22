@@ -1,45 +1,28 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useSearch } from "@tanstack/react-router";
-import AccountPanel from "@/components/sparetime/more/AccountPanel";
-import CatalogEntry from "@/components/sparetime/more/CatalogEntry";
-import OrderBanner from "@/components/sparetime/more/OrderBanner";
-import PurchaseDialog from "@/components/sparetime/more/PurchaseDialog";
-import { useOwnership } from "@/components/sparetime/OwnershipProvider";
+import { useNavigate } from "@tanstack/react-router";
+import { useInstalledPrograms } from "@/components/sparetime/InstalledProgramsProvider";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
-import { useCredit } from "@/hooks/useCredit";
-import { usePurchase } from "@/hooks/usePurchase";
-import { PROGRAM_CLASS, PROGRAM_CLASSES } from "@/lib/access-policy";
-import { isValidDestination, openedFrom } from "@/lib/program-history";
 import { createActivationGuard } from "@/lib/program-activation";
+import { useOwnership } from "@/components/sparetime/OwnershipProvider";
+import { useTestAccess } from "@/hooks/useTestAccess";
+import { APP_STORE_PROGRAMS } from "@/lib/app-catalog";
 import { isRegisteredProgram } from "@/lib/program-registry";
+import { isValidDestination, openedFrom } from "@/lib/program-history";
 import { currentEntryReturn, markCurrentEntry, stageReturn, takeReturn } from "@/lib/program-return";
-import { COLLECTION_TOTAL_CENTS, PAID_PROGRAMS, SHOW_FREE_PROGRAM_PRICES, findPaidProgram, formatPrice } from "@/lib/paid-catalog";
 
-const BTN =
-  "st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-4 text-sm hover:bg-[var(--st-paper-deep)] active:opacity-75";
+const BTN = "st-hand st-button";
 
-/** More Programs: the five paid programs, the account, its credit, and purchases. */
+/** The private App Store: installable programs, without purchases or accounts. */
 export default function MoreProgramsProgram() {
   const closeProgram = useCloseProgram();
   const navigate = useNavigate();
   const bodyRef = useRef(null);
   const [activate] = useState(createActivationGuard);
-  const { status, owns, preview, canAccess, refresh } = useOwnership();
-  const credit = useCredit();
-  const purchase = usePurchase();
-  const { locked } = useSearch({ strict: false });
-  const lockedProgram = findPaidProgram(locked);
-  const checking = status === "loading";
-  const showLocked = lockedProgram && !checking && !canAccess(lockedProgram.id);
-  // In the private preview nothing is offered for sale: every program simply opens.
-  const remaining = PAID_PROGRAMS.filter((p) => !canAccess(p.id));
+  const { isInstalled, install, uninstall } = useInstalledPrograms();
+  const { owned, preview } = useOwnership();
+  const testAccess = useTestAccess();
 
-  useEffect(() => {
-    if (lockedProgram) document.getElementById(`entry-${lockedProgram.id}`)?.scrollIntoView({ block: "nearest" });
-  }, [lockedProgram]);
-
-  // Coming back from a program opened here: same scroll position, focus on its Open button.
   useEffect(() => {
     const back = takeReturn("more-programs") ?? currentEntryReturn();
     if (!back) return;
@@ -47,66 +30,84 @@ export default function MoreProgramsProgram() {
     if (typeof back.focus === "string") document.getElementById(back.focus)?.focus({ preventScroll: true });
   }, []);
 
-  const open = (programId, focus) => {
-    // The program's entry records this storefront as its origin: Close steps back here.
+  const open = async (programId, focus) => {
     const restore = { scrollTop: bodyRef.current?.scrollTop ?? 0, focus };
     const origin = { kind: "program", programId: "more-programs", restore };
     if (!isValidDestination(programId, origin, isRegisteredProgram)) return;
-    // One opening per burst of clicks or taps, released even if navigation fails.
-    activate(async () => {
+    await activate(async () => {
       stageReturn("more-programs", restore);
       markCurrentEntry(restore);
       await navigate({ to: "/program/$programId", params: { programId }, state: openedFrom(origin) });
     });
   };
 
+  const canOpen = (programId) => {
+    if (programId === "falcon") return true;
+    return preview || owned.has(programId) || (testAccess === true && ["mothlight", "photo-booth", "pattern-maker", "last-kick"].includes(programId));
+  };
+
   return (
-    <ProgramWindow title="More Programs" bodyRef={bodyRef} onClose={closeProgram}>
-      <div className="mx-auto w-full max-w-[60rem] space-y-4">
-        {showLocked ? (
-          <p role="status" className="rounded-[var(--st-radius)] border border-[var(--st-line)] bg-[var(--st-surface-2)] p-3 text-sm">
-            {status === "error" ? (
-              <>Sparetime couldn’t check this account’s access just now.{" "}
-                <button type="button" onClick={refresh} className="st-hand underline">Try again</button></>
-            ) : SHOW_FREE_PROGRAM_PRICES ? (
-              <>{PROGRAM_CLASSES[lockedProgram.id] === PROGRAM_CLASS.PREVIEW ? `${lockedProgram.name}’s full investigation` : lockedProgram.name} requires preview access or ownership. {status === "guest" ? "Sign in below to check your access." : "This account doesn’t have access yet."}</>
-            ) : (
-              <>{lockedProgram.name} is locked. It opens only on an account that owns it.
-              {status === "guest" ? " Sign in below if yours does." : " Unlock it below."}</>
-            )}
+    <ProgramWindow title="App Store" bodyRef={bodyRef} onClose={closeProgram} desktopWidth="60rem">
+      <div className="mx-auto w-full space-y-6">
+        <header className="space-y-2">
+          <p className="font-display text-[1.6rem]">More programs</p>
+          <p className="max-w-2xl text-sm text-[var(--st-ink-soft)]">
+            Add programs to your Sparetime computer. This private store installs programs already included in Sparetime; nothing is purchased or deleted.
           </p>
-        ) : null}
-        <OrderBanner openOrderId={credit.openOrder?.id} onContinue={purchase.start} />
-        <AccountPanel balanceCents={credit.balanceCents} onAddCredit={() => purchase.start({ type: "topup" })} />
-        <ul className="grid gap-3 window-wide:grid-cols-2">
-          {PAID_PROGRAMS.map((program) => (
-            <CatalogEntry
-              key={program.id}
-              program={program}
-              owned={owns(program.id)}
-              preview={preview}
-              checking={checking}
-              highlighted={showLocked && lockedProgram.id === program.id}
-              onOpen={open}
-              onUnlock={(programId) => purchase.start({ type: "program", programId })}
-            />
-          ))}
-        </ul>
-        <div className="space-y-2 text-sm text-[var(--st-ink-soft)]">
-          {SHOW_FREE_PROGRAM_PRICES ? (
-            <p>All five together: free right now (&quot;usually {formatPrice(COLLECTION_TOTAL_CENTS)}&quot;).</p>
-          ) : (
-            <p>All five together: {formatPrice(COLLECTION_TOTAL_CENTS)}, one time.</p>
-          )}
-          <p>The 10 free programs never need an account.</p>
-          {!SHOW_FREE_PROGRAM_PRICES && !checking && remaining.length > 0 ? (
-            <button type="button" onClick={() => purchase.start({ type: "all" })} className={`${BTN} text-[var(--st-ink)]`}>
-              {remaining.length === PAID_PROGRAMS.length ? "Unlock all five" : `Unlock all remaining (${remaining.length})`}
-            </button>
-          ) : null}
-        </div>
+        </header>
+
+        <section aria-labelledby="installed-heading" className="space-y-3">
+          <div className="flex items-baseline justify-between gap-3 border-b border-[var(--st-line)] pb-2">
+            <h3 id="installed-heading" className="st-title">Available in this store</h3>
+            <span className="text-sm text-[var(--st-ink-soft)]">
+              {APP_STORE_PROGRAMS.filter((program) => isInstalled(program.id)).length} installed
+            </span>
+          </div>
+          <ul className="grid gap-3 window-wide:grid-cols-2">
+            {APP_STORE_PROGRAMS.map((program) => {
+              const installedHere = isInstalled(program.id);
+              const openable = canOpen(program.id);
+              return (
+                <li key={program.id} id={`entry-${program.id}`} className="flex gap-3 rounded-[var(--st-radius-lg)] border border-[var(--st-line)] p-3">
+                  <img src={program.icon} alt="" width="40" height="40" draggable={false} className="h-10 w-10 shrink-0" />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h4 className="text-[16px] font-semibold leading-tight">{program.name}</h4>
+                      <span className="text-sm text-[var(--st-ink-soft)]">{program.note}</span>
+                    </div>
+                    <p className="text-sm">{program.blurb}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {installedHere && openable ? (
+                        <button type="button" id={`open-${program.id}`} onClick={() => open(program.id, `open-${program.id}`)} className={BTN}>Open</button>
+                      ) : null}
+                      <button
+                        type="button"
+                        id={`${installedHere ? "remove" : "install"}-${program.id}`}
+                        onClick={() => (installedHere ? uninstall(program.id) : install(program.id))}
+                        className={BTN}
+                      >
+                        {installedHere ? "Remove" : "Install"}
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        <section aria-labelledby="included-heading" className="space-y-3">
+          <h3 id="included-heading" className="st-title border-b border-[var(--st-line)] pb-2">Included with Sparetime</h3>
+          <p className="text-sm text-[var(--st-ink-soft)]">Calendar, Clock, Notes, Radio, Video, and the other built-in programs are part of the computer and cannot be removed.</p>
+          <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
+            {["Calendar", "Clock", "Notes", "Radio", "Video", "Pixel Draw", "Tic-Tac-Toe"].map((name) => <span key={name}>{name}</span>)}
+          </div>
+        </section>
+
+        <p className="border-t border-[var(--st-line)] pt-3 text-sm text-[var(--st-ink-soft)]">
+          Programs can be removed from the desktop and restored here later. Saved work and program code remain in Sparetime.
+        </p>
       </div>
-      <PurchaseDialog purchase={purchase} />
     </ProgramWindow>
   );
 }
