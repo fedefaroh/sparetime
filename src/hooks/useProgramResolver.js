@@ -1,5 +1,8 @@
 import { useProgramAccess } from "@/hooks/useProgramAccess";
+import { useInstalledPrograms } from "@/components/sparetime/InstalledProgramsProvider";
 import { PROGRAM_CLASS, PROGRAM_CLASSES } from "@/lib/access-policy";
+import { isAppStoreProgram } from "@/lib/app-catalog";
+import { isProgramLaunchable, requiresInstallation } from "@/lib/availability";
 import { resolveProgram } from "@/lib/program-registry";
 
 // Classification comes from the shared access contract. A restricted program
@@ -10,6 +13,13 @@ const isRestricted = (programId) =>
 
 /** Returns resolve(programId) bound to the existing paid-program access rule. */
 export function useProgramResolver() {
-  const { checking, canOpen } = useProgramAccess();
-  return (programId) => resolveProgram(programId, { checking, canOpen, isRestricted });
+  const access = useProgramAccess();
+  const { isInstalled, ready } = useInstalledPrograms();
+  return (programId) => resolveProgram(programId, {
+    checking: access.checking || !ready,
+    canOpen: (id) => isProgramLaunchable(id)
+      && (!requiresInstallation(id) || isInstalled(id))
+      && access.canOpen(id),
+    isRestricted: (id) => isRestricted(id) || isAppStoreProgram(id),
+  });
 }
