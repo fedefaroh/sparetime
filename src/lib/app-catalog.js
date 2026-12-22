@@ -22,6 +22,15 @@ export const APP_STORE_PROGRAMS = [
     note: "Private preview",
     availability: getProgramAvailability("hangman"),
   },
+  {
+    id: "exchange",
+    name: "Sparetime Exchange",
+    icon: "/icons/exchange.svg",
+    category: "everyday",
+    blurb: "Watch a fictional market and make simulated decisions.",
+    note: "Private preview",
+    availability: getProgramAvailability("exchange"),
+  },
 ];
 
 export const APP_STORE_IDS = APP_STORE_PROGRAMS.map((program) => program.id);

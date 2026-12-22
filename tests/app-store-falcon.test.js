@@ -5,10 +5,12 @@ import { libraryPrograms } from "../src/lib/machine.js";
 
 const ids = (list) => list.map((program) => program.id);
 
-test("App Store catalog has Falcon as an installable private-preview program", () => {
-  assert.deepEqual(APP_STORE_IDS, ["falcon"]);
+test("App Store catalog has the private-preview programs", () => {
+  assert.deepEqual(APP_STORE_IDS, ["falcon", "hangman", "exchange"]);
   assert.equal(APP_STORE_PROGRAMS[0].name, "Falcon");
   assert.equal(APP_STORE_PROGRAMS[0].category, "play");
+  assert.equal(APP_STORE_PROGRAMS[1].name, "Hangman");
+  assert.equal(APP_STORE_PROGRAMS[2].name, "Sparetime Exchange");
 });
 
 test("Falcon stays hidden until installed, while built-in programs remain visible", () => {

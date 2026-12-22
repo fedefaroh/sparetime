@@ -27,6 +27,11 @@ export const PROGRAM_AVAILABILITY = Object.freeze({
     listed: true,
     installable: true,
   }),
+  exchange: Object.freeze({
+    state: AVAILABILITY.PRIVATE,
+    listed: true,
+    installable: true,
+  }),
 });
 
 export function getProgramAvailability(programId) {
