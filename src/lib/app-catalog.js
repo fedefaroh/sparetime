@@ -1,0 +1,20 @@
+// The private App Store catalog. Installation is a local presentation state;
+// program code remains shipped with Sparetime so every feature can be hidden,
+// restored, or enabled later without deleting its implementation.
+export const APP_STORE_PROGRAMS = [
+  {
+    id: "falcon",
+    name: "Falcon",
+    icon: "/icons/falcon.svg",
+    category: "play",
+    blurb: "An endless flight through an ever-tightening sky.",
+    note: "Private preview",
+  },
+];
+
+export const APP_STORE_IDS = APP_STORE_PROGRAMS.map((program) => program.id);
+export const APP_STORE_ID_SET = new Set(APP_STORE_IDS);
+
+export function findAppStoreProgram(id) {
+  return APP_STORE_PROGRAMS.find((program) => program.id === id) ?? null;
+}
