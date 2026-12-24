@@ -40,6 +40,7 @@ export const PROGRAM_META = [
   { id: "dice", category: "play", layout: "pocket", description: "Roll up to six dice." },
   { id: "chess", category: "play", layout: "pocket", description: "A full game for two on one screen." },
   { id: "journal", category: "everyday", layout: "page", description: "One page a day, kept on this device." },
+  { id: "wardrobe", category: "everyday", layout: "page", description: "Your clothes, and outfits made from them." },
   { id: "exchange", category: "everyday", layout: "page", description: "Watch a fictional market and make simulated decisions." },
   { id: "last-kick", category: "play", layout: "stage" },
   { id: "signal-room", category: "play", layout: "page" },
