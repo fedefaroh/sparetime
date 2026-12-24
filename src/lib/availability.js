@@ -52,21 +52,6 @@ export const PROGRAM_AVAILABILITY = Object.freeze({
     listed: true,
     installable: true,
   }),
-  wardrobe: Object.freeze({
-    state: AVAILABILITY.PRIVATE,
-    listed: true,
-    installable: true,
-  }),
-  fieldhouse: Object.freeze({
-    state: AVAILABILITY.PRIVATE,
-    listed: true,
-    installable: true,
-  }),
-  roundhouse: Object.freeze({
-    state: AVAILABILITY.PRIVATE,
-    listed: true,
-    installable: true,
-  }),
   exchange: Object.freeze({
     state: AVAILABILITY.PRIVATE,
     listed: true,

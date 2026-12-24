@@ -73,42 +73,6 @@ const ENTRIES = [
     ],
   },
   {
-    id: "wardrobe",
-    name: "Wardrobe",
-    icon: "/icons/wardrobe.svg",
-    category: "everyday",
-    blurb: "Your clothes, and outfits made from them.",
-    note: "Private preview",
-    details: [
-      "Add what you own with a name, type and color, then put pieces together into outfits you can come back to.",
-      "Everything is saved on this device, and you can change or delete any of it later.",
-    ],
-  },
-  {
-    id: "fieldhouse",
-    name: "Fieldhouse",
-    icon: "/icons/fieldhouse.svg",
-    category: "everyday",
-    blurb: "A log of your workouts and games.",
-    note: "Private preview",
-    details: [
-      "Write down what you did, when, for how long, and anything worth remembering. Look back month by month.",
-      "Everything is saved on this device, and you can change or delete any entry later.",
-    ],
-  },
-  {
-    id: "roundhouse",
-    name: "Roundhouse",
-    icon: "/icons/roundhouse.svg",
-    category: "everyday",
-    blurb: "A round timer with rests between.",
-    note: "Private preview",
-    details: [
-      "Set the number of rounds, how long each one lasts and the rest between them. A sound marks every change, so you don't have to watch the screen.",
-      "The timer keeps going while you use other programs. Your settings are saved on this device.",
-    ],
-  },
-  {
     id: "exchange",
     name: "Sparetime Exchange",
     icon: "/icons/exchange.svg",
