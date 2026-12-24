@@ -85,6 +85,18 @@ const ENTRIES = [
     ],
   },
   {
+    id: "fieldhouse",
+    name: "Fieldhouse",
+    icon: "/icons/fieldhouse.svg",
+    category: "everyday",
+    blurb: "A log of your workouts and games.",
+    note: "Private preview",
+    details: [
+      "Write down what you did, when, for how long, and anything worth remembering. Look back month by month.",
+      "Everything is saved on this device, and you can change or delete any entry later.",
+    ],
+  },
+  {
     id: "exchange",
     name: "Sparetime Exchange",
     icon: "/icons/exchange.svg",
