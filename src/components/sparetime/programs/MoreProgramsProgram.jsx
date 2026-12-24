@@ -1,28 +1,47 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useInstalledPrograms } from "@/components/sparetime/InstalledProgramsProvider";
+import StoreAppPage from "@/components/sparetime/more/StoreAppPage";
+import StoreRow from "@/components/sparetime/more/StoreRow";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { createActivationGuard } from "@/lib/program-activation";
-import { useOwnership } from "@/components/sparetime/OwnershipProvider";
-import { useTestAccess } from "@/hooks/useTestAccess";
-import { APP_STORE_PROGRAMS } from "@/lib/app-catalog";
+import { useProgramResolver } from "@/hooks/useProgramResolver";
+import { APP_STORE_PROGRAMS, APP_STORE_SECTIONS, findAppStoreProgram } from "@/lib/app-catalog";
 import { isProgramListed } from "@/lib/availability";
+import { CATEGORIES } from "@/lib/machine";
 import { isRegisteredProgram } from "@/lib/program-registry";
 import { isValidDestination, openedFrom } from "@/lib/program-history";
 import { currentEntryReturn, markCurrentEntry, stageReturn, takeReturn } from "@/lib/program-return";
 
-const BTN = "st-hand st-button";
+const LISTED = APP_STORE_PROGRAMS.filter((program) => isProgramListed(program.id));
 
-/** The private App Store: installable programs, without purchases or accounts. */
+function lockedNotice(program, installed) {
+  if (program.id === "signal-room") return "The full investigation needs preview access on your account. The first transmission is free.";
+  return installed ? `${program.name} isn't open on this account yet.` : `Install ${program.name} to open it.`;
+}
+
+/**
+ * The App Store: a front page, the installed apps, and a page for each app.
+ * Which one is showing lives in this history entry's search (?app=, ?view=, or
+ * ?locked= from the access gate). Moving between them replaces the entry, so
+ * Close still returns to wherever the store was opened from, and a refresh or
+ * coming back from an app lands on the same page.
+ */
 export default function MoreProgramsProgram() {
   const closeProgram = useCloseProgram();
   const navigate = useNavigate();
+  const search = useSearch({ strict: false });
   const bodyRef = useRef(null);
   const [activate] = useState(createActivationGuard);
-  const { isInstalled, install, uninstall } = useInstalledPrograms();
-  const { owned, preview } = useOwnership();
-  const testAccess = useTestAccess();
+  const { ready, isInstalled, install, uninstall } = useInstalledPrograms();
+  const resolve = useProgramResolver();
+  const [message, setMessage] = useState("");
+
+  const requested = findAppStoreProgram(search.locked ?? search.app);
+  const app = requested && isProgramListed(requested.id) ? requested : null;
+  const view = search.view === "installed" ? "installed" : "browse";
+  const installedPrograms = LISTED.filter((program) => isInstalled(program.id));
 
   useEffect(() => {
     const back = takeReturn("more-programs") ?? currentEntryReturn();
@@ -31,7 +50,29 @@ export default function MoreProgramsProgram() {
     if (typeof back.focus === "string") document.getElementById(back.focus)?.focus({ preventScroll: true });
   }, []);
 
+  // Moving between store pages: start an app's page at its name, and come back to the row it was opened from.
+  const appId = app?.id ?? null;
+  const shownRef = useRef(appId);
+  useEffect(() => {
+    const previous = shownRef.current;
+    if (previous === appId) return;
+    shownRef.current = appId;
+    if (bodyRef.current) bodyRef.current.scrollTop = 0;
+    if (appId) document.getElementById("store-app-name")?.focus({ preventScroll: true });
+    else document.getElementById(`entry-${previous}`)?.focus();
+  }, [appId]);
+
+  const show = (next) => {
+    setMessage("");
+    navigate({ to: "/program/$programId", params: { programId: "more-programs" }, search: next, replace: true, state: true });
+  };
+  const viewSearch = view === "installed" ? { view } : {};
+
   const open = async (programId, focus) => {
+    if (resolve(programId).status !== "resolved") {
+      show({ ...viewSearch, locked: programId });
+      return;
+    }
     const restore = { scrollTop: bodyRef.current?.scrollTop ?? 0, focus };
     const origin = { kind: "program", programId: "more-programs", restore };
     if (!isValidDestination(programId, origin, isRegisteredProgram)) return;
@@ -41,73 +82,79 @@ export default function MoreProgramsProgram() {
       await navigate({ to: "/program/$programId", params: { programId }, state: openedFrom(origin) });
     });
   };
-
-  const canOpen = (programId) => {
-    if (programId === "falcon") return true;
-    return preview || owned.has(programId) || (testAccess === true && ["mothlight", "photo-booth", "pattern-maker", "last-kick"].includes(programId));
+  const add = (program) => {
+    install(program.id);
+    setMessage(`${program.name} was installed. It's now in your programs.`);
   };
+  const remove = (program) => {
+    uninstall(program.id);
+    setMessage(`${program.name} was removed. Anything saved in it is kept if you install it again.`);
+  };
+
+  // Sent here by the access gate, or by Signal Room for its full investigation.
+  const stillLocked = app && ready && search.locked === app.id && (app.id === "signal-room" || resolve(app.id).status === "locked");
+  const lockedText = stillLocked ? lockedNotice(app, isInstalled(app.id)) : null;
+
+  const rows = (programs) => (
+    <ul>
+      {programs.map((program) => (
+        <StoreRow
+          key={program.id}
+          program={program}
+          installed={isInstalled(program.id)}
+          onShow={(id) => show({ ...viewSearch, app: id })}
+          onInstall={add}
+          onOpen={open}
+        />
+      ))}
+    </ul>
+  );
 
   return (
     <ProgramWindow title="App Store" bodyRef={bodyRef} onClose={closeProgram} desktopWidth="60rem">
       <div className="mx-auto w-full space-y-6">
-        <header className="space-y-2">
-          <p className="font-display text-[1.6rem]">More programs</p>
-          <p className="max-w-2xl text-sm text-[var(--st-ink-soft)]">
-            Add programs to your Sparetime computer. This private store installs programs already included in Sparetime; nothing is purchased or deleted.
-          </p>
-        </header>
-
-        <section aria-labelledby="installed-heading" className="space-y-3">
-          <div className="flex items-baseline justify-between gap-3 border-b border-[var(--st-line)] pb-2">
-            <h3 id="installed-heading" className="st-title">Available in this store</h3>
-            <span className="text-sm text-[var(--st-ink-soft)]">
-              {APP_STORE_PROGRAMS.filter((program) => isInstalled(program.id)).length} installed
-            </span>
-          </div>
-          <ul className="grid gap-3 window-wide:grid-cols-2">
-            {APP_STORE_PROGRAMS.filter((program) => isProgramListed(program.id)).map((program) => {
-              const installedHere = isInstalled(program.id);
-              const openable = canOpen(program.id);
-              return (
-                <li key={program.id} id={`entry-${program.id}`} className="flex gap-3 rounded-[var(--st-radius-lg)] border border-[var(--st-line)] p-3">
-                  <img src={program.icon} alt="" width="40" height="40" draggable={false} className="h-10 w-10 shrink-0" />
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <h4 className="text-[16px] font-semibold leading-tight">{program.name}</h4>
-                      <span className="text-sm text-[var(--st-ink-soft)]">{program.note}</span>
-                    </div>
-                    <p className="text-sm">{program.blurb}</p>
-                    <div className="flex flex-wrap gap-2">
-                      {installedHere && openable ? (
-                        <button type="button" id={`open-${program.id}`} onClick={() => open(program.id, `open-${program.id}`)} className={BTN}>Open</button>
-                      ) : null}
-                      <button
-                        type="button"
-                        id={`${installedHere ? "remove" : "install"}-${program.id}`}
-                        onClick={() => (installedHere ? uninstall(program.id) : install(program.id))}
-                        className={BTN}
-                      >
-                        {installedHere ? "Remove" : "Install"}
-                      </button>
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-
-        <section aria-labelledby="included-heading" className="space-y-3">
-          <h3 id="included-heading" className="st-title border-b border-[var(--st-line)] pb-2">Included with Sparetime</h3>
-          <p className="text-sm text-[var(--st-ink-soft)]">Calendar, Clock, Notes, Radio, Video, and the other built-in programs are part of the computer and cannot be removed.</p>
-          <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
-            {["Calendar", "Clock", "Notes", "Radio", "Video", "Pixel Draw", "Tic-Tac-Toe"].map((name) => <span key={name}>{name}</span>)}
-          </div>
-        </section>
-
-        <p className="border-t border-[var(--st-line)] pt-3 text-sm text-[var(--st-ink-soft)]">
-          Programs can be removed from the desktop and restored here later. Saved work and program code remain in Sparetime.
-        </p>
+        {app ? (
+          <StoreAppPage
+            program={app}
+            installed={isInstalled(app.id)}
+            notice={message || lockedText}
+            backLabel={view === "installed" ? "Installed" : "App Store"}
+            onBack={() => show(viewSearch)}
+            onInstall={add}
+            onOpen={open}
+            onRemove={remove}
+          />
+        ) : (
+          <>
+            <header className="space-y-4">
+              <div className="space-y-1">
+                <p className="font-display text-[1.6rem]">App Store</p>
+                <p className="text-[15px] text-[var(--st-ink-soft)]">Apps to add to your Sparetime computer.</p>
+              </div>
+              <div role="group" aria-label="App Store view" className="flex flex-wrap gap-2">
+                <button type="button" aria-pressed={view === "browse"} onClick={() => show({})} className={`st-hand st-button ${view === "browse" ? "st-on" : ""}`}>
+                  Browse
+                </button>
+                <button type="button" aria-pressed={view === "installed"} onClick={() => show({ view: "installed" })} className={`st-hand st-button ${view === "installed" ? "st-on" : ""}`}>
+                  Installed ({installedPrograms.length})
+                </button>
+              </div>
+            </header>
+            {view === "browse" ? (
+              APP_STORE_SECTIONS.map((category) => (
+                <section key={category} aria-labelledby={`store-${category}`}>
+                  <h3 id={`store-${category}`} className="st-title border-b border-[var(--st-line)] pb-2">{CATEGORIES[category].label}</h3>
+                  {rows(LISTED.filter((program) => program.category === category))}
+                </section>
+              ))
+            ) : installedPrograms.length > 0 ? (
+              rows(installedPrograms)
+            ) : (
+              <p className="text-[15px] text-[var(--st-ink-soft)]">Nothing installed yet. Choose Browse to find an app.</p>
+            )}
+          </>
+        )}
+        <p role="status" className="sr-only">{message}</p>
       </div>
     </ProgramWindow>
   );

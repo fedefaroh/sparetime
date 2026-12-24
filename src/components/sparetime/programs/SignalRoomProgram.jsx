@@ -89,7 +89,7 @@ export default function SignalRoomProgram() {
                 </button>
               ) : (
                 <button type="button" onClick={openMore} className={BUTTON}>
-                  Full investigation: More Programs
+                  Full investigation: App Store
                 </button>
               )}
             </div>

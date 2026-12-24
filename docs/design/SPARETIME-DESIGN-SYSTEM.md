@@ -97,7 +97,7 @@ Defined per program in `src/lib/machine.js`:
 
 - **Home**: atmospheric display with persistent navigation.
 - **Pocket** (Calendar, Clock, Calculator, Tic-Tac-Toe, Radio, Settings): a constrained surface up to 520px wide, centered on the backdrop, with a fine border (desktop).
-- **Page** (Notes, Internet, Signal Room, More Programs): spacious content up to 60rem.
+- **Page** (Notes, Internet, Signal Room, App Store): spacious content up to 60rem.
 - **Stage** (Camera, Photo Booth, Pixel Draw, Pattern Maker, Mothlight, Last Kick, Video): the largest workspace; from 900 to 1279px wide the library becomes icon-only (names kept as accessible names and tooltips).
 
 ## 11. Responsive standards

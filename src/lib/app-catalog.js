@@ -1,9 +1,17 @@
-// The private App Store catalog. Installation is a local presentation state;
-// program code remains shipped with Sparetime so every feature can be hidden,
-// restored, or enabled later without deleting its implementation.
+// The App Store catalog. Installation is a local presentation state; program
+// code remains shipped with Sparetime so every feature can be hidden, restored,
+// or enabled later without deleting its implementation.
 import { getProgramAvailability } from "./availability.js";
+import { findPaidProgram } from "./paid-catalog.js";
 
-export const APP_STORE_PROGRAMS = [
+// Names, icons and captions of paid-catalog programs come from that catalog, so
+// the two can never drift.
+function fromPaidCatalog(id) {
+  const { name, icon, blurb } = findPaidProgram(id);
+  return { id, name, icon, blurb };
+}
+
+const ENTRIES = [
   {
     id: "falcon",
     name: "Falcon",
@@ -11,7 +19,10 @@ export const APP_STORE_PROGRAMS = [
     category: "play",
     blurb: "An endless flight through an ever-tightening sky.",
     note: "Private preview",
-    availability: getProgramAvailability("falcon"),
+    details: [
+      "Tap, click or press Space to keep Falcon in the air and slip through each gap. The gaps narrow as your score climbs.",
+      "Your best score is kept on this device.",
+    ],
   },
   {
     id: "hangman",
@@ -20,7 +31,10 @@ export const APP_STORE_PROGRAMS = [
     category: "play",
     blurb: "Find the word before the last line is drawn.",
     note: "Private preview",
-    availability: getProgramAvailability("hangman"),
+    details: [
+      "Choose Easy, Medium or Hard, then guess one letter at a time on screen or with your keyboard.",
+      "Wins, losses and your best streak are kept on this device.",
+    ],
   },
   {
     id: "exchange",
@@ -29,12 +43,57 @@ export const APP_STORE_PROGRAMS = [
     category: "everyday",
     blurb: "Watch a fictional market and make simulated decisions.",
     note: "Private preview",
-    availability: getProgramAvailability("exchange"),
+    details: [
+      "Follow ten invented companies, keep a watchlist, and buy or sell shares with simulated cash. Advance the market a day at a time and see what the news does to prices.",
+      "Everything is fictional. No real money or real companies are involved.",
+    ],
+  },
+  {
+    ...fromPaidCatalog("mothlight"),
+    category: "play",
+    note: "Free",
+    details: ["Hold to climb and release to land. Guide the moth from porch light to porch light until the route is complete."],
+  },
+  {
+    ...fromPaidCatalog("last-kick"),
+    category: "play",
+    note: "Free",
+    details: ["Aim left or right, hold to charge, and release to kick. Play through each scene to reach the final penalty."],
+  },
+  {
+    ...fromPaidCatalog("signal-room"),
+    category: "play",
+    note: "First transmission free",
+    details: [
+      "Sit at the operator's desk, listen across the channels and follow the transcript as a broadcast goes wrong.",
+      "The first transmission is free. The full investigation needs preview access on your account.",
+    ],
+  },
+  {
+    ...fromPaidCatalog("photo-booth"),
+    category: "make",
+    note: "Free",
+    details: ["Four timed black-and-white photos, stacked in one strip you can save. It uses your camera, and your photos stay on this device."],
+  },
+  {
+    ...fromPaidCatalog("pattern-maker"),
+    category: "make",
+    note: "Free",
+    details: ["Draw on a small 8 by 8 tile and watch it repeat, mirror or rotate into a full pattern as you work."],
   },
 ];
 
+export const APP_STORE_PROGRAMS = ENTRIES.map((program) => ({
+  ...program,
+  screenshot: `/store/${program.id}.jpg`,
+  availability: getProgramAvailability(program.id),
+}));
+
 export const APP_STORE_IDS = APP_STORE_PROGRAMS.map((program) => program.id);
 export const APP_STORE_ID_SET = new Set(APP_STORE_IDS);
+
+/** Store sections, in shelf order. Labels come from CATEGORIES in machine.js. */
+export const APP_STORE_SECTIONS = ["play", "make", "everyday"];
 
 export function isAppStoreProgram(id) {
   return APP_STORE_ID_SET.has(id);
