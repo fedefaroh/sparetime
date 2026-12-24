@@ -1,5 +1,6 @@
 import CalculatorProgram from "@/components/sparetime/programs/CalculatorProgram";
 import FalconProgram from "@/components/sparetime/programs/FalconProgram";
+import FieldhouseProgram from "@/components/sparetime/programs/FieldhouseProgram";
 import HangmanProgram from "@/components/sparetime/programs/HangmanProgram";
 import DiceProgram from "@/components/sparetime/programs/DiceProgram";
 import ExchangeProgram from "@/components/sparetime/programs/ExchangeProgram";
@@ -36,6 +37,7 @@ export const PROGRAM_COMPONENTS = {
   hangman: HangmanProgram,
   chess: ChessProgram,
   wardrobe: WardrobeProgram,
+  fieldhouse: FieldhouseProgram,
   dice: DiceProgram,
   exchange: ExchangeProgram,
   internet: InternetProgram,
