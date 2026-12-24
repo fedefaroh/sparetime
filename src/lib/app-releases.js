@@ -1,0 +1,93 @@
+// Each app's releases, newest first, and what it saves on this device. The App
+// Store shows these as they are, so add a release here with every change a person
+// would notice in an app, dated the day it was made. Dates are calendar days.
+const LOOK = "Works in light and dark, with a cleaner look.";
+const FREE = "Free for everyone.";
+const FIRST = "First version.";
+
+const release = (version, date, ...notes) => ({ version, date, notes });
+
+const APPS = {
+  notes: {
+    saves: "Your notes",
+    releases: [
+      release("1.2", "2026-12-22", LOOK),
+      release("1.1", "2026-12-21", "Notes changed in another tab are no longer overwritten."),
+      release("1.0", "2026-12-20", FIRST),
+    ],
+  },
+  calendar: { saves: null, releases: [release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
+  clock: { saves: null, releases: [release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
+  calculator: { saves: null, releases: [release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
+  internet: { saves: null, releases: [release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
+  camera: {
+    saves: null,
+    releases: [release("1.1", "2026-12-22", "A self-timer: 3 or 10 seconds.", LOOK), release("1.0", "2026-12-20", FIRST)],
+  },
+  "pixel-draw": {
+    saves: "Your drawing",
+    releases: [
+      release("1.2", "2026-12-22", LOOK),
+      release("1.1", "2026-12-21", "A drawing changed in another tab is no longer overwritten."),
+      release("1.0", "2026-12-20", FIRST),
+    ],
+  },
+  "tic-tac-toe": { saves: null, releases: [release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
+  radio: { saves: null, releases: [release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
+  video: { saves: null, releases: [release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
+  falcon: { saves: "Your best score", releases: [release("1.0", "2026-12-22", FIRST)] },
+  hangman: {
+    saves: "Your wins, losses and best streak",
+    releases: [release("1.1", "2026-12-24", "Selected buttons are easy to read."), release("1.0", "2026-12-22", FIRST)],
+  },
+  dice: { saves: "Your number of dice and recent rolls", releases: [release("1.0", "2026-12-24", FIRST)] },
+  chess: { saves: "Your current game", releases: [release("1.0", "2026-12-24", FIRST)] },
+  journal: { saves: "Your journal", releases: [release("1.0", "2026-12-24", FIRST)] },
+  exchange: {
+    saves: "Your simulated market",
+    releases: [release("1.1", "2026-12-24", "Selected buttons are easy to read."), release("1.0", "2026-12-22", FIRST)],
+  },
+  mothlight: {
+    saves: null,
+    releases: [release("1.2", "2026-12-24", FREE), release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)],
+  },
+  "last-kick": {
+    saves: null,
+    releases: [release("1.2", "2026-12-24", FREE), release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)],
+  },
+  "signal-room": { saves: null, releases: [release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
+  "photo-booth": {
+    saves: null,
+    releases: [release("1.2", "2026-12-24", FREE), release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)],
+  },
+  "pattern-maker": {
+    saves: "Your pattern",
+    releases: [
+      release("1.3", "2026-12-24", FREE),
+      release("1.2", "2026-12-22", LOOK),
+      release("1.1", "2026-12-21", "A pattern changed in another tab is no longer overwritten."),
+      release("1.0", "2026-12-20", FIRST),
+    ],
+  },
+};
+
+/** An app's releases, newest first, and what it saves here (null when nothing). */
+export function appRelease(id) {
+  const { saves, releases } = APPS[id];
+  return { saves, releases, latest: releases[0] };
+}
+
+/** The most recently released apps, newest first; brand new apps lead within a day. */
+export function latestReleases(programs, count) {
+  return programs
+    .map((program) => ({ program, latest: program.latest, isNew: program.releases.length === 1 }))
+    .sort((a, b) => b.latest.date.localeCompare(a.latest.date) || Number(b.isNew) - Number(a.isNew))
+    .slice(0, count);
+}
+
+// A fixed locale and time zone, so the server and the browser write the same day.
+const format = (options) => new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" });
+const LONG = format({ year: "numeric", month: "long", day: "numeric" });
+const SHORT = format({ month: "short", day: "numeric" });
+export const releaseDate = (date) => LONG.format(new Date(`${date}T00:00:00Z`));
+export const shortReleaseDate = (date) => SHORT.format(new Date(`${date}T00:00:00Z`));

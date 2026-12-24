@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useInstalledPrograms } from "@/components/sparetime/InstalledProgramsProvider";
 import StoreAppPage from "@/components/sparetime/more/StoreAppPage";
+import StoreBrowse from "@/components/sparetime/more/StoreBrowse";
 import StoreRow from "@/components/sparetime/more/StoreRow";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
@@ -9,7 +10,6 @@ import { createActivationGuard } from "@/lib/program-activation";
 import { useProgramResolver } from "@/hooks/useProgramResolver";
 import { APP_STORE_PROGRAMS, APP_STORE_SECTIONS, findAppStoreProgram } from "@/lib/app-catalog";
 import { isProgramListed } from "@/lib/availability";
-import { CATEGORIES } from "@/lib/machine";
 import { pauseRadio } from "@/lib/playback";
 import { isRegisteredProgram } from "@/lib/program-registry";
 import { isValidDestination, openedFrom } from "@/lib/program-history";
@@ -26,7 +26,7 @@ function lockedNotice(program, installed) {
 /**
  * The App Store: a front page, the installed apps, and a page for each app.
  * Which one is showing lives in this history entry's search (?app=, ?view=, or
- * ?locked= from the access gate). Moving between them replaces the entry, so
+ * ?locked= from the access gate; ?cat= and ?q= for the category and search). Moving between them replaces the entry, so
  * Close still returns to wherever the store was opened from, and a refresh or
  * coming back from an app lands on the same page.
  */
@@ -44,6 +44,9 @@ export default function MoreProgramsProgram() {
   const requested = findAppStoreProgram(search.locked ?? search.app);
   const app = requested && isProgramListed(requested.id) ? requested : null;
   const view = search.view === "installed" ? "installed" : "browse";
+  const category = APP_STORE_SECTIONS.includes(search.cat) ? search.cat : null;
+  const searchText = typeof search.q === "string" || typeof search.q === "number" ? String(search.q).slice(0, 60) : "";
+  const [query, setQuery] = useState(searchText);
   const installedPrograms = LISTED.filter((program) => isInstalled(program.id));
 
   useEffect(() => {
@@ -56,20 +59,34 @@ export default function MoreProgramsProgram() {
   // Moving between store pages: start an app's page at its name, and come back to the row it was opened from.
   const appId = app?.id ?? null;
   const shownRef = useRef(appId);
+  const openerRef = useRef(null);
   useEffect(() => {
     const previous = shownRef.current;
     if (previous === appId) return;
     shownRef.current = appId;
     if (bodyRef.current) bodyRef.current.scrollTop = 0;
     if (appId) document.getElementById("store-app-name")?.focus({ preventScroll: true });
-    else document.getElementById(`entry-${previous}`)?.focus();
+    else (document.getElementById(openerRef.current) ?? document.getElementById(`entry-${previous}`))?.focus();
   }, [appId]);
 
   const show = (next) => {
     setMessage("");
     navigate({ to: "/program/$programId", params: { programId: "more-programs" }, search: next, replace: true, state: true });
   };
-  const viewSearch = view === "installed" ? { view } : {};
+  const viewSearch = view === "installed" ? { view } : { ...(category && { cat: category }), ...(query && { q: query }) };
+  const showApp = (id, opener) => {
+    openerRef.current = opener;
+    show({ ...viewSearch, app: id });
+  };
+
+  // Keep the search in this history entry once typing pauses, so coming back from an app finds it again.
+  useEffect(() => {
+    if (query === searchText || view !== "browse") return;
+    const timer = setTimeout(() => {
+      navigate({ to: ".", search: (current) => ({ ...current, q: query || undefined }), replace: true, state: true });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [query, searchText, view, navigate]);
 
   const open = async (programId, focus) => {
     if (resolve(programId).status !== "resolved") {
@@ -113,7 +130,7 @@ export default function MoreProgramsProgram() {
           key={program.id}
           program={program}
           installed={isInstalled(program.id)}
-          onShow={(id) => show({ ...viewSearch, app: id })}
+          onShow={showApp}
           onInstall={add}
           onOpen={open}
           onUninstall={view === "installed" ? remove : undefined}
@@ -145,10 +162,10 @@ export default function MoreProgramsProgram() {
                 <p className="text-[15px] text-[var(--st-ink-soft)]">Get apps, and manage the ones you have.</p>
               </div>
               <div role="group" aria-label="App Store view" className="flex flex-wrap gap-2">
-                <button type="button" aria-pressed={view === "browse"} onClick={() => show({})} className={`st-hand st-button ${view === "browse" ? "st-on" : ""}`}>
+                <button type="button" aria-pressed={view === "browse"} onClick={() => { setQuery(""); show({}); }} className={`st-hand st-button ${view === "browse" ? "st-on" : ""}`}>
                   Browse
                 </button>
-                <button type="button" aria-pressed={view === "installed"} onClick={() => show({ view: "installed" })} className={`st-hand st-button ${view === "installed" ? "st-on" : ""}`}>
+                <button type="button" aria-pressed={view === "installed"} onClick={() => { setQuery(""); show({ view: "installed" }); }} className={`st-hand st-button ${view === "installed" ? "st-on" : ""}`}>
                   Installed ({installedPrograms.length})
                 </button>
               </div>
@@ -162,12 +179,17 @@ export default function MoreProgramsProgram() {
               {message}
             </p>
             {view === "browse" ? (
-              APP_STORE_SECTIONS.map((category) => (
-                <section key={category} aria-labelledby={`store-${category}`}>
-                  <h3 id={`store-${category}`} className="st-title border-b border-[var(--st-line)] pb-2">{CATEGORIES[category].label}</h3>
-                  {rows(LISTED.filter((program) => program.category === category))}
-                </section>
-              ))
+              <StoreBrowse
+                programs={LISTED}
+                query={query}
+                category={category}
+                onQuery={setQuery}
+                onCategory={(id) => show({ ...(id && { cat: id }), ...(query && { q: query }) })}
+                isInstalled={isInstalled}
+                onShow={showApp}
+                onInstall={add}
+                onOpen={open}
+              />
             ) : installedPrograms.length > 0 ? (
               rows(installedPrograms)
             ) : (
