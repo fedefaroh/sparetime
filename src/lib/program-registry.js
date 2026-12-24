@@ -21,6 +21,7 @@ import SettingsProgram from "@/components/sparetime/programs/SettingsProgram";
 import SignalRoomProgram from "@/components/sparetime/programs/SignalRoomProgram";
 import TicTacToeProgram from "@/components/sparetime/programs/TicTacToeProgram";
 import VideoProgram from "@/components/sparetime/programs/VideoProgram";
+import WardrobeProgram from "@/components/sparetime/programs/WardrobeProgram";
 import WindowTestProgram from "@/components/sparetime/programs/WindowTestProgram";
 import { resolveProgramIn } from "@/lib/program-resolve";
 
@@ -34,6 +35,7 @@ export const PROGRAM_COMPONENTS = {
   falcon: FalconProgram,
   hangman: HangmanProgram,
   chess: ChessProgram,
+  wardrobe: WardrobeProgram,
   dice: DiceProgram,
   exchange: ExchangeProgram,
   internet: InternetProgram,

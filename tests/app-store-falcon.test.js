@@ -11,14 +11,14 @@ import { MORE_PROGRAMS } from "../src/lib/programs.js";
 const ids = (list) => list.map((program) => program.id);
 
 test("App Store catalog has the private-preview programs and every paid-catalog program", () => {
-  assert.deepEqual(APP_STORE_IDS.slice(0, 6), ["falcon", "hangman", "dice", "chess", "journal", "exchange"]);
-  assert.deepEqual(APP_STORE_IDS.slice(6).sort(), [...PAID_IDS].sort());
+  assert.deepEqual(APP_STORE_IDS.slice(0, 7), ["falcon", "hangman", "dice", "chess", "journal", "wardrobe", "exchange"]);
+  assert.deepEqual(APP_STORE_IDS.slice(7).sort(), [...PAID_IDS].sort());
   assert.equal(APP_STORE_PROGRAMS[0].name, "Falcon");
   assert.equal(APP_STORE_PROGRAMS[0].category, "play");
   assert.equal(APP_STORE_PROGRAMS[1].name, "Hangman");
   assert.equal(APP_STORE_PROGRAMS[2].name, "Dice");
   assert.equal(APP_STORE_PROGRAMS[4].name, "Sparetime Journal");
-  assert.equal(APP_STORE_PROGRAMS[5].name, "Sparetime Exchange");
+  assert.equal(APP_STORE_PROGRAMS[6].name, "Sparetime Exchange");
 });
 
 test("Falcon stays hidden until installed, while built-in programs remain visible", () => {

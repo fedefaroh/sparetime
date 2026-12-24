@@ -73,6 +73,18 @@ const ENTRIES = [
     ],
   },
   {
+    id: "wardrobe",
+    name: "Wardrobe",
+    icon: "/icons/wardrobe.svg",
+    category: "everyday",
+    blurb: "Your clothes, and outfits made from them.",
+    note: "Private preview",
+    details: [
+      "Add what you own with a name, type and color, then put pieces together into outfits you can come back to.",
+      "Everything is saved on this device, and you can change or delete any of it later.",
+    ],
+  },
+  {
     id: "exchange",
     name: "Sparetime Exchange",
     icon: "/icons/exchange.svg",

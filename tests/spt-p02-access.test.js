@@ -21,8 +21,8 @@ const previewer = { status: "ready", role: "user", owned: [], preview: true };
 const admin = { status: "ready", role: "admin", owned: [], preview: false };
 const decide = (programId, operation, account) => decideAccess({ programId, operation, account, isKnownProgram: known }).outcome;
 
-test("all 24 registered programs have exactly one classification; paid ids match the paid catalog", () => {
-  assert.equal(registryIds.length, 24);
+test("all 25 registered programs have exactly one classification; paid ids match the paid catalog", () => {
+  assert.equal(registryIds.length, 25);
   for (const id of registryIds) assert.ok(Object.values(PROGRAM_CLASS).includes(classifyProgram(id, known)), id);
   for (const id of Object.keys(PROGRAM_CLASSES)) assert.ok(known(id), `${id} not registered`);
   const paid = Object.keys(PROGRAM_CLASSES).filter((id) => [PROGRAM_CLASS.RESTRICTED, PROGRAM_CLASS.PREVIEW].includes(PROGRAM_CLASSES[id]));
