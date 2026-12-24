@@ -1,6 +1,5 @@
 import CalculatorProgram from "@/components/sparetime/programs/CalculatorProgram";
 import FalconProgram from "@/components/sparetime/programs/FalconProgram";
-import FieldhouseProgram from "@/components/sparetime/programs/FieldhouseProgram";
 import HangmanProgram from "@/components/sparetime/programs/HangmanProgram";
 import DiceProgram from "@/components/sparetime/programs/DiceProgram";
 import ExchangeProgram from "@/components/sparetime/programs/ExchangeProgram";
@@ -18,12 +17,10 @@ import PhotoBoothProgram from "@/components/sparetime/programs/PhotoBoothProgram
 import NotesProgram from "@/components/sparetime/programs/NotesProgram";
 import PixelDrawProgram from "@/components/sparetime/programs/PixelDrawProgram";
 import RadioProgram from "@/components/sparetime/programs/RadioProgram";
-import RoundhouseProgram from "@/components/sparetime/programs/RoundhouseProgram";
 import SettingsProgram from "@/components/sparetime/programs/SettingsProgram";
 import SignalRoomProgram from "@/components/sparetime/programs/SignalRoomProgram";
 import TicTacToeProgram from "@/components/sparetime/programs/TicTacToeProgram";
 import VideoProgram from "@/components/sparetime/programs/VideoProgram";
-import WardrobeProgram from "@/components/sparetime/programs/WardrobeProgram";
 import WindowTestProgram from "@/components/sparetime/programs/WindowTestProgram";
 import { resolveProgramIn } from "@/lib/program-resolve";
 
@@ -37,9 +34,6 @@ export const PROGRAM_COMPONENTS = {
   falcon: FalconProgram,
   hangman: HangmanProgram,
   chess: ChessProgram,
-  wardrobe: WardrobeProgram,
-  fieldhouse: FieldhouseProgram,
-  roundhouse: RoundhouseProgram,
   dice: DiceProgram,
   exchange: ExchangeProgram,
   internet: InternetProgram,
