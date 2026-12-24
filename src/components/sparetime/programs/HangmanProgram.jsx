@@ -6,7 +6,9 @@ import { HANGMAN_DIFFICULTIES, guess, maskedWord, newRound } from "@/lib/hangman
 
 const STATS_KEY = "sparetime.hangman.stats";
 const LETTERS = "abcdefghijklmnopqrstuvwxyz".split("");
-const BTN = "st-hand inline-flex min-h-[2.5rem] items-center justify-center border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-3 text-sm hover:bg-[var(--st-paper-deep)] disabled:cursor-not-allowed disabled:opacity-45";
+const BASE = "st-hand inline-flex min-h-[2.5rem] items-center justify-center border border-[var(--st-border-strong)] px-3 text-sm disabled:cursor-not-allowed disabled:opacity-45";
+const OFF = "bg-[var(--st-surface)] hover:bg-[var(--st-paper-deep)]";
+const BTN = `${BASE} ${OFF}`;
 
 function readStats() {
   try {
@@ -61,7 +63,7 @@ export default function HangmanProgram() {
         </header>
         <div className="flex flex-wrap gap-2" aria-label="Difficulty">
           {Object.entries(HANGMAN_DIFFICULTIES).map(([id, option]) => (
-            <button key={id} type="button" className={`${BTN} ${difficulty === id ? "bg-[var(--st-ink)] text-[var(--st-paper)]" : ""}`} onClick={() => start(id)} aria-pressed={difficulty === id}>{option.label}</button>
+            <button key={id} type="button" className={`${BASE} ${difficulty === id ? "st-on" : OFF}`} onClick={() => start(id)} aria-pressed={difficulty === id}>{option.label}</button>
           ))}
         </div>
         <section className="space-y-5 rounded-[var(--st-radius-lg)] border border-[var(--st-line)] p-5 text-center" aria-live="polite">

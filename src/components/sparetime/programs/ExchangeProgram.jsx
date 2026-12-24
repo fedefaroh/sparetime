@@ -5,7 +5,9 @@ import { readStoredString, writeStoredString } from "@/lib/storage";
 import { EXCHANGE_COMPANIES, accountValue, advanceMarket, buyShares, companyById, createSimulation, portfolioValue, positionFor, sellShares } from "@/lib/exchange-simulation";
 
 const KEY = "sparetime.exchange.simulation";
-const BTN = "st-hand inline-flex min-h-[2.5rem] items-center justify-center border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-3 text-sm hover:bg-[var(--st-paper-deep)] disabled:cursor-not-allowed disabled:opacity-45";
+const BASE = "st-hand inline-flex min-h-[2.5rem] items-center justify-center border border-[var(--st-border-strong)] px-3 text-sm disabled:cursor-not-allowed disabled:opacity-45";
+const OFF = "bg-[var(--st-surface)] hover:bg-[var(--st-paper-deep)]";
+const BTN = `${BASE} ${OFF}`;
 const money = (value) => `$${Number(value).toFixed(2)}`;
 const movement = (state, company) => {
   const history = state.history[company.id] ?? [];
@@ -62,7 +64,7 @@ export default function ExchangeProgram() {
           <div className="text-right text-sm"><p>Market day {state.day}</p><p className="text-[var(--st-ink-soft)]">{state.paused ? "Paused" : "Watch mode active"}</p></div>
         </header>
         <nav className="flex flex-wrap gap-2" aria-label="Exchange sections">
-          {["market", "watchlist", "portfolio", "activity"].map((id) => <button key={id} type="button" className={`${BTN} ${screen === id ? "bg-[var(--st-ink)] text-[var(--st-paper)]" : ""}`} onClick={() => setScreen(id)}>{id[0].toUpperCase() + id.slice(1)}</button>)}
+          {["market", "watchlist", "portfolio", "activity"].map((id) => <button key={id} type="button" className={`${BASE} ${screen === id ? "st-on" : OFF}`} onClick={() => setScreen(id)} aria-pressed={screen === id}>{id[0].toUpperCase() + id.slice(1)}</button>)}
           <button type="button" className={BTN} onClick={() => setState((current) => ({ ...advanceMarket(current, 1), paused: current.paused }))}>Advance day</button>
           <button type="button" className={BTN} onClick={() => setState((current) => ({ ...current, paused: !current.paused }))}>{state.paused ? "Resume watch" : "Pause watch"}</button>
         </nav>
