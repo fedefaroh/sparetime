@@ -5,6 +5,7 @@ import DiceProgram from "@/components/sparetime/programs/DiceProgram";
 import ExchangeProgram from "@/components/sparetime/programs/ExchangeProgram";
 import CalendarProgram from "@/components/sparetime/programs/CalendarProgram";
 import CameraProgram from "@/components/sparetime/programs/CameraProgram";
+import ChessProgram from "@/components/sparetime/programs/ChessProgram";
 import ClockProgram from "@/components/sparetime/programs/ClockProgram";
 import InternetProgram from "@/components/sparetime/programs/InternetProgram";
 import MoreProgramsProgram from "@/components/sparetime/programs/MoreProgramsProgram";
@@ -32,6 +33,7 @@ export const PROGRAM_COMPONENTS = {
   clock: ClockProgram,
   falcon: FalconProgram,
   hangman: HangmanProgram,
+  chess: ChessProgram,
   dice: DiceProgram,
   exchange: ExchangeProgram,
   internet: InternetProgram,
