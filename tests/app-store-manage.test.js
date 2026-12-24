@@ -39,20 +39,20 @@ test("an uninstalled built-in is locked wherever it is opened from", () => {
 });
 
 test("saved data belongs to store apps, and its keys match the ones the apps use", () => {
-  const source = ["src/lib/pixel-draw-store.js", "src/lib/pattern-store.js", "src/lib/dice-logic.js", "src/lib/chess-logic.js", "src/lib/notes-store.js", "src/lib/journal-store.js",
+  const source = ["src/lib/pixel-draw-store.js", "src/lib/pattern-store.js", "src/lib/dice-logic.js", "src/lib/chess-logic.js", "src/lib/notes-store.js",
     ...["Falcon", "Hangman", "Exchange"].map((name) => `src/components/sparetime/programs/${name}Program.jsx`)].map(read).join("\n");
   for (const [id, { keys }] of Object.entries(SAVED_DATA)) {
     assert.ok(APP_STORE_ID_SET.has(id), id);
     for (const key of keys) assert.ok(source.includes(`"${key}"`), key);
   }
-  for (const prefix of ["sparetime.notes.backup.", "sparetime.journal.backup."]) assert.ok(source.includes(`"${prefix}"`), prefix);
+  assert.ok(source.includes('"sparetime.notes.backup."'));
 });
 
 test("deleting saved data takes one app's data and its backups, and nothing else", () => {
   const storage = fakeStorage({
     "sparetime.notes.v1": "{}",
     "sparetime.notes.backup.123": "old",
-    "sparetime.journal.v1": "{}",
+    "sparetime.dice": "{}",
     "sparetime.pixeldraw.v1": "0",
     "sparetime.pixeldraw.v1.backup.9": "x",
     "sparetime.installed-programs": "[]",
@@ -62,9 +62,9 @@ test("deleting saved data takes one app's data and its backups, and nothing else
   assert.equal(hasSavedData("calculator"), false);
   assert.equal(deleteSavedData("notes"), true);
   assert.equal(hasSavedData("notes"), false);
-  assert.deepEqual(storage.keys(), ["sparetime.installed-programs", "sparetime.journal.v1", "sparetime.pixeldraw.v1", "sparetime.pixeldraw.v1.backup.9"]);
+  assert.deepEqual(storage.keys(), ["sparetime.dice", "sparetime.installed-programs", "sparetime.pixeldraw.v1", "sparetime.pixeldraw.v1.backup.9"]);
   assert.equal(deleteSavedData("pixel-draw"), true);
-  assert.deepEqual(storage.keys(), ["sparetime.installed-programs", "sparetime.journal.v1"]);
+  assert.deepEqual(storage.keys(), ["sparetime.dice", "sparetime.installed-programs"]);
 });
 
 test("a failed or blocked deletion is reported, never assumed", () => {
