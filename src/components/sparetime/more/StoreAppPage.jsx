@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import ProgramGlyph from "@/components/sparetime/ProgramGlyph";
 import StoreConfirm from "@/components/sparetime/more/StoreConfirm";
+import StoreReleases from "@/components/sparetime/more/StoreReleases";
 import { useUninstall } from "@/components/sparetime/more/useUninstall";
 import { CATEGORIES } from "@/lib/machine";
+import { releaseDate } from "@/lib/app-releases";
 import { hasSavedData } from "@/lib/saved-data";
 
 /** One app's page in the App Store: what it is, a picture of it, and Install, Open or Uninstall. */
@@ -94,10 +96,15 @@ export default function StoreAppPage({ program, installed, notice, backLabel, on
         className="block h-auto w-full rounded-[var(--st-radius-lg)] border border-[var(--st-line)]"
       />
 
+      <StoreReleases key={program.id} releases={program.releases} />
+
       <dl className="grid gap-x-6 gap-y-3 border-t border-[var(--st-line)] pt-4 text-sm sm:grid-cols-3">
         {[
           ["Category", CATEGORIES[program.category].label],
+          ["Version", program.latest.version],
+          ["Last updated", releaseDate(program.latest.date)],
           ["Availability", program.note],
+          ["Saved on this device", program.saves ?? "Nothing"],
           ["On this computer", installed ? "Installed" : "Not installed"],
         ].map(([term, value]) => (
           <div key={term}>

@@ -1,6 +1,7 @@
 // The App Store catalog. Installation is a local presentation state; program
 // code remains shipped with Sparetime so every feature can be hidden, restored,
 // or enabled later without deleting its implementation.
+import { appRelease } from "./app-releases.js";
 import { getProgramAvailability } from "./availability.js";
 import { findPaidProgram } from "./paid-catalog.js";
 import { RESERVED_PROGRAMS } from "./programs.js";
@@ -217,12 +218,16 @@ const ENTRIES = [
 export const APP_STORE_PROGRAMS = ENTRIES.map((program) => ({
   ...program,
   screenshot: `/store/${program.id}.jpg`,
+  ...appRelease(program.id),
   availability: getProgramAvailability(program.id),
 }));
 
 export const APP_STORE_IDS = APP_STORE_PROGRAMS.map((program) => program.id);
 export const APP_STORE_ID_SET = new Set(APP_STORE_IDS);
 export const BUILT_IN_ID_SET = new Set(APP_STORE_PROGRAMS.filter((program) => program.builtIn).map((program) => program.id));
+
+/** The app on the App Store's front page. Change it here. */
+export const FEATURED_ID = "journal";
 
 /** Store sections, in shelf order. Labels come from CATEGORIES in machine.js. */
 export const APP_STORE_SECTIONS = ["everyday", "make", "play", "listen"];
