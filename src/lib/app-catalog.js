@@ -49,6 +49,18 @@ const ENTRIES = [
     ],
   },
   {
+    id: "chess",
+    name: "Chess",
+    icon: "/icons/chess.svg",
+    category: "play",
+    blurb: "A full game for two on one screen.",
+    note: "Private preview",
+    details: [
+      "Take turns on the same screen. Choose a piece to see everywhere it can go; castling, en passant and promotion are all included.",
+      "Check, checkmate and draws are called for you. Undo takes back a move, and your game is saved on this device.",
+    ],
+  },
+  {
     id: "journal",
     name: "Sparetime Journal",
     icon: "/icons/journal.svg",

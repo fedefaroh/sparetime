@@ -42,6 +42,11 @@ export const PROGRAM_AVAILABILITY = Object.freeze({
     listed: true,
     installable: true,
   }),
+  chess: Object.freeze({
+    state: AVAILABILITY.PRIVATE,
+    listed: true,
+    installable: true,
+  }),
   journal: Object.freeze({
     state: AVAILABILITY.PRIVATE,
     listed: true,

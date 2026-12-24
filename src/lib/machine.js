@@ -38,6 +38,7 @@ export const PROGRAM_META = [
   { id: "falcon", category: "play", layout: "stage", description: "Fly through an ever-tightening sky." },
   { id: "hangman", category: "play", layout: "page", description: "Find the word before the last line is drawn." },
   { id: "dice", category: "play", layout: "pocket", description: "Roll up to six dice." },
+  { id: "chess", category: "play", layout: "pocket", description: "A full game for two on one screen." },
   { id: "journal", category: "everyday", layout: "page", description: "One page a day, kept on this device." },
   { id: "exchange", category: "everyday", layout: "page", description: "Watch a fictional market and make simulated decisions." },
   { id: "last-kick", category: "play", layout: "stage" },
