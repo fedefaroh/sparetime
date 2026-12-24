@@ -49,6 +49,18 @@ const ENTRIES = [
     ],
   },
   {
+    id: "journal",
+    name: "Sparetime Journal",
+    icon: "/icons/journal.svg",
+    category: "everyday",
+    blurb: "One page a day, kept on this device.",
+    note: "Private preview",
+    details: [
+      "Opens on today's page, ready to write. Go back to any earlier day to read it, change it, or fill in one you missed.",
+      "Everything saves as you type and stays on this device. You can export any page as a text file.",
+    ],
+  },
+  {
     id: "exchange",
     name: "Sparetime Exchange",
     icon: "/icons/exchange.svg",

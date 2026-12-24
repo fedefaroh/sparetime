@@ -9,6 +9,7 @@ import ClockProgram from "@/components/sparetime/programs/ClockProgram";
 import InternetProgram from "@/components/sparetime/programs/InternetProgram";
 import MoreProgramsProgram from "@/components/sparetime/programs/MoreProgramsProgram";
 import MothlightProgram from "@/components/sparetime/programs/MothlightProgram";
+import JournalProgram from "@/components/sparetime/programs/JournalProgram";
 import LastKickProgram from "@/components/sparetime/programs/LastKickProgram";
 import PatternMakerProgram from "@/components/sparetime/programs/PatternMakerProgram";
 import PhotoBoothProgram from "@/components/sparetime/programs/PhotoBoothProgram";
@@ -34,6 +35,7 @@ export const PROGRAM_COMPONENTS = {
   dice: DiceProgram,
   exchange: ExchangeProgram,
   internet: InternetProgram,
+  journal: JournalProgram,
   "last-kick": LastKickProgram,
   "more-programs": MoreProgramsProgram,
   mothlight: MothlightProgram,
