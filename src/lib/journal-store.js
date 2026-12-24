@@ -171,3 +171,10 @@ export function startNewJournal() {
   set({ phase: "ready", entries: {}, raw: null, saveStatus: "saved" });
   return true;
 }
+
+/** Drops this page's copy after the saved one was deleted, so it cannot be written back. */
+export function forgetJournal() {
+  dirty = false;
+  readBlocked = false;
+  set({ ...INITIAL });
+}

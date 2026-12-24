@@ -10,9 +10,11 @@ import { useProgramResolver } from "@/hooks/useProgramResolver";
 import { APP_STORE_PROGRAMS, APP_STORE_SECTIONS, findAppStoreProgram } from "@/lib/app-catalog";
 import { isProgramListed } from "@/lib/availability";
 import { CATEGORIES } from "@/lib/machine";
+import { pauseRadio } from "@/lib/playback";
 import { isRegisteredProgram } from "@/lib/program-registry";
 import { isValidDestination, openedFrom } from "@/lib/program-history";
 import { currentEntryReturn, markCurrentEntry, stageReturn, takeReturn } from "@/lib/program-return";
+import { deleteSavedData, hasSavedData } from "@/lib/saved-data";
 
 const LISTED = APP_STORE_PROGRAMS.filter((program) => isProgramListed(program.id));
 
@@ -33,6 +35,7 @@ export default function MoreProgramsProgram() {
   const navigate = useNavigate();
   const search = useSearch({ strict: false });
   const bodyRef = useRef(null);
+  const statusRef = useRef(null);
   const [activate] = useState(createActivationGuard);
   const { ready, isInstalled, install, uninstall } = useInstalledPrograms();
   const resolve = useProgramResolver();
@@ -87,8 +90,16 @@ export default function MoreProgramsProgram() {
     setMessage(`${program.name} was installed. It's now in your programs.`);
   };
   const remove = (program) => {
+    if (program.id === "radio") pauseRadio();
     uninstall(program.id);
-    setMessage(`${program.name} was removed. Anything saved in it is kept if you install it again.`);
+    setMessage(`${program.name} was uninstalled.${hasSavedData(program.id) ? " What you saved in it is still on this device." : ""}`);
+    // Its row leaves the Installed list, so keep keyboard focus on what happened.
+    if (!app && view === "installed") statusRef.current?.focus();
+  };
+  const erase = (program) => {
+    const done = deleteSavedData(program.id);
+    setMessage(done ? `What you saved in ${program.name} was deleted.` : `What you saved in ${program.name} could not be deleted on this device.`);
+    return done;
   };
 
   // Sent here by the access gate, or by Signal Room for its full investigation.
@@ -105,6 +116,7 @@ export default function MoreProgramsProgram() {
           onShow={(id) => show({ ...viewSearch, app: id })}
           onInstall={add}
           onOpen={open}
+          onUninstall={view === "installed" ? remove : undefined}
         />
       ))}
     </ul>
@@ -122,14 +134,15 @@ export default function MoreProgramsProgram() {
             onBack={() => show(viewSearch)}
             onInstall={add}
             onOpen={open}
-            onRemove={remove}
+            onUninstall={remove}
+            onDeleteData={erase}
           />
         ) : (
           <>
             <header className="space-y-4">
               <div className="space-y-1">
                 <p className="font-display text-[1.6rem]">App Store</p>
-                <p className="text-[15px] text-[var(--st-ink-soft)]">Apps to add to your Sparetime computer.</p>
+                <p className="text-[15px] text-[var(--st-ink-soft)]">Get apps, and manage the ones you have.</p>
               </div>
               <div role="group" aria-label="App Store view" className="flex flex-wrap gap-2">
                 <button type="button" aria-pressed={view === "browse"} onClick={() => show({})} className={`st-hand st-button ${view === "browse" ? "st-on" : ""}`}>
@@ -140,6 +153,14 @@ export default function MoreProgramsProgram() {
                 </button>
               </div>
             </header>
+            <p
+              ref={statusRef}
+              role="status"
+              tabIndex={-1}
+              className={view === "installed" && message ? "rounded-[var(--st-radius)] border border-[var(--st-line)] bg-[var(--st-surface-2)] p-3 text-sm" : "sr-only"}
+            >
+              {message}
+            </p>
             {view === "browse" ? (
               APP_STORE_SECTIONS.map((category) => (
                 <section key={category} aria-labelledby={`store-${category}`}>
@@ -154,7 +175,7 @@ export default function MoreProgramsProgram() {
             )}
           </>
         )}
-        <p role="status" className="sr-only">{message}</p>
+        {app ? <p role="status" className="sr-only">{message}</p> : null}
       </div>
     </ProgramWindow>
   );

@@ -253,3 +253,9 @@ export function startNewNotebook() {
   set({ phase: "ready", notes: [], selectedId: null, raw: null, saveStatus: "saved" });
   return true;
 }
+/** Drops this page's copy after the saved one was deleted, so it cannot be written back. */
+export function forgetNotes() {
+  dirty = false;
+  readBlocked = false;
+  set({ ...INITIAL });
+}

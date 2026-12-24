@@ -13,8 +13,8 @@ import { orderPrograms } from "@/lib/program-order";
 export function useLibraryPrograms() {
   const testAccess = useTestAccess();
   const { owned } = useOwnership();
-  const { installed, ready } = useInstalledPrograms();
+  const { installed, removed, ready } = useInstalledPrograms();
   const { programOrder } = usePreferences();
   const legacyInstalled = ready ? installed : undefined;
-  return orderPrograms(libraryPrograms({ owned, testAccess: testAccess === true, installed: legacyInstalled }), programOrder);
+  return orderPrograms(libraryPrograms({ owned, testAccess: testAccess === true, installed: legacyInstalled, removed }), programOrder);
 }

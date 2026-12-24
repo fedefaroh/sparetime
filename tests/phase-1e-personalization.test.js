@@ -172,7 +172,7 @@ test("1E order: draft reconciliation, moves and default arrangement", () => {
 
 test("1E order: one derivation for the environment and Settings; positions kept for the open program", () => {
   const hook = read("src/hooks/useLibraryPrograms.js");
-  assert.match(hook, /orderPrograms\(libraryPrograms\(\{ owned, testAccess: testAccess === true, installed: legacyInstalled \}\), programOrder\)/);
+  assert.match(hook, /orderPrograms\(libraryPrograms\(\{ owned, testAccess: testAccess === true, installed: legacyInstalled, removed \}\), programOrder\)/);
   const desktop = read("src/components/sparetime/Desktop.jsx");
   assert.match(desktop, /const programs = useLibraryPrograms\(\);/);
   assert.ok(!/libraryPrograms\(/.test(desktop));

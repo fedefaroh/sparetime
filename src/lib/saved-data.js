@@ -1,0 +1,48 @@
+// What each app keeps on this device. Uninstalling never touches it; deleting it
+// is a separate choice on the app's store page. An app missing here saves nothing.
+import { forgetJournal, JOURNAL_KEY } from "./journal-store.js";
+import { forgetNotes, NOTES_KEY } from "./notes-store.js";
+import { forgetPattern } from "./pattern-store.js";
+import { forgetDrawing } from "./pixel-draw-store.js";
+
+// keys: exact storage keys. backups: prefixes of the copies kept when saved data
+// could not be read. forget: drops the copy a store still holds in memory.
+export const SAVED_DATA = {
+  notes: { keys: [NOTES_KEY], backups: "sparetime.notes.backup.", forget: forgetNotes },
+  journal: { keys: [JOURNAL_KEY], backups: "sparetime.journal.backup.", forget: forgetJournal },
+  "pixel-draw": { keys: ["sparetime.pixeldraw.v1"], backups: "sparetime.pixeldraw.v1.backup.", forget: forgetDrawing },
+  "pattern-maker": { keys: ["sparetime.patternmaker.v1"], backups: "sparetime.patternmaker.v1.backup.", forget: forgetPattern },
+  falcon: { keys: ["sparetime.falcon.high-score"] },
+  hangman: { keys: ["sparetime.hangman.stats"] },
+  dice: { keys: ["sparetime.dice"] },
+  chess: { keys: ["sparetime.chess"] },
+  exchange: { keys: ["sparetime.exchange.simulation"] },
+};
+
+function storedKeys(id) {
+  const saved = Object.hasOwn(SAVED_DATA, id) ? SAVED_DATA[id] : null;
+  if (!saved) return [];
+  const all = Array.from({ length: window.localStorage.length }, (_, index) => window.localStorage.key(index));
+  return all.filter((key) => saved.keys.includes(key) || (saved.backups && key.startsWith(saved.backups)));
+}
+
+/** True when this device holds anything the app saved. */
+export function hasSavedData(id) {
+  try {
+    return storedKeys(id).length > 0;
+  } catch {
+    return false;
+  }
+}
+
+/** Permanently deletes what one app saved here. Returns true once nothing is left. */
+export function deleteSavedData(id) {
+  try {
+    storedKeys(id).forEach((key) => window.localStorage.removeItem(key));
+    if (storedKeys(id).length > 0) return false;
+  } catch {
+    return false;
+  }
+  SAVED_DATA[id]?.forget?.();
+  return true;
+}
