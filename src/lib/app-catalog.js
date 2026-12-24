@@ -63,11 +63,11 @@ const ENTRIES = [
     name: "Chess",
     icon: "/icons/chess.svg",
     category: "play",
-    blurb: "A full game for two on one screen.",
+    blurb: "Play the computer or a friend.",
     note: "Private preview",
     details: [
-      "Take turns on the same screen. Choose a piece to see everywhere it can go; castling, en passant and promotion are all included.",
-      "Check, checkmate and draws are called for you. Undo takes back a move, and your game is saved on this device.",
+      "Play the computer at Easy, Medium or Hard, as White or Black, or take turns with a friend on the same screen. Choose a piece to see everywhere it can go.",
+      "Every rule is included, and check, checkmate and draws are called for you. Undo takes back a move, and your game is saved on this device.",
     ],
   },
   {

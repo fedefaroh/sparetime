@@ -6,19 +6,21 @@ const ARROWS = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowR
 const describe = (piece) => (piece ? `${colorOf(piece) === "w" ? "white" : "black"} ${PIECE_NAMES[piece.toLowerCase()]}` : "empty");
 
 /**
- * The board from White's side. One square is in the tab order at a time and the
+ * The board from White's side, or Black's when `flipped`. One square is in the tab order at a time and the
  * arrow keys move between them. Like the pieces, its two shades are artwork.
  */
-export default function ChessBoard({ board, selected, targets, lastMove, checked, onSquare }) {
+export default function ChessBoard({ board, selected, targets, lastMove, checked, flipped = false, onSquare }) {
   const [focus, setFocus] = useState(52); // e2
   const ref = useRef(null);
+  // Turning the board round is reading its squares backwards.
+  const turned = (index) => (flipped ? 63 - index : index);
 
   const onKeyDown = (event) => {
     const step = ARROWS[event.key];
     if (!step) return;
     event.preventDefault();
-    const row = Math.min(7, Math.max(0, Math.floor(focus / 8) + step[0]));
-    const col = Math.min(7, Math.max(0, (focus % 8) + step[1]));
+    const row = Math.min(7, Math.max(0, Math.floor(turned(focus) / 8) + step[0]));
+    const col = Math.min(7, Math.max(0, (turned(focus) % 8) + step[1]));
     ref.current.children[row * 8 + col].focus();
   };
 
@@ -30,9 +32,11 @@ export default function ChessBoard({ board, selected, targets, lastMove, checked
       onKeyDown={onKeyDown}
       className="grid w-[min(100%,34rem,calc(100dvh-17rem))] min-w-[16rem] grid-cols-8 border border-[var(--st-border-strong)]"
     >
-      {board.map((piece, square) => {
-        const row = Math.floor(square / 8);
-        const col = square % 8;
+      {board.map((_, index) => {
+        const square = turned(index);
+        const piece = board[square];
+        const row = Math.floor(index / 8);
+        const col = index % 8;
         const light = (row + col) % 2 === 0;
         const target = targets.has(square);
         const moved = lastMove.includes(square);
@@ -49,7 +53,7 @@ export default function ChessBoard({ board, selected, targets, lastMove, checked
             onClick={() => onSquare(square)}
             className={`st-hand relative flex aspect-square min-w-0 items-center justify-center p-0 text-[#171717] focus-visible:z-10 ${shade}`}
           >
-            {col === 0 ? <span aria-hidden="true" className="absolute hidden left-0.5 top-0.5 text-xs leading-none sm:block">{8 - row}</span> : null}
+            {col === 0 ? <span aria-hidden="true" className="absolute hidden left-0.5 top-0.5 text-xs leading-none sm:block">{squareName(square)[1]}</span> : null}
             {row === 7 ? <span aria-hidden="true" className="absolute hidden bottom-0.5 right-0.5 text-xs leading-none sm:block">{squareName(square)[0]}</span> : null}
             {piece ? <ChessPiece type={piece.toLowerCase()} color={colorOf(piece)} className="relative h-[88%] w-[88%]" /> : null}
             {square === selected ? <span className="absolute inset-0 border-[3px] border-[#171717]" /> : null}

@@ -41,7 +41,13 @@ const APPS = {
     releases: [release("1.1", "2026-12-24", "Selected buttons are easy to read."), release("1.0", "2026-12-22", FIRST)],
   },
   dice: { saves: "Your number of dice and recent rolls", releases: [release("1.0", "2026-12-24", FIRST)] },
-  chess: { saves: "Your current game", releases: [release("1.0", "2026-12-24", FIRST)] },
+  chess: {
+    saves: "Your current game",
+    releases: [
+      release("1.1", "2026-12-24", "Play against the computer at Easy, Medium or Hard, as White or Black.", "Turn the board round."),
+      release("1.0", "2026-12-24", FIRST),
+    ],
+  },
   journal: { saves: "Your journal", releases: [release("1.0", "2026-12-24", FIRST)] },
   exchange: {
     saves: "Your simulated market",
