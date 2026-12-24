@@ -37,6 +37,11 @@ export const PROGRAM_AVAILABILITY = Object.freeze({
     listed: true,
     installable: true,
   }),
+  dice: Object.freeze({
+    state: AVAILABILITY.PRIVATE,
+    listed: true,
+    installable: true,
+  }),
   exchange: Object.freeze({
     state: AVAILABILITY.PRIVATE,
     listed: true,
