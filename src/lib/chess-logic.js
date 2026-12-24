@@ -4,6 +4,7 @@
 // or "e7e8q" when a pawn is promoted.
 export const CHESS_KEY = "sparetime.chess";
 export const PROMOTIONS = ["q", "r", "b", "n"];
+export const LEVELS = ["easy", "medium", "hard"];
 
 const FILES = "abcdefgh";
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -63,7 +64,7 @@ export const inCheck = (position, color = position.turn) =>
   isAttacked(position.board, kingSquare(position, color), other(color));
 
 /** Moves that follow how each piece travels, before asking whether the king is left in check. */
-function candidateMoves({ board, turn, castling, ep }) {
+export function candidateMoves({ board, turn, castling, ep }) {
   const moves = [];
   board.forEach((piece, from) => {
     if (colorOf(piece) !== turn) return;
@@ -137,8 +138,11 @@ export const legalMoves = (position) =>
 
 export const moveText = ({ from, to, promotion = "" }) => squareName(from) + squareName(to) + promotion;
 
-/** A game is its moves, plus every position they passed through (one more than the moves). */
-export const newGame = () => ({ moves: [], positions: [fromFen(START)] });
+/**
+ * A game is its moves, plus every position they passed through (one more than the
+ * moves). `opponent` is null for two people, or the computer's { side, level }.
+ */
+export const newGame = (opponent = null) => ({ opponent, moves: [], positions: [fromFen(START)] });
 export const currentPosition = (game) => game.positions.at(-1);
 
 /** Plays a legal move; anything else, or any move after the end, returns the same game. */
@@ -146,15 +150,21 @@ export function play(game, text) {
   if (outcome(game)) return game;
   const position = currentPosition(game);
   const move = legalMoves(position).find((candidate) => moveText(candidate) === text);
-  return move ? { moves: [...game.moves, text], positions: [...game.positions, applyMove(position, move)] } : game;
+  return move ? { ...game, moves: [...game.moves, text], positions: [...game.positions, applyMove(position, move)] } : game;
 }
 
-export const undo = (game) =>
-  game.moves.length ? { moves: game.moves.slice(0, -1), positions: game.positions.slice(0, -1) } : game;
+const back = (game, count) => ({ ...game, moves: game.moves.slice(0, -count), positions: game.positions.slice(0, -count) });
+
+/** Takes back a move. Against the computer, goes back to the person's own last turn. */
+export function undo(game) {
+  const against = game.opponent && currentPosition(game).turn !== game.opponent.side;
+  const count = against ? 2 : 1;
+  return game.moves.length >= count ? back(game, count) : game;
+}
 
 // Two positions are the same only when the same moves are possible, so an en
 // passant square counts only while a pawn can really capture there.
-function positionKey(position) {
+export function positionKey(position) {
   const { board, turn, castling, ep } = position;
   const canPass = ep >= 0 && legalMoves(position).some(({ from, to }) => to === ep && board[from].toLowerCase() === "p");
   return [board.map((piece) => piece || ".").join(""), turn, castling, canPass ? ep : ""].join("|");
@@ -184,14 +194,17 @@ export function outcome(game) {
   return null;
 }
 
-export const saveText = (game) => JSON.stringify({ version: 1, moves: game.moves });
+export const saveText = (game) => JSON.stringify({ version: 1, moves: game.moves, ...(game.opponent && { opponent: game.opponent }) });
+
+const readOpponent = (saved) =>
+  saved && ["w", "b"].includes(saved.side) && LEVELS.includes(saved.level) ? { side: saved.side, level: saved.level } : null;
 
 /** The saved game, replayed move by move; a new game when it is missing or damaged. */
 export function parseChess(raw) {
   try {
-    const { version, moves } = JSON.parse(raw);
+    const { version, moves, opponent } = JSON.parse(raw);
     if (version !== 1 || !Array.isArray(moves)) return newGame();
-    let game = newGame();
+    let game = newGame(readOpponent(opponent));
     for (const text of moves) {
       const next = play(game, text);
       if (next === game) return newGame();
