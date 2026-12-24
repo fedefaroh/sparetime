@@ -177,3 +177,16 @@ export function clearDrawing() {
   save();
   notify();
 }
+/** Drops this page's copy after the saved one was deleted, so it cannot be written back. */
+export function forgetDrawing() {
+  cells = new Uint8Array(SIZE * SIZE);
+  history = [];
+  before = null;
+  changed = false;
+  loaded = false;
+  readBlocked = false;
+  saveStatus = "idle";
+  phase = "idle";
+  raw = null;
+  notify();
+}

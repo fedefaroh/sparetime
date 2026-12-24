@@ -1,18 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { APP_STORE_IDS, APP_STORE_PROGRAMS } from "../src/lib/app-catalog.js";
+import { APP_STORE_IDS, APP_STORE_PROGRAMS, BUILT_IN_ID_SET } from "../src/lib/app-catalog.js";
 import { existsSync } from "node:fs";
 import { CATEGORIES, libraryPrograms, programEntry } from "../src/lib/machine.js";
 import { APP_STORE_SECTIONS } from "../src/lib/app-catalog.js";
 import { hasOpenAccess, requiresInstallation } from "../src/lib/availability.js";
 import { PAID_IDS } from "../src/lib/paid-catalog.js";
-import { MORE_PROGRAMS } from "../src/lib/programs.js";
+import { MORE_PROGRAMS, RESERVED_PROGRAMS } from "../src/lib/programs.js";
 
 const ids = (list) => list.map((program) => program.id);
+const BUILT_INS = ids(RESERVED_PROGRAMS);
+const OPTIONAL = APP_STORE_IDS.filter((id) => !BUILT_IN_ID_SET.has(id));
 
-test("App Store catalog has the private-preview programs and every paid-catalog program", () => {
+test("App Store catalog has the private-preview programs, every paid-catalog program and every built-in", () => {
   assert.deepEqual(APP_STORE_IDS.slice(0, 6), ["falcon", "hangman", "dice", "chess", "journal", "exchange"]);
-  assert.deepEqual(APP_STORE_IDS.slice(6).sort(), [...PAID_IDS].sort());
+  assert.deepEqual(OPTIONAL.slice(6).sort(), [...PAID_IDS].sort());
+  assert.deepEqual([...BUILT_IN_ID_SET].sort(), [...BUILT_INS].sort());
   assert.equal(APP_STORE_PROGRAMS[0].name, "Falcon");
   assert.equal(APP_STORE_PROGRAMS[0].category, "play");
   assert.equal(APP_STORE_PROGRAMS[1].name, "Hangman");
@@ -51,8 +54,8 @@ test("every store app has what its page needs, and sits in one store section", (
   }
 });
 
-test("every store app appears once installed, for guests too, and hides when removed", () => {
-  for (const id of APP_STORE_IDS) {
+test("every optional app appears once installed, for guests too, and hides when removed", () => {
+  for (const id of OPTIONAL) {
     assert.ok(ids(libraryPrograms({ installed: new Set([id]) })).includes(id), id);
     assert.ok(!ids(libraryPrograms({ owned: new Set(PAID_IDS), installed: new Set() })).includes(id), id);
   }
@@ -63,5 +66,5 @@ test("the free release opens four paid programs; Signal Room's full investigatio
   assert.equal(hasOpenAccess("signal-room"), false);
   assert.equal(hasOpenAccess("notes"), false);
   // The Third Channel article opens Signal Room's free part without installing it.
-  assert.deepEqual(APP_STORE_IDS.filter((id) => !requiresInstallation(id)), ["signal-room"]);
+  assert.deepEqual(OPTIONAL.filter((id) => !requiresInstallation(id)), ["signal-room"]);
 });

@@ -201,3 +201,17 @@ export function clearTile() {
   save();
   notify();
 }
+/** Drops this page's copy after the saved one was deleted, so it cannot be written back. */
+export function forgetPattern() {
+  cells = new Uint8Array(TILE * TILE);
+  mode = "repeat";
+  history = [];
+  before = null;
+  changed = false;
+  loaded = false;
+  readBlocked = false;
+  saveStatus = "idle";
+  phase = "idle";
+  raw = null;
+  notify();
+}

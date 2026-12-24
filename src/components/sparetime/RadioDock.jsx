@@ -1,9 +1,11 @@
+import { useInstalledPrograms } from "@/components/sparetime/InstalledProgramsProvider";
 import { toggleRadio, useRadio } from "@/lib/playback";
 
 /** Desktop control for Radio. Hidden until Radio has been used this session. */
 export default function RadioDock() {
   const radio = useRadio();
-  if (!radio.used) return null;
+  const { isInstalled } = useInstalledPrograms();
+  if (!radio.used || !isInstalled("radio")) return null;
 
   const state = radio.error
     ? "could not load"

@@ -13,12 +13,13 @@ const isRestricted = (programId) =>
 /** Returns resolve(programId) bound to the existing paid-program access rule. */
 export function useProgramResolver() {
   const access = useProgramAccess();
-  const { isInstalled, ready } = useInstalledPrograms();
+  const { isInstalled, removed, ready } = useInstalledPrograms();
   return (programId) => resolveProgram(programId, {
     checking: access.checking || !ready,
     canOpen: (id) => isProgramLaunchable(id)
+      && !removed.has(id)
       && (!requiresInstallation(id) || isInstalled(id))
       && (hasOpenAccess(id) || access.canOpen(id)),
-    isRestricted: (id) => isRestricted(id) || requiresInstallation(id),
+    isRestricted: (id) => isRestricted(id) || requiresInstallation(id) || removed.has(id),
   });
 }

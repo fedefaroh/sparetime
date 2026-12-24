@@ -1,14 +1,30 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import ProgramGlyph from "@/components/sparetime/ProgramGlyph";
+import StoreConfirm from "@/components/sparetime/more/StoreConfirm";
+import { useUninstall } from "@/components/sparetime/more/useUninstall";
 import { CATEGORIES } from "@/lib/machine";
+import { hasSavedData } from "@/lib/saved-data";
 
-/** One app's page in the App Store: what it is, a picture of it, and Install, Open or Remove. */
-export default function StoreAppPage({ program, installed, notice, backLabel, onBack, onInstall, onOpen, onRemove }) {
+/** One app's page in the App Store: what it is, a picture of it, and Install, Open or Uninstall. */
+export default function StoreAppPage({ program, installed, notice, backLabel, onBack, onInstall, onOpen, onUninstall, onDeleteData }) {
   const actionRef = useRef(null);
-  const remove = () => {
-    // Remove disappears with the app, so keep keyboard focus beside it.
+  const [saved, setSaved] = useState(false);
+  const [erasing, setErasing] = useState(false);
+  const { ask, confirm } = useUninstall(program, (removed) => {
+    // Uninstall disappears with the app, so keep keyboard focus beside it.
     actionRef.current?.focus();
-    onRemove(program);
+    onUninstall(removed);
+  });
+
+  useEffect(() => {
+    setSaved(hasSavedData(program.id));
+    setErasing(false);
+  }, [program.id, installed]);
+
+  const erase = () => {
+    setErasing(false);
+    actionRef.current?.focus();
+    if (onDeleteData(program)) setSaved(false);
   };
 
   return (
@@ -35,14 +51,33 @@ export default function StoreAppPage({ program, installed, notice, backLabel, on
           >
             {installed ? "Open" : "Install"}
           </button>
-          {installed ? (
-            <button type="button" onClick={remove} className="st-hand st-button">Remove</button>
+          {installed && !confirm ? (
+            <button type="button" id={`uninstall-${program.id}`} onClick={ask} className="st-hand st-button">Uninstall</button>
           ) : null}
         </div>
       </header>
 
-      {notice ? (
+      {confirm ? <StoreConfirm {...confirm} /> : null}
+
+      {notice && !confirm ? (
         <p className="rounded-[var(--st-radius)] border border-[var(--st-line)] bg-[var(--st-surface-2)] p-3 text-sm">{notice}</p>
+      ) : null}
+
+      {saved && !installed ? (
+        erasing ? (
+          <StoreConfirm
+            label={`Delete what you saved in ${program.name}`}
+            question={`Permanently delete everything you saved in ${program.name} on this device? This can't be undone.`}
+            action="Delete permanently"
+            onConfirm={erase}
+            onCancel={() => setErasing(false)}
+          />
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="min-w-[14rem] flex-1 text-sm text-[var(--st-ink-soft)]">This device still has what you saved in {program.name}. Install it again to get it back.</p>
+            <button type="button" onClick={() => setErasing(true)} className="st-hand st-button">Delete saved data</button>
+          </div>
+        )
       ) : null}
 
       <section aria-labelledby="store-app-about" className="space-y-2">

@@ -3,12 +3,21 @@
 // or enabled later without deleting its implementation.
 import { getProgramAvailability } from "./availability.js";
 import { findPaidProgram } from "./paid-catalog.js";
+import { RESERVED_PROGRAMS } from "./programs.js";
 
 // Names, icons and captions of paid-catalog programs come from that catalog, so
 // the two can never drift.
 function fromPaidCatalog(id) {
   const { name, icon, blurb } = findPaidProgram(id);
   return { id, name, icon, blurb };
+}
+
+// Apps that come with Sparetime. They start installed, and can be uninstalled
+// and installed again like any other. The App Store and Settings are not listed:
+// without them there would be no way to get an app back.
+function fromDesktop(id) {
+  const { name, icon } = RESERVED_PROGRAMS.find((program) => program.id === id);
+  return { id, name, icon, builtIn: true, note: "Comes with Sparetime" };
 }
 
 const ENTRIES = [
@@ -117,6 +126,92 @@ const ENTRIES = [
     note: "Free",
     details: ["Draw on a small 8 by 8 tile and watch it repeat, mirror or rotate into a full pattern as you work."],
   },
+  {
+    ...fromDesktop("notes"),
+    category: "everyday",
+    blurb: "Write, list and keep what matters.",
+    details: [
+      "Write notes and lists, each with its own title. Export any note as a file.",
+      "Notes save as you type and stay on this device. Deleted notes wait in Recently Deleted until you remove them for good.",
+    ],
+  },
+  {
+    ...fromDesktop("calendar"),
+    category: "everyday",
+    blurb: "The month at a glance.",
+    details: [
+      "See any month, with today marked. Step back and forward a month at a time, or jump straight back to today.",
+      "It shows dates only; it doesn't keep events.",
+    ],
+  },
+  {
+    ...fromDesktop("clock"),
+    category: "everyday",
+    blurb: "The time, a stopwatch and a timer.",
+    details: [
+      "Switch between the time, a timer and a stopwatch. The timer and stopwatch keep going while you use other apps.",
+      "Reloading the page resets them.",
+    ],
+  },
+  {
+    ...fromDesktop("calculator"),
+    category: "everyday",
+    blurb: "Quick sums, nothing more.",
+    details: [
+      "Add, subtract, multiply and divide, on screen or with your keyboard.",
+    ],
+  },
+  {
+    ...fromDesktop("internet"),
+    category: "everyday",
+    blurb: "Read pages from a small, quiet archive.",
+    details: [
+      "Search and read Sparetime's own pages, and follow the links between them. Every page is fictional, and it doesn't reach the real internet.",
+    ],
+  },
+  {
+    ...fromDesktop("camera"),
+    category: "make",
+    blurb: "Take a photo and keep it.",
+    details: [
+      "Take one black-and-white, pixel-dithered photo at a time, with a self-timer if you want one.",
+      "Photos are made on this device. Nothing is kept unless you download it.",
+    ],
+  },
+  {
+    ...fromDesktop("pixel-draw"),
+    category: "make",
+    blurb: "Draw small pictures one pixel at a time.",
+    details: [
+      "Draw on a 32 by 32 grid with a pencil and an eraser. Undo mistakes, and export your picture as a PNG.",
+      "Your drawing is saved on this device.",
+    ],
+  },
+  {
+    ...fromDesktop("tic-tac-toe"),
+    category: "play",
+    blurb: "Noughts and crosses, with the score kept.",
+    details: [
+      "Two players take turns on one screen, and X always starts.",
+      "The score is kept until you reload the page.",
+    ],
+  },
+  {
+    ...fromDesktop("radio"),
+    category: "listen",
+    blurb: "Quiet music while you do other things.",
+    details: [
+      "Three quiet tracks. The music keeps playing when you close the window, with a pause button at the bottom of the screen.",
+    ],
+  },
+  {
+    ...fromDesktop("video"),
+    category: "listen",
+    blurb: "Short clips to watch.",
+    details: [
+      "Pick a clip from a small shelf and watch it. Radio pauses while a clip plays.",
+    ],
+  },
 ];
 
 export const APP_STORE_PROGRAMS = ENTRIES.map((program) => ({
@@ -127,9 +222,10 @@ export const APP_STORE_PROGRAMS = ENTRIES.map((program) => ({
 
 export const APP_STORE_IDS = APP_STORE_PROGRAMS.map((program) => program.id);
 export const APP_STORE_ID_SET = new Set(APP_STORE_IDS);
+export const BUILT_IN_ID_SET = new Set(APP_STORE_PROGRAMS.filter((program) => program.builtIn).map((program) => program.id));
 
 /** Store sections, in shelf order. Labels come from CATEGORIES in machine.js. */
-export const APP_STORE_SECTIONS = ["play", "make", "everyday"];
+export const APP_STORE_SECTIONS = ["everyday", "make", "play", "listen"];
 
 export function isAppStoreProgram(id) {
   return APP_STORE_ID_SET.has(id);
