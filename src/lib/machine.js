@@ -42,7 +42,7 @@ export const PROGRAM_META = [
   { id: "signal-room", category: "play", layout: "page" },
   { id: "radio", category: "listen", layout: "pocket", description: "Quiet music while you do other things." },
   { id: "video", category: "listen", layout: "stage", description: "Short clips to watch." },
-  { id: "more-programs", category: "system", layout: "page", description: "Find more programs for Sparetime." },
+  { id: "more-programs", category: "system", layout: "page", description: "Find and install programs for Sparetime." },
   { id: "settings", category: "system", layout: "pocket", description: "Appearance, program order and the cursor." },
   // Keeps its route and works as before; never shown in the Program Library.
   { id: "window-test", category: "system", layout: "page", hidden: true },
@@ -78,8 +78,8 @@ export function programEntry(id) {
 
 /**
  * The visible Program Library, in order. Built-ins are always visible; store
- * programs require installation; legacy paid programs also require ownership
- * or test access.
+ * programs, the paid catalog included, appear once installed. Appearing here
+ * grants nothing: opening is still decided by the program resolver.
  * `owned` is a Set of program ids.
  */
 export function libraryPrograms({ owned = new Set(), testAccess = false, installed } = {}) {
@@ -87,10 +87,10 @@ export function libraryPrograms({ owned = new Set(), testAccess = false, install
     (meta) => {
       if (meta.hidden) return false;
       if (!isProgramListed(meta.id)) return false;
+      // Before the install list is known, paid programs follow the account alone.
+      if (installed === undefined && PAID_IDS.has(meta.id)) return owned.has(meta.id) || (testAccess && TEST_IDS.has(meta.id));
       if (APP_STORE_IDS.has(meta.id)) return installed?.has(meta.id) === true;
-      if (!PAID_IDS.has(meta.id)) return true;
-      const installedHere = installed === undefined || installed.has(meta.id);
-      return installedHere && (owned.has(meta.id) || (testAccess && TEST_IDS.has(meta.id)));
+      return true;
     },
   ).map((meta) => programEntry(meta.id));
 }

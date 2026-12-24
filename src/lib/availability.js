@@ -13,6 +13,16 @@ const DEFAULT = Object.freeze({
   installable: false,
 });
 
+// Paid-catalog programs currently released free: once installed, anyone may open
+// them. Set openAccess to false to charge again; the paid catalog, ownership
+// records and server checks are untouched by it.
+const FREE_RELEASE = Object.freeze({
+  state: AVAILABILITY.PUBLIC,
+  listed: true,
+  installable: true,
+  openAccess: true,
+});
+
 // Founder/development releases live here until their public release decision.
 // Adding a new program means adding one row, not creating a second visibility
 // or storefront system.
@@ -32,6 +42,18 @@ export const PROGRAM_AVAILABILITY = Object.freeze({
     listed: true,
     installable: true,
   }),
+  mothlight: FREE_RELEASE,
+  "photo-booth": FREE_RELEASE,
+  "pattern-maker": FREE_RELEASE,
+  "last-kick": FREE_RELEASE,
+  // Its first transmission is free for everyone and opens from The Third Channel
+  // article without installing. The full investigation stays entitlement-checked.
+  "signal-room": Object.freeze({
+    state: AVAILABILITY.PUBLIC,
+    listed: true,
+    installable: true,
+    opensUninstalled: true,
+  }),
 });
 
 export function getProgramAvailability(programId) {
@@ -48,5 +70,11 @@ export function isProgramLaunchable(programId) {
 }
 
 export function requiresInstallation(programId) {
-  return getProgramAvailability(programId).installable;
+  const availability = getProgramAvailability(programId);
+  return availability.installable && availability.opensUninstalled !== true;
+}
+
+/** Released free of charge: opening it needs no account or entitlement. */
+export function hasOpenAccess(programId) {
+  return getProgramAvailability(programId).openAccess === true;
 }

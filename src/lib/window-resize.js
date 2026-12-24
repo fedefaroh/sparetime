@@ -5,7 +5,7 @@ const media = { minWidth: 360, minHeight: 220, maxWidth: 1080, maxHeight: 900 };
 const game = { minWidth: 360, minHeight: 260, maxWidth: 1000, maxHeight: 900 };
 export const WINDOW_PROFILES = {
   Notes: workspace, Internet: workspace, Calendar: workspace, "Pixel Draw": workspace,
-  "More Programs": workspace, "Signal Room": workspace, "Pattern Maker": workspace,
+  "App Store": workspace, "Signal Room": workspace, "Pattern Maker": workspace,
   Calculator: { ...compact, minHeight: 340 }, Clock: compact, Radio: compact, Settings: compact,
   Camera: media, Video: media, "Photo Booth": media,
   "Tic-Tac-Toe": game, Mothlight: game, "Last Kick": game, "Window Test": workspace, Sparetime: compact,

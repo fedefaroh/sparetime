@@ -18,10 +18,11 @@ export const RESERVED_PROGRAMS = [
   { id: "tic-tac-toe", name: "Tic-Tac-Toe", icon: "/icons/tic-tac-toe.svg" },
 ];
 
+// The App Store. Its id stays "more-programs": routes, saved order and history use it.
 export const MORE_PROGRAMS = {
   id: "more-programs",
-  name: "More Programs",
-  icon: "/icons/more-programs.svg",
+  name: "App Store",
+  icon: "/icons/app-store.svg",
 };
 
 const SETTINGS_SVG =
