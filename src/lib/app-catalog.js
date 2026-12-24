@@ -37,6 +37,18 @@ const ENTRIES = [
     ],
   },
   {
+    id: "dice",
+    name: "Dice",
+    icon: "/icons/dice.svg",
+    category: "play",
+    blurb: "Roll up to six dice and see the total.",
+    note: "Private preview",
+    details: [
+      "Choose from one to six dice and roll. Each roll shows its faces and total, with your last ten rolls listed below.",
+      "Your number of dice and recent rolls are kept on this device.",
+    ],
+  },
+  {
     id: "exchange",
     name: "Sparetime Exchange",
     icon: "/icons/exchange.svg",
