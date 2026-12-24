@@ -97,6 +97,18 @@ const ENTRIES = [
     ],
   },
   {
+    id: "roundhouse",
+    name: "Roundhouse",
+    icon: "/icons/roundhouse.svg",
+    category: "everyday",
+    blurb: "A round timer with rests between.",
+    note: "Private preview",
+    details: [
+      "Set the number of rounds, how long each one lasts and the rest between them. A sound marks every change, so you don't have to watch the screen.",
+      "The timer keeps going while you use other programs. Your settings are saved on this device.",
+    ],
+  },
+  {
     id: "exchange",
     name: "Sparetime Exchange",
     icon: "/icons/exchange.svg",

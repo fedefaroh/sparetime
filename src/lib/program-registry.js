@@ -18,6 +18,7 @@ import PhotoBoothProgram from "@/components/sparetime/programs/PhotoBoothProgram
 import NotesProgram from "@/components/sparetime/programs/NotesProgram";
 import PixelDrawProgram from "@/components/sparetime/programs/PixelDrawProgram";
 import RadioProgram from "@/components/sparetime/programs/RadioProgram";
+import RoundhouseProgram from "@/components/sparetime/programs/RoundhouseProgram";
 import SettingsProgram from "@/components/sparetime/programs/SettingsProgram";
 import SignalRoomProgram from "@/components/sparetime/programs/SignalRoomProgram";
 import TicTacToeProgram from "@/components/sparetime/programs/TicTacToeProgram";
@@ -38,6 +39,7 @@ export const PROGRAM_COMPONENTS = {
   chess: ChessProgram,
   wardrobe: WardrobeProgram,
   fieldhouse: FieldhouseProgram,
+  roundhouse: RoundhouseProgram,
   dice: DiceProgram,
   exchange: ExchangeProgram,
   internet: InternetProgram,
