@@ -71,18 +71,6 @@ const ENTRIES = [
     ],
   },
   {
-    id: "journal",
-    name: "Sparetime Journal",
-    icon: "/icons/journal.svg",
-    category: "everyday",
-    blurb: "One page a day, kept on this device.",
-    note: "Private preview",
-    details: [
-      "Opens on today's page, ready to write. Go back to any earlier day to read it, change it, or fill in one you missed.",
-      "Everything saves as you type and stays on this device. You can export any page as a text file.",
-    ],
-  },
-  {
     id: "exchange",
     name: "Sparetime Exchange",
     icon: "/icons/exchange.svg",
@@ -227,7 +215,7 @@ export const APP_STORE_ID_SET = new Set(APP_STORE_IDS);
 export const BUILT_IN_ID_SET = new Set(APP_STORE_PROGRAMS.filter((program) => program.builtIn).map((program) => program.id));
 
 /** The app on the App Store's front page. Change it here. */
-export const FEATURED_ID = "journal";
+export const FEATURED_ID = "chess";
 
 /** Store sections, in shelf order. Labels come from CATEGORIES in machine.js. */
 export const APP_STORE_SECTIONS = ["everyday", "make", "play", "listen"];

@@ -1,6 +1,5 @@
 // What each app keeps on this device. Uninstalling never touches it; deleting it
 // is a separate choice on the app's store page. An app missing here saves nothing.
-import { forgetJournal, JOURNAL_KEY } from "./journal-store.js";
 import { forgetNotes, NOTES_KEY } from "./notes-store.js";
 import { forgetPattern } from "./pattern-store.js";
 import { forgetDrawing } from "./pixel-draw-store.js";
@@ -9,7 +8,6 @@ import { forgetDrawing } from "./pixel-draw-store.js";
 // could not be read. forget: drops the copy a store still holds in memory.
 export const SAVED_DATA = {
   notes: { keys: [NOTES_KEY], backups: "sparetime.notes.backup.", forget: forgetNotes },
-  journal: { keys: [JOURNAL_KEY], backups: "sparetime.journal.backup.", forget: forgetJournal },
   "pixel-draw": { keys: ["sparetime.pixeldraw.v1"], backups: "sparetime.pixeldraw.v1.backup.", forget: forgetDrawing },
   "pattern-maker": { keys: ["sparetime.patternmaker.v1"], backups: "sparetime.patternmaker.v1.backup.", forget: forgetPattern },
   falcon: { keys: ["sparetime.falcon.high-score"] },
