@@ -40,8 +40,9 @@ export default function ProgramWindow({
       const style = getComputedStyle(body);
       const full = frame.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
       const content = body.querySelector(":scope > [data-window-content]");
-      const max = content ? parseFloat(getComputedStyle(content).maxWidth) : NaN;
-      const width = Number.isFinite(max) ? Math.min(full, max) : full;
+      // Stage and Pocket content is capped at "100%", which is the full width, not 100 pixels.
+      const cap = content ? getComputedStyle(content).maxWidth : "none";
+      const width = cap.endsWith("px") ? Math.min(full, parseFloat(cap)) : full;
       body.dataset.windowWide = String(width >= 560);
       body.dataset.windowMid = String(width >= 480);
       body.dataset.windowNotes = String(width >= 600);

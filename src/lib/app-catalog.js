@@ -99,7 +99,11 @@ const ENTRIES = [
     ...fromPaidCatalog("mothlight"),
     category: "play",
     note: "Free",
-    details: ["Hold to climb and release to land. Guide the moth from porch light to porch light until the route is complete."],
+    details: [
+      "Hold to climb and let go to come down. Guide the moth from light to light across six nights, each with something new: longer flights, breezes, bats, swaying lanterns and a storm.",
+      "Finish the first night to open Until morning, where the lights never end. Land in the middle of a light to make it bright.",
+      "Your best flight on each night is saved on this device.",
+    ],
   },
   {
     ...fromPaidCatalog("last-kick"),

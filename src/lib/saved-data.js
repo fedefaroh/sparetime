@@ -16,6 +16,7 @@ export const SAVED_DATA = {
   dice: { keys: ["sparetime.dice"] },
   chess: { keys: ["sparetime.chess", "sparetime.chess.records"] },
   roundhouse: { keys: ["sparetime.roundhouse.records"] },
+  mothlight: { keys: ["sparetime.mothlight.records"] },
   exchange: { keys: ["sparetime.exchange.simulation"] },
 };
 
