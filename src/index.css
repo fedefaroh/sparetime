@@ -885,6 +885,7 @@
 [data-window-wide="true"] .window-wide\:text-left { text-align:left; }
 [data-window-wide="true"] .window-wide\:w-40 { width:10rem; }
 [data-window-wide="true"] .window-wide\:w-48 { width:12rem; }
+[data-window-wide="true"] .window-wide\:w-60 { width:15rem; }
 [data-window-wide="true"] .window-wide\:w-\[min\(60cqw\,60dvh\,22rem\)\] { width:min(60dvh,22rem); }
 [data-window-wide="true"] .window-wide\:w-auto { width:auto; }
 [data-window-notes="true"] .window-notes\:border-\[var\(--st-line\)\] { border-color:var(--st-line); }

@@ -1,10 +1,9 @@
-// The current Last Kick run, kept for this page session so closing and
-// reopening the window returns to it, paused. A full refresh starts a new run.
-import { cloneRun } from "@/lib/lastkick-engine";
+// A game left unfinished, kept in memory so closing and reopening the window
+// returns to it, paused. A refresh starts fresh; records are saved separately.
+let kept = null;
 
-let saved = null;
-
-export const saveKickRun = (run) => {
-  saved = cloneRun(run);
+export const keepRun = (run) => {
+  const underway = run && run.phase !== "over" && run.phase !== "complete" && (run.kicks.length > 0 || run.phase !== "aim");
+  kept = underway ? { ...run, charging: false, charge: 0 } : null;
 };
-export const peekKickRun = () => saved;
+export const keptRun = () => kept;
