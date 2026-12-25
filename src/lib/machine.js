@@ -38,7 +38,7 @@ export const PROGRAM_META = [
   { id: "falcon", category: "play", layout: "stage", description: "Fly through an ever-tightening sky." },
   { id: "hangman", category: "play", layout: "page", description: "Find the word before the last line is drawn." },
   { id: "dice", category: "play", layout: "pocket", description: "Roll up to six dice." },
-  { id: "chess", category: "play", layout: "pocket", description: "Play the computer or a friend." },
+  { id: "chess", category: "play", layout: "stage", description: "Play the computer or a friend." },
   { id: "roundhouse", category: "play", layout: "stage", description: "Six fighters, best of three rounds." },
   { id: "exchange", category: "everyday", layout: "page", description: "Watch a fictional market and make simulated decisions." },
   { id: "last-kick", category: "play", layout: "stage" },
