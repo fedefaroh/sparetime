@@ -67,7 +67,8 @@ const ENTRIES = [
     note: "Private preview",
     details: [
       "Play the computer at Easy, Medium or Hard, as White or Black, or take turns with a friend on the same screen. Choose a piece to see everywhere it can go.",
-      "Every rule is included, and check, checkmate and draws are called for you. Undo takes back a move, and your game is saved on this device.",
+      "Every rule is included, and check, checkmate and draws are called for you. Undo takes back a move, and the move list lets you look back through the whole game.",
+      "Your game, and your wins, losses and draws against each level, are saved on this device.",
     ],
   },
   {

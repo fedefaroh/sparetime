@@ -39,7 +39,7 @@ test("an uninstalled built-in is locked wherever it is opened from", () => {
 });
 
 test("saved data belongs to store apps, and its keys match the ones the apps use", () => {
-  const source = ["src/lib/pixel-draw-store.js", "src/lib/pattern-store.js", "src/lib/dice-logic.js", "src/lib/chess-logic.js", "src/lib/roundhouse-records.js", "src/lib/ttt-logic.js", "src/lib/notes-store.js",
+  const source = ["src/lib/pixel-draw-store.js", "src/lib/pattern-store.js", "src/lib/dice-logic.js", "src/lib/chess-logic.js", "src/lib/chess-records.js", "src/lib/roundhouse-records.js", "src/lib/ttt-logic.js", "src/lib/notes-store.js",
     ...["Falcon", "Hangman", "Exchange"].map((name) => `src/components/sparetime/programs/${name}Program.jsx`)].map(read).join("\n");
   for (const [id, { keys }] of Object.entries(SAVED_DATA)) {
     assert.ok(APP_STORE_ID_SET.has(id), id);

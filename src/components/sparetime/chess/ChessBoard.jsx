@@ -9,7 +9,7 @@ const describe = (piece) => (piece ? `${colorOf(piece) === "w" ? "white" : "blac
  * The board from White's side, or Black's when `flipped`. One square is in the tab order at a time and the
  * arrow keys move between them. Like the pieces, its two shades are artwork.
  */
-export default function ChessBoard({ board, selected, targets, lastMove, checked, flipped = false, onSquare }) {
+export default function ChessBoard({ board, selected, targets, lastMove, checked, flipped = false, label = "Chess board", onSquare }) {
   const [focus, setFocus] = useState(52); // e2
   const ref = useRef(null);
   // Turning the board round is reading its squares backwards.
@@ -28,9 +28,9 @@ export default function ChessBoard({ board, selected, targets, lastMove, checked
     <div
       ref={ref}
       role="group"
-      aria-label="Chess board"
+      aria-label={label}
       onKeyDown={onKeyDown}
-      className="grid w-[min(100%,34rem,calc(100dvh-17rem))] min-w-[16rem] grid-cols-8 border border-[var(--st-border-strong)]"
+      className="grid w-full grid-cols-8 border border-[var(--st-border-strong)]"
     >
       {board.map((_, index) => {
         const square = turned(index);

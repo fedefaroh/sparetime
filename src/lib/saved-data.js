@@ -14,7 +14,7 @@ export const SAVED_DATA = {
   falcon: { keys: ["sparetime.falcon.high-score"] },
   hangman: { keys: ["sparetime.hangman.stats"] },
   dice: { keys: ["sparetime.dice"] },
-  chess: { keys: ["sparetime.chess"] },
+  chess: { keys: ["sparetime.chess", "sparetime.chess.records"] },
   roundhouse: { keys: ["sparetime.roundhouse.records"] },
   exchange: { keys: ["sparetime.exchange.simulation"] },
 };

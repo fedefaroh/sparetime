@@ -5,6 +5,7 @@
 export const CHESS_KEY = "sparetime.chess";
 export const PROMOTIONS = ["q", "r", "b", "n"];
 export const LEVELS = ["easy", "medium", "hard"];
+export const LEVEL_NAMES = { easy: "Easy", medium: "Medium", hard: "Hard" };
 
 const FILES = "abcdefgh";
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -141,6 +142,7 @@ export const moveText = ({ from, to, promotion = "" }) => squareName(from) + squ
 /**
  * A game is its moves, plus every position they passed through (one more than the
  * moves). `opponent` is null for two people, or the computer's { side, level }.
+ * `resigned` is the side that gave up, only on a game that ended that way.
  */
 export const newGame = (opponent = null) => ({ opponent, moves: [], positions: [fromFen(START)] });
 export const currentPosition = (game) => game.positions.at(-1);
@@ -155,8 +157,19 @@ export function play(game, text) {
 
 const back = (game, count) => ({ ...game, moves: game.moves.slice(0, -count), positions: game.positions.slice(0, -count) });
 
-/** Takes back a move. Against the computer, goes back to the person's own last turn. */
+/** Ends the game with `side` giving up. A finished game stays as it is. */
+export const resign = (game, side) => (outcome(game) ? game : { ...game, resigned: side });
+
+/**
+ * Takes back a move, or a friend's resignation. Against the computer, goes back to
+ * the person's own last turn; a finished game stays finished, since it was counted.
+ */
 export function undo(game) {
+  if (game.opponent && outcome(game)) return game;
+  if (game.resigned) {
+    const { resigned: _taken, ...going } = game;
+    return going;
+  }
   const against = game.opponent && currentPosition(game).turn !== game.opponent.side;
   const count = against ? 2 : 1;
   return game.moves.length >= count ? back(game, count) : game;
@@ -179,6 +192,7 @@ function tooFewPieces(board) {
 
 /** null while the game goes on, else { reason, winner }; a draw has no winner. */
 export function outcome(game) {
+  if (game.resigned) return { reason: "resigned", winner: other(game.resigned) };
   const position = currentPosition(game);
   if (legalMoves(position).length === 0) {
     return inCheck(position) ? { reason: "checkmate", winner: other(position.turn) } : { reason: "stalemate", winner: null };
@@ -194,7 +208,9 @@ export function outcome(game) {
   return null;
 }
 
-export const saveText = (game) => JSON.stringify({ version: 1, moves: game.moves, ...(game.opponent && { opponent: game.opponent }) });
+export const saveText = (game) => JSON.stringify({
+  version: 1, moves: game.moves, ...(game.opponent && { opponent: game.opponent }), ...(game.resigned && { resigned: game.resigned }),
+});
 
 const readOpponent = (saved) =>
   saved && ["w", "b"].includes(saved.side) && LEVELS.includes(saved.level) ? { side: saved.side, level: saved.level } : null;
@@ -202,7 +218,7 @@ const readOpponent = (saved) =>
 /** The saved game, replayed move by move; a new game when it is missing or damaged. */
 export function parseChess(raw) {
   try {
-    const { version, moves, opponent } = JSON.parse(raw);
+    const { version, moves, opponent, resigned } = JSON.parse(raw);
     if (version !== 1 || !Array.isArray(moves)) return newGame();
     let game = newGame(readOpponent(opponent));
     for (const text of moves) {
@@ -210,8 +226,51 @@ export function parseChess(raw) {
       if (next === game) return newGame();
       game = next;
     }
-    return game;
+    return resigned === "w" || resigned === "b" ? resign(game, resigned) : game;
   } catch {
     return newGame();
   }
+}
+
+// ---------- Reading a game back ----------
+
+/** A legal move in standard notation, such as "Nf3", "exd5", "O-O" or "Qh7#". */
+export function moveName(position, move, next = applyMove(position, move)) {
+  const { from, to, promotion } = move;
+  const type = position.board[from].toLowerCase();
+  const mark = inCheck(next) ? (legalMoves(next).length ? "+" : "#") : "";
+  if (type === "k" && Math.abs(to - from) === 2) return (to > from ? "O-O" : "O-O-O") + mark;
+  const takes = position.board[to] !== "" || (type === "p" && to === position.ep);
+  const [file, rank] = squareName(from);
+  if (type === "p") return (takes ? `${file}x` : "") + squareName(to) + (promotion ? `=${promotion.toUpperCase()}` : "") + mark;
+  // Say which piece moved only when another of its kind could have gone there too.
+  const rivals = legalMoves(position).filter((m) => m.to === to && m.from !== from && position.board[m.from] === position.board[from]).map((m) => squareName(m.from));
+  const which = !rivals.length ? "" : !rivals.some((name) => name[0] === file) ? file : !rivals.some((name) => name[1] === rank) ? rank : file + rank;
+  return type.toUpperCase() + which + (takes ? "x" : "") + squareName(to) + mark;
+}
+
+/** Every move of the game in standard notation. */
+export const moveNames = ({ moves, positions }) => moves.map((text, index) => {
+  const [from, to] = [text.slice(0, 2), text.slice(2, 4)].map(squareIndex);
+  return moveName(positions[index], { from, to, ...(text[4] && { promotion: text[4] }) }, positions[index + 1]);
+});
+
+const WORTH = { q: 9, r: 5, b: 3, n: 3, p: 1 };
+const howMany = (board, piece) => board.filter((held) => held === piece).length;
+
+/**
+ * What each side has taken after `count` moves, strongest first, and how many
+ * points White is ahead by on the board (below 0 when Black is).
+ */
+export function captures({ positions }, count = positions.length - 1) {
+  const taken = { w: [], b: [] };
+  for (let i = 1; i <= count; i += 1) {
+    const by = positions[i - 1].turn;
+    const gone = Object.keys(WORTH).find((type) => howMany(positions[i].board, pieceFor(type, other(by))) < howMany(positions[i - 1].board, pieceFor(type, other(by))));
+    if (gone) taken[by].push(gone);
+  }
+  const strongest = Object.keys(WORTH);
+  for (const list of Object.values(taken)) list.sort((a, b) => strongest.indexOf(a) - strongest.indexOf(b));
+  const lead = positions[count].board.reduce((sum, piece) => sum + (WORTH[piece.toLowerCase()] ?? 0) * (colorOf(piece) === "w" ? 1 : -1), 0);
+  return { taken, lead };
 }

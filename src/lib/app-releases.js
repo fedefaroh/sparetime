@@ -55,8 +55,9 @@ const APPS = {
   },
   dice: { saves: "Your number of dice and recent rolls", releases: [release("1.0", "2026-12-24", FIRST)] },
   chess: {
-    saves: "Your current game",
+    saves: "Your current game, and your record against each level",
     releases: [
+      release("1.2", "2026-12-25", "Your wins, losses and draws against each level are kept.", "See every move, and step back through the game.", "See the pieces each side has taken, and who is ahead.", "Resign when a game is lost."),
       release("1.1", "2026-12-24", "Play against the computer at Easy, Medium or Hard, as White or Black.", "Turn the board round."),
       release("1.0", "2026-12-24", FIRST),
     ],
