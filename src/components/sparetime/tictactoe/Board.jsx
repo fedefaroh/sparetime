@@ -1,6 +1,6 @@
-import { SQUARE_NAMES, play } from "@/lib/ttt-logic";
+import { SQUARE_NAMES } from "@/lib/ttt-logic";
 
-export default function Board({ board, line, over }) {
+export default function Board({ board, line, locked, onSquare }) {
   return (
     <div
       role="group"
@@ -14,11 +14,11 @@ export default function Board({ board, line, over }) {
             key={SQUARE_NAMES[index]}
             type="button"
             aria-label={`${SQUARE_NAMES[index]}, ${mark ?? "empty"}${winning ? ", winning square" : ""}`}
-            onClick={() => play(index)}
+            onClick={() => onSquare(index)}
             className={`st-hand flex aspect-square items-center justify-center border text-[2.25rem] leading-none active:opacity-75 sm:text-[3rem] ${
               winning
                 ? "border border-[var(--st-ink)] bg-[var(--st-ink)] text-[var(--st-surface)]"
-                : `border-[var(--st-border-strong)] bg-[var(--st-surface)] ${over || mark ? "" : "hover:bg-[var(--st-paper-deep)]"}`
+                : `border-[var(--st-border-strong)] bg-[var(--st-surface)] ${locked || mark ? "" : "hover:bg-[var(--st-paper-deep)]"}`
             }`}
           >
             <span className="font-display">{mark}</span>

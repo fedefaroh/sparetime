@@ -10,6 +10,7 @@ export const SAVED_DATA = {
   notes: { keys: [NOTES_KEY], backups: "sparetime.notes.backup.", forget: forgetNotes },
   "pixel-draw": { keys: ["sparetime.pixeldraw.v1"], backups: "sparetime.pixeldraw.v1.backup.", forget: forgetDrawing },
   "pattern-maker": { keys: ["sparetime.patternmaker.v1"], backups: "sparetime.patternmaker.v1.backup.", forget: forgetPattern },
+  "tic-tac-toe": { keys: ["sparetime.tictactoe"] },
   falcon: { keys: ["sparetime.falcon.high-score"] },
   hangman: { keys: ["sparetime.hangman.stats"] },
   dice: { keys: ["sparetime.dice"] },
