@@ -32,7 +32,14 @@ const APPS = {
       release("1.0", "2026-12-20", FIRST),
     ],
   },
-  "tic-tac-toe": { saves: null, releases: [release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
+  "tic-tac-toe": {
+    saves: "Your round and your scores",
+    releases: [
+      release("1.2", "2026-12-25", "Play against the computer at Easy, Medium or Hard.", "Your round and scores are saved.", "Players take turns going first."),
+      release("1.1", "2026-12-22", LOOK),
+      release("1.0", "2026-12-20", FIRST),
+    ],
+  },
   radio: { saves: null, releases: [release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
   video: { saves: null, releases: [release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
   falcon: { saves: "Your best score", releases: [release("1.0", "2026-12-22", FIRST)] },

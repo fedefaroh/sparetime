@@ -193,8 +193,8 @@ const ENTRIES = [
     category: "play",
     blurb: "Noughts and crosses, with the score kept.",
     details: [
-      "Two players take turns on one screen, and X always starts.",
-      "The score is kept until you reload the page.",
+      "Play the computer at Easy, Medium or Hard, or a friend on the same screen. Hard never loses, so a draw is a good result.",
+      "Your round is saved, with a separate score for each opponent.",
     ],
   },
   {
