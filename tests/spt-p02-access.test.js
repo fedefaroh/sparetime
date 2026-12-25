@@ -97,7 +97,7 @@ test("client access reads only server-derived ownership; no storage, URL or test
   assert.ok(/PROGRAM_CLASSES/.test(code("src/hooks/useProgramResolver.js")));
 });
 test("server: every account-scoped function requires a session and uses the session id, never a client id", () => {
-  for (const file of ["src/lib/ownership-fns.js", "src/lib/checkout-fns.js", "src/lib/investigation-fns.js"]) {
+  for (const file of ["src/lib/ownership-fns.js", "src/lib/checkout-fns.js"]) {
     const source = code(file);
     const fns = source.split("createServerFn(").slice(1);
     for (const fn of fns) assert.ok(/\.middleware\(\[requireUser\]\)/.test(fn), `${file}: server function without requireUser`);
@@ -105,7 +105,6 @@ test("server: every account-scoped function requires a session and uses the sess
   }
   assert.ok(/context\.user\.role !== "admin"/.test(code("src/lib/ownership-fns.js")));
   assert.ok(/order\.account_id !== context\.user\.id/.test(code("src/lib/checkout-fns.js")));
-  assert.ok(/canOpenProgram\(context, context\.user\.id, "signal-room"\)/.test(code("src/lib/investigation.server.js")));
   assert.ok(/decideAccess\(/.test(code("src/lib/ownership.server.js")));
 });
 test("account data isolation: every account entity is admin-only for all four operations", () => {

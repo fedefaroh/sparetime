@@ -15,7 +15,7 @@ export default function AccountPanel({ balanceCents, onAddCredit }) {
 
   const signOut = () => {
     // Drop this account's data before leaving, so nothing outlives the session.
-    for (const key of ["ownership", "credit", "order", "investigation"]) queryClient.removeQueries({ queryKey: [key] });
+    for (const key of ["ownership", "credit", "order"]) queryClient.removeQueries({ queryKey: [key] });
     queryClient.setQueryData(authQuery.queryKey, { user: null, error: null });
     base44.auth.logout(`${window.location.origin}/program/more-programs`);
   };

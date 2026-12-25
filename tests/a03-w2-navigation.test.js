@@ -117,7 +117,6 @@ test("every in-app opening records an origin; the old in-memory article return i
     "src/components/sparetime/Desktop.jsx",
     "src/components/sparetime/programs/MoreProgramsProgram.jsx",
     "src/components/sparetime/programs/InternetProgram.jsx",
-    "src/components/sparetime/programs/SignalRoomProgram.jsx",
   ]) assert.match(read(file), /state: openedFrom\(/, file);
   assert.ok(!existsSync(new URL("../src/lib/internet-return.js", import.meta.url)));
   assert.ok(!read("src/components/sparetime/programs/InternetProgram.jsx").includes("replace: true"));

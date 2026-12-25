@@ -118,11 +118,11 @@ const ENTRIES = [
   {
     ...fromPaidCatalog("signal-room"),
     category: "play",
-    note: "First transmission free",
+    note: "Free",
     details: [
-      "Sit at the operator's desk as a broadcast goes wrong. Three channels run for fifteen minutes on one clock, and you can only hear one at a time.",
-      "The investigation has four pages. On each, choose a finding and the two pieces of evidence that show it.",
-      "The first transmission is free. The full investigation needs preview access on your account. Your place is saved on this device.",
+      "The Missing Noon: a radio station went silent for eleven minutes, and nobody knows why. Sit at the operator's desk with the tape from that day and find out. It takes about ten minutes.",
+      "Tune in the signal, clear the noise away, work out which room it came from and when, then file your report.",
+      "It is best with sound. Sounds can also be described in words, there are hints if you want them, and your place is saved on this device.",
     ],
   },
   {

@@ -107,7 +107,7 @@ test("home: each saved thing gives its own line", () => {
   assert.equal(only(MOTHLIGHT_RECORDS_KEY, flights(2)).program.id, "mothlight");
   assert.equal(only(MOTHLIGHT_RECORDS_KEY, flights(NIGHTS.length)), null, "every night finished");
   assert.equal(only(LASTKICK_RECORDS_KEY, JSON.stringify({ version: 1, balls: { yard: 3 } })).line, "The wet field is next in Last Kick.");
-  assert.equal(only(SIGNAL_LOG_KEY, logText({ ...EMPTY_LOG, at: 185, reach: 185 })).line, "Signal Room is paused at 12:00.");
+  assert.equal(only(SIGNAL_LOG_KEY, logText({ ...EMPTY_LOG, step: 2 })).line, "The Missing Noon isn’t solved yet in Signal Room.");
   assert.equal(only(ttt.TTT_KEY, ttt.saveText(ttt.play(ttt.newGame("friend"), 4))).program.id, "tic-tac-toe");
   assert.equal(only(ttt.TTT_KEY, ttt.saveText([0, 3, 1, 4, 2].reduce(ttt.play, ttt.newGame("friend")))), null, "a finished round");
 });

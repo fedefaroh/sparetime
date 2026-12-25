@@ -42,9 +42,8 @@ export const PROGRAM_AVAILABILITY = Object.freeze({
   "photo-booth": FREE_RELEASE,
   "pattern-maker": FREE_RELEASE,
   "last-kick": FREE_RELEASE,
-  // Its first transmission is free for everyone and opens from The Third Channel
-  // article without installing. The full investigation stays entitlement-checked.
-  "signal-room": Object.freeze({ state: PUBLIC, installable: true, opensUninstalled: true }),
+  // Complete and free. The Third Channel article opens it without installing.
+  "signal-room": Object.freeze({ ...FREE_RELEASE, opensUninstalled: true }),
   "window-test": Object.freeze({ state: PRIVATE, installable: false }),
 });
 

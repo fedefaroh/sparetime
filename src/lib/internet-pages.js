@@ -28,7 +28,7 @@ export const PAGES = {
       { type: "card", label: "Handwritten, on the card", text: "LISTEN WITH THE SPEAKER OFF." },
       "The card is still there. The station has never said what it means.",
     ],
-    action: { program: "signal-room", label: "Open Signal Room", note: "First transmission free." },
+    action: { program: "signal-room", label: "Open Signal Room", note: "Solve what happened, by listening." },
     related: [{ id: "missing-noon", label: "Back to The Missing Noon Broadcast" }],
   },
   "place-memory": {

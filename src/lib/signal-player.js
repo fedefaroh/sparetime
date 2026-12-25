@@ -1,109 +1,76 @@
-// Plays a channel live from any second of the broadcast. Sounds are set up a moment
-// ahead on the audio clock, so nothing has to be made or downloaded as one long file.
-import { KINDS } from "./signal-sounds.js";
+// Plays Signal Room's tapes, one at a time. The window holds the shared playback slot.
+import { startTape } from "./signal-tapes.js";
 
-const AHEAD = 2.5; // seconds; a page in the background may only wake once a second
+const AHEAD = 2; // seconds
 const PUMP = 400; // ms
-const CLIP_GAIN = 0.7; // brings the recordings nearer the made sounds
+const LOUDNESS = 1.4;
 
-/** Everything a channel plays, in order: { at, dur, kind, ... } with times in broadcast seconds. */
-export function schedule({ cues, beds }, length) {
-  const items = [];
-  for (const { kind, from, to, gain } of beds) {
-    if (kind === "ticks") for (let at = from; at < to; at++) items.push({ kind: "click", at, dur: 0, gain });
-    else items.push({ kind, at: from, dur: to - from, gain, joins: true });
-  }
-  for (const cue of cues) for (const { after = 0, ...sound } of cue.sounds) items.push({ dur: 0, ...sound, at: cue.at + after, joins: sound.kind === "clip" });
-  return items.filter((item) => item.at < length).sort((a, b) => a.at - b.at);
-}
-
-export function createPlayer(length) {
+export function createSignalPlayer({ onEnd }) {
   let ctx = null;
-  let meter = null;
+  let nodes = null;
   let run = null;
-  const clips = new Map(); // src -> promise of its sound
 
-  const load = (src) => {
-    if (!clips.has(src)) {
-      const sound = fetch(src).then((response) => {
-        if (!response.ok) throw new Error("Recording not found");
-        return response.arrayBuffer();
-      }).then((bytes) => ctx.decodeAudioData(bytes));
-      sound.catch(() => clips.delete(src)); // try again next time
-      clips.set(src, sound);
-    }
-    return clips.get(src);
+  const setup = () => {
+    // On an iPhone this lets the desk sound with the ringer switched off, like other players.
+    if (navigator.audioSession) navigator.audioSession.type = "playback";
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const main = ctx.createGain();
+    const limit = ctx.createDynamicsCompressor();
+    const meter = ctx.createAnalyser();
+    limit.threshold.value = -8;
+    limit.ratio.value = 12;
+    meter.fftSize = 512;
+    main.gain.value = LOUDNESS;
+    main.connect(limit).connect(meter).connect(ctx.destination);
+    nodes = { main, meter };
+    ctx.addEventListener("statechange", () => run && ctx.state !== "running" && ctx.state !== "suspended" && finish());
   };
-
-  const position = () => (run ? Math.min(length, Math.max(run.from, ctx.currentTime - run.zero)) : 0);
-
-  const begin = (mine, item) => {
-    const now = Math.max(item.at, position());
-    if (item.kind !== "clip") {
-      KINDS[item.kind](ctx, mine.out, mine.zero + now, { ...item, dur: item.at + item.dur - now });
-      return;
-    }
-    load(item.src).then((buffer) => {
-      if (mine !== run) return;
-      const at = Math.max(item.at, position());
-      if (at - item.at >= buffer.duration) return;
-      const source = ctx.createBufferSource();
-      source.buffer = buffer;
-      const volume = ctx.createGain();
-      volume.gain.value = CLIP_GAIN;
-      source.connect(volume).connect(mine.out);
-      source.start(mine.zero + at, at - item.at);
-    }, () => mine === run && mine.onMissing());
-  };
-
-  const pump = () => {
-    const until = position() + AHEAD;
-    while (run.next < run.items.length && run.items[run.next].at <= until) begin(run, run.items[run.next++]);
-  };
-
-  const stop = () => {
+  const halt = () => {
     if (!run) return;
-    clearInterval(run.timer);
-    run.out.gain.setTargetAtTime(0, ctx.currentTime, 0.02);
-    const { out } = run;
-    setTimeout(() => out.disconnect(), 150);
+    const { bus, tape, timer } = run;
     run = null;
+    clearInterval(timer);
+    bus.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+    tape.end(ctx.currentTime + 0.4);
+    setTimeout(() => bus.disconnect(), 500);
+  };
+  const finish = () => {
+    halt();
+    onEnd();
   };
 
   return {
-    /** Call from a press: browsers only let sound start from one. */
-    start(route, from, onMissing) {
-      stop();
-      if (!ctx) {
-        ctx = new (window.AudioContext || window.webkitAudioContext)();
-        meter = ctx.createAnalyser();
-        meter.fftSize = 512;
-        meter.connect(ctx.destination);
-      }
-      ctx.resume();
-      const out = ctx.createGain();
-      out.connect(meter);
-      const items = schedule(route, length).filter((item) => item.at >= from || (item.joins && item.at + item.dur > from));
-      run = { out, items, next: 0, from, zero: ctx.currentTime + 0.05 - from, onMissing };
-      items.filter((item) => item.kind === "clip").forEach((item) => load(item.src).catch(() => {}));
+    /** Call from a press. Resolves true once sound is really running. */
+    async play(id, mix) {
+      if (!ctx) setup();
+      halt();
+      const bus = ctx.createGain();
+      bus.connect(nodes.main);
+      const mine = { bus, tape: startTape(ctx, bus, id, ctx.currentTime + 0.15, mix) };
+      run = mine;
+      const pump = () => {
+        if (ctx.currentTime >= mine.tape.ends) finish();
+        else mine.tape.pump(ctx.currentTime + AHEAD, ctx.currentTime);
+      };
       pump();
-      run.timer = setInterval(pump, PUMP);
+      mine.timer = setInterval(pump, PUMP);
+      // A browser that won't allow sound yet leaves this waiting, so don't wait for long.
+      await Promise.race([ctx.resume(), new Promise((resolve) => setTimeout(resolve, 900))]).catch(() => {});
+      return mine !== run || ctx.state === "running";
     },
-    stop,
-    position,
+    stop: halt,
+    setMix: (mix) => run?.tape.setMix(mix, ctx.currentTime),
     /** How loud it is now, from 0 to 1, for the needle. */
     level() {
       if (!run) return 0;
-      const data = new Float32Array(meter.fftSize);
-      meter.getFloatTimeDomainData(data);
-      const power = Math.sqrt(data.reduce((sum, value) => sum + value * value, 0) / data.length);
-      return Math.min(1, Math.sqrt(power) * 1.8);
+      const data = new Float32Array(nodes.meter.fftSize);
+      nodes.meter.getFloatTimeDomainData(data);
+      return Math.min(1, Math.sqrt(data.reduce((sum, value) => sum + value * value, 0) / data.length) * 7);
     },
     close() {
-      stop();
-      ctx?.close();
+      halt();
+      ctx?.close().catch(() => {});
       ctx = null;
-      clips.clear();
     },
   };
 }

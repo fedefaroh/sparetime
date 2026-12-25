@@ -19,7 +19,6 @@ import { deleteSavedData, hasSavedData } from "@/lib/saved-data";
 const LISTED = APP_STORE_PROGRAMS.filter((program) => isProgramListed(program.id));
 
 function lockedNotice(program, installed) {
-  if (program.id === "signal-room") return "The full investigation needs preview access on your account. The first transmission is free.";
   return installed ? `${program.name} isn't open on this account yet.` : `Install ${program.name} to open it.`;
 }
 
@@ -119,8 +118,8 @@ export default function MoreProgramsProgram() {
     return done;
   };
 
-  // Sent here by the access gate, or by Signal Room for its full investigation.
-  const stillLocked = app && ready && !closedNote(app.id) && search.locked === app.id && (app.id === "signal-room" || resolve(app.id).status === "locked");
+  // Sent here by the access gate.
+  const stillLocked = app && ready && !closedNote(app.id) && search.locked === app.id && resolve(app.id).status === "locked";
   const lockedText = stillLocked ? lockedNotice(app, isInstalled(app.id)) : null;
 
   const rows = (programs) => (
