@@ -71,6 +71,18 @@ const ENTRIES = [
     ],
   },
   {
+    id: "roundhouse",
+    name: "Roundhouse",
+    icon: "/icons/roundhouse.svg",
+    category: "play",
+    blurb: "Six fighters, one ring, best of three rounds.",
+    note: "Private preview",
+    details: [
+      "Pick from six fighters, each with their own special. Strikes beat throws, throws beat blocks, and blocks beat strikes.",
+      "Fight the computer at Easy, Medium or Hard, take on the other five in a row, or play a friend on the same keyboard. Each fighter's record is kept on this device.",
+    ],
+  },
+  {
     id: "exchange",
     name: "Sparetime Exchange",
     icon: "/icons/exchange.svg",

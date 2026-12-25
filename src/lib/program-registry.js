@@ -15,6 +15,7 @@ import PatternMakerProgram from "@/components/sparetime/programs/PatternMakerPro
 import PhotoBoothProgram from "@/components/sparetime/programs/PhotoBoothProgram";
 import NotesProgram from "@/components/sparetime/programs/NotesProgram";
 import PixelDrawProgram from "@/components/sparetime/programs/PixelDrawProgram";
+import RoundhouseProgram from "@/components/sparetime/programs/RoundhouseProgram";
 import RadioProgram from "@/components/sparetime/programs/RadioProgram";
 import SettingsProgram from "@/components/sparetime/programs/SettingsProgram";
 import SignalRoomProgram from "@/components/sparetime/programs/SignalRoomProgram";
@@ -44,6 +45,7 @@ export const PROGRAM_COMPONENTS = {
   "photo-booth": PhotoBoothProgram,
   "pixel-draw": PixelDrawProgram,
   radio: RadioProgram,
+  roundhouse: RoundhouseProgram,
   settings: SettingsProgram,
   "signal-room": SignalRoomProgram,
   "tic-tac-toe": TicTacToeProgram,
