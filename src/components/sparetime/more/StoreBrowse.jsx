@@ -1,6 +1,7 @@
 import StoreFeatured from "@/components/sparetime/more/StoreFeatured";
 import StoreRow from "@/components/sparetime/more/StoreRow";
 import { APP_STORE_SECTIONS, FEATURED_ID } from "@/lib/app-catalog";
+import { closedNote } from "@/lib/availability";
 import { latestReleases, shortReleaseDate } from "@/lib/app-releases";
 import { searchApps } from "@/lib/app-search";
 import { CATEGORIES } from "@/lib/machine";
@@ -13,7 +14,7 @@ export default function StoreBrowse({ programs, query, category, onQuery, onCate
   const searching = query.trim() !== "";
   const inCategory = category ? programs.filter((program) => program.category === category) : programs;
   const results = searchApps(inCategory, query);
-  const featured = programs.find((program) => program.id === FEATURED_ID);
+  const featured = programs.find((program) => program.id === FEATURED_ID && !closedNote(program.id));
   const row = (program, extra) => (
     <StoreRow key={program.id} program={program} installed={isInstalled(program.id)} onShow={onShow} onInstall={onInstall} onOpen={onOpen} {...extra} />
   );

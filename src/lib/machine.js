@@ -7,7 +7,7 @@
 import { MORE_PROGRAMS, RESERVED_PROGRAMS, SETTINGS_PROGRAM, TEST_ACCESS_PROGRAMS, TEST_PROGRAM } from "./programs.js";
 import { PAID_PROGRAMS } from "./paid-catalog.js";
 import { APP_STORE_PROGRAMS, BUILT_IN_ID_SET } from "./app-catalog.js";
-import { isProgramListed } from "./availability.js";
+import { isProgramKept } from "./availability.js";
 
 // Program categories are registry metadata (Settings shows the label). Since
 // Phase 1F they no longer color the system interface.
@@ -87,7 +87,7 @@ export function libraryPrograms({ owned = new Set(), testAccess = false, install
   return PROGRAM_META.filter(
     (meta) => {
       if (meta.hidden) return false;
-      if (!isProgramListed(meta.id)) return false;
+      if (!isProgramKept(meta.id)) return false;
       if (BUILT_IN_ID_SET.has(meta.id)) return !removed.has(meta.id);
       // Before the install list is known, paid programs follow the account alone.
       if (installed === undefined && PAID_IDS.has(meta.id)) return owned.has(meta.id) || (testAccess && TEST_IDS.has(meta.id));

@@ -20,6 +20,6 @@ export function useProgramResolver() {
       && !removed.has(id)
       && (!requiresInstallation(id) || isInstalled(id))
       && (hasOpenAccess(id) || access.canOpen(id)),
-    isRestricted: (id) => isRestricted(id) || requiresInstallation(id) || removed.has(id),
+    isRestricted: (id) => !isProgramLaunchable(id) || isRestricted(id) || requiresInstallation(id) || removed.has(id),
   });
 }

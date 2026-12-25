@@ -28,7 +28,7 @@ const ENTRIES = [
     icon: "/icons/falcon.svg",
     category: "play",
     blurb: "An endless flight through an ever-tightening sky.",
-    note: "Private preview",
+    note: "Free",
     details: [
       "Tap, click or press Space to keep Falcon in the air and slip through each gap. The gaps narrow as your score climbs.",
       "Pause whenever you like. Your best score is kept on this device.",
@@ -40,7 +40,7 @@ const ENTRIES = [
     icon: "/icons/hangman.svg",
     category: "play",
     blurb: "Find the word before the last line is drawn.",
-    note: "Private preview",
+    note: "Free",
     details: [
       "Choose Easy, Medium or Hard, then guess one letter at a time on screen or with your keyboard.",
       "Wins, losses and your best streak are kept on this device.",
@@ -52,7 +52,7 @@ const ENTRIES = [
     icon: "/icons/dice.svg",
     category: "play",
     blurb: "Roll up to six dice and see the total.",
-    note: "Private preview",
+    note: "Free",
     details: [
       "Choose from one to six dice and roll. Each roll shows its faces and total, with your last ten rolls listed below.",
       "Your number of dice and recent rolls are kept on this device.",
@@ -64,7 +64,7 @@ const ENTRIES = [
     icon: "/icons/chess.svg",
     category: "play",
     blurb: "Play the computer or a friend.",
-    note: "Private preview",
+    note: "Free",
     details: [
       "Play the computer at Easy, Medium or Hard, as White or Black, or take turns with a friend on the same screen. Choose a piece to see everywhere it can go.",
       "Every rule is included, and check, checkmate and draws are called for you. Undo takes back a move, and the move list lets you look back through the whole game.",
@@ -77,7 +77,7 @@ const ENTRIES = [
     icon: "/icons/roundhouse.svg",
     category: "play",
     blurb: "Six fighters, one ring, best of three rounds.",
-    note: "Private preview",
+    note: "Free",
     details: [
       "Pick from six fighters, each with their own special. Strikes beat throws, throws beat blocks, and blocks beat strikes.",
       "Fight the computer at Easy, Medium or Hard, take on the other five in a row, or play a friend on the same keyboard. Each fighter's record is kept on this device.",
@@ -89,7 +89,7 @@ const ENTRIES = [
     icon: "/icons/exchange.svg",
     category: "everyday",
     blurb: "Watch a fictional market and make simulated decisions.",
-    note: "Private preview",
+    note: "Free",
     details: [
       "Follow ten invented companies, keep a watchlist, and buy or sell shares with simulated cash. Advance the market a day at a time and see what the news does to prices.",
       "Everything is fictional. No real money or real companies are involved.",

@@ -5,6 +5,7 @@ import BackupSettings from "@/components/sparetime/settings/BackupSettings";
 import RestoreReview from "@/components/sparetime/settings/RestoreReview";
 import { useLibraryPrograms } from "@/hooks/useLibraryPrograms";
 import { useSaves } from "@/hooks/useSaves";
+import { closedNote, isProgramFound } from "@/lib/availability";
 import { takeRestored } from "@/lib/restored";
 import { deleteSavedData } from "@/lib/saved-data";
 import { savedWork } from "@/lib/saved-work";
@@ -67,15 +68,18 @@ export default function WorkSettings({ onOpen }) {
       {work.length > 0 ? (
         <ul className="divide-y divide-[var(--st-line)] border-y border-[var(--st-line)]">
           {work.map(({ program, line }) => {
-            const here = shown.has(program.id);
+            const closed = closedNote(program.id);
+            const here = shown.has(program.id) && !closed;
+            const found = isProgramFound(program.id);
+            const why = here ? "" : !found ? "Not available right now." : closed ? `${closed.label}.` : "Not installed now.";
             return (
               <li key={program.id} className="flex min-h-[3.5rem] flex-wrap items-center gap-x-3 gap-y-2 py-2">
                 <ProgramGlyph program={program} />
                 <span className="min-w-[8rem] flex-1">
                   <span className="block text-[15px] font-semibold">{program.name}</span>
-                  <span className="block text-sm leading-snug text-[var(--st-ink-soft)]">{here ? line : `${line}${line.endsWith(".") ? "" : "."} Not installed now.`}</span>
+                  <span className="block text-sm leading-snug text-[var(--st-ink-soft)]">{why ? `${line}${line.endsWith(".") ? "" : "."} ${why}` : line}</span>
                 </span>
-                <button
+                {found ? <button
                   id={`work-${program.id}`}
                   type="button"
                   aria-label={here ? `Open ${program.name}` : `Find ${program.name} in the App Store`}
@@ -83,7 +87,7 @@ export default function WorkSettings({ onOpen }) {
                   className="st-hand st-button"
                 >
                   {here ? "Open" : "Find it"}
-                </button>
+                </button> : null}
                 <button id={`reset-${program.id}`} type="button" aria-label={`Reset ${program.name}`} aria-expanded={asking === program.id} onClick={() => setAsking(program.id)} className="st-hand st-button st-button-quiet">
                   Reset
                 </button>

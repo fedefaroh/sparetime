@@ -6,7 +6,7 @@
 const KEY = "sparetime.testAccess";
 
 export const TEST_ACCESS_ALLOWED =
-  Boolean(import.meta.env.DEV) || import.meta.env.VITE_SPARETIME_TEST_ENV === "1";
+  Boolean(import.meta.env?.DEV) || import.meta.env?.VITE_SPARETIME_TEST_ENV === "1";
 
 export function readTestAccess() {
   try {
