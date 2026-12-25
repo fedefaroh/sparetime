@@ -55,6 +55,9 @@ function pushHistory(snap) {
   if (history.length > MAX_HISTORY) history.shift();
 }
 
+/** Whether stored text is a drawing this version can read. */
+export const isDrawing = (text) => /^[01]+$/.test(text) && text.length === SIZE * SIZE;
+
 // A stored draft that is present but invalid is never overwritten: nothing is
 // saved until the visitor chooses to start a new drawing.
 function readDraft() {
@@ -70,7 +73,7 @@ function readDraft() {
   readBlocked = false;
   if (stored === null) {
     phase = "ready";
-  } else if (/^[01]+$/.test(stored) && stored.length === SIZE * SIZE) {
+  } else if (isDrawing(stored)) {
     cells = Uint8Array.from(stored, (c) => Number(c));
     raw = null;
     phase = "ready";

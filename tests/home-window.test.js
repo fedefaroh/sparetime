@@ -159,8 +159,8 @@ test("sound: silent when switched off, and never a reason to fail", async () => 
 test("settings: system sounds and reduced motion can be changed there", () => {
   assert.match(read("src/components/sparetime/programs/SettingsProgram.jsx"), /<SoundMotionSettings \/>/);
   const section = read("src/components/sparetime/settings/SoundMotionSettings.jsx");
-  assert.match(section, /onChange=\{setSystemSounds\}/);
-  assert.match(section, /onChange=\{setReduceMotion\}/);
+  assert.match(section, /setSystemSounds\(event\.target\.checked\)/);
+  assert.match(section, /setReduceMotion\(value\)/);
   assert.match(read("src/components/sparetime/PreferencesProvider.jsx"), /"sparetime\.system-sounds"/);
 });
 

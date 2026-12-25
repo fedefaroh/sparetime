@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { readStoredBool, writeStoredBool } from "@/lib/storage";
+import { readStoredBool, writeStoredBool, writeStoredString } from "@/lib/storage";
 
 const KEY_ENTERED = "sparetime.entered";
 const KEY_REDUCE_MOTION = "sparetime.reduce-motion";
@@ -36,9 +36,11 @@ export function SparetimeProvider({ children }) {
     writeStoredBool(KEY_ENTERED, true);
   }, []);
 
+  // true, false, or null to follow the device again.
   const setReduceMotion = useCallback((value) => {
     setMotionChoice(value);
-    writeStoredBool(KEY_REDUCE_MOTION, value);
+    if (value === null) writeStoredString(KEY_REDUCE_MOTION, null);
+    else writeStoredBool(KEY_REDUCE_MOTION, value);
   }, []);
 
   const value = useMemo(

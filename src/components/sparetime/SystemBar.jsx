@@ -1,14 +1,12 @@
-import { useEffect, useState } from "react";
 import RadioDock from "@/components/sparetime/RadioDock";
-import { canStore } from "@/lib/storage";
+import { useSaves } from "@/hooks/useSaves";
 
 /**
  * The Status Bar: Radio while it is in use (not while Radio itself is open), and the
  * program under the pointer or, at rest, whether this browser keeps your work.
  */
 export default function SystemBar({ hint, hideRadio = false }) {
-  const [saves, setSaves] = useState(null); // null until the browser has been asked
-  useEffect(() => setSaves(canStore()), []);
+  const saves = useSaves();
 
   return (
     <footer className="st-machine-bar">

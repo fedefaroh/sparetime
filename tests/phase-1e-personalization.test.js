@@ -211,9 +211,9 @@ test("1E preservation: existing preference keys and Settings behaviour kept", ()
   assert.match(provider, /const KEY_CURSOR = "sparetime\.cursor";/);
   assert.match(provider, /const KEY_TRAIL = "sparetime\.cursor-trail";/);
   const settings = read("src/components/sparetime/programs/SettingsProgram.jsx");
-  assert.match(settings, /onClick=\{restoreDefaults\}/);
-  assert.match(settings, /<AppearanceSettings \/>[\s\S]*<ProgramOrderSettings \/>[\s\S]*<PointerSettings \/>/);
+  assert.match(settings, /<AppearanceSettings \/>[\s\S]*<PointerSettings \/>[\s\S]*<ProgramOrderSettings /);
   const pointer = read("src/components/sparetime/settings/PointerSettings.jsx");
+  assert.match(pointer, /onClick=\{restoreDefaults\}/);
   assert.match(pointer, /CURSOR_IDS\.map/);
   assert.match(pointer, /Hidden while reduced motion is on\./);
   const sparetime = read("src/components/sparetime/SparetimeProvider.jsx");

@@ -55,7 +55,8 @@ function save() {
   }
 }
 
-function parse(text) {
+/** The saved pattern, or null when it cannot be read. */
+export function parsePattern(text) {
   try {
     const data = JSON.parse(text);
     if (data?.v === 1 && MODES.includes(data.mode) && /^[01]{64}$/.test(data.cells)) return data;
@@ -82,7 +83,7 @@ function readDraft() {
     phase = "ready";
     return;
   }
-  const data = parse(stored);
+  const data = parsePattern(stored);
   if (data) {
     cells = Uint8Array.from(data.cells, Number);
     mode = data.mode;
@@ -107,7 +108,7 @@ export function loadDraft() {
 // never saves its older copy over it. Undo history belonged to the old copy.
 function adoptOtherTab(event) {
   if (event.key !== KEY || before || phase !== "ready" || readBlocked) return;
-  const data = event.newValue ? parse(event.newValue) : null;
+  const data = event.newValue ? parsePattern(event.newValue) : null;
   if (!data) return;
   cells = Uint8Array.from(data.cells, Number);
   mode = data.mode;
