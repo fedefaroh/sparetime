@@ -43,7 +43,7 @@ export function evaluate(board) {
   return { winner: null, line: null, draw: board.every(Boolean) };
 }
 
-const isOver = (board) => {
+export const isOver = (board) => {
   const { winner, draw } = evaluate(board);
   return Boolean(winner) || draw;
 };

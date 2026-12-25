@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router"
 import Entrance from "@/components/sparetime/Entrance";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { createEntranceTransition } from "@/lib/entrance-transition";
+import { wakeSound } from "@/lib/system-sounds";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -18,7 +19,8 @@ export const Route = createFileRoute("/")({
 // enters with one activation, which adds one history entry so Back returns here.
 // The press runs the entrance sequence; leaving mid-sequence cancels it.
 function EntranceRoute() {
-  const { enter, rememberEntry, reduceMotion } = useSparetime();
+  const { entered, enter, rememberEntry, reduceMotion } = useSparetime();
+  const returning = entered === true;
   const navigate = useNavigate();
   const router = useRouter();
   const [phase, setPhase] = useState("idle");
@@ -29,13 +31,14 @@ function EntranceRoute() {
 
   const handleEnter = () => {
     if (transitionRef.current) return;
+    wakeSound(); // this press is what lets the browser play the notes
     transitionRef.current = createEntranceTransition({
       reduceMotion,
       preload: () => router.preloadRoute({ to: "/desktop" }),
       onPhase: setPhase,
       onStep: setHead,
       onEnter: () => {
-        rememberEntry();
+        rememberEntry(returning);
         enter();
         navigate({ to: "/desktop" });
       },
@@ -43,5 +46,5 @@ function EntranceRoute() {
     transitionRef.current.start();
   };
 
-  return <Entrance onEnter={handleEnter} phase={phase} head={head} reduceMotion={reduceMotion} />;
+  return <Entrance onEnter={handleEnter} phase={phase} head={head} reduceMotion={reduceMotion} returning={returning} />;
 }

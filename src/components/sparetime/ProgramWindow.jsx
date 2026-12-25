@@ -169,7 +169,7 @@ export default function ProgramWindow({
       data-reduce-motion={String(reduceMotion)}
       className="flex min-h-0 min-w-0 flex-1 flex-col"
     >
-      <div ref={frameRef} className="st-program-frame">
+      <div ref={frameRef} className="st-program-frame st-draw">
         <div ref={titleBarRef} data-window-titlebar className="st-program-titlebar">
           <h2 id={titleId} ref={titleRef} tabIndex={-1} className="st-title min-w-0 truncate px-1 text-[16px] outline-none decoration-[var(--st-border-strong)] underline-offset-4 focus-visible:underline sm:text-[17px]">
             {title}
@@ -240,8 +240,8 @@ export default function ProgramWindow({
           ref={bodyRef}
           className={
             flush
-              ? "st-window-body st-draw relative min-h-0 flex-1 overflow-hidden"
-              : "st-window-body st-draw flex min-h-0 min-w-0 flex-1 flex-col overflow-auto overscroll-contain px-4 py-5 sm:px-6 sm:py-6"
+              ? "st-window-body relative min-h-0 flex-1 overflow-hidden"
+              : "st-window-body flex min-h-0 min-w-0 flex-1 flex-col overflow-auto overscroll-contain px-4 py-5 sm:px-6 sm:py-6"
           }
         >
           {flush ? (

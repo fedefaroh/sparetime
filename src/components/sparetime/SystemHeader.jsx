@@ -1,5 +1,5 @@
 import { useMinute } from "@/hooks/useMinute";
-import { shortDate, shortTime } from "@/lib/clock-format";
+import { shortTime, weekdayDate } from "@/lib/clock-format";
 
 /**
  * The System Header: Sparetime, the date and the time. With a program open,
@@ -10,11 +10,11 @@ export default function SystemHeader({ onHome, drawer }) {
   const now = useMinute();
 
   return (
-    <header className="st-machine-head st-glitch-header">
+    <header className="st-machine-head">
       <div className="flex min-w-0 items-center gap-1">
         {drawer}
         {onHome ? (
-          <button type="button" onClick={onHome} aria-label="Sparetime, return home" className="st-hand st-button st-button-chrome px-2 text-[15px]">
+          <button type="button" onClick={onHome} aria-label="Sparetime, return home" className={`st-hand st-button st-button-chrome px-2 text-[15px] ${drawer ? "min-[900px]:-ml-2" : ""}`}>
             Sparetime
           </button>
         ) : (
@@ -22,7 +22,7 @@ export default function SystemHeader({ onHome, drawer }) {
         )}
       </div>
       <div className="flex shrink-0 items-center gap-3 text-[14px] tabular-nums">
-        <span className="hidden whitespace-nowrap text-[var(--st-ink-soft)] sm:inline">{now ? shortDate(now) : null}</span>
+        <span className="hidden whitespace-nowrap text-[var(--st-ink-soft)] sm:inline">{now ? weekdayDate(now) : null}</span>
         <span className="whitespace-nowrap font-semibold">{now ? shortTime(now) : null}</span>
       </div>
     </header>

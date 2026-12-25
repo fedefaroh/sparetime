@@ -58,11 +58,11 @@
     --st-space-4: 16px;
     --st-space-6: 24px;
     --st-header-h: 46px;
-    --st-status-h: 34px;
-    --st-row-h: 40px;
+    --st-status-h: 32px;
+    --st-row-h: 34px;
     --st-touch: 44px;
     --st-workspace-pad: 24px;
-    --st-nav-w: clamp(184px, 15vw, 224px);
+    --st-nav-w: clamp(212px, 16vw, 236px);
     --st-icon: 2.5rem;
     --st-icon-sm: 2rem;
     --st-control: 2.75rem;
@@ -119,6 +119,7 @@
     --st-danger: #a3261d;
     --st-success: #2f6b45;
     --st-overlay: rgba(13, 13, 13, 0.4);
+    --st-view: #161616;
     /* Program categories: registry metadata, never used by the system interface */
     --st-cat-everyday: #8db4ff;
     --st-cat-make: #ffc93c;
@@ -161,6 +162,7 @@
     --st-danger: #ff8f84;
     --st-success: #8fd9ad;
     --st-overlay: rgba(0, 0, 0, 0.6);
+    --st-view: #161616;
     --st-cat-everyday: #8db4ff;
     --st-cat-make: #ffc93c;
     --st-cat-play: #ff8b6a;
@@ -255,56 +257,14 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* Motion kept from Phase 1A/1B: glitch, draw-in, article, rain.       */
+/* Motion kept from Phase 1A/1B: draw-in, article, rain.               */
 /* ------------------------------------------------------------------ */
-
-/* Entrance glitch: three hard 50ms frames, then rest. Transform and clip-path only. */
-.st-glitch {
-  overflow-x: clip;
-}
-
-.st-glitch .st-glitch-header {
-  animation: st-glitch-header 150ms linear both;
-}
-
-.st-glitch .st-glitch-main {
-  animation: st-glitch-main 150ms linear both;
-}
-
-@keyframes st-glitch-header {
-  0%, 33.32% { transform: translateX(10px); }
-  33.33%, 66.65% { transform: translateX(-6px); }
-  66.66%, 99.99% { transform: translateX(2px); }
-  100% { transform: none; }
-}
-
-@keyframes st-glitch-main {
-  0%, 33.32% { transform: translateX(-12px); clip-path: inset(0 0 55% 0); }
-  33.33%, 66.65% { transform: translateX(8px); clip-path: inset(18% 0 0 0); }
-  66.66%, 99.99% { transform: translateX(-3px); clip-path: inset(0 0 0 0); }
-  100% { transform: none; clip-path: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .st-glitch .st-glitch-header,
-  .st-glitch .st-glitch-main {
-    animation: none;
-  }
-}
-
-[data-reduce-motion="true"] .st-glitch-header,
-[data-reduce-motion="true"] .st-glitch-main {
-  animation: none;
-}
 
 /* Draw-in by four panes in hard steps. */
 .st-draw {
   animation: st-draw 320ms step-end both;
 }
 
-.st-draw-frame {
-  animation: st-draw-frame 320ms step-end both;
-}
 
 @keyframes st-draw {
   0% { clip-path: polygon(0 0, 0 0, 0 0, 0 0, 0 0, 0 0); }
@@ -315,10 +275,6 @@
   100% { clip-path: none; }
 }
 
-@keyframes st-draw-frame {
-  0% { visibility: visible; }
-  100% { visibility: hidden; }
-}
 
 /* Internet: article text comes in from the top down in uneven hard steps. */
 .st-article-in {
@@ -341,10 +297,6 @@
   .st-article-in {
     animation: none;
   }
-  .st-draw-frame {
-    animation: none;
-    visibility: hidden;
-  }
 }
 
 [data-reduce-motion="true"] .st-draw,
@@ -352,10 +304,6 @@
   animation: none;
 }
 
-[data-reduce-motion="true"] .st-draw-frame {
-  animation: none;
-  visibility: hidden;
-}
 
 /* Rain: sparse 2px drops on the dark display, falling slowly in hard steps;
    always still with reduced motion. */
@@ -437,7 +385,7 @@
   background-color: var(--st-nav);
   color: var(--st-ink);
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 42%) minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 46%) minmax(0, 1fr) auto;
   grid-template-areas: "head" "work" "lib" "bar";
 }
 .st-machine:not([data-layout="home"]) {
@@ -459,6 +407,7 @@
   background-color: var(--st-nav);
 }
 .st-machine-work {
+  position: relative;
   grid-area: work;
   display: flex;
   flex-direction: column;
@@ -473,9 +422,29 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--st-space-2);
-  border-top: 1px solid var(--st-line);
   background-color: var(--st-nav);
+}
+.st-drawer-library {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+/* Pocket: a small program floating over the view from home. */
+.st-machine[data-layout="pocket"] .st-machine-work {
+  align-items: center;
+  justify-content: center;
+  padding: var(--st-space-3);
+  overflow: hidden;
+  background-color: var(--st-view);
+}
+.st-machine[data-layout="pocket"] .st-machine-work > :not(.st-home-view) {
+  position: relative;
+  flex: 0 1 auto;
+  width: 100%;
+  max-width: 520px;
+  max-height: 100%;
 }
 .st-machine-bar {
   grid-area: bar;
@@ -498,23 +467,36 @@
     grid-template-rows: auto minmax(0, 1fr) auto;
     grid-template-areas: "head head" "lib work" "bar bar";
   }
-  .st-machine:not([data-layout="home"]) .st-machine-library { display: block; }
+  .st-machine:not([data-layout="home"]) .st-machine-library { display: flex; }
   .st-machine-head { height: var(--st-header-h); padding: 0 var(--st-space-4); }
-  .st-machine-library { border-top: 0; border-right: 1px solid var(--st-line); }
+  .st-machine-library { display: flex; flex-direction: column; border-right: 1px solid var(--st-line); }
   .st-machine-bar { padding: 0 var(--st-space-4); }
 
-  /* Pocket: a constrained functional surface centered in the Workspace. */
-  .st-machine[data-layout="pocket"] .st-machine-work {
-    align-items: center;
-    padding: var(--st-workspace-pad);
-    overflow: auto;
-    background-color: var(--st-backdrop);
-  }
-  .st-machine[data-layout="pocket"] .st-machine-work > * {
-    flex: 0 1 auto;
-    width: 100%;
-    max-width: 520px;
-    max-height: 100%;
+  .st-machine[data-layout="pocket"] .st-machine-work { padding: var(--st-workspace-pad); }
+}
+
+/* Phones at home: the view, then every program as an icon under its group's name. */
+@media (max-width: 899px) {
+  .st-machine[data-layout="home"] .st-machine-library { --st-glyph-size: 28px; padding: 0 var(--st-space-2) var(--st-space-4); }
+  .st-machine[data-layout="home"] .st-nav-scroll { overflow: visible; padding: 0; }
+  .st-machine[data-layout="home"] .st-nav-group { padding: 0; border: 0; }
+  .st-machine[data-layout="home"] .st-nav-name { display: block; }
+  .st-machine[data-layout="home"] .st-nav-head { display: none; }
+  .st-machine[data-layout="home"] .st-nav-group[data-folded="true"] li { display: block; }
+  .st-machine[data-layout="home"] .st-nav-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 0; }
+  .st-machine[data-layout="home"] .st-nav-item { min-height: 72px; height: 100%; flex-direction: column; justify-content: flex-start; gap: 8px; padding: 8px 2px; font-size: 13px; text-align: center; }
+  .st-machine[data-layout="home"] .st-nav-label { max-width: 100%; white-space: normal; }
+  /* Nothing is hovered on a phone, so at home the bar appears only for Radio. */
+  .st-machine[data-layout="home"] .st-machine-bar:not(:has(button)) { display: none; }
+}
+@media (min-width: 600px) and (max-width: 899px) and (min-height: 501px) {
+  .st-machine[data-layout="home"] { grid-template-rows: auto minmax(0, 52%) minmax(0, 1fr) auto; }
+}
+@media (max-width: 899px) and (max-height: 500px) and (orientation: landscape) {
+  .st-machine[data-layout="home"] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "head head" "work lib" "bar bar";
   }
 }
 
@@ -531,6 +513,10 @@
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
+  /* No room for headings: every group open, a line between them. */
+  .st-machine[data-layout="stage"] .st-nav-head { display: none; }
+  .st-machine[data-layout="stage"] .st-nav-group[data-folded="true"] li { display: block; }
+  .st-machine[data-layout="stage"] .st-nav-group + .st-nav-group { padding-top: 4px; border-top: 1px solid var(--st-line); }
 }
 
 /* An on-screen keyboard: the active program alone, fitted to the visible area. */
@@ -546,11 +532,38 @@
 /* Shared components live in the components layer, so utilities on an
    element (spacing, display, responsive visibility) can refine them. */
 @layer components {
-/* Program Library rows: purposeful application navigation. */
+/* Program Library: groups that fold, System kept at the bottom, and rows. */
+.st-nav-group { flex: none; padding-bottom: 4px; }
+.st-nav-group[data-group="system"] {
+  padding: 6px var(--st-space-2);
+  border-top: 1px solid var(--st-line);
+}
+.st-nav-scroll { min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; padding: var(--st-space-2); }
+.st-nav-group[data-folded="true"] li:not([data-open]) { display: none; }
+.st-nav-name {
+  display: none;
+  padding: 12px 8px 2px;
+  color: var(--st-ink-soft);
+  font-size: 14px;
+  font-weight: 400;
+}
+.st-nav-head {
+  display: flex;
+  width: 100%;
+  min-height: 30px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 0 10px;
+  border-radius: var(--st-radius);
+  color: var(--st-ink-soft);
+  font-size: 13px;
+}
+.st-nav-head:hover { background-color: var(--st-hover); }
+.st-nav-head:focus-visible { outline-offset: -2px; }
 .st-nav-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 .st-nav-item {
   position: relative;
@@ -580,7 +593,7 @@
   white-space: nowrap;
 }
 @media (pointer: coarse) {
-  .st-nav-item { min-height: var(--st-touch); }
+  .st-nav-item, .st-nav-head { min-height: var(--st-touch); }
 }
 
 /* Program icons: original artwork drawn in the current text color through a
@@ -753,11 +766,9 @@
 }
 
 /* Pocket frames get a fine border (after the shared frame rule). */
-@media (min-width: 900px) {
-  .st-machine[data-layout="pocket"] .st-program-frame {
-    border: 1px solid var(--st-line);
-    border-radius: var(--st-radius-lg);
-  }
+.st-machine[data-layout="pocket"]:not([data-keyboard="true"]) .st-program-frame {
+  border: 1px solid var(--st-border-strong);
+  border-radius: var(--st-radius-lg);
 }
 
 /* Content width follows the workspace layout; Stage content sits centered. */
@@ -784,18 +795,18 @@
 
 /* Scrollbars: rounded thumb on the surface. Pointer devices only. */
 @media (pointer: fine) {
-  :is(.st-window-body, .st-machine-library, .st-drawer-library)::-webkit-scrollbar,
+  :is(.st-window-body, .st-machine-library, .st-nav-scroll)::-webkit-scrollbar,
   .st-window-body *::-webkit-scrollbar {
     width: 12px;
     height: 12px;
   }
-  :is(.st-window-body, .st-machine-library, .st-drawer-library)::-webkit-scrollbar-track,
+  :is(.st-window-body, .st-machine-library, .st-nav-scroll)::-webkit-scrollbar-track,
   .st-window-body *::-webkit-scrollbar-track,
   .st-window-body::-webkit-scrollbar-corner,
   .st-window-body *::-webkit-scrollbar-corner {
     background: transparent;
   }
-  :is(.st-window-body, .st-machine-library, .st-drawer-library)::-webkit-scrollbar-thumb,
+  :is(.st-window-body, .st-machine-library, .st-nav-scroll)::-webkit-scrollbar-thumb,
   .st-window-body *::-webkit-scrollbar-thumb {
     background: var(--st-scroll-thumb);
     border: 3px solid transparent;
@@ -809,7 +820,7 @@
     .st-window-body,
     .st-window-body *,
     .st-machine-library,
-    .st-drawer-library {
+    .st-nav-scroll {
       scrollbar-color: var(--st-scroll-thumb) transparent;
     }
   }
@@ -818,12 +829,60 @@
 /* ------------------------------------------------------------------ */
 /* Entrance and system surfaces.                                       */
 /* ------------------------------------------------------------------ */
-/* The blurred layer is 32px larger than the screen on every side, so its padding adds 32px. */
-.st-entrance-layer {
-  padding: calc(32px + max(20px, env(safe-area-inset-top))) calc(32px + max(20px, env(safe-area-inset-right))) calc(32px + max(20px, env(safe-area-inset-bottom))) calc(32px + max(20px, env(safe-area-inset-left)));
+.st-entrance { padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+/* The dark window that clears a pane at a time on the way in. */
+.st-panes {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  grid-template: 1fr 1fr / 1fr 1fr;
 }
-@media (min-width: 900px) {
-  .st-entrance-layer { padding: 72px; }
+.st-panes > span { background-color: var(--st-display); }
+.st-panes > i { position: absolute; background-color: #0d0d0d; }
+.st-panes-upright { top: 0; bottom: 0; left: calc(50% - 6px); width: 12px; }
+.st-panes-bar { left: 0; right: 0; top: calc(50% - 6px); height: 12px; }
+
+/* Home: the window, and the words on the wall below its sill. The view is artwork
+   with its own grays, so these are the same in Light and Dark. */
+.st-home {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--st-view);
+  color: var(--st-display-text);
+  --st-focus: var(--st-display-text);
+  container-type: inline-size;
+}
+.st-home-view { position: absolute; inset: 0; overflow: hidden; }
+.st-home-view canvas { display: block; max-width: none; image-rendering: pixelated; }
+.st-home-words {
+  position: absolute;
+  inset: auto 18px 14px;
+}
+.st-home-wordmark { font-size: min(10.6cqi, 3.5rem); white-space: nowrap; }
+.st-home-line { margin-top: 6px; color: #c4c4c4; font-size: 15px; line-height: 1.45; }
+.st-home-link {
+  min-height: 32px;
+  margin-block: -4px;
+  color: var(--st-display-text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.st-home-link:hover { text-decoration-thickness: 2px; }
+@media (pointer: coarse) { .st-home-link { min-height: 44px; margin-block: -11px; padding-inline: 4px; } }
+@container (min-width: 560px) {
+  .st-home-words {
+    inset: auto 32px 26px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 28px;
+  }
+  .st-home-wordmark { font-size: clamp(3rem, 8.1cqi, 8rem); }
+  .st-home-line { max-width: 20rem; margin: 0; font-size: 17px; }
+  .st-home-greeting { display: block; color: var(--st-display-text); font-weight: 600; }
 }
 .st-entrance-wordmark {
   color: var(--st-display-text);

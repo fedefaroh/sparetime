@@ -1,6 +1,6 @@
 # Sparetime Design System
 
-**Status:** Authoritative. Established in Phase 1F (Visual Identity Consolidation). Supersedes the visual decisions of Phases 1C–1E (category-colored tiles and title bars, heavy outlines, raised controls, casing). Every later phase and program follows this document.
+**Status:** Authoritative. Established in Phase 1F (Visual Identity Consolidation); home, the entrance and the Program Library revised by Stage 1, "The window". Supersedes the visual decisions of Phases 1C–1E (category-colored tiles and title bars, heavy outlines, raised controls, casing). Every later phase and program follows this document.
 
 **Source of truth in code:** `src/index.css` (tokens and shared components). Do not create a second token system.
 
@@ -8,7 +8,7 @@
 
 ## 1. Identity
 
-Sparetime is a quiet, independent personal computing environment that exists inside the user's computer. It is software-first, sophisticated, personal and atmospheric, with a subtle vintage soul expressed through atmosphere (the rain window, the wordmark, the entrance) rather than retro decoration.
+Sparetime is a quiet, independent personal computing environment that exists inside the user's computer. It is software-first, sophisticated, personal and atmospheric, with a subtle vintage soul expressed through atmosphere (the window at home, the wordmark, the entrance) rather than retro decoration.
 
 Sparetime is **not** a gaming console, game launcher, cartridge machine, copy of any existing operating system, generic SaaS dashboard or retro novelty.
 
@@ -46,6 +46,7 @@ Use tokens, never raw values, in interface code. Light / Dark values:
 | Primary action / text / hover | `--st-primary` / `--st-on-primary` / `--st-primary-hover` | #171717 / #F7F7F7 / #383838 | #E5E5E5 / #171717 / #F7F7F7 |
 | Destructive / success feedback | `--st-danger` / `--st-success` | #A3261D / #2F6B45 | #FF8F84 / #8FD9AD |
 | Overlay | `--st-overlay` | 40% black | 60% black |
+| Wall below the window at home | `--st-view` | #161616 | same |
 
 shadcn roles (`--background`, `--primary`, …) carry the same neutrals so dialogs, menus, toasts and account pages follow. `--st-cat-*` remain as program category metadata only; no system interface uses them.
 
@@ -69,7 +70,7 @@ Color is allowed only where it carries meaning: user content (drawings, patterns
 
 - Borders 1px. Dividers `--st-line`; control borders `--st-border-strong`.
 - Radii: `--st-radius-sm` 4px (media), `--st-radius` 6px (controls, fields), `--st-radius-lg` 8px (panels, dialogs, pocket frame).
-- Spacing scale 4 / 8 / 12 / 16 / 24 (`--st-space-*`). Header 46px (48px on phones), status bar 34px, library rows 40px (44px on touch), touch target 44px, workspace padding 24px.
+- Spacing scale 4 / 8 / 12 / 16 / 24 (`--st-space-*`). Header 46px (48px on phones), status bar 32px, library rows 34px (44px on touch), touch target 44px, workspace padding 24px.
 - No raised lower edges, no press displacement, no blurred shadows, no glass.
 
 ## 8. Shared components
@@ -85,9 +86,17 @@ Color is allowed only where it carries meaning: user content (drawings, patterns
 One environment (`Machine.jsx`, driven by `Desktop.jsx`) for `/desktop` and every `/program/{id}`:
 
 1. **System Header**: Sparetime (returns home through the existing close action when a program is open), date and time; on small screens the Programs button.
-2. **Program Library**: a vertical list of icon + name rows in the person's order (`useLibraryPrograms`). The open program is the selected row (`aria-current="page"`); selecting it does nothing. No tiles, no empty slots, no category colors.
-3. **Workspace**: the one `main` landmark. Home shows the dark display with rain, the mark, the wordmark and the tagline, plus a quiet line naming the highlighted or last program. With a program open it shows the program window: neutral 44px title bar, Menu / Settings / Close, a body that scrolls inside itself.
-4. **Status Bar**: Radio while in use, loading and status text.
+2. **Program Library**: icon + name rows in five groups (Everyday, Make, Play, Listen and watch, System). A person's own order (`useLibraryPrograms`) arranges programs inside their group. Groups fold under their heading, which shows how many are inside; the open program's row always stays. Play starts folded. System (App Store, Settings) stays at the bottom and never folds. The open program is the selected row (`aria-current="page"`); selecting it does nothing. No empty slots, no category colors.
+3. **Workspace**: the one `main` landmark. Home shows the window (below), the wordmark, and one quiet line. With a program open it shows the program window: neutral 44px title bar, Menu / Settings / Close, a body that scrolls inside itself.
+4. **Status Bar**: Radio while in use; the program under the pointer or, at rest, whether this browser keeps your work.
+
+**The window** (`home-scene.js`, `valley-view.js`, `HomeView.jsx`): Sparetime's four-pane mark as a real window over a valley with the Alder Street mast. It is drawn in code from a fixed seed, so it is always the same place, in the light of the hour: morning, day, evening or night. It is artwork: pure grays, the same in Light and Dark. Rain falls in hard steps, outdoors only. With reduced motion everything in it stands still.
+
+**The quiet line** (`home-waiting.js`): a greeting and at most one thing of the person's that is really saved and unfinished, with a way back to it. Never a count of days, a score, a streak, news or a suggestion. With nothing waiting it says what Sparetime is.
+
+**Coming in** (`entrance-transition.js`, `PaneReveal.jsx`): the entrance goes dark and the four panes of the window clear one at a time, faster for someone returning. Any press finishes it. The ring shows only when the desktop is slow to load.
+
+**Sound** (`system-sounds.js`): four soft notes on arriving and a quiet pair on opening or closing a program. Nothing else in the system makes a sound. Settings turns them off.
 
 One program at a time. No hardware casing, cartridges or console imagery.
 
@@ -95,21 +104,21 @@ One program at a time. No hardware casing, cartridges or console imagery.
 
 Defined per program in `src/lib/machine.js`:
 
-- **Home**: atmospheric display with persistent navigation.
-- **Pocket** (Calendar, Clock, Calculator, Tic-Tac-Toe, Radio, Settings): a constrained surface up to 520px wide, centered on the backdrop, with a fine border (desktop).
+- **Home**: the window, with persistent navigation.
+- **Pocket** (Calendar, Clock, Calculator, Tic-Tac-Toe, Radio, Settings): a surface up to 520px wide with a fine border, floating over the window from home at every size.
 - **Page** (Notes, Internet, Signal Room, App Store): spacious content up to 60rem.
-- **Stage** (Camera, Photo Booth, Pixel Draw, Pattern Maker, Mothlight, Last Kick, Video): the largest workspace; from 900 to 1279px wide the library becomes icon-only (names kept as accessible names and tooltips).
+- **Stage** (Camera, Photo Booth, Pixel Draw, Pattern Maker, Mothlight, Last Kick, Video): the largest workspace; from 900 to 1279px wide the library becomes icon-only with every group open (names kept as accessible names and tooltips).
 
 ## 11. Responsive standards
 
-- ≥ 900px: header across, library left (`clamp(184px, 15vw, 224px)`), workspace right, status bar across.
-- < 900px: home stacks header, display (42%), library list and status bar; with a program open the workspace takes the screen and the Programs button opens a modal drawer (focus trap, Escape, focus return; choosing a program switches without closing anything else; Radio keeps playing).
+- ≥ 900px: header across, library left (`clamp(212px, 16vw, 236px)`), workspace right, status bar across.
+- < 900px: home stacks header, the window (46%, 52% on tablets) and the programs as a grid of icons under their group names, all open (side by side on a phone held sideways); the status bar appears at home only for Radio; with a program open the workspace takes the screen and the Programs button opens a modal drawer (focus trap, Escape, focus return; choosing a program switches without closing anything else; Radio keeps playing).
 - On-screen keyboard: the active program alone, fitted to the visible area.
 - Respect safe areas and dynamic viewport units; no horizontal page overflow; scroll inside regions.
 
 ## 12. Accessibility
 
-WCAG AA contrast for functional text and controls in both appearances (checked in `tests/phase-1f-identity.test.js`). Visible focus, accessible names, landmarks (`header`, `nav`, `main`, `footer`), logical tab order (header, library, workspace, status), focus transfer to the opened program title and back to its library row, nested dialog protections, reduced motion (rain still, no draw-in or glitch). No focus trap in the persistent workspace or desktop library; only genuine modals trap focus.
+WCAG AA contrast for functional text and controls in both appearances (checked in `tests/phase-1f-identity.test.js`). Visible focus, accessible names, landmarks (`header`, `nav`, `main`, `footer`), logical tab order (header, library, workspace, status), focus transfer to the opened program title and back to its library row, nested dialog protections, reduced motion (rain still, no panes or draw-in). No focus trap in the persistent workspace or desktop library; only genuine modals trap focus.
 
 ## 13. Program expressive freedom and content preservation
 
@@ -126,7 +135,7 @@ Programs may keep their own character inside the shared frame: game artwork, cre
 
 ## 15. Prohibited patterns
 
-Category-colored title bars or rows; tile grids for navigation; empty slot placeholders; 2–4px black outlines; raised lower edges and translate-on-press; casing frames; colored system backgrounds; warm beige foundations; neon; gradients; glassmorphism; blurred shadows; inversion filters; per-program token systems; new fonts.
+Category-colored title bars or rows; tile grids for navigation (the phone home's plain icons are not tiles: no boxes, fills or colors); empty slot placeholders; 2–4px black outlines; raised lower edges and translate-on-press; casing frames; colored system backgrounds; warm beige foundations; neon; gradients; glassmorphism; blurred shadows; inversion filters; per-program token systems; new fonts.
 
 ## 16. Future programs
 

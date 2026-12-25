@@ -15,7 +15,7 @@ function focusMove(id, delta) {
 /**
  * Editing the Program Library order: a draft while editing, Done saves it,
  * Cancel discards it, Restore Default Order clears the saved order. Only the
- * programs visible now can appear or move.
+ * programs visible now can appear or move, and each stays inside its group.
  */
 export function useOrderEditor() {
   const programs = useLibraryPrograms();
@@ -31,12 +31,16 @@ export function useOrderEditor() {
   const list = ids.map((id) => byId[id]);
   const isDefault = ids.join() === defaultArrangement(ids).join();
 
+  const canMove = (id, to) => byId[ids[to]]?.category === byId[id].category;
+
   const moveTo = (id, to) => {
+    if (!canMove(id, to)) return false;
     const from = ids.indexOf(id);
     const next = moveItem(ids, from, to);
     if (next === ids) return false;
     setDraft(next);
-    setAnnouncement(`${byId[id].name} moved to position ${to + 1} of ${ids.length}.`);
+    const group = next.filter((other) => byId[other].category === byId[id].category);
+    setAnnouncement(`${byId[id].name} moved to position ${group.indexOf(id) + 1} of ${group.length} in its group.`);
     return true;
   };
 
@@ -46,6 +50,7 @@ export function useOrderEditor() {
     isDefault,
     announcement,
     dragId,
+    canMove: (id, delta) => canMove(id, ids.indexOf(id) + delta),
     start: () => {
       setDraft(visibleIds);
       setAnnouncement("Editing order. Use Move earlier and Move later, then Done.");

@@ -1,0 +1,67 @@
+// The one quiet line at home: something of yours that is really waiting, read from what
+// is saved on this device. Nothing saved means nothing is said. It never counts days,
+// scores or time away. No React.
+import { CHESS_KEY, currentPosition, outcome, parseChess } from "./chess-logic.js";
+import { LASTKICK_RECORDS_KEY, isDone, parseRecords as parseKicks } from "./lastkick-records.js";
+import { CHAPTERS } from "./lastkick-chapters.js";
+import { MOTHLIGHT_RECORDS_KEY, parseRecords as parseFlights } from "./mothlight-records.js";
+import { NIGHTS } from "./mothlight-nights.js";
+import { NOTES_KEY, isActive, parseNotebook } from "./notes-store.js";
+import { SIGNAL_LOG_KEY, parseLog } from "./signal-log.js";
+import { LENGTH, clockTime } from "./signal-room-script.js";
+import { TTT_KEY, boardOf, isOver, parseGame } from "./ttt-logic.js";
+
+const waiting = {
+  notes(read) {
+    const notes = parseNotebook(read(NOTES_KEY))?.notes ?? [];
+    return notes.some((note) => isActive(note) && `${note.title}${note.body}`.trim()) && { line: "Your last note is where you left it.", action: "Read it" };
+  },
+  chess(read) {
+    const game = parseChess(read(CHESS_KEY));
+    if (!game.moves.length || outcome(game)) return null;
+    const yours = game.opponent && currentPosition(game).turn !== game.opponent.side; // `side` is the computer's
+    return { line: `Your chess game is waiting.${yours ? " It’s your move." : ""}`, action: "Carry on" };
+  },
+  mothlight(read) {
+    const records = parseFlights(read(MOTHLIGHT_RECORDS_KEY));
+    const done = NIGHTS.filter(({ id }) => records[id].finished).length;
+    if (done === NIGHTS.length || !NIGHTS.some(({ id }) => records[id].lights)) return null;
+    return { line: "The lanterns are still lit in Mothlight.", action: "Carry on" };
+  },
+  "last-kick"(read) {
+    const records = parseKicks(read(LASTKICK_RECORDS_KEY));
+    const next = CHAPTERS.find(({ id }) => !isDone(records, id));
+    if (!next || next === CHAPTERS[0]) return null;
+    return { line: `${next.name} is next in Last Kick.`, action: "Carry on" };
+  },
+  "signal-room"(read) {
+    const { at } = parseLog(read(SIGNAL_LOG_KEY));
+    return at > 0 && at < LENGTH && { line: `Signal Room is paused at ${clockTime(at)}.`, action: "Listen on" };
+  },
+  "tic-tac-toe"(read) {
+    const game = parseGame(read(TTT_KEY));
+    return game?.moves.length > 0 && !isOver(boardOf(game)) && { line: "Your round of Tic-Tac-Toe isn’t finished.", action: "Finish it" };
+  },
+};
+
+// What suits each part of the day comes first.
+const ORDER = {
+  morning: ["notes", "chess", "last-kick", "tic-tac-toe", "mothlight", "signal-room"],
+  day: ["chess", "last-kick", "notes", "tic-tac-toe", "mothlight", "signal-room"],
+  evening: ["mothlight", "last-kick", "chess", "signal-room", "tic-tac-toe", "notes"],
+  night: ["signal-room", "mothlight", "notes", "chess", "tic-tac-toe", "last-kick"],
+};
+
+/**
+ * { program, line, action } for the first thing waiting among the `programs` shown, else
+ * the last program opened (`lastId`), else null. `read` returns the saved text of a key.
+ */
+export function whatIsWaiting(part, programs, read, lastId = null) {
+  for (const id of ORDER[part]) {
+    const program = programs.find((shown) => shown.id === id);
+    const found = program && waiting[id](read);
+    if (found) return { program, ...found };
+  }
+  const last = programs.find((shown) => shown.id === lastId && shown.category !== "system");
+  return last ? { program: last, line: `You were last in ${last.name}.`, action: "Open it" } : null;
+}

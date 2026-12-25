@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import Machine from "@/components/sparetime/Machine";
+import HomeView from "@/components/sparetime/HomeView";
 import HomeWorkspace from "@/components/sparetime/HomeWorkspace";
+import PaneReveal from "@/components/sparetime/PaneReveal";
 import ProgramLibrary from "@/components/sparetime/ProgramLibrary";
 import SystemBar from "@/components/sparetime/SystemBar";
 import SystemHeader from "@/components/sparetime/SystemHeader";
@@ -12,9 +14,9 @@ import { useProgramResolver } from "@/hooks/useProgramResolver";
 import { createActivationGuard } from "@/lib/program-activation";
 import { desktopReturnOf, openedFrom, switchedState } from "@/lib/program-history";
 import { isRegisteredProgram } from "@/lib/program-registry";
-import { layoutFor, previewProgram } from "@/lib/machine";
+import { layoutFor, programEntry } from "@/lib/machine";
+import { openSound } from "@/lib/system-sounds";
 import { useLibraryPrograms } from "@/hooks/useLibraryPrograms";
-import { useDesktopLoading } from "@/hooks/useDesktopLoading";
 import { useKeyboardInset } from "@/hooks/useKeyboardInset";
 import { useHomePreview } from "@/hooks/useHomePreview";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
@@ -29,28 +31,27 @@ export default function Desktop({ activeId = null, children }) {
   const navigate = useNavigate();
   const router = useRouter();
   const closeProgram = useCloseProgram();
-  const { rememberOpen, takeDesktopReturn, isFreshEntry, reduceMotion } = useSparetime();
-  const [rememberedPreview, rememberPreview] = useHomePreview();
+  const { rememberOpen, takeDesktopReturn, isFreshEntry, isReturningEntry, reduceMotion } = useSparetime();
+  const [lastId, rememberLast] = useHomePreview();
   const keyboard = useKeyboardInset();
   const resolve = useProgramResolver();
   // Visible programs (existing access rule) in the person's saved order.
   const programs = useLibraryPrograms();
-  // Arriving from the entrance plays the glitch and loads the library in once.
-  const [glitch] = useState(() => !activeId && !reduceMotion && isFreshEntry());
-  const { loading, shown } = useDesktopLoading(glitch, programs.length);
+  // Arriving from the entrance clears the four panes once.
+  const [arriving, setArriving] = useState(() => !activeId && !reduceMotion && isFreshEntry());
+  const [returning] = useState(isReturningEntry);
+  const arrived = useCallback(() => setArriving(false), []);
   const [hint, setHint] = useState(null);
-  const [hovered, setHovered] = useState(null);
-  const status = loading ? `Loading ${Math.min(shown, programs.length)} of ${programs.length}` : hint ? `Open ${hint.name}` : "Ready";
   const shellRef = useRef(null);
   // Keep the same return target when React replays an effect during development.
   const returnTargetRef = useRef(undefined);
   const [activate] = useState(createActivationGuard);
   const layout = layoutFor(activeId);
 
-  // A program that opened successfully becomes the next home preview.
+  // A program that opened successfully is remembered for the quiet line at home.
   const activeResolved = activeId && resolve(activeId).status === "resolved";
   useEffect(() => {
-    if (activeResolved && programs.some((p) => p.id === activeId)) rememberPreview(activeId);
+    if (activeResolved && programs.some((p) => p.id === activeId)) rememberLast(activeId);
   }, [activeResolved, activeId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Home: restore focus to the tile that opened the program (or the environment, after a fresh entry).
@@ -62,7 +63,10 @@ export default function Desktop({ activeId = null, children }) {
     }
     const next = returnTargetRef.current;
     const icon = next?.id ? document.getElementById(`program-${next.id}`) : null;
-    (icon ?? shellRef.current)?.focus({ preventScroll: true });
+    // Its group may be folded away: then its heading takes the focus.
+    const heading = next?.id ? document.getElementById(`group-${programEntry(next.id)?.category}`) : null;
+    const target = [icon, heading].find((element) => element?.getClientRects().length) ?? shellRef.current;
+    target?.focus({ preventScroll: true });
   }, [activeId, takeDesktopReturn]);
 
   // Every tile opens through the central resolver; the program route shows the
@@ -70,6 +74,7 @@ export default function Desktop({ activeId = null, children }) {
   const openProgram = (program) => {
     if (program.id === activeId || resolve(program.id).status === "unknown") return;
     return activate(async () => {
+      openSound();
       if (activeId) {
         // Switch: replace this entry and keep its origin, so Back still lands home.
         const state = switchedState(router.state.location.state, program.id, isRegisteredProgram);
@@ -83,18 +88,22 @@ export default function Desktop({ activeId = null, children }) {
     });
   };
 
-  const onHint = (program) => {
-    setHint(program);
-    if (program) setHovered(program);
-  };
-  const preview = hovered ?? previewProgram(rememberedPreview, programs);
+  const workspace = activeId ? (
+    <>
+      {/* A small program floats over the view from home. */}
+      {layout === "pocket" ? <HomeView moving={!reduceMotion} /> : null}
+      {children}
+    </>
+  ) : (
+    <HomeWorkspace programs={programs} lastId={lastId} rainFalling={!reduceMotion} onOpen={openProgram} />
+  );
 
   return (
+    <>
     <Machine
       shellRef={shellRef}
       layout={layout}
       keyboard={keyboard}
-      glitch={glitch}
       reduceMotion={reduceMotion}
       header={
         <SystemHeader
@@ -102,19 +111,19 @@ export default function Desktop({ activeId = null, children }) {
           drawer={activeId ? <ProgramDrawer programs={programs} activeId={activeId} onOpen={openProgram} /> : null}
         />
       }
-      workspace={activeId ? children : <HomeWorkspace program={preview} rainFalling={!reduceMotion} />}
-      bar={<SystemBar status={status} hideRadio={activeId === "radio"} />}
+      workspace={workspace}
+      bar={<SystemBar hint={hint} hideRadio={activeId === "radio"} />}
       library={
         <ProgramLibrary
           programs={programs}
           activeId={activeId}
           compact={layout === "stage"}
-          loading={loading}
-          shown={shown}
           onOpen={openProgram}
-          onHint={onHint}
+          onHint={setHint}
         />
       }
     />
+    {arriving ? <PaneReveal returning={returning} onDone={arrived} /> : null}
+    </>
   );
 }

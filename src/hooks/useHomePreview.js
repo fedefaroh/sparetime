@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { readStoredString, writeStoredString } from "@/lib/storage";
 
 // New, isolated preference (Phase 1D): the id of the last program that opened
-// successfully, used only to choose the home preview. No other key is touched.
+// successfully, used only for the quiet line at home. No other key is touched.
 export const KEY_HOME_PREVIEW = "sparetime.home-preview";
 
 /** [rememberedId, remember(id)]. Read after mount so server and client render match. */
