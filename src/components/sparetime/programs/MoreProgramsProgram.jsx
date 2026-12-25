@@ -9,7 +9,7 @@ import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { createActivationGuard } from "@/lib/program-activation";
 import { useProgramResolver } from "@/hooks/useProgramResolver";
 import { APP_STORE_PROGRAMS, APP_STORE_SECTIONS, findAppStoreProgram } from "@/lib/app-catalog";
-import { isProgramListed } from "@/lib/availability";
+import { closedNote, isProgramFound, isProgramKept, isProgramListed } from "@/lib/availability";
 import { pauseRadio } from "@/lib/playback";
 import { isRegisteredProgram } from "@/lib/program-registry";
 import { isValidDestination, openedFrom } from "@/lib/program-history";
@@ -42,12 +42,12 @@ export default function MoreProgramsProgram() {
   const [message, setMessage] = useState("");
 
   const requested = findAppStoreProgram(search.locked ?? search.app);
-  const app = requested && isProgramListed(requested.id) ? requested : null;
+  const app = requested && isProgramFound(requested.id) ? requested : null;
   const view = search.view === "installed" ? "installed" : "browse";
   const category = APP_STORE_SECTIONS.includes(search.cat) ? search.cat : null;
   const searchText = typeof search.q === "string" || typeof search.q === "number" ? String(search.q).slice(0, 60) : "";
   const [query, setQuery] = useState(searchText);
-  const installedPrograms = LISTED.filter((program) => isInstalled(program.id));
+  const installedPrograms = APP_STORE_PROGRAMS.filter((program) => isProgramKept(program.id) && isInstalled(program.id));
 
   useEffect(() => {
     const back = takeReturn("more-programs") ?? currentEntryReturn();
@@ -120,7 +120,7 @@ export default function MoreProgramsProgram() {
   };
 
   // Sent here by the access gate, or by Signal Room for its full investigation.
-  const stillLocked = app && ready && search.locked === app.id && (app.id === "signal-room" || resolve(app.id).status === "locked");
+  const stillLocked = app && ready && !closedNote(app.id) && search.locked === app.id && (app.id === "signal-room" || resolve(app.id).status === "locked");
   const lockedText = stillLocked ? lockedNotice(app, isInstalled(app.id)) : null;
 
   const rows = (programs) => (

@@ -3,6 +3,7 @@ import ProgramGlyph from "@/components/sparetime/ProgramGlyph";
 import StoreConfirm from "@/components/sparetime/more/StoreConfirm";
 import StoreReleases from "@/components/sparetime/more/StoreReleases";
 import { useUninstall } from "@/components/sparetime/more/useUninstall";
+import { builderNote, closedNote } from "@/lib/availability";
 import { CATEGORIES } from "@/lib/machine";
 import { releaseDate } from "@/lib/app-releases";
 import { hasSavedData } from "@/lib/saved-data";
@@ -10,11 +11,14 @@ import { hasSavedData } from "@/lib/saved-data";
 /** One app's page in the App Store: what it is, a picture of it, and Install, Open or Uninstall. */
 export default function StoreAppPage({ program, installed, notice, backLabel, onBack, onInstall, onOpen, onUninstall, onDeleteData }) {
   const actionRef = useRef(null);
+  const nameRef = useRef(null);
+  const closed = closedNote(program.id);
+  const focusAction = () => (actionRef.current ?? nameRef.current)?.focus();
   const [saved, setSaved] = useState(false);
   const [erasing, setErasing] = useState(false);
   const { ask, confirm } = useUninstall(program, (removed) => {
     // Uninstall disappears with the app, so keep keyboard focus beside it.
-    actionRef.current?.focus();
+    focusAction();
     onUninstall(removed);
   });
 
@@ -25,7 +29,7 @@ export default function StoreAppPage({ program, installed, notice, backLabel, on
 
   const erase = () => {
     setErasing(false);
-    actionRef.current?.focus();
+    focusAction();
     if (onDeleteData(program)) setSaved(false);
   };
 
@@ -40,11 +44,11 @@ export default function StoreAppPage({ program, installed, notice, backLabel, on
           <ProgramGlyph program={program} size={48} />
         </span>
         <div className="min-w-[12rem] flex-1">
-          <h3 id="store-app-name" tabIndex={-1} className="font-display text-[1.6rem] leading-tight outline-none">{program.name}</h3>
+          <h3 ref={nameRef} id="store-app-name" tabIndex={-1} className="font-display text-[1.6rem] leading-tight outline-none">{program.name}</h3>
           <p className="mt-1 text-[15px] text-[var(--st-ink-soft)]">{program.blurb}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button
+          {closed ? null : <button
             ref={actionRef}
             type="button"
             id={`action-${program.id}`}
@@ -52,7 +56,7 @@ export default function StoreAppPage({ program, installed, notice, backLabel, on
             className="st-hand st-button st-button-primary min-w-[6.5rem]"
           >
             {installed ? "Open" : "Install"}
-          </button>
+          </button>}
           {installed && !confirm ? (
             <button type="button" id={`uninstall-${program.id}`} onClick={ask} className="st-hand st-button">Uninstall</button>
           ) : null}
@@ -60,6 +64,10 @@ export default function StoreAppPage({ program, installed, notice, backLabel, on
       </header>
 
       {confirm ? <StoreConfirm {...confirm} /> : null}
+
+      {closed ? (
+        <p className="rounded-[var(--st-radius)] border border-[var(--st-line)] bg-[var(--st-surface-2)] p-3 text-[15px]">{closed.text}</p>
+      ) : null}
 
       {notice && !confirm ? (
         <p className="rounded-[var(--st-radius)] border border-[var(--st-line)] bg-[var(--st-surface-2)] p-3 text-sm">{notice}</p>
@@ -76,7 +84,7 @@ export default function StoreAppPage({ program, installed, notice, backLabel, on
           />
         ) : (
           <div className="flex flex-wrap items-center gap-2">
-            <p className="min-w-[14rem] flex-1 text-sm text-[var(--st-ink-soft)]">This device still has what you saved in {program.name}. Install it again to get it back.</p>
+            <p className="min-w-[14rem] flex-1 text-sm text-[var(--st-ink-soft)]">This device still has what you saved in {program.name}.{closed ? "" : " Install it again to get it back."}</p>
             <button type="button" onClick={() => setErasing(true)} className="st-hand st-button">Delete saved data</button>
           </div>
         )
@@ -103,7 +111,7 @@ export default function StoreAppPage({ program, installed, notice, backLabel, on
           ["Category", CATEGORIES[program.category].label],
           ["Version", program.latest.version],
           ["Last updated", releaseDate(program.latest.date)],
-          ["Availability", program.note],
+          ["Availability", builderNote(program.id) ?? closed?.label ?? program.note],
           ["Saved on this device", program.saves ?? "Nothing"],
           ["On this computer", installed ? "Installed" : "Not installed"],
         ].map(([term, value]) => (

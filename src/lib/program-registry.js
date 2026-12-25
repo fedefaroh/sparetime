@@ -22,6 +22,7 @@ import SignalRoomProgram from "@/components/sparetime/programs/SignalRoomProgram
 import TicTacToeProgram from "@/components/sparetime/programs/TicTacToeProgram";
 import VideoProgram from "@/components/sparetime/programs/VideoProgram";
 import WindowTestProgram from "@/components/sparetime/programs/WindowTestProgram";
+import { isProgramFound } from "@/lib/availability";
 import { resolveProgramIn } from "@/lib/program-resolve";
 
 // Available programs, by catalog id. Adding a program means one entry here plus
@@ -56,11 +57,13 @@ export const PROGRAM_COMPONENTS = {
 /**
  * The single resolution path for every program opening. Returns resolved,
  * locked or unknown (see program-resolve.js). Pass `access` (from
- * useProgramResolver) to apply the existing paid-program rule.
+ * useProgramResolver) to apply the existing paid-program rule. A program this visitor
+ * may not find (hidden, or private on the live site) is unknown, like one that never was.
  */
 export function resolveProgram(programId, access) {
-  return resolveProgramIn(PROGRAM_COMPONENTS, programId, access);
+  const result = resolveProgramIn(PROGRAM_COMPONENTS, programId, access);
+  return result.status === "unknown" || isProgramFound(programId) ? result : { status: "unknown", programId };
 }
 
-/** Identity only (never access): is this a registered program id? */
+/** Identity only (never access): is this a registered program id that can be found? */
 export const isRegisteredProgram = (programId) => resolveProgram(programId).status !== "unknown";

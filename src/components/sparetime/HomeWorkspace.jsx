@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import HomeView from "@/components/sparetime/HomeView";
+import { isProgramLaunchable } from "@/lib/availability";
 import { usePreferences } from "@/components/sparetime/PreferencesProvider";
 import { useMinute } from "@/hooks/useMinute";
 import { dayPart } from "@/lib/day-part";
@@ -21,7 +22,7 @@ export default function HomeWorkspace({ programs, lastId, rainFalling, onOpen })
 
   // Read once the page is in the browser, and again when the part of the day or the programs change.
   useEffect(() => {
-    if (part) setWaiting(whatIsWaiting(part, programs, readStoredString, lastId));
+    if (part) setWaiting(whatIsWaiting(part, programs.filter(({ id }) => isProgramLaunchable(id)), readStoredString, lastId));
   }, [part, shown, lastId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (

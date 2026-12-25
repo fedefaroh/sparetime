@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { isProgramLaunchable } from "@/lib/availability";
 
 const BUTTON =
   "st-hand inline-flex min-h-[2.75rem] items-center border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-3 text-sm hover:bg-[var(--st-paper-deep)] active:opacity-75";
@@ -54,7 +55,7 @@ export default function ArticlePage({ page, pageId, seen, backLabel, onBack, onG
           ))}
         </div>
 
-        {page.action ? (
+        {page.action && isProgramLaunchable(page.action.program) ? (
           <div className="border-t border-[var(--st-line)] pt-4">
             <button type="button" onClick={() => onAction(page.action.program)} className={BUTTON}>
               {page.action.label}
