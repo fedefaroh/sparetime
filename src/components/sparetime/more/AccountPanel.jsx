@@ -1,7 +1,6 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { base44 } from "@/api/base44Client";
 import { useOwnership } from "@/components/sparetime/OwnershipProvider";
-import { authQuery, useAuth } from "@/lib/AuthContext";
+import { useSignOut } from "@/hooks/useSignOut";
+import { useAuth } from "@/lib/AuthContext";
 import { formatPrice, SHOW_FREE_PROGRAM_PRICES } from "@/lib/paid-catalog";
 
 const BTN =
@@ -11,15 +10,7 @@ const BTN =
 export default function AccountPanel({ balanceCents, onAddCredit }) {
   const { user, isLoadingAuth, authError, navigateToLogin } = useAuth();
   const { status, refresh } = useOwnership();
-  const queryClient = useQueryClient();
-
-  const signOut = () => {
-    // Drop this account's data before leaving, so nothing outlives the session.
-    for (const key of ["ownership", "credit", "order"]) queryClient.removeQueries({ queryKey: [key] });
-    queryClient.setQueryData(authQuery.queryKey, { user: null, error: null });
-    base44.auth.logout(`${window.location.origin}/program/more-programs`);
-  };
-
+  const signOut = useSignOut("/program/more-programs");
   return (
     <section aria-label="Account" className="space-y-2 border border-[var(--st-line)] p-3">
       {isLoadingAuth ? <p className="text-sm text-[var(--st-ink-soft)]">Checking your account...</p> : null}

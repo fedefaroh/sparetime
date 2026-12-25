@@ -12,6 +12,7 @@ import SoundMotionSettings from "@/components/sparetime/settings/SoundMotionSett
 import WorkSettings from "@/components/sparetime/settings/WorkSettings";
 import YouSettings from "@/components/sparetime/settings/YouSettings";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
+import { useAuth } from "@/lib/AuthContext";
 import { useLibraryPrograms } from "@/hooks/useLibraryPrograms";
 import { useOpenFrom } from "@/hooks/useOpenFrom";
 import { currentEntryReturn, takeReturn } from "@/lib/program-return";
@@ -40,6 +41,7 @@ export default function SettingsProgram() {
   const { appearance, name, systemSounds, saveFailed } = usePreferences();
   const { reduceMotion } = useSparetime();
   const count = useLibraryPrograms().filter((program) => program.category !== "system").length;
+  const { user } = useAuth();
   const paneRef = useRef(null);
   const titleRef = useRef(null);
   const listRef = useRef(null);
@@ -47,7 +49,7 @@ export default function SettingsProgram() {
   const chosen = SECTIONS.find(({ id }) => id === search.section) ?? null;
   const section = chosen ?? SECTIONS[0]; // beside the list, You is open to begin with
   const now = {
-    you: name || "Add your name",
+    you: user ? `${name || "No name yet"}, signed in` : name || "Add your name",
     appearance: APPEARANCE[appearance],
     sound: `Sounds ${systemSounds ? "on" : "off"}, ${reduceMotion ? "reduced" : "full"} motion`,
     programs: `${count} in your library`,
