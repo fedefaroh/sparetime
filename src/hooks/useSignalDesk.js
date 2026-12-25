@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SOURCES, acquirePlayback, releasePlayback } from "@/lib/playback";
 import { buildChannelThreeMix } from "@/lib/line-mix";
+import { useSignalLog } from "@/hooks/useSignalLog";
+import { withAnswer, withHeard, withLine, withoutCase } from "@/lib/signal-log";
 import { routeFor } from "@/lib/signal-room-script";
+import { makeSound } from "@/lib/signal-sounds";
 
 const NO_OUTPUT = "No output is switched on. Turn on the Desk speaker or Headphones.";
 
@@ -10,15 +13,16 @@ const NO_OUTPUT = "No output is switched on. Turn on the Desk speaker or Headpho
  * whatever is running first, so two recordings can never play together. Holds
  * the shared playback slot for the whole excerpt and gives it back when it
  * stops, finishes, or the window closes. Also plays the investigation's
- * recordings (`playClip`) through the same element.
+ * recordings (`playClip`) through the same element. What has been heard and
+ * answered is kept in the saved log.
  */
 export function useSignalDesk() {
   const [settings, setSettings] = useState({ channel: 1, speaker: true, headphones: false });
   const [playing, setPlaying] = useState(false);
   const [clip, setClip] = useState(null); // investigation recording now playing
-  const [heard, setHeard] = useState({}); // investigation recordings played to the end
-  const [revealed, setRevealed] = useState({});
-  const [reached, setReached] = useState(false);
+  const [sounding, setSounding] = useState(false); // false during a silence, so the meter can drop
+  const [shown, setShown] = useState({}); // lines revealed since the window opened
+  const { log, update } = useSignalLog();
   const [notice, setNotice] = useState("");
 
   const audioRef = useRef(null);
@@ -27,7 +31,12 @@ export function useSignalDesk() {
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
 
-  const reveal = (line) => setRevealed((r) => (r[line.id] ? r : { ...r, [line.id]: true }));
+  const revealed = useMemo(() => ({ ...shown, ...Object.fromEntries(log.lines.map((id) => [id, true])) }), [shown, log.lines]);
+  const heard = useMemo(() => Object.fromEntries(log.heard.map((id) => [id, true])), [log.heard]);
+  const reveal = useCallback((line) => {
+    setShown((r) => (r[line.id] ? r : { ...r, [line.id]: true }));
+    update((saved) => withLine(saved, line.id));
+  }, [update]);
 
   const halt = useCallback(() => {
     tokenRef.current += 1;
@@ -41,14 +50,19 @@ export function useSignalDesk() {
     }
   }, []);
 
-  const playFile = async (step, mine) => {
+  const playFile = useCallback(async (step, mine) => {
     let src;
     try {
-      src = step.mix ? await buildChannelThreeMix(step.mix.voice, step.mix.piano) : step.src;
+      if (step.sound) src = await makeSound(step.sound);
+      else src = step.mix ? await buildChannelThreeMix(step.mix.voice, step.mix.piano) : step.src;
     } catch {
       return "error";
     }
-    if (mine !== tokenRef.current) return "cancel";
+    const done = () => step.sound && URL.revokeObjectURL(src);
+    if (mine !== tokenRef.current) {
+      done();
+      return "cancel";
+    }
     return new Promise((resolve) => {
       if (!audioRef.current) audioRef.current = new Audio();
       const audio = audioRef.current;
@@ -71,8 +85,8 @@ export function useSignalDesk() {
       audio.play().catch((err) => {
         if (err?.name !== "AbortError") resolve("error");
       });
-    });
-  };
+    }).finally(done);
+  }, [reveal]);
 
   const wait = (ms) =>
     new Promise((resolve) => {
@@ -96,8 +110,8 @@ export function useSignalDesk() {
       for (const step of steps) {
         if (mine !== tokenRef.current) return;
         if (step.line) reveal(step.line);
-        if (step.reach) setReached(true);
-        result = step.src || step.mix ? await playFile(step, mine) : await wait(step.silence);
+        setSounding(!step.silence);
+        result = step.silence ? await wait(step.silence) : await playFile(step, mine);
         if (mine !== tokenRef.current) return;
         if (result === "error") break;
       }
@@ -105,9 +119,9 @@ export function useSignalDesk() {
       setClip(null);
       releasePlayback(SOURCES.signalRoom);
       if (result === "error") setNotice("This recording could not be loaded.");
-      else if (clipId) setHeard((h) => ({ ...h, [clipId]: true }));
+      else if (clipId) update((saved) => withHeard(saved, clipId));
     },
-    [halt],
+    [halt, playFile, reveal, update],
   );
 
   const begin = useCallback(
@@ -151,6 +165,7 @@ export function useSignalDesk() {
   // Changing a setting while playing retunes straight away.
   const change = (patch) => {
     const next = { ...settingsRef.current, ...patch };
+    settingsRef.current = next; // two presses before the next render both count
     setSettings(next);
     if (playing && !clip) begin(next);
     else if (!playing) setNotice("");
@@ -159,10 +174,12 @@ export function useSignalDesk() {
   return {
     ...settings,
     playing,
+    sounding: playing && sounding,
     clip,
     heard,
     revealed,
-    reached,
+    reached: Boolean(revealed["three-2"]),
+    answers: log.answers,
     notice,
     stop,
     setChannel: (channel) => change({ channel }),
@@ -178,10 +195,12 @@ export function useSignalDesk() {
       if (playing && clip === id) return stop();
       run(steps, id);
     },
+    markRead: (id) => update((saved) => withHeard(saved, id)),
+    saveAnswer: (page, id, proof) => update((saved) => withAnswer(saved, page, id, proof)),
     resetInvestigation: () => {
       stop();
-      setHeard({});
-      setRevealed((r) => Object.fromEntries(Object.entries(r).filter(([key]) => !key.startsWith("ev-"))));
+      update(withoutCase);
+      setShown({});
     },
   };
 }

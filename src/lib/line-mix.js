@@ -4,7 +4,7 @@
 // element like any other recording. Final audio should ship as one mastered file.
 let cached = null;
 
-function encodeWav(buffer) {
+export function encodeWav(buffer) {
   const data = buffer.getChannelData(0);
   const view = new DataView(new ArrayBuffer(44 + data.length * 2));
   const text = (offset, s) => [...s].forEach((c, i) => view.setUint8(offset + i, c.charCodeAt(0)));

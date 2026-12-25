@@ -1,27 +1,28 @@
-const BTN =
-  "st-hand inline-flex min-h-[2.75rem] items-center border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-3 text-sm hover:bg-[var(--st-paper-deep)] active:opacity-75";
+import EvidenceList from "@/components/sparetime/signalroom/EvidenceList";
+import { CorrectedEntry } from "@/components/sparetime/signalroom/CaseLog";
 
-/** The finished station log, with the correction entered. */
-export default function CompletedLog({ correction, archiveLabel, onReplay, onArchive, onDesktop }) {
+/** The finished log: every correction, the back of the card, and one more recording. */
+export default function CompletedLog({ desk, pages, ending, archiveLabel, onReplay, onArchive, onDesktop }) {
   return (
-    <section aria-labelledby="completed-log" className="space-y-3 border border-[var(--st-border-strong)] bg-[var(--st-paper)] p-3">
-      <h3 id="completed-log" className="text-xs uppercase tracking-[0.18em] text-[var(--st-ink-soft)]">
-        Station log
-      </h3>
-      <p className="text-sm text-[var(--st-ink-soft)] line-through">Public feed silent. Channel Three active.</p>
-      <p className="font-display text-[1rem] leading-snug">{correction}</p>
-      <p className="text-xs text-[var(--st-ink-soft)]">Correction recorded.</p>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={onReplay} className={BTN}>
-          Replay investigation
-        </button>
-        <button type="button" onClick={onArchive} className={BTN}>
-          {archiveLabel}
-        </button>
-        <button type="button" onClick={onDesktop} className={BTN}>
-          Return to the desktop
-        </button>
+    <div className="grid gap-4 window-wide:grid-cols-2 window-wide:items-start">
+      <section aria-labelledby="completed-log" className="space-y-4 rounded-[var(--st-radius)] border border-[var(--st-border-strong)] p-4">
+        <h3 id="completed-log" className="font-display text-[1.375rem] leading-tight">The log, corrected</h3>
+        <ol className="space-y-4">
+          {pages.map((page) => <li key={page.id}><CorrectedEntry page={page} /></li>)}
+        </ol>
+      </section>
+      <div className="space-y-4">
+        <section aria-label="The card" className="space-y-2 rounded-[var(--st-radius)] border border-[var(--st-border-strong)] p-4">
+          <p className="text-[15px]">The tape on the card has dried out. There is more pencil on the back.</p>
+          <p className="font-display text-[1.25rem] leading-snug">{ending.card}</p>
+        </section>
+        <EvidenceList desk={desk} evidence={[ending.recording]} />
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={onArchive} className="st-hand st-button">{archiveLabel}</button>
+          <button type="button" onClick={onDesktop} className="st-hand st-button">Return to the desktop</button>
+          <button type="button" onClick={onReplay} className="st-hand st-button">Start the case again</button>
+        </div>
       </div>
-    </section>
+    </div>
   );
 }

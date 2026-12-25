@@ -18,6 +18,7 @@ export const SAVED_DATA = {
   roundhouse: { keys: ["sparetime.roundhouse.records"] },
   mothlight: { keys: ["sparetime.mothlight.records"] },
   "last-kick": { keys: ["sparetime.lastkick.records"] },
+  "signal-room": { keys: ["sparetime.signalroom.log"] },
   exchange: { keys: ["sparetime.exchange.simulation"] },
 };
 

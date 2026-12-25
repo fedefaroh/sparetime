@@ -874,6 +874,8 @@
 [data-window-wide="true"] .window-wide\:flex-row { flex-direction:row; }
 [data-window-wide="true"] .window-wide\:grid-cols-1 { grid-template-columns:repeat(1,minmax(0,1fr)); }
 [data-window-wide="true"] .window-wide\:grid-cols-2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
+[data-window-wide="true"] .window-wide\:grid-rows-\[auto_1fr\] { grid-template-rows:auto 1fr; }
+[data-window-wide="true"] .window-wide\:row-span-2 { grid-row:span 2 / span 2; }
 [data-window-wide="true"] .window-wide\:items-center { align-items:center; }
 [data-window-wide="true"] .window-wide\:items-start { align-items:flex-start; }
 [data-window-wide="true"] .window-wide\:justify-center { justify-content:center; }

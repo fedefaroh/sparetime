@@ -121,7 +121,8 @@ const ENTRIES = [
     note: "First transmission free",
     details: [
       "Sit at the operator's desk, listen across the channels and follow the transcript as a broadcast goes wrong.",
-      "The first transmission is free. The full investigation needs preview access on your account.",
+      "The investigation has four pages. On each, choose a finding and the two pieces of evidence that show it.",
+      "The first transmission is free. The full investigation needs preview access on your account. Your place is saved on this device.",
     ],
   },
   {

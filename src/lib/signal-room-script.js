@@ -33,7 +33,7 @@ const SCRIPTS = {
   transmission: [
     { src: `${BASE}caller.mp3`, line: { id: "three-1", who: "Caller", text: "Is the piano still playing where you are?" } },
     { silence: 700 },
-    { src: `${BASE}piano.wav`, reach: true, line: { id: "three-2", text: "[A few piano notes, faint and slow.]" } },
+    { src: `${BASE}piano.wav`, line: { id: "three-2", text: "[A few piano notes, faint and slow.]" } },
   ],
 };
 
