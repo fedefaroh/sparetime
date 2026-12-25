@@ -1,20 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SOURCES, acquirePlayback, releasePlayback } from "@/lib/playback";
 import { buildChannelThreeMix } from "@/lib/line-mix";
+import { useBroadcast } from "@/hooks/useBroadcast";
 import { useSignalLog } from "@/hooks/useSignalLog";
 import { withAnswer, withHeard, withLine, withoutCase } from "@/lib/signal-log";
-import { routeFor } from "@/lib/signal-room-script";
+import { routeFor, secondsAt } from "@/lib/signal-room-script";
 import { makeSound } from "@/lib/signal-sounds";
 
 const NO_OUTPUT = "No output is switched on. Turn on the Desk speaker or Headphones.";
+const TRANSMISSION = secondsAt("12:02:58");
 
 /**
- * The receiver. One audio element and one run token: every new action stops
- * whatever is running first, so two recordings can never play together. Holds
- * the shared playback slot for the whole excerpt and gives it back when it
- * stops, finishes, or the window closes. Also plays the investigation's
- * recordings (`playClip`) through the same element. What has been heard and
- * answered is kept in the saved log.
+ * The receiver: the three channels (useBroadcast), and the investigation's
+ * recordings (`playClip`) through one audio element. Every new action stops
+ * whatever is running first, so two things can never play together. Holds the
+ * shared playback slot while anything plays and gives it back when it stops,
+ * finishes, or the window closes. What has been heard and answered is kept in
+ * the saved log.
  */
 export function useSignalDesk() {
   const [settings, setSettings] = useState({ channel: 1, speaker: true, headphones: false });
@@ -38,7 +40,16 @@ export function useSignalDesk() {
     update((saved) => withLine(saved, line.id));
   }, [update]);
 
+  const rest = useCallback(() => {
+    setPlaying(false);
+    setClip(null);
+    releasePlayback(SOURCES.signalRoom);
+  }, []);
+  const tape = useBroadcast({ log, update, reveal, onEnd: rest, onMissing: () => setNotice("One recording could not be loaded.") });
+  const { play: playTape, halt: haltTape } = tape;
+
   const halt = useCallback(() => {
+    haltTape();
     tokenRef.current += 1;
     cancelRef.current?.();
     cancelRef.current = null;
@@ -48,7 +59,7 @@ export function useSignalDesk() {
       audio.onplaying = null;
       audio.pause();
     }
-  }, []);
+  }, [haltTape]);
 
   const playFile = useCallback(async (step, mine) => {
     let src;
@@ -115,37 +126,36 @@ export function useSignalDesk() {
         if (mine !== tokenRef.current) return;
         if (result === "error") break;
       }
-      setPlaying(false);
-      setClip(null);
-      releasePlayback(SOURCES.signalRoom);
+      rest();
       if (result === "error") setNotice("This recording could not be loaded.");
-      else if (clipId) update((saved) => withHeard(saved, clipId));
+      else update((saved) => withHeard(saved, clipId));
     },
-    [halt, playFile, reveal, update],
+    [halt, playFile, rest, reveal, update],
   );
 
   const begin = useCallback(
     (next) => {
       const route = routeFor(next);
+      halt();
       if (route.kind === "none") {
-        halt();
-        setPlaying(false);
-        setClip(null);
-        releasePlayback(SOURCES.signalRoom);
+        rest();
         setNotice(NO_OUTPUT);
         return;
       }
-      return run(route.steps, null);
+      setNotice("");
+      setClip(null);
+      setSounding(true);
+      setPlaying(true);
+      acquirePlayback(SOURCES.signalRoom);
+      playTape(route);
     },
-    [halt, run],
+    [halt, playTape, rest],
   );
 
   const stop = useCallback(() => {
     halt();
-    setPlaying(false);
-    setClip(null);
-    releasePlayback(SOURCES.signalRoom);
-  }, [halt]);
+    rest();
+  }, [halt, rest]);
 
   // Leaving the window: stop, free the audio element and the shared slot.
   useEffect(
@@ -171,8 +181,19 @@ export function useSignalDesk() {
     else if (!playing) setNotice("");
   };
 
+  const windTo = (at, anywhere) => {
+    const going = playing && !clip;
+    if (going) halt();
+    tape.wind(at, anywhere);
+    if (going) begin(settingsRef.current);
+  };
+
   return {
     ...settings,
+    position: tape.position,
+    reach: tape.reach,
+    level: tape.level,
+    windTo: (at) => windTo(at),
     playing,
     sounding: playing && sounding,
     clip,
@@ -188,7 +209,10 @@ export function useSignalDesk() {
     togglePlay: () => (playing ? stop() : begin(settingsRef.current)),
     replayTransmission: () => {
       const next = { channel: 3, speaker: false, headphones: true };
+      settingsRef.current = next;
       setSettings(next);
+      halt();
+      tape.wind(TRANSMISSION, true);
       begin(next);
     },
     playClip: (id, steps) => {

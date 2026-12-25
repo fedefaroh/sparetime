@@ -1,3 +1,4 @@
+import TapeClock from "@/components/sparetime/signalroom/TapeClock";
 import { CHANNELS } from "@/lib/signal-room-script";
 
 const BASE = "st-hand st-button min-h-[3.25rem] flex-col gap-0 whitespace-normal px-2 py-1.5 text-center leading-tight";
@@ -57,6 +58,8 @@ export default function DeskPanel({ desk }) {
       >
         {desk.playing ? "Stop" : "Play"}
       </button>
+
+      <TapeClock position={desk.position} reach={desk.reach} onWind={desk.windTo} />
 
       <p role="status" aria-live="polite" className="text-sm leading-relaxed text-[var(--st-ink-soft)]">
         {channel.name} selected. Output: {outputLabel(desk.speaker, desk.headphones)}.{" "}
