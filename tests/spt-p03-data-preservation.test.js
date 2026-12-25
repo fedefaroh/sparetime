@@ -205,7 +205,9 @@ test("Settings: invalid cursor ids are refused, reset clears only the two prefer
   assert.deepEqual(keys.sort(), ["KEY_CURSOR", "KEY_TRAIL"]);
   assert.ok(!/localStorage|notes|pixeldraw|patternmaker/i.test(reset));
   const settings = read("src/components/sparetime/programs/SettingsProgram.jsx");
-  assert.ok(/saveFailed \?/.test(settings) && /Couldn’t be saved in this browser/.test(settings));
+  // Your work says it in its own words (canStore), so the shared line stays out of that section.
+  assert.match(read("src/components/sparetime/settings/WorkSettings.jsx"), /isn’t keeping anything new/);
+  assert.ok(/saveFailed && section\.id !== "work" \?/.test(settings) && /Couldn’t be saved in this browser/.test(settings));
 });
 
 test("Account boundary: local work is device-local and never sent to the server or keyed by account", () => {

@@ -23,6 +23,15 @@ export function readStoredString(key) {
   }
 }
 
+/** Every key this browser holds for the site; none when storage is blocked. */
+export function storedKeys() {
+  try {
+    return Array.from({ length: window.localStorage.length }, (_, index) => window.localStorage.key(index));
+  } catch {
+    return [];
+  }
+}
+
 /** Whether this browser keeps anything at all: writes and removes one short test entry. */
 export function canStore() {
   const key = "sparetime.test";

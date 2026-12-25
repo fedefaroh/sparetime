@@ -5,16 +5,21 @@ import { useOrderEditor } from "@/hooks/useOrderEditor";
 const BTN =
   "st-hand inline-flex min-h-[2.75rem] items-center justify-center rounded-[var(--st-radius)] border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-4 text-sm hover:bg-[var(--st-hover)] disabled:border-[var(--st-line)] disabled:text-[var(--st-disabled)]";
 
-/** Settings > Program Library: the current order, Edit Order, Done, Cancel, Restore Default Order. */
-export default function ProgramOrderSettings() {
+/** Settings > Programs: the App Store, then the current order, Edit Order, Done, Cancel, Restore Default Order. */
+export default function ProgramOrderSettings({ onOpenStore }) {
   const editor = useOrderEditor();
   const [confirming, setConfirming] = useState(false);
   const { list, editing } = editor;
 
   return (
+    <>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <p className="min-w-[12rem] flex-1 text-[15px] leading-snug">Add or remove programs in the App Store. What you made in them stays.</p>
+      <button id="settings-store" type="button" onClick={() => onOpenStore("settings-store")} className={BTN}>Open App Store</button>
+    </div>
     <section aria-labelledby="program-library-heading" className="space-y-2">
-      <h3 id="program-library-heading" className="mb-2 text-[16px] font-semibold">Program Library</h3>
-      <p className="text-xs leading-snug text-[var(--st-ink-soft)]">
+      <h4 id="program-library-heading" className="st-settings-legend">Order</h4>
+      <p className="text-sm leading-snug text-[var(--st-ink-soft)]">
         {editing ? "Move programs earlier or later in their group. Nothing changes until Done." : "The order of your programs in the library."}
       </p>
       <ol aria-label="Program order" className="space-y-1">
@@ -55,5 +60,6 @@ export default function ProgramOrderSettings() {
         </div>
       )}
     </section>
+    </>
   );
 }

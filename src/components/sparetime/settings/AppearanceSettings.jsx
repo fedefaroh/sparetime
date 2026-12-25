@@ -13,7 +13,7 @@ export default function AppearanceSettings() {
 
   return (
     <fieldset className="space-y-2">
-      <legend className="mb-2 text-[16px] font-semibold">Appearance</legend>
+      <legend className="st-settings-legend">Light or dark</legend>
       <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
         {OPTIONS.map((option) => {
           const checked = appearance === option.id;

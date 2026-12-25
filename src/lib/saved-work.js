@@ -1,0 +1,118 @@
+// "Your work" in Settings: what is really saved on this device, program by program,
+// in plain words. Reads only. A program that has saved nothing of the person's is left
+// out, even when it has stored its starting state. No React.
+import { CHESS_KEY, outcome, parseChess } from "./chess-logic.js";
+import { CHESS_RECORDS_KEY, parseRecords as parseChessRecords } from "./chess-records.js";
+import { DICE_KEY, parseDice } from "./dice-logic.js";
+import { normalizeSimulation } from "./exchange-simulation.js";
+import { LASTKICK_RECORDS_KEY, isDone, parseRecords as parseKicks } from "./lastkick-records.js";
+import { CHAPTERS } from "./lastkick-chapters.js";
+import { PROGRAM_META, programEntry } from "./machine.js";
+import { MOTHLIGHT_RECORDS_KEY, parseRecords as parseFlights } from "./mothlight-records.js";
+import { NIGHTS } from "./mothlight-nights.js";
+import { NOTES_KEY, isActive, parseNotebook } from "./notes-store.js";
+import { parsePattern } from "./pattern-store.js";
+import { isDrawing } from "./pixel-draw-store.js";
+import { ROUNDHOUSE_KEY, parseRecords as parseFights } from "./roundhouse-records.js";
+import { SAVED_DATA } from "./saved-data.js";
+import { SIGNAL_LOG_KEY, parseLog } from "./signal-log.js";
+import { TTT_KEY, boardOf, isOver, parseGame } from "./ttt-logic.js";
+
+const UNREADABLE = "Something saved here can’t be read. It is kept as it is.";
+const some = (number, one, many) => `${number} ${number === 1 ? one : many}`;
+const anyAbove0 = (rows) => rows.some((row) => Object.values(row).some((value) => value > 0));
+const both = (...parts) => {
+  const line = parts.filter(Boolean).join(" and ");
+  return line && line[0].toUpperCase() + line.slice(1);
+};
+const json = (raw) => {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+};
+
+const LINES = {
+  notes(read) {
+    const raw = read(NOTES_KEY);
+    if (raw === null) return "";
+    const notes = parseNotebook(raw)?.notes;
+    if (!notes) return UNREADABLE;
+    const written = notes.filter((note) => `${note.title}${note.body}`.trim());
+    const active = written.filter(isActive).length;
+    const deleted = written.length - active;
+    return both(active > 0 && some(active, "note", "notes"), deleted > 0 && `${deleted} in Recently Deleted`);
+  },
+  "pixel-draw"(read) {
+    const raw = read(SAVED_DATA["pixel-draw"].keys[0]);
+    if (raw === null) return "";
+    if (!isDrawing(raw)) return UNREADABLE;
+    return raw.includes("1") ? "Your drawing" : "";
+  },
+  "pattern-maker"(read) {
+    const raw = read(SAVED_DATA["pattern-maker"].keys[0]);
+    if (raw === null) return "";
+    const pattern = parsePattern(raw);
+    if (!pattern) return UNREADABLE;
+    return pattern.cells.includes("1") ? "Your pattern" : "";
+  },
+  "tic-tac-toe"(read) {
+    const game = parseGame(read(TTT_KEY));
+    if (!game) return "";
+    return both(game.moves.length > 0 && !isOver(boardOf(game)) && "a round in progress", anyAbove0(Object.values(game.scores)) && "your scores");
+  },
+  chess(read) {
+    const game = parseChess(read(CHESS_KEY));
+    return both(
+      game.moves.length > 0 && !outcome(game) && "a game in progress",
+      anyAbove0(Object.values(parseChessRecords(read(CHESS_RECORDS_KEY)))) && "your results",
+    );
+  },
+  falcon: (read) => (Number.parseInt(read(SAVED_DATA.falcon.keys[0]), 10) > 0 ? "Your best flight" : ""),
+  hangman(read) {
+    const stats = json(read(SAVED_DATA.hangman.keys[0]));
+    return stats?.wins > 0 || stats?.losses > 0 ? "Your rounds won and lost" : "";
+  },
+  dice: (read) => (parseDice(read(DICE_KEY)).rolls.length ? "Your latest rolls" : ""),
+  roundhouse: (read) => (anyAbove0(Object.values(parseFights(read(ROUNDHOUSE_KEY)).fighters)) ? "Your fighters’ records" : ""),
+  mothlight(read) {
+    const records = parseFlights(read(MOTHLIGHT_RECORDS_KEY));
+    const finished = NIGHTS.filter(({ id }) => records[id].finished).length;
+    if (finished) return `${some(finished, "night", "nights")} finished`;
+    return Object.values(records).some(({ lights }) => lights > 0) ? "Your best flights" : "";
+  },
+  "last-kick"(read) {
+    const records = parseKicks(read(LASTKICK_RECORDS_KEY));
+    const finished = CHAPTERS.filter(({ id }) => isDone(records, id)).length;
+    if (finished) return `${some(finished, "place", "places")} finished`;
+    return records.extra ? "Your best in extra time" : "";
+  },
+  "signal-room"(read) {
+    const log = parseLog(read(SIGNAL_LOG_KEY));
+    const kept = log.lines.length || log.heard.length || Object.keys(log.answers).length;
+    return both(log.at > 0 && "your place in the broadcast", kept > 0 && "your log");
+  },
+  exchange(read) {
+    const market = json(read(SAVED_DATA.exchange.keys[0]));
+    if (!market) return "";
+    const { day, transactions, watchlist } = normalizeSimulation(market);
+    return day > 1 || transactions.length || watchlist.length ? `Your market, on day ${day}` : "";
+  },
+};
+
+/**
+ * [{ program, line }] for every program holding something of the person's, in the
+ * library's order, whether or not the program is still installed. `read` returns the
+ * saved text of a key or null; `keys` are all the keys this browser holds.
+ */
+export function savedWork(read, keys = []) {
+  return PROGRAM_META.filter(({ id }) => Object.hasOwn(LINES, id)).flatMap(({ id }) => {
+    const { backups } = SAVED_DATA[id];
+    const aside = backups && keys.some((key) => key.startsWith(backups)) ? "An older copy that couldn’t be read is kept too." : "";
+    const line = LINES[id](read);
+    const ended = line && aside && !line.endsWith(".") ? `${line}.` : line;
+    const text = [ended, aside].filter(Boolean).join(" ");
+    return text ? [{ program: programEntry(id), line: text }] : [];
+  });
+}

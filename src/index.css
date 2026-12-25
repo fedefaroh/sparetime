@@ -446,6 +446,11 @@
   max-width: 520px;
   max-height: 100%;
 }
+/* Settings keeps one size, so moving between its sections never moves the window. */
+.st-machine[data-layout="pocket"]:not([data-keyboard="true"]) .st-machine-work > :has(.st-settings) {
+  max-width: 720px;
+  height: 580px;
+}
 .st-machine-bar {
   grid-area: bar;
   display: flex;
@@ -751,6 +756,52 @@
   border-radius: var(--st-radius-lg);
   background-color: var(--st-surface);
 }
+}
+
+/* Settings: the list of sections and the open one. Narrow, they take turns; from 560px
+   they sit side by side. */
+.st-settings { height: 100%; container-type: inline-size; }
+.st-settings-panes { height: 100%; }
+.st-settings-list, .st-settings-pane { height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+.st-settings-list { padding: 8px; }
+.st-settings-pane { display: none; padding: 12px 16px 24px; }
+.st-settings-pane > * + * { margin-top: 20px; }
+.st-settings-pane > .st-settings-back + * { margin-top: 4px; }
+.st-settings-back { margin-left: -10px; }
+.st-settings-panes[data-open] .st-settings-list { display: none; }
+.st-settings-panes[data-open] .st-settings-pane { display: block; }
+.st-settings-row {
+  display: flex;
+  width: 100%;
+  min-height: 60px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--st-radius);
+  font-size: 16px;
+  text-align: left;
+}
+.st-settings-row:hover { background-color: var(--st-hover); }
+.st-settings-now { display: block; overflow: hidden; color: var(--st-ink-soft); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.st-settings-legend { margin-bottom: 8px; font-size: 15px; font-weight: 600; }
+.st-choice {
+  display: flex;
+  min-height: var(--st-touch);
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--st-line);
+  border-radius: var(--st-radius);
+}
+.st-choice:hover { background-color: var(--st-hover); }
+@container (min-width: 560px) {
+  .st-settings-panes { display: grid; grid-template-columns: 184px minmax(0, 1fr); }
+  .st-settings-list, .st-settings-panes[data-open] .st-settings-list { display: block; border-right: 1px solid var(--st-line); background-color: var(--st-surface-2); }
+  .st-settings-pane, .st-settings-panes[data-open] .st-settings-pane { display: block; padding: 20px 24px 28px; }
+  .st-settings-row { min-height: 38px; font-size: 15px; }
+  .st-settings-row[aria-current] { background-color: var(--st-selected); color: var(--st-selected-text); font-weight: 600; }
+  .st-settings-now, .st-settings-more, .st-settings-back { display: none; }
+  .st-settings-pane > .st-settings-back + * { margin-top: 0; }
 }
 
 /* Selected or toggled-on controls inside programs: the neutral selected

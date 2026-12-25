@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import Entrance from "@/components/sparetime/Entrance";
+import { usePreferences } from "@/components/sparetime/PreferencesProvider";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { createEntranceTransition } from "@/lib/entrance-transition";
 import { wakeSound } from "@/lib/system-sounds";
@@ -20,6 +21,7 @@ export const Route = createFileRoute("/")({
 // The press runs the entrance sequence; leaving mid-sequence cancels it.
 function EntranceRoute() {
   const { entered, enter, rememberEntry, reduceMotion } = useSparetime();
+  const { name } = usePreferences();
   const returning = entered === true;
   const navigate = useNavigate();
   const router = useRouter();
@@ -46,5 +48,5 @@ function EntranceRoute() {
     transitionRef.current.start();
   };
 
-  return <Entrance onEnter={handleEnter} phase={phase} head={head} reduceMotion={reduceMotion} returning={returning} />;
+  return <Entrance onEnter={handleEnter} phase={phase} head={head} reduceMotion={reduceMotion} returning={returning} name={name} />;
 }

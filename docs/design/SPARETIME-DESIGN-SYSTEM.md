@@ -98,6 +98,12 @@ One environment (`Machine.jsx`, driven by `Desktop.jsx`) for `/desktop` and ever
 
 **Sound** (`system-sounds.js`): four soft notes on arriving and a quiet pair on opening or closing a program. Nothing else in the system makes a sound. Settings turns them off.
 
+**Settings** (`SettingsProgram.jsx`, `settings/`): the control room, in six sections: You, Appearance, Sound and motion, Programs, Your work, About. The list stays beside the open section where there is room (560px of window) and takes turns with it where there is not, each row saying how things stand now. The window keeps one size. The open section is in the address (`?section=`), so a refresh and coming back from a program land on it. Every change applies and saves at once. A new setting belongs in one of these sections.
+
+**The name** (`person.js`): optional, kept in this browser, used only to greet. It is not an account.
+
+**Your work** (`saved-work.js`): what is really saved here, in plain words, including work whose program was removed. A program that starts saving something adds its line there and in `saved-data.js`.
+
 One program at a time. No hardware casing, cartridges or console imagery.
 
 ## 10. Workspace classifications
@@ -105,7 +111,7 @@ One program at a time. No hardware casing, cartridges or console imagery.
 Defined per program in `src/lib/machine.js`:
 
 - **Home**: the window, with persistent navigation.
-- **Pocket** (Calendar, Clock, Calculator, Tic-Tac-Toe, Radio, Settings): a surface up to 520px wide with a fine border, floating over the window from home at every size.
+- **Pocket** (Calendar, Clock, Calculator, Tic-Tac-Toe, Radio, Settings): a surface up to 520px wide (Settings 720px) with a fine border, floating over the window from home at every size.
 - **Page** (Notes, Internet, Signal Room, App Store): spacious content up to 60rem.
 - **Stage** (Camera, Photo Booth, Pixel Draw, Pattern Maker, Mothlight, Last Kick, Video): the largest workspace; from 900 to 1279px wide the library becomes icon-only with every group open (names kept as accessible names and tooltips).
 
