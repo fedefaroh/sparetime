@@ -42,7 +42,13 @@ const APPS = {
   },
   radio: { saves: null, releases: [release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
   video: { saves: null, releases: [release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
-  falcon: { saves: "Your best score", releases: [release("1.0", "2026-12-22", FIRST)] },
+  falcon: {
+    saves: "Your best score",
+    releases: [
+      release("1.1", "2026-12-25", "Pause and carry on. Falcon also pauses when you leave the window.", "Space works as soon as you start.", "Falcon faces the way it flies."),
+      release("1.0", "2026-12-22", FIRST),
+    ],
+  },
   hangman: {
     saves: "Your wins, losses and best streak",
     releases: [release("1.1", "2026-12-24", "Selected buttons are easy to read."), release("1.0", "2026-12-22", FIRST)],

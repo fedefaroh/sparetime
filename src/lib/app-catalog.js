@@ -31,7 +31,7 @@ const ENTRIES = [
     note: "Private preview",
     details: [
       "Tap, click or press Space to keep Falcon in the air and slip through each gap. The gaps narrow as your score climbs.",
-      "Your best score is kept on this device.",
+      "Pause whenever you like. Your best score is kept on this device.",
     ],
   },
   {
