@@ -40,7 +40,7 @@ const APPS = {
       release("1.0", "2026-12-20", FIRST),
     ],
   },
-  radio: { saves: null, releases: [release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
+  radio: { saves: null, releases: [release("2.0", "2026-12-25", "Ten stations in place of three tracks, each made live.", "A dial to tune, a volume control and a sleep timer.", "Remembers your station and volume."), release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
   video: { saves: null, releases: [release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
   falcon: {
     saves: "Your best score",

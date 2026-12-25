@@ -106,6 +106,8 @@ One environment (`Machine.jsx`, driven by `Desktop.jsx`) for `/desktop` and ever
 
 **Backup** (`backup.js`): one plain file with everything saved here. Restoring shows what is in the file next to what is here, program by program, before anything changes. Notes are added together; anything else is replaced only after asking. All of it is written or none of it. A new saved key must be added to `saved-data.js` or `SETTINGS_KEYS`; a test fails until it is.
 
+**Radio** (`radio-stations.js`, `radio-sounds.js`, `radio-kit.js`, `radio-player.js`, `radio-draw.js`): ten stations made live from noise and simple waves, on one dial with static between. A station is steady sound plus layers; a layer with a `line` is a small moment, shown in words as it is heard. `LEVELS` keeps stations equally loud on a small speaker: render, measure above 250 Hz, then change it. The sleep timer names a time and never counts down. `playback.js` still decides when Radio may play.
+
 **Release states** (`src/lib/availability.js`): public, preview, private, disabled, hidden, changed in that one file. A closed program shows a plain label where its button was ("Not open yet", "Switched off") and its App Store page says why. Saved work always stays listed in Your work, even for a hidden program. Private and preview programs open only in the development preview.
 
 **Reset** (`ProgramReset.jsx`, `ResetQuestion.jsx`): one program at a time, from its own Menu or from Your work. Programs holding what a person made (Notes, Pixel Draw, Pattern Maker) reset only from Your work. It always asks, names what is saved, offers a backup and focuses "Keep it". Opening a program's Menu pauses a running game.
