@@ -10,7 +10,7 @@ export const PAID_PROGRAMS = [
     name: "Signal Room",
     priceCents: 50,
     icon: "/icons/radio.svg",
-    blurb: "Compare three recordings and correct the station log.",
+    blurb: "Hear the recordings, read the papers, and correct the station log.",
     note: "The first transmission remains free.",
   },
   {

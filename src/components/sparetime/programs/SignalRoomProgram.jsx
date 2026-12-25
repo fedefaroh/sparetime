@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { useHydrated, useNavigate, useRouter } from "@tanstack/react-router";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import DeskPanel from "@/components/sparetime/signalroom/DeskPanel";
+import DeskScene from "@/components/sparetime/signalroom/DeskScene";
 import Investigation from "@/components/sparetime/signalroom/Investigation";
 import OperatorNote from "@/components/sparetime/signalroom/OperatorNote";
-import StationLog from "@/components/sparetime/signalroom/StationLog";
+import StationLog, { countEntries } from "@/components/sparetime/signalroom/StationLog";
 import Transcript from "@/components/sparetime/signalroom/Transcript";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { useSignalDesk } from "@/hooks/useSignalDesk";
@@ -12,12 +13,9 @@ import { openedFrom, originOf } from "@/lib/program-history";
 import { useProgramAccess } from "@/hooks/useProgramAccess";
 import { createActivationGuard } from "@/lib/program-activation";
 
-const BUTTON =
-  "st-hand inline-flex min-h-[2.75rem] items-center border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-3 text-sm hover:bg-[var(--st-paper-deep)] active:opacity-75";
-
 /**
  * Signal Room. The free transmission is open to guests and ends at its log
- * entry. The full investigation is behind development test access for now.
+ * entry. The full investigation needs access on the account, checked by the server.
  * Opened from The Third Channel it can go straight back to that article.
  */
 export default function SignalRoomProgram() {
@@ -62,11 +60,13 @@ export default function SignalRoomProgram() {
     setInvestigating(next);
   };
 
+  const entries = countEntries(desk.revealed);
+
   return (
     <ProgramWindow title="Signal Room" onClose={closeProgram}>
       <div className="mx-auto w-full max-w-[60rem] space-y-4">
         {fromArticle ? (
-          <button type="button" onClick={toArchive} className={BUTTON}>
+          <button type="button" onClick={toArchive} className="st-hand st-button">
             &larr; Back to The Third Channel
           </button>
         ) : null}
@@ -81,21 +81,27 @@ export default function SignalRoomProgram() {
         ) : (
           <div className="grid gap-4 window-wide:grid-cols-2 window-wide:items-start">
             <div className="space-y-3">
+              <DeskScene
+                desk={desk}
+                piano={desk.playing && desk.channel === 3 && !desk.speaker}
+                entries={entries}
+                minutes={[720, 721, 723][desk.channel - 1]}
+              />
               <DeskPanel desk={desk} />
               <OperatorNote />
               {canInvestigate ? (
-                <button type="button" onClick={() => switchMode(true)} className={BUTTON}>
+                <button type="button" onClick={() => switchMode(true)} className="st-hand st-button">
                   Full investigation
                 </button>
               ) : (
-                <button type="button" onClick={openMore} className={BUTTON}>
+                <button type="button" onClick={openMore} className="st-hand st-button">
                   Full investigation: App Store
                 </button>
               )}
             </div>
             <div className="space-y-4">
               <Transcript channel={desk.channel} revealed={desk.revealed} />
-              {desk.reached ? <StationLog onReplay={desk.replayTransmission} onArchive={toArchive} /> : null}
+              <StationLog revealed={desk.revealed} reached={desk.reached} onReplay={desk.replayTransmission} onArchive={toArchive} />
             </div>
           </div>
         )}

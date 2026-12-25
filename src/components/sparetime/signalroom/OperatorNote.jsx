@@ -10,12 +10,12 @@ export default function OperatorNote() {
         aria-expanded={open}
         aria-controls="operator-note"
         onClick={() => setOpen((o) => !o)}
-        className="st-hand inline-flex min-h-[2.75rem] items-center text-sm underline underline-offset-4"
+        className="st-hand st-button"
       >
         Operator&apos;s note
       </button>
       {open ? (
-        <p id="operator-note" className="border border-dashed border-[var(--st-border-strong)] bg-[var(--st-paper)] px-3 py-2 text-sm">
+        <p id="operator-note" className="mt-2 rounded-[var(--st-radius)] border border-[var(--st-border-strong)] px-4 py-3 text-[15px]">
           A card is taped under the desk lamp. It reads, in pencil:{" "}
           <span className="font-display tracking-[0.08em]">LISTEN WITH THE SPEAKER OFF.</span>
         </p>

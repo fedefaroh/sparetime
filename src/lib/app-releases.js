@@ -75,7 +75,10 @@ const APPS = {
     saves: "Your progress and your best results",
     releases: [release("1.3", "2026-12-25", "Seven places, from the back yard to one penalty under the lights.", "Wind, walls, bending the ball, and keepers who dive.", "All-new pixel artwork.", "Extra time: keep scoring until you miss three.", "Your progress and best results are kept."), release("1.2", "2026-12-24", FREE), release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)],
   },
-  "signal-room": { saves: null, releases: [release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
+  "signal-room": {
+    saves: "Your station log and your place in the investigation",
+    releases: [release("1.2", "2026-12-25", "The operator's desk, drawn and moving as you listen.", "The investigation now has four pages, with papers to read and new recordings.", "Prove each finding with two pieces of evidence.", "Your place is kept."), release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)],
+  },
   "photo-booth": {
     saves: null,
     releases: [release("1.2", "2026-12-24", FREE), release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)],

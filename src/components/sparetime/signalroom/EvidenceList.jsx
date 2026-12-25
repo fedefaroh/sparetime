@@ -1,44 +1,49 @@
-const PLAY =
-  "st-hand inline-flex min-h-[2.75rem] min-w-[5.5rem] items-center justify-center border border-[var(--st-border-strong)] px-3 text-sm active:opacity-75";
+import Lines from "@/components/sparetime/signalroom/Lines";
 
 const linesOf = (item) => item.steps.flatMap((s) => (s.cues ? s.cues.map((c) => c.line) : s.line ? [s.line] : []));
 
-/** The three recordings: replay any, in any order, with a timed transcript each. */
+function Paper({ rows }) {
+  return (
+    <dl className="space-y-2 border-t border-[var(--st-line)] pt-3 text-[15px] leading-relaxed">
+      {rows.map(([label, text]) => (
+        <div key={label} className="flex gap-3">
+          <dt className="w-20 shrink-0 tabular-nums text-[var(--st-ink-soft)]">{label}</dt>
+          <dd>{text}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Evidence to go through in any order: recordings with a timed transcript, and papers to read. */
 export default function EvidenceList({ desk, evidence }) {
   return (
     <ul className="space-y-3">
       {evidence.map((item) => {
+        const paper = Boolean(item.rows);
         const on = desk.clip === item.id;
-        const lines = linesOf(item).filter((line) => desk.revealed[line.id]);
+        const done = desk.heard[item.id];
         return (
-          <li key={item.id} id={`evidence-${item.id}`} className="space-y-2 border border-[var(--st-border-strong)] p-3">
+          <li key={item.id} id={`evidence-${item.id}`} className="space-y-3 rounded-[var(--st-radius)] border border-[var(--st-border-strong)] p-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-[16px] font-semibold leading-tight">{item.name}</h3>
-                <p className="text-xs text-[var(--st-ink-soft)]">{item.origin}</p>
-                {desk.heard[item.id] ? <p className="text-xs uppercase tracking-[0.18em]">Heard</p> : null}
+                <h4 className="text-[1rem] font-semibold leading-tight">{item.name}</h4>
+                <p className="mt-1 text-sm text-[var(--st-ink-soft)]">{item.origin}</p>
               </div>
-              <button
-                type="button"
-                aria-label={`${on ? "Stop" : "Play"} ${item.name}`}
-                onClick={() => desk.playClip(item.id, item.steps)}
-                className={`${PLAY} ${on ? "st-on" : "bg-[var(--st-surface)] hover:bg-[var(--st-paper-deep)]"}`}
-              >
-                {on ? "Stop" : desk.heard[item.id] ? "Replay" : "Play"}
-              </button>
-            </div>
-            <div aria-live="polite" className="space-y-1 text-sm leading-relaxed">
-              {lines.length === 0 ? (
-                <p className="text-xs text-[var(--st-ink-soft)]">The transcript appears as the recording plays.</p>
-              ) : (
-                lines.map((line) => (
-                  <p key={line.id}>
-                    {line.who ? <strong>{line.who}: </strong> : null}
-                    {line.text}
-                  </p>
-                ))
+              {paper && done ? null : (
+                <button
+                  type="button"
+                  aria-label={`${paper ? "Read" : on ? "Stop" : done ? "Replay" : "Play"} ${item.name}`}
+                  onClick={() => (paper ? desk.markRead(item.id) : desk.playClip(item.id, item.steps))}
+                  className={`st-hand st-button min-w-[5.25rem] shrink-0 ${on ? "st-on" : ""}`}
+                >
+                  {paper ? "Read" : on ? "Stop" : done ? "Replay" : "Play"}
+                </button>
               )}
             </div>
+            {paper ? (done ? <Paper rows={item.rows} /> : null) : (
+              <Lines lines={linesOf(item).filter((line) => done || desk.revealed[line.id])} empty="The transcript appears as the recording plays." />
+            )}
           </li>
         );
       })}
