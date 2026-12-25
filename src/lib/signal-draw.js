@@ -184,14 +184,15 @@ function mug(p, frame) {
 
 /**
  * Draws the desk in the artwork `palette`. scene: { channel, speaker, headphones, playing, sounding, piano,
- * ringing, cords, turned, night, entries, minutes }. `frame` moves on while something plays.
+ * ringing, cords, turned, night, entries, minutes, level }. `minutes` may hold part of a
+ * minute; `level` (0 to 1) moves the needle, or it moves by itself. `frame` moves on while something plays.
  */
 export function drawDesk(ctx, palette, scene, frame) {
   const p = makePen(ctx, colors(palette));
-  const level = scene.sounding ? 0.45 + Math.sin(frame * 1.9) * 0.18 + Math.sin(frame * 0.7) * 0.15 : 0;
+  const level = scene.level ?? (scene.sounding ? 0.45 + Math.sin(frame * 1.9) * 0.18 + Math.sin(frame * 0.7) * 0.15 : 0);
   room(p);
   outside(p, scene.night);
-  clock(p, scene.minutes, Math.floor(frame / 10));
+  clock(p, scene.minutes, Math.round((scene.minutes % 1) * 60));
   switchboard(p, { cords: scene.cords, ringing: scene.ringing && frame % 8 < 5 });
   door(p, scene.piano);
   desk(p);

@@ -9,6 +9,7 @@ import StationLog, { countEntries } from "@/components/sparetime/signalroom/Stat
 import Transcript from "@/components/sparetime/signalroom/Transcript";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { useSignalDesk } from "@/hooks/useSignalDesk";
+import { pianoAt } from "@/lib/signal-room-script";
 import { openedFrom, originOf } from "@/lib/program-history";
 import { useProgramAccess } from "@/hooks/useProgramAccess";
 import { createActivationGuard } from "@/lib/program-activation";
@@ -83,24 +84,34 @@ export default function SignalRoomProgram() {
             <div className="space-y-3">
               <DeskScene
                 desk={desk}
-                piano={desk.playing && desk.channel === 3 && !desk.speaker}
+                piano={desk.playing && pianoAt(desk.position)}
                 entries={entries}
-                minutes={[720, 721, 723][desk.channel - 1]}
+                minutes={11 * 60 + 57 + desk.position / 60}
+                level={desk.playing ? desk.level : undefined}
               />
               <DeskPanel desk={desk} />
-              <OperatorNote />
-              {canInvestigate ? (
-                <button type="button" onClick={() => switchMode(true)} className="st-hand st-button">
-                  Full investigation
-                </button>
-              ) : (
-                <button type="button" onClick={openMore} className="st-hand st-button">
-                  Full investigation: App Store
-                </button>
-              )}
+              <div className="flex flex-wrap items-start gap-2">
+                <OperatorNote />
+                {canInvestigate ? (
+                  <button type="button" onClick={() => switchMode(true)} className="st-hand st-button">
+                    Full investigation
+                  </button>
+                ) : (
+                  <button type="button" onClick={openMore} className="st-hand st-button">
+                    Full investigation: App Store
+                  </button>
+                )}
+              </div>
             </div>
             <div className="space-y-4">
-              <Transcript channel={desk.channel} revealed={desk.revealed} />
+              <Transcript
+                channel={desk.channel}
+                revealed={desk.revealed}
+                position={desk.position}
+                reach={desk.reach}
+                playing={desk.playing}
+                onWind={desk.windTo}
+              />
               <StationLog revealed={desk.revealed} reached={desk.reached} onReplay={desk.replayTransmission} onArchive={toArchive} />
             </div>
           </div>

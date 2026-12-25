@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { judge, openCase } from "../src/lib/investigation-case.server.js";
 import { CANVAS, drawDesk } from "../src/lib/signal-draw.js";
-import { EMPTY_LOG, logText, parseLog, withAnswer, withHeard, withLine, withoutCase } from "../src/lib/signal-log.js";
-import { LINES, routeFor } from "../src/lib/signal-room-script.js";
+import { EMPTY_LOG, logText, parseLog, withAnswer, withHeard, withLine, withPlace, withoutCase } from "../src/lib/signal-log.js";
+import { schedule } from "../src/lib/signal-player.js";
+import { CUES, LENGTH, LINES, PIANO, clockTime, routeFor, secondsAt } from "../src/lib/signal-room-script.js";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const files = { studio: "signed-studio", line: "signed-line" };
@@ -84,11 +85,11 @@ test("the saved log holds ids only, and survives damage", () => {
   assert.equal(withLine(log, "ev-st-1"), log);
   log = withAnswer(withHeard(log, "studio"), "source", "studio", ["studio", "line"]);
   assert.deepEqual(parseLog(logText(log)), log);
-  assert.deepEqual(withoutCase(log), { lines: ["three-2"], heard: [], answers: {} });
+  assert.deepEqual(withoutCase(log), { ...EMPTY_LOG, lines: ["three-2"] });
   for (const raw of [null, "", "{", "[]", "7", '{"version":2}']) assert.deepEqual(parseLog(raw), EMPTY_LOG);
   assert.deepEqual(
     parseLog(JSON.stringify({ version: 1, lines: ["one-1", "one-1", "<b>", 4, "constructor"], heard: "studio", answers: { source: { id: "studio", proof: ["line"] }, cord: null } })),
-    { lines: ["one-1"], heard: [], answers: {} },
+    { ...EMPTY_LOG, lines: ["one-1"] },
   );
 });
 
@@ -114,4 +115,52 @@ test("the desk draws inside its picture in the fixed artwork palette", () => {
   }
   assert.deepEqual([...colors].sort(), Object.values(palette));
   assert.ok(!read("src/lib/signal-draw.js").includes("getComputedStyle"));
+});
+
+test("the three channels fill fifteen minutes on one clock, and nobody is talked over", () => {
+  assert.equal(clockTime(0), "11:57");
+  assert.equal(clockTime(LENGTH), "12:12");
+  assert.equal(clockTime(secondsAt("12:03:07"), true), "12:03:07");
+  const ids = Object.values(CUES).flat().map(({ id }) => id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(parseLog(JSON.stringify({ version: 1, lines: ids })).lines.length, ids.length);
+  for (const cues of Object.values(CUES)) cues.forEach((cue, index) => {
+    const talking = Math.max(0, ...cue.sounds.filter(({ kind }) => kind === "voice" || kind === "clip").map(({ dur }) => dur));
+    assert.ok(cue.at + talking <= (cues[index + 1]?.at ?? LENGTH), cue.id);
+  });
+});
+
+test("the public program is silent for the eleven minutes, and picks up its own sentence", () => {
+  const [gone, back] = [secondsAt("12:00:00"), secondsAt("12:11:00")];
+  assert.ok(CUES[1].filter(({ at }) => at >= gone && at < back).every(({ who }) => who === null));
+  assert.match(LINES["one-1"].text, /Barley is up two\.\.\.$/);
+  assert.match(LINES["one-back"].text, /^\.\.\.and a half\./);
+  assert.equal(LINES["one-back"].at, back);
+});
+
+test("a moment shared by the building falls at the same second on every channel", () => {
+  const door = secondsAt("12:06:20");
+  for (const cues of Object.values(CUES)) assert.ok(cues.some(({ at }) => at === door));
+  assert.equal(PIANO[0][1], door);
+});
+
+test("everything a channel plays is in order and inside the tape", () => {
+  for (const settings of [{ channel: 1, speaker: true }, { channel: 2, speaker: true }, { channel: 3, headphones: true }, { channel: 3, speaker: true }]) {
+    const items = schedule(routeFor(settings), LENGTH);
+    assert.ok(items.length > 0 && items.every((item, i) => item.at >= (items[i - 1]?.at ?? 0) && item.at + item.dur <= LENGTH + 2));
+  }
+});
+
+test("the tape keeps its place and the furthest it has been", () => {
+  const far = withPlace(EMPTY_LOG, 300.7);
+  assert.deepEqual([far.at, far.reach], [300, 300]);
+  const wound = withPlace(far, 40);
+  assert.deepEqual([wound.at, wound.reach], [40, 300]);
+  assert.equal(withPlace(wound, 40.2), wound);
+  assert.equal(parseLog(JSON.stringify({ version: 1, at: 1e9, reach: "far" })).at, LENGTH);
+});
+
+test("the free channels never give away the investigation", () => {
+  const free = Object.values(CUES).flat().map(({ text }) => text).join(" ");
+  for (const word of [/\bcord\b/i, /\bpatch/i, /pianist/i, /cancel/i, /locked/i, /house line/i, /corridor/i, /one key/i, /tuner/i]) assert.ok(!word.test(free), String(word));
 });

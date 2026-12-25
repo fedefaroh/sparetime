@@ -120,7 +120,7 @@ const ENTRIES = [
     category: "play",
     note: "First transmission free",
     details: [
-      "Sit at the operator's desk, listen across the channels and follow the transcript as a broadcast goes wrong.",
+      "Sit at the operator's desk as a broadcast goes wrong. Three channels run for fifteen minutes on one clock, and you can only hear one at a time.",
       "The investigation has four pages. On each, choose a finding and the two pieces of evidence that show it.",
       "The first transmission is free. The full investigation needs preview access on your account. Your place is saved on this device.",
     ],

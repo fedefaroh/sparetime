@@ -1,8 +1,11 @@
-// What each channel leaves in the log once it has been heard to its last line.
+// What the channels leave in the log, once the moment has been heard.
 const ENTRIES = [
   { line: "one-2", time: "12:00", text: "Channel One. The announcer is cut off." },
   { line: "two-2", time: "12:01", text: "Channel Two. Studio B told to stand by. No reply." },
   { line: "three-2", time: "12:03", text: "Channel Three. A caller, and a piano." },
+  { line: "two-120606", time: "12:06", text: "Channel Two. Engineer at the aerial. Nothing wrong with it." },
+  { line: "three-door", time: "12:06", text: "Channel Three. A door. The piano stops." },
+  { line: "one-back", time: "12:11", text: "Channel One. The announcer returns." },
 ];
 export const countEntries = (revealed) => ENTRIES.filter(({ line }) => revealed[line]).length;
 

@@ -77,7 +77,7 @@ const APPS = {
   },
   "signal-room": {
     saves: "Your station log and your place in the investigation",
-    releases: [release("1.2", "2026-12-25", "The operator's desk, drawn and moving as you listen.", "The investigation now has four pages, with papers to read and new recordings.", "Prove each finding with two pieces of evidence.", "Your place is kept."), release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)],
+    releases: [release("1.3", "2026-12-25", "Three full channels: fifteen minutes each, all on one clock.", "Change channel and time keeps going. Wind the tape back to hear what you missed."), release("1.2", "2026-12-25", "The operator's desk, drawn and moving as you listen.", "The investigation now has four pages, with papers to read and new recordings.", "Prove each finding with two pieces of evidence.", "Your place is kept."), release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)],
   },
   "photo-booth": {
     saves: null,
