@@ -8,7 +8,7 @@ import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { createActivationGuard } from "@/lib/program-activation";
 import { useProgramResolver } from "@/hooks/useProgramResolver";
-import { APP_STORE_PROGRAMS, APP_STORE_SECTIONS, findAppStoreProgram } from "@/lib/app-catalog";
+import { APP_STORE_PROGRAMS, findAppStoreProgram } from "@/lib/app-catalog";
 import { closedNote, isProgramFound, isProgramKept, isProgramListed } from "@/lib/availability";
 import { pauseRadio } from "@/lib/playback";
 import { isRegisteredProgram } from "@/lib/program-registry";
@@ -43,7 +43,7 @@ export default function MoreProgramsProgram() {
   const requested = findAppStoreProgram(search.locked ?? search.app);
   const app = requested && isProgramFound(requested.id) ? requested : null;
   const view = search.view === "installed" ? "installed" : "browse";
-  const category = APP_STORE_SECTIONS.includes(search.cat) ? search.cat : null;
+  const category = LISTED.some((program) => program.category === search.cat) ? search.cat : null;
   const searchText = typeof search.q === "string" || typeof search.q === "number" ? String(search.q).slice(0, 60) : "";
   const [query, setQuery] = useState(searchText);
   const installedPrograms = APP_STORE_PROGRAMS.filter((program) => isProgramKept(program.id) && isInstalled(program.id));

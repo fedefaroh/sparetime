@@ -1,0 +1,88 @@
+import { useEffect, useState } from "react";
+import Field from "@/components/sparetime/bulletin/Field";
+import Masthead from "@/components/sparetime/bulletin/Masthead";
+import PictureChoice from "@/components/sparetime/bulletin/PictureChoice";
+import { usePreferences } from "@/components/sparetime/PreferencesProvider";
+import { HANDLE_MAX, HANDLE_MIN, readHandle } from "@/lib/bulletin";
+import { checkHandle, joinBulletin } from "@/lib/bulletin-fns";
+import { PICTURE_IDS } from "@/lib/bulletin-pictures";
+import { NAME_LENGTH } from "@/lib/person";
+
+const PAUSE = 600; // ms
+
+/** The first visit: a handle that is only yours, a name and a picture. */
+export default function Join({ onJoined }) {
+  const { name: homeName } = usePreferences();
+  const [handle, setHandle] = useState("");
+  const [name, setName] = useState(null); // null until typed: the name from Settings shows
+  const [picture, setPicture] = useState(PICTURE_IDS[0]);
+  const [answer, setAnswer] = useState({}); // what was said about the handle: { problem } or { free }
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  // Answers a moment after the typing stops.
+  useEffect(() => {
+    if (!handle.trim()) return undefined;
+    let current = true;
+    const timer = setTimeout(async () => {
+      const { problem } = readHandle(handle);
+      const result = problem ? { problem } : await checkHandle({ data: { handle } }).catch(() => ({}));
+      if (current) setAnswer(result.problem ? { problem: result.problem } : result.handle ? { free: result.handle } : {});
+    }, PAUSE);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [handle]);
+  const submit = async (event) => {
+    event.preventDefault();
+    const { problem } = readHandle(handle);
+    if (problem) return setAnswer({ problem });
+    setBusy(true);
+    setFailed(false);
+    try {
+      const result = await joinBulletin({ data: { handle, name: name ?? homeName, picture } });
+      if (result.profile) return onJoined(result.profile);
+      setAnswer({ problem: result.problem });
+    } catch {
+      setFailed(true);
+    }
+    setBusy(false);
+  };
+
+  return (
+    <form onSubmit={submit} className="mx-auto max-w-[30rem] space-y-5">
+      <Masthead>Your first time here. Choose who you’ll be.</Masthead>
+      <Field
+        id="bulletin-handle"
+        label="Handle"
+        value={handle}
+        maxLength={HANDLE_MAX + 1}
+        autoComplete="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        placeholder="@"
+        required
+        problem={answer.problem}
+        note={answer.free ? `@${answer.free} is free.` : `Only yours, and it can’t be changed later. ${HANDLE_MIN} to ${HANDLE_MAX} letters, numbers or underscores.`}
+        onChange={(event) => {
+          setHandle(event.target.value);
+          setAnswer({});
+        }}
+      />
+      <Field
+        id="bulletin-name"
+        label="Display name"
+        value={name ?? homeName}
+        maxLength={NAME_LENGTH}
+        autoComplete="off"
+        spellCheck={false}
+        note="Anything you like. Other people can use the same one. Everyone on Bulletin sees it."
+        onChange={(event) => setName(event.target.value)}
+      />
+      <PictureChoice chosen={picture} onChoose={setPicture} />
+      {failed ? <p role="alert" className="text-[15px]">That didn’t go through. Try again in a moment.</p> : null}
+      <button type="submit" disabled={busy || !handle.trim()} className="st-hand st-button st-button-primary w-full">{busy ? "Setting up…" : "Join Bulletin"}</button>
+    </form>
+  );
+}

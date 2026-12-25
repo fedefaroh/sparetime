@@ -14,7 +14,7 @@ const OPTIONAL = APP_STORE_IDS.filter((id) => !BUILT_IN_ID_SET.has(id));
 
 test("App Store catalog has the private-preview programs, every paid-catalog program and every built-in", () => {
   assert.deepEqual(APP_STORE_IDS.slice(0, 6), ["falcon", "hangman", "dice", "chess", "roundhouse", "exchange"]);
-  assert.deepEqual(OPTIONAL.slice(6).sort(), [...PAID_IDS].sort());
+  assert.deepEqual(OPTIONAL.slice(6).sort(), [...PAID_IDS, "bulletin"].sort());
   assert.deepEqual([...BUILT_IN_ID_SET].sort(), [...BUILT_INS].sort());
   assert.equal(APP_STORE_PROGRAMS[0].name, "Falcon");
   assert.equal(APP_STORE_PROGRAMS[0].category, "play");
@@ -53,8 +53,8 @@ test("every store app has what its page needs, and sits in one store section", (
   }
 });
 
-test("every optional app appears once installed, for guests too, and hides when removed", () => {
-  for (const id of OPTIONAL) {
+test("every released optional app appears once installed, for guests too, and hides when removed", () => {
+  for (const id of OPTIONAL.filter((one) => one !== "bulletin")) {
     assert.ok(ids(libraryPrograms({ installed: new Set([id]) })).includes(id), id);
     assert.ok(!ids(libraryPrograms({ owned: new Set(PAID_IDS), installed: new Set() })).includes(id), id);
   }

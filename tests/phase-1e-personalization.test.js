@@ -28,7 +28,7 @@ const APPROVED = [
   "notes", "calendar", "clock", "calculator", "internet", "exchange",
   "camera", "pixel-draw", "photo-booth", "pattern-maker",
     "tic-tac-toe", "mothlight", "falcon", "hangman", "dice", "chess", "roundhouse", "last-kick", "signal-room",
-    "radio", "video", "more-programs", "settings",
+    "radio", "video", "bulletin", "more-programs", "settings",
 ];
 
 // Runs the boot script against a fake browser and returns what it set on <html>.
@@ -118,7 +118,7 @@ test("1E appearance: game artwork and drawings never follow the appearance", () 
 test("1E order: default order is the approved Phase 1D order", () => {
   assert.equal(PROGRAM_ORDER_KEY, "sparetime.program-order");
   assert.deepEqual(DEFAULT_ORDER, APPROVED);
-  assert.deepEqual(ids(orderPrograms(libraryPrograms({ owned: ALL_PAID, testAccess: true, installed: new Set([...ALL_PAID, "falcon", "hangman", "dice", "chess", "roundhouse", "exchange"]) }), null)), APPROVED);
+  assert.deepEqual(ids(orderPrograms(libraryPrograms({ owned: ALL_PAID, testAccess: true, installed: new Set([...ALL_PAID, "falcon", "hangman", "dice", "chess", "roundhouse", "exchange", "bulletin"]) }), null)), APPROVED.filter((id) => id !== "bulletin")); // private: not on the live site
 });
 
 test("1E order: stored values are validated (duplicates, unknown, malformed)", () => {

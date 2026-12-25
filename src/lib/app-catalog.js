@@ -96,6 +96,19 @@ const ENTRIES = [
     ],
   },
   {
+    id: "bulletin",
+    name: "Bulletin",
+    icon: "/icons/bulletin.svg",
+    category: "together",
+    blurb: "Leave a note, and see what others left.",
+    note: "Free",
+    details: [
+      "Short posts from people with a Sparetime account. Newest first, with a line where you left off, and an end.",
+      "Write something, or share a radio station that anyone can tune in to from your post.",
+      "You need an account and a handle of your own. What you post is kept online, not on this device, and everyone on Bulletin can read it.",
+    ],
+  },
+  {
     ...fromPaidCatalog("mothlight"),
     category: "play",
     note: "Free",
@@ -242,7 +255,7 @@ export const BUILT_IN_ID_SET = new Set(APP_STORE_PROGRAMS.filter((program) => pr
 export const FEATURED_ID = "chess";
 
 /** Store sections, in shelf order. Labels come from CATEGORIES in machine.js. */
-export const APP_STORE_SECTIONS = ["everyday", "make", "play", "listen"];
+export const APP_STORE_SECTIONS = ["everyday", "make", "play", "listen", "together"];
 
 export function isAppStoreProgram(id) {
   return APP_STORE_ID_SET.has(id);

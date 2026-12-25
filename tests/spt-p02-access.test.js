@@ -21,8 +21,8 @@ const previewer = { status: "ready", role: "user", owned: [], preview: true };
 const admin = { status: "ready", role: "admin", owned: [], preview: false };
 const decide = (programId, operation, account) => decideAccess({ programId, operation, account, isKnownProgram: known }).outcome;
 
-test("all 24 registered programs have exactly one classification; paid ids match the paid catalog", () => {
-  assert.equal(registryIds.length, 24);
+test("all 25 registered programs have exactly one classification; paid ids match the paid catalog", () => {
+  assert.equal(registryIds.length, 25);
   for (const id of registryIds) assert.ok(Object.values(PROGRAM_CLASS).includes(classifyProgram(id, known)), id);
   for (const id of Object.keys(PROGRAM_CLASSES)) assert.ok(known(id), `${id} not registered`);
   const paid = Object.keys(PROGRAM_CLASSES).filter((id) => [PROGRAM_CLASS.RESTRICTED, PROGRAM_CLASS.PREVIEW].includes(PROGRAM_CLASSES[id]));
@@ -97,7 +97,7 @@ test("client access reads only server-derived ownership; no storage, URL or test
   assert.ok(/PROGRAM_CLASSES/.test(code("src/hooks/useProgramResolver.js")));
 });
 test("server: every account-scoped function requires a session and uses the session id, never a client id", () => {
-  for (const file of ["src/lib/ownership-fns.js", "src/lib/checkout-fns.js"]) {
+  for (const file of ["src/lib/ownership-fns.js", "src/lib/checkout-fns.js", "src/lib/account-fns.js", "src/lib/bulletin-fns.js"]) {
     const source = code(file);
     const fns = source.split("createServerFn(").slice(1);
     for (const fn of fns) assert.ok(/\.middleware\(\[requireUser\]\)/.test(fn), `${file}: server function without requireUser`);
@@ -108,7 +108,7 @@ test("server: every account-scoped function requires a session and uses the sess
   assert.ok(/decideAccess\(/.test(code("src/lib/ownership.server.js")));
 });
 test("account data isolation: every account entity is admin-only for all four operations", () => {
-  for (const name of ["ProgramOwnership", "PreviewAccess", "CreditAccount", "LedgerEntry", "SparetimeOrder"]) {
+  for (const name of ["ProgramOwnership", "PreviewAccess", "CreditAccount", "LedgerEntry", "SparetimeOrder", "BulletinProfile", "BulletinPost"]) {
     const schema = JSON.parse(read(`base44/entities/${name}.jsonc`));
     for (const op of ["read", "create", "update", "delete"]) assert.deepEqual(schema.rls[op], { user_condition: { role: "admin" } }, `${name}.${op}`);
   }

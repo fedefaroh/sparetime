@@ -44,6 +44,8 @@ export const PROGRAM_AVAILABILITY = Object.freeze({
   "last-kick": FREE_RELEASE,
   // Complete and free. The Third Channel article opens it without installing.
   "signal-room": Object.freeze({ ...FREE_RELEASE, opensUninstalled: true }),
+  // Being built: only the development preview has it. Its server checks this state too.
+  bulletin: Object.freeze({ state: PRIVATE, installable: true }),
   "window-test": Object.freeze({ state: PRIVATE, installable: false }),
 });
 
