@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { readStoredString, writeStoredString } from "@/lib/storage";
-import { EXCHANGE_COMPANIES, accountValue, advanceMarket, buyShares, companyById, createSimulation, portfolioValue, positionFor, sellShares } from "@/lib/exchange-simulation";
+import { EXCHANGE_COMPANIES, accountValue, advanceMarket, buyShares, companyById, createSimulation, normalizeSimulation, portfolioValue, positionFor, sellShares } from "@/lib/exchange-simulation";
 
 const KEY = "sparetime.exchange.simulation";
 const BASE = "st-hand inline-flex min-h-[2.5rem] items-center justify-center border border-[var(--st-border-strong)] px-3 text-sm disabled:cursor-not-allowed disabled:opacity-45";
@@ -17,7 +17,7 @@ const movement = (state, company) => {
 };
 
 function readSimulation() {
-  try { return JSON.parse(readStoredString(KEY) ?? "null") ?? createSimulation(); } catch { return createSimulation(); }
+  try { return normalizeSimulation(JSON.parse(readStoredString(KEY) ?? "null")); } catch { return createSimulation(); }
 }
 
 function Chart({ values }) {

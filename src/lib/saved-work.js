@@ -18,7 +18,7 @@ import { SAVED_DATA } from "./saved-data.js";
 import { SIGNAL_LOG_KEY, parseLog } from "./signal-log.js";
 import { TTT_KEY, boardOf, isOver, parseGame } from "./ttt-logic.js";
 
-const UNREADABLE = "Something saved here can’t be read. It is kept as it is.";
+export const UNREADABLE = "Something saved here can’t be read. It is kept as it is.";
 const some = (number, one, many) => `${number} ${number === 1 ? one : many}`;
 const anyAbove0 = (rows) => rows.some((row) => Object.values(row).some((value) => value > 0));
 const both = (...parts) => {

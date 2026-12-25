@@ -104,6 +104,8 @@ One environment (`Machine.jsx`, driven by `Desktop.jsx`) for `/desktop` and ever
 
 **Your work** (`saved-work.js`): what is really saved here, in plain words, including work whose program was removed. A program that starts saving something adds its line there and in `saved-data.js`.
 
+**Backup** (`backup.js`): one plain file with everything saved here. Restoring shows what is in the file next to what is here, program by program, before anything changes. Notes are added together; anything else is replaced only after asking. All of it is written or none of it. A new saved key must be added to `saved-data.js` or `SETTINGS_KEYS`; a test fails until it is.
+
 One program at a time. No hardware casing, cartridges or console imagery.
 
 ## 10. Workspace classifications

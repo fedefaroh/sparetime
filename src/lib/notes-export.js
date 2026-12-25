@@ -18,8 +18,8 @@ export function noteText(note) {
   return note.title.trim() ? `${note.title}\n\n${note.body}` : note.body;
 }
 
-export function downloadText(filename, text) {
-  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+export function downloadText(filename, text, type = "text/plain") {
+  const blob = new Blob([text], { type: `${type};charset=utf-8` });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
