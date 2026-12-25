@@ -7,7 +7,6 @@ import {
   PROGRAM_META,
   layoutFor,
   libraryPrograms,
-  previewProgram,
 } from "../src/lib/machine.js";
 import { OPENED_IN_APP, openedFrom, planClose, switchedState } from "../src/lib/program-history.js";
 
@@ -61,7 +60,7 @@ test("1D library: Window Test never appears but keeps its route", () => {
 // the tile library. The open program keeps its place as the selected row.
 test("1D library: positions never reorder; the open program is the selected row", () => {
   const source = read("src/components/sparetime/ProgramLibrary.jsx");
-  assert.match(source, /programs\.map\(\(program, index\)/);
+  assert.match(source, /groupPrograms\(programs\)\.map\(\(group\)/);
   assert.match(source, /active=\{program\.id === activeId\}/);
   assert.ok(!/programs\.filter|empty-/.test(source));
   const icon = read("src/components/sparetime/ProgramIcon.jsx");
@@ -144,18 +143,11 @@ test("1D program window: part of the environment, not a modal; nested dialogs ke
   assert.match(read("src/components/sparetime/Machine.jsx"), /<main className="st-machine-work/);
 });
 
-test("1D home preview: remembered program when visible, else Notes", () => {
-  const visible = libraryPrograms();
-  assert.equal(previewProgram("clock", visible).id, "clock");
-  assert.equal(previewProgram("mothlight", visible).id, "notes");
-  assert.equal(previewProgram(null, visible).id, "notes");
-  assert.equal(previewProgram(null, []), null);
-});
-
-test("1D loading and motion: the count is the visible count; reduced motion keeps the rain still", () => {
+test("1D motion: reduced motion keeps the rain still", () => {
   const desktop = read("src/components/sparetime/Desktop.jsx");
-  assert.match(desktop, /`Loading \$\{Math\.min\(shown, programs\.length\)\} of \$\{programs\.length\}`/);
   assert.match(desktop, /rainFalling=\{!reduceMotion\}/);
+  assert.match(desktop, /<HomeView moving=\{!reduceMotion\} \/>/);
+  assert.match(desktop, /!reduceMotion && isFreshEntry\(\)/, "no panes either");
   const css = read("src/index.css");
   assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*\.st-glass-falling \{ animation: none; \}/);
   assert.match(css, /\[data-reduce-motion="true"\] \.st-glass-falling \{\s*animation: none;/);

@@ -195,7 +195,7 @@ test("1F content: drawings, patterns, photos and strips keep their own colors", 
 
 // ---------- Preservation ----------
 
-test("1F preservation: storage keys, entrance timing and routes are unchanged", () => {
+test("1F preservation: storage keys, entrance words and routes are unchanged", () => {
   assert.match(read("src/hooks/useHomePreview.js"), /"sparetime\.home-preview"/);
   const provider = read("src/components/sparetime/SparetimeProvider.jsx");
   assert.match(provider, /"sparetime\.entered"/);
@@ -204,7 +204,6 @@ test("1F preservation: storage keys, entrance timing and routes are unchanged", 
   assert.match(prefs, /"sparetime\.cursor"/);
   assert.match(prefs, /"sparetime\.cursor-trail"/);
   const entrance = read("src/components/sparetime/Entrance.jsx");
-  assert.match(entrance, /filter: `blur\(\$\{blurred \? BLUR_PX : 0\}px\)`, transition: `filter \$\{BLUR_MS\}ms ease-out`/);
   assert.match(entrance, /Press to enter/);
   assert.match(entrance, /A quiet little computer for spare moments\./);
   assert.match(read("src/routes/program.$programId.jsx"), /<Desktop activeId=\{programId\}>/);

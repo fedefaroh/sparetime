@@ -57,12 +57,16 @@ export function SparetimeProvider({ children }) {
         desktopReturn.current = { id: programId, scrollY };
       },
       // A fresh entry starts at the top of the desktop with the shell focused.
-      rememberEntry() {
-        desktopReturn.current = { id: null, scrollY: 0 };
+      // `returning` is true for someone who has been here before.
+      rememberEntry(returning = false) {
+        desktopReturn.current = { id: null, scrollY: 0, returning };
       },
       // True when the desktop is being reached from the entrance. Read only.
       isFreshEntry() {
         return desktopReturn.current?.id === null;
+      },
+      isReturningEntry() {
+        return desktopReturn.current?.returning === true;
       },
       takeDesktopReturn() {
         const next = desktopReturn.current;

@@ -1,29 +1,35 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { CURSOR_IDS, DEFAULT_CURSOR, cursorToken } from "@/lib/cursors";
+import { setSoundOn } from "@/lib/system-sounds";
 import { readStoredBool, readStoredString, writeStoredBool, writeStoredString } from "@/lib/storage";
 import { useAppearanceState } from "@/hooks/useAppearanceState";
 import { useProgramOrderState } from "@/hooks/useProgramOrderState";
 
 const KEY_CURSOR = "sparetime.cursor";
 const KEY_TRAIL = "sparetime.cursor-trail";
+const KEY_SOUNDS = "sparetime.system-sounds";
 
 const PreferencesContext = createContext(null);
 
 /**
  * Desktop preferences saved in this browser: the cursor choice, the pointer
- * trail, the appearance and the Program Library order. Cursor and appearance
+ * trail, system sounds, the appearance and the Program Library order. Cursor and appearance
  * are applied on <html>, so the entrance, the environment, programs, system
  * pages and portaled menus all follow them.
  */
 export function PreferencesProvider({ children }) {
   const [cursor, setCursorState] = useState(DEFAULT_CURSOR);
   const [trail, setTrailState] = useState(false);
+  const [systemSounds, setSoundsState] = useState(true);
 
   useEffect(() => {
     const stored = readStoredString(KEY_CURSOR);
     if (CURSOR_IDS.includes(stored)) setCursorState(stored);
     setTrailState(readStoredBool(KEY_TRAIL) === true);
+    setSoundsState(readStoredBool(KEY_SOUNDS) !== false);
   }, []);
+
+  useEffect(() => setSoundOn(systemSounds), [systemSounds]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -50,6 +56,11 @@ export function PreferencesProvider({ children }) {
     setSaveFailed(!writeStoredBool(KEY_TRAIL, on === true));
   }, []);
 
+  const setSystemSounds = useCallback((on) => {
+    setSoundsState(on === true);
+    setSaveFailed(!writeStoredBool(KEY_SOUNDS, on === true));
+  }, []);
+
   // Clears only these two preference keys; notes, drawings and accounts are untouched.
   const restoreDefaults = useCallback(() => {
     setCursorState(DEFAULT_CURSOR);
@@ -63,9 +74,11 @@ export function PreferencesProvider({ children }) {
     () => ({
       cursor,
       trail,
+      systemSounds,
       saveFailed,
       setCursor,
       setTrail,
+      setSystemSounds,
       restoreDefaults,
       appearance,
       resolvedAppearance,
@@ -74,7 +87,7 @@ export function PreferencesProvider({ children }) {
       saveProgramOrder,
       restoreProgramOrder,
     }),
-    [cursor, trail, saveFailed, setCursor, setTrail, restoreDefaults, appearance, resolvedAppearance, setAppearance, programOrder, saveProgramOrder, restoreProgramOrder],
+    [cursor, trail, systemSounds, saveFailed, setCursor, setTrail, setSystemSounds, restoreDefaults, appearance, resolvedAppearance, setAppearance, programOrder, saveProgramOrder, restoreProgramOrder],
   );
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;
 }

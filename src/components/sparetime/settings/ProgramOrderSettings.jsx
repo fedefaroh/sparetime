@@ -15,7 +15,7 @@ export default function ProgramOrderSettings() {
     <section aria-labelledby="program-library-heading" className="space-y-2">
       <h3 id="program-library-heading" className="mb-2 text-[16px] font-semibold">Program Library</h3>
       <p className="text-xs leading-snug text-[var(--st-ink-soft)]">
-        {editing ? "Move programs earlier or later. Nothing changes until Done." : "The order of your programs in the library."}
+        {editing ? "Move programs earlier or later in their group. Nothing changes until Done." : "The order of your programs in the library."}
       </p>
       <ol aria-label="Program order" className="space-y-1">
         {list.map((program, index) => (
@@ -23,7 +23,7 @@ export default function ProgramOrderSettings() {
             key={program.id}
             program={program}
             index={index}
-            total={list.length}
+            canMove={(delta) => editor.canMove(program.id, delta)}
             editing={editing}
             dragging={editor.dragId === program.id}
             dragProps={editor.dragPropsFor(program.id)}

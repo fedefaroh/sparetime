@@ -9,7 +9,7 @@ const MOVE =
  * One program in the order list. Not a way to open the program. While editing
  * it offers Move earlier / Move later and, on mouse and trackpad, dragging.
  */
-export default function OrderRow({ program, index, total, editing, dragging, dragProps, onMove }) {
+export default function OrderRow({ program, index, canMove, editing, dragging, dragProps, onMove }) {
   return (
     <li
       {...(editing ? dragProps : {})}
@@ -23,10 +23,10 @@ export default function OrderRow({ program, index, total, editing, dragging, dra
       <span className="min-w-0 flex-1 truncate text-[15px]">{program.name}</span>
       {editing ? (
         <span className="flex shrink-0 gap-1">
-          <button id={`order-${program.id}-up`} type="button" disabled={index === 0} onClick={() => onMove(program.id, -1)} aria-label={`Move ${program.name} earlier`} className={MOVE}>
+          <button id={`order-${program.id}-up`} type="button" disabled={!canMove(-1)} onClick={() => onMove(program.id, -1)} aria-label={`Move ${program.name} earlier`} className={MOVE}>
             <ChevronUp aria-hidden="true" className="h-4 w-4" />
           </button>
-          <button id={`order-${program.id}-down`} type="button" disabled={index === total - 1} onClick={() => onMove(program.id, 1)} aria-label={`Move ${program.name} later`} className={MOVE}>
+          <button id={`order-${program.id}-down`} type="button" disabled={!canMove(1)} onClick={() => onMove(program.id, 1)} aria-label={`Move ${program.name} later`} className={MOVE}>
             <ChevronDown aria-hidden="true" className="h-4 w-4" />
           </button>
         </span>

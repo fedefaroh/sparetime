@@ -23,6 +23,18 @@ export function readStoredString(key) {
   }
 }
 
+/** Whether this browser keeps anything at all: writes and removes one short test entry. */
+export function canStore() {
+  const key = "sparetime.test";
+  try {
+    window.localStorage.setItem(key, "1");
+    window.localStorage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function writeStoredString(key, value) {
   try {
     if (value === null) window.localStorage.removeItem(key);

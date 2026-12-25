@@ -25,9 +25,9 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf
 const ids = (list) => list.map((program) => program.id);
 const ALL_PAID = new Set(["signal-room", "mothlight", "photo-booth", "pattern-maker", "last-kick"]);
 const APPROVED = [
-  "notes", "calendar", "clock", "calculator", "internet",
+  "notes", "calendar", "clock", "calculator", "internet", "exchange",
   "camera", "pixel-draw", "photo-booth", "pattern-maker",
-    "tic-tac-toe", "mothlight", "falcon", "hangman", "dice", "chess", "roundhouse", "exchange", "last-kick", "signal-room",
+    "tic-tac-toe", "mothlight", "falcon", "hangman", "dice", "chess", "roundhouse", "last-kick", "signal-room",
     "radio", "video", "more-programs", "settings",
 ];
 

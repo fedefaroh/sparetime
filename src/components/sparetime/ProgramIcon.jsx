@@ -2,18 +2,6 @@ import ProgramGlyph from "@/components/sparetime/ProgramGlyph";
 
 const isSpaceKey = (event) => event.key === " " || event.key === "Spacebar" || event.key === "Space" || event.code === "Space";
 
-// While the library loads in, an empty frame shows first and the icon draws in by quarters.
-function Picture({ program, drawing }) {
-  return (
-    <span className="pointer-events-none relative flex h-4 w-4 shrink-0">
-      {drawing ? <span aria-hidden="true" className="st-draw-frame absolute -inset-1 border border-[var(--st-ink-faint)]" /> : null}
-      <span className={drawing ? "st-draw flex" : "flex"}>
-        <ProgramGlyph program={program} />
-      </span>
-    </span>
-  );
-}
-
 /**
  * One Program Library row: the program's icon and name. `active` is the
  * program now open: a neutral selected row (aria-current="page"); selecting
@@ -21,7 +9,7 @@ function Picture({ program, drawing }) {
  * tooltip for the icon-only Stage library; the name stays the accessible
  * name. `withId` is off for the drawer copy, so ids stay unique.
  */
-export default function ProgramIcon({ program, drawing = false, compact = false, active = false, withId = true, onOpen, onHint }) {
+export default function ProgramIcon({ program, compact = false, active = false, withId = true, onOpen, onHint }) {
   const hint = () => onHint?.(program);
   const clearHint = () => onHint?.(null);
 
@@ -57,7 +45,7 @@ export default function ProgramIcon({ program, drawing = false, compact = false,
       }}
       className="st-hand st-nav-item"
     >
-      <Picture program={program} drawing={drawing} />
+      <ProgramGlyph program={program} />
       <span className="st-nav-label">{program.name}</span>
     </button>
   );

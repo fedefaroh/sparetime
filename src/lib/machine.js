@@ -15,7 +15,7 @@ export const CATEGORIES = {
   everyday: { label: "Everyday" },
   make: { label: "Make" },
   play: { label: "Play" },
-  listen: { label: "Listen and Watch" },
+  listen: { label: "Listen and watch" },
   system: { label: "System" },
 };
 
@@ -29,6 +29,7 @@ export const PROGRAM_META = [
   { id: "clock", category: "everyday", layout: "pocket" },
   { id: "calculator", category: "everyday", layout: "pocket" },
   { id: "internet", category: "everyday", layout: "page" },
+  { id: "exchange", category: "everyday", layout: "page", description: "Watch a fictional market and make simulated decisions." },
   { id: "camera", category: "make", layout: "stage" },
   { id: "pixel-draw", category: "make", layout: "stage" },
   { id: "photo-booth", category: "make", layout: "stage" },
@@ -40,7 +41,6 @@ export const PROGRAM_META = [
   { id: "dice", category: "play", layout: "pocket", description: "Roll up to six dice." },
   { id: "chess", category: "play", layout: "stage", description: "Play the computer or a friend." },
   { id: "roundhouse", category: "play", layout: "stage", description: "Six fighters, best of three rounds." },
-  { id: "exchange", category: "everyday", layout: "page", description: "Watch a fictional market and make simulated decisions." },
   { id: "last-kick", category: "play", layout: "stage" },
   { id: "signal-room", category: "play", layout: "page" },
   { id: "radio", category: "listen", layout: "pocket" },
@@ -61,8 +61,6 @@ const META = Object.fromEntries(PROGRAM_META.map((meta) => [meta.id, meta]));
 const PAID_IDS = new Set(PAID_PROGRAMS.map((program) => program.id));
 const TEST_IDS = new Set(TEST_ACCESS_PROGRAMS.map((program) => program.id));
 const OPTIONAL_IDS = new Set(APP_STORE_PROGRAMS.map((program) => program.id).filter((id) => !BUILT_IN_ID_SET.has(id)));
-
-export const DEFAULT_PREVIEW = "notes";
 
 /** Full presentation entry for one program, or null if it has none. */
 export function programEntry(id) {
@@ -103,9 +101,4 @@ export function libraryPrograms({ owned = new Set(), testAccess = false, install
 export function layoutFor(programId) {
   if (!programId) return "home";
   return META[programId]?.layout ?? "page";
-}
-
-/** The home preview: the remembered program when it is still visible, else Notes (or the first visible). */
-export function previewProgram(rememberedId, visible) {
-  return visible.find((p) => p.id === rememberedId) ?? visible.find((p) => p.id === DEFAULT_PREVIEW) ?? visible[0] ?? null;
 }

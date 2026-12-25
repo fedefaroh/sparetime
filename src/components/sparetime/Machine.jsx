@@ -6,7 +6,7 @@
  * on-screen keyboard is open the environment fits the visible area and shows
  * the Workspace alone.
  */
-export default function Machine({ shellRef, layout, keyboard, glitch, reduceMotion, header, workspace, bar, library }) {
+export default function Machine({ shellRef, layout, keyboard, reduceMotion, header, workspace, bar, library }) {
   return (
     <div
       ref={shellRef}
@@ -14,12 +14,12 @@ export default function Machine({ shellRef, layout, keyboard, glitch, reduceMoti
       data-layout={layout}
       data-keyboard={keyboard ? "true" : undefined}
       data-reduce-motion={String(reduceMotion)}
-      className={`st-machine outline-none ${glitch ? "st-glitch" : ""}`}
+      className="st-machine outline-none"
       style={keyboard ? { top: keyboard.top, height: keyboard.height, bottom: "auto" } : undefined}
     >
       {header}
       {library}
-      <main className="st-machine-work st-glitch-main">{workspace}</main>
+      <main className="st-machine-work">{workspace}</main>
       {bar}
     </div>
   );

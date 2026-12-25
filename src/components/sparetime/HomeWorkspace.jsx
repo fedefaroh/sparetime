@@ -1,27 +1,42 @@
-import PixelWindowMark from "@/components/sparetime/PixelWindowMark";
-import Rain from "@/components/sparetime/Rain";
+import { useEffect, useState } from "react";
+import HomeView from "@/components/sparetime/HomeView";
+import { useMinute } from "@/hooks/useMinute";
+import { GREETINGS, dayPart } from "@/lib/day-part";
+import { whatIsWaiting } from "@/lib/home-waiting";
+import { readStoredString } from "@/lib/storage";
 
 /**
- * The home display: dark charcoal, slow faint rain, the mark, the wordmark
- * and the tagline. A quiet line names the highlighted (or last) program;
- * activation stays in the Program Library and the line is information only.
+ * Home: the window in the light of the hour, the wordmark, and one quiet line: a
+ * greeting and one thing of yours that is waiting, with a way back to it. With
+ * nothing waiting it says what Sparetime is.
  */
-export default function HomeWorkspace({ program, rainFalling }) {
+export default function HomeWorkspace({ programs, lastId, rainFalling, onOpen }) {
+  const now = useMinute();
+  const part = now ? dayPart(now) : null;
+  const [waiting, setWaiting] = useState(null);
+  const shown = programs.map((program) => program.id).join();
+
+  // Read once the page is in the browser, and again when the part of the day or the programs change.
+  useEffect(() => {
+    if (part) setWaiting(whatIsWaiting(part, programs, readStoredString, lastId));
+  }, [part, shown, lastId]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
-    <div className="st-display relative flex h-full min-h-0 flex-col overflow-hidden [container-type:inline-size]">
-      <Rain falling={rainFalling} />
-      <div className="relative flex items-start justify-between gap-4 p-5 sm:p-8">
-        <PixelWindowMark size={40} className="h-8 w-8 shrink-0 text-[var(--st-display-text)] sm:h-10 sm:w-10" />
-        {program ? (
-          <p aria-hidden="true" className="hidden max-w-[30ch] text-right text-[13px] leading-snug text-[var(--st-display-soft)] sm:block">
-            <span className="font-semibold text-[var(--st-display-text)]">{program.name}</span>
-            {program.description ? <span className="block">{program.description}</span> : null}
+    <div className="st-home">
+      <HomeView moving={rainFalling} />
+      <div className="st-home-words">
+        <h1 className="st-display-xl st-home-wordmark">Sparetime</h1>
+        {part ? (
+          <p className="st-home-line">
+            <span className="st-home-greeting">{GREETINGS[part]}</span>{" "}
+            {waiting ? waiting.line : "A quiet little computer for spare moments."}{" "}
+            {waiting ? (
+              <button type="button" onClick={() => onOpen(waiting.program)} aria-label={`${waiting.action}: ${waiting.program.name}`} className="st-hand st-home-link">
+                {waiting.action}
+              </button>
+            ) : null}
           </p>
         ) : null}
-      </div>
-      <div className="relative mt-auto flex min-w-0 flex-col gap-2 p-5 sm:gap-3 sm:p-8">
-        <h1 className="st-display-xl whitespace-nowrap text-[clamp(2.25rem,9cqi,6rem)]">Sparetime</h1>
-        <p className="text-[15px] text-[var(--st-display-soft)] sm:text-base">A quiet little computer for spare moments.</p>
       </div>
     </div>
   );

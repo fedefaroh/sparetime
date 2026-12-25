@@ -1,28 +1,25 @@
-// The entrance sequence: blur, buffer, then enter. No React; the route wires it
-// to the screen. The glitch itself is CSS on the desktop (see index.css).
-
-export const BLUR_MS = 400;
-export const BLUR_PX = 10;
-export const OVERSCAN_PX = 32; // the blurred layer extends past the screen
+// Coming in: the words go dark, the desktop gets ready, then the four panes of the
+// window clear one at a time (PaneReveal, on the desktop). No React; the route wires
+// this to the screen.
 export const RING_SIZE_PX = 48;
 export const RING_DOTS = 8;
 export const STEP_MS = 90;
-// Slow buffering: runs of one-dot steps with holds between them.
-export const BUFFER_PATTERN = Object.freeze([{ steps: 8 }, { hold: 380 }, { steps: 5 }, { hold: 550 }, { steps: 10 }]);
-export const GLITCH_FRAME_MS = 50;
-export const GLITCH_MS = GLITCH_FRAME_MS * 3;
+export const SLOW_MS = 400; // the ring only shows when getting ready takes longer than this
 
-const TIMELINE = BUFFER_PATTERN.flatMap((part) =>
-  part.steps ? Array.from({ length: part.steps }, () => ({ wait: STEP_MS, step: true })) : [{ wait: part.hold, step: false }],
-);
-export const BUFFER_MS = TIMELINE.reduce((total, event) => total + event.wait, 0);
+export const PANES = 4;
+export const PANE_START_MS = 60;
+export const PANE_MS = 260;
+export const PANE_RETURN_MS = 90; // shorter once you have been here before
+
+/** When each pane clears, in ms from the start. */
+export const paneTimes = (returning) =>
+  Array.from({ length: PANES }, (_, index) => PANE_START_MS + index * (returning ? PANE_RETURN_MS : PANE_MS));
 
 /**
- * start() runs the sequence once; later calls do nothing. onPhase gets "blur"
- * then "buffer"; onStep gets the ring's head dot; onEnter fires once, when the
- * pattern ends and the preload has settled (it repeats the pattern until then;
- * a failed preload counts as settled). Reduced motion enters at once.
- * cancel() stops everything; onEnter never fires after it.
+ * start() runs once; later calls do nothing. onPhase gets "waking", then "buffer" if
+ * the preload is slow, with onStep moving the ring's head. onEnter fires once, when the
+ * preload settles (a failed one counts). Reduced motion enters at once. cancel() stops
+ * everything; onEnter never fires after it.
  */
 export function createEntranceTransition({
   reduceMotion = false,
@@ -35,33 +32,24 @@ export function createEntranceTransition({
 }) {
   let state = "idle"; // idle | running | entered | cancelled
   let timer = null;
-  let ready = false;
   let head = 0;
 
-  const later = (ms, fn) => {
-    timer = schedule(() => {
-      timer = null;
-      if (state === "running") fn();
-    }, ms);
+  const stop = () => {
+    if (timer !== null) cancelTimer(timer);
+    timer = null;
   };
   const finish = () => {
+    if (state !== "idle" && state !== "running") return;
+    stop();
     state = "entered";
     onEnter();
   };
-  const run = (index) => {
-    if (index === TIMELINE.length) {
-      if (ready) finish();
-      else run(0);
-      return;
-    }
-    const { wait, step } = TIMELINE[index];
-    later(wait, () => {
-      if (step) {
-        head = (head + 1) % RING_DOTS;
-        onStep(head);
-      }
-      run(index + 1);
-    });
+  const step = () => {
+    timer = schedule(() => {
+      head = (head + 1) % RING_DOTS;
+      onStep(head);
+      step();
+    }, STEP_MS);
   };
 
   return {
@@ -72,21 +60,17 @@ export function createEntranceTransition({
         return;
       }
       state = "running";
-      const settle = () => {
-        ready = true;
-      };
-      Promise.resolve().then(preload).then(settle, settle);
-      onPhase("blur");
-      later(BLUR_MS, () => {
+      onPhase("waking");
+      timer = schedule(() => {
         onPhase("buffer");
-        run(0);
-      });
+        step();
+      }, SLOW_MS);
+      Promise.resolve().then(preload).then(finish, finish);
     },
     cancel() {
       if (state === "entered") return;
       state = "cancelled";
-      if (timer !== null) cancelTimer(timer);
-      timer = null;
+      stop();
     },
   };
 }

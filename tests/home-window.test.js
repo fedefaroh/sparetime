@@ -1,0 +1,178 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { DAY_PARTS, GREETINGS, dayPart } from "../src/lib/day-part.js";
+import { createHome, drawHome, sceneSize } from "../src/lib/home-scene.js";
+import { whatIsWaiting } from "../src/lib/home-waiting.js";
+import { libraryPrograms } from "../src/lib/machine.js";
+import { DEFAULT_FOLDED, groupPrograms, inGroups, parseFolded } from "../src/lib/program-groups.js";
+import { orderPrograms } from "../src/lib/program-order.js";
+import { CHESS_KEY, newGame, play, resign, saveText } from "../src/lib/chess-logic.js";
+import { NOTES_KEY } from "../src/lib/notes-store.js";
+import { MOTHLIGHT_RECORDS_KEY } from "../src/lib/mothlight-records.js";
+import { NIGHTS } from "../src/lib/mothlight-nights.js";
+import { LASTKICK_RECORDS_KEY } from "../src/lib/lastkick-records.js";
+import { SIGNAL_LOG_KEY, logText, EMPTY_LOG } from "../src/lib/signal-log.js";
+import * as ttt from "../src/lib/ttt-logic.js";
+
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+const ids = (list) => list.map((program) => program.id);
+const EVERYTHING = libraryPrograms({ installed: new Set(["signal-room", "mothlight", "photo-booth", "pattern-maker", "last-kick", "falcon", "hangman", "dice", "chess", "roundhouse", "exchange"]) });
+const SIZES = [[1068, 700], [2300, 1300], [768, 430], [375, 340], [320, 240], [420, 280]];
+
+// ---------- The view ----------
+
+test("home: the hour chooses the light", () => {
+  const at = (hour) => dayPart(new Date(2026, 11, 25, hour));
+  assert.deepEqual([4, 5, 10, 11, 16, 17, 20, 21, 0].map(at), ["night", "morning", "morning", "day", "day", "evening", "evening", "night", "night"]);
+  for (const part of DAY_PARTS) assert.ok(GREETINGS[part]);
+});
+
+test("home: the view fills any space and leaves room for the words under the sill", () => {
+  for (const [w, h] of SIZES) {
+    const size = sceneSize(w, h);
+    assert.ok(size.width * size.scale >= w && size.height * size.scale >= h, `${w}x${h} is covered`);
+    assert.ok(h - size.sill * size.scale >= (size.small ? 130 : 145), `${w}x${h} leaves room`);
+  }
+});
+
+test("home: it is the same place every time, in a different light each part of the day", () => {
+  const size = sceneSize(1068, 700);
+  const seen = DAY_PARTS.map((part) => {
+    const once = Buffer.from(drawHome(size, part).picture.pixels);
+    assert.ok(once.equals(Buffer.from(drawHome(size, part).picture.pixels)), part);
+    return once.toString("base64");
+  });
+  assert.equal(new Set(seen).size, DAY_PARTS.length);
+});
+
+test("home: rain falls only outdoors; with reduced motion nothing moves at all", () => {
+  for (const [w, h] of SIZES) {
+    const size = sceneSize(w, h);
+    const { picture, steam } = drawHome(size, "evening");
+    const home = createHome(size, "evening");
+    const [a, b] = [new Uint32Array(home.width * home.height), new Uint32Array(home.width * home.height)];
+    home.frame(a, 0);
+    home.frame(b, 3);
+    assert.ok(a.some((value, i) => value !== b[i]), "it moves");
+    a.forEach((value, i) => {
+      if (value === b[i] || picture.open[i]) return;
+      const [x, y] = [i % home.width, Math.floor(i / home.width)];
+      assert.ok(Math.abs(x - steam.x) <= 3 && y <= steam.y && y > steam.y - 10, `only the steam moves indoors (${x}, ${y})`);
+    });
+    home.frame(a, 1, true);
+    home.frame(b, 9, true);
+    assert.deepEqual(a, b);
+  }
+});
+
+test("home: every gray in the view is neutral", () => {
+  const home = createHome(sceneSize(375, 340), "night");
+  const frame = new Uint32Array(home.width * home.height);
+  home.frame(frame, 5);
+  assert.ok(frame.every((v) => (v & 255) === ((v >>> 8) & 255) && (v & 255) === ((v >>> 16) & 255) && v >>> 24 === 255));
+});
+
+// ---------- The one quiet line ----------
+
+const saved = (entries) => (key) => entries[key] ?? null;
+const chessWith = (opponent, ...moves) => moves.reduce(play, newGame(opponent));
+
+test("home: with nothing saved, nothing is waiting", () => {
+  for (const part of DAY_PARTS) assert.equal(whatIsWaiting(part, EVERYTHING, saved({})), null);
+  const broken = () => "{not json";
+  for (const part of DAY_PARTS) assert.equal(whatIsWaiting(part, EVERYTHING, broken), null);
+});
+
+test("home: a chess game waits only while it is unfinished, and says whose move it is", () => {
+  const line = (game) => whatIsWaiting("day", EVERYTHING, saved({ [CHESS_KEY]: saveText(game) }));
+  const you = { side: "b", level: "easy" }; // the computer plays Black
+  assert.equal(line(newGame(you)), null, "no move made yet");
+  assert.match(line(chessWith(you, "e2e4", "e7e5")).line, /It’s your move/);
+  assert.doesNotMatch(line(chessWith(you, "e2e4")).line, /your move/);
+  assert.doesNotMatch(line(chessWith(null, "e2e4")).line, /your move/, "a friend's game is nobody's in particular");
+  assert.equal(line(resign(chessWith(you, "e2e4", "e7e5"), "w")), null);
+});
+
+test("home: each saved thing gives its own line", () => {
+  const note = { id: "a", title: "", body: "milk", updatedAt: 1, deletedAt: null };
+  const notes = (list) => JSON.stringify({ version: 1, notes: list, selectedId: null });
+  const flights = (done) => JSON.stringify({ version: 1, nights: Object.fromEntries(NIGHTS.slice(0, done).map((n) => [n.id, { lights: n.lights.length, bright: 0 }])) });
+  const only = (key, text) => whatIsWaiting("evening", EVERYTHING, saved({ [key]: text }));
+  assert.equal(only(NOTES_KEY, notes([note])).program.id, "notes");
+  assert.equal(only(NOTES_KEY, notes([{ ...note, deletedAt: 5 }])), null);
+  assert.equal(only(NOTES_KEY, notes([{ ...note, body: " " }])), null);
+  assert.equal(only(MOTHLIGHT_RECORDS_KEY, flights(2)).program.id, "mothlight");
+  assert.equal(only(MOTHLIGHT_RECORDS_KEY, flights(NIGHTS.length)), null, "every night finished");
+  assert.equal(only(LASTKICK_RECORDS_KEY, JSON.stringify({ version: 1, balls: { yard: 3 } })).line, "The wet field is next in Last Kick.");
+  assert.equal(only(SIGNAL_LOG_KEY, logText({ ...EMPTY_LOG, at: 185, reach: 185 })).line, "Signal Room is paused at 12:00.");
+  assert.equal(only(ttt.TTT_KEY, ttt.saveText(ttt.play(ttt.newGame("friend"), 4))).program.id, "tic-tac-toe");
+  assert.equal(only(ttt.TTT_KEY, ttt.saveText([0, 3, 1, 4, 2].reduce(ttt.play, ttt.newGame("friend")))), null, "a finished round");
+});
+
+test("home: only a program on this computer can wait; otherwise the last one opened, never a system program", () => {
+  const game = saved({ [CHESS_KEY]: saveText(chessWith(null, "e2e4")) });
+  const guest = libraryPrograms();
+  assert.equal(whatIsWaiting("day", guest, game), null, "chess is not installed");
+  assert.equal(whatIsWaiting("day", guest, game, "clock").line, "You were last in Clock.");
+  assert.equal(whatIsWaiting("day", EVERYTHING, game, "clock").program.id, "chess");
+  for (const id of ["settings", "more-programs", "chess", "nonsense"]) assert.equal(whatIsWaiting("day", guest, saved({}), id), null, id);
+});
+
+// ---------- The Program Library ----------
+
+test("library: groups keep their places with System last; a person's order works inside them", () => {
+  assert.deepEqual(groupPrograms(EVERYTHING).map(({ id }) => id), ["everyday", "make", "play", "listen", "system"]);
+  assert.deepEqual(ids(inGroups(EVERYTHING)), ids(EVERYTHING), "the default order is already grouped");
+  const mine = ids(inGroups(orderPrograms(EVERYTHING, ["settings", "chess", "clock", "notes"])));
+  assert.deepEqual(mine.slice(0, 2), ["clock", "notes"]);
+  assert.equal(mine[mine.indexOf("pattern-maker") + 1], "chess");
+  assert.deepEqual(mine.slice(-2), ["settings", "more-programs"]);
+  assert.equal(new Set(mine).size, EVERYTHING.length, "nothing lost");
+});
+
+test("library: folded groups are remembered; damaged text gives the default; System never folds", () => {
+  assert.deepEqual(parseFolded(null), DEFAULT_FOLDED);
+  assert.deepEqual(parseFolded("{"), DEFAULT_FOLDED);
+  assert.deepEqual(parseFolded("[]"), []);
+  assert.deepEqual(parseFolded('["system","make","bogus"]'), ["make"]);
+});
+
+// ---------- Sound and motion ----------
+
+test("sound: silent when switched off, and never a reason to fail", async () => {
+  const { setSoundOn, wakeSound, openSound, closeSound, paneSound } = await import("../src/lib/system-sounds.js");
+  let made = 0;
+  globalThis.window = { AudioContext: class { constructor() { made += 1; throw new Error("no audio"); } } };
+  setSoundOn(false);
+  openSound();
+  assert.equal(wakeSound(), null);
+  assert.equal(made, 0, "off never touches audio");
+  setSoundOn(true);
+  assert.doesNotThrow(() => { openSound(); closeSound(); paneSound(0); });
+  assert.ok(made > 0);
+  delete globalThis.window;
+});
+
+test("settings: system sounds and reduced motion can be changed there", () => {
+  assert.match(read("src/components/sparetime/programs/SettingsProgram.jsx"), /<SoundMotionSettings \/>/);
+  const section = read("src/components/sparetime/settings/SoundMotionSettings.jsx");
+  assert.match(section, /onChange=\{setSystemSounds\}/);
+  assert.match(section, /onChange=\{setReduceMotion\}/);
+  assert.match(read("src/components/sparetime/PreferencesProvider.jsx"), /"sparetime\.system-sounds"/);
+});
+
+test("1B text: no text-[10px] or text-[11px] remains in Sparetime components", () => {
+  const offenders = [];
+  const walk = (dir) => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) walk(path);
+      else if (/text-\[1[01]px\]/.test(readFileSync(path, "utf8"))) offenders.push(path);
+    }
+  };
+  walk(fileURLToPath(new URL("../src/components/sparetime", import.meta.url)));
+  assert.deepEqual(offenders, []);
+});

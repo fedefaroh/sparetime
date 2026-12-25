@@ -9,7 +9,7 @@ export const PAID_PROGRAMS = [
     id: "signal-room",
     name: "Signal Room",
     priceCents: 50,
-    icon: "/icons/radio.svg",
+    icon: "/icons/signal-room.svg",
     blurb: "Hear the recordings, read the papers, and correct the station log.",
     note: "The first transmission remains free.",
   },
