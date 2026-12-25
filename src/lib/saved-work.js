@@ -15,6 +15,7 @@ import { parsePattern } from "./pattern-store.js";
 import { isDrawing } from "./pixel-draw-store.js";
 import { ROUNDHOUSE_KEY, parseRecords as parseFights } from "./roundhouse-records.js";
 import { SAVED_DATA } from "./saved-data.js";
+import { CASE, SOLVED } from "./signal-case.js";
 import { SIGNAL_LOG_KEY, parseLog } from "./signal-log.js";
 import { TTT_KEY, boardOf, isOver, parseGame } from "./ttt-logic.js";
 
@@ -89,9 +90,9 @@ const LINES = {
     return records.extra ? "Your best in extra time" : "";
   },
   "signal-room"(read) {
-    const log = parseLog(read(SIGNAL_LOG_KEY));
-    const kept = log.lines.length || log.heard.length || Object.keys(log.answers).length;
-    return both(log.at > 0 && "your place in the broadcast", kept > 0 && "your log");
+    const { step } = parseLog(read(SIGNAL_LOG_KEY));
+    if (step === SOLVED) return `${CASE.title}, solved`;
+    return step > 0 ? `Your place in ${CASE.title}` : "";
   },
   exchange(read) {
     const market = json(read(SAVED_DATA.exchange.keys[0]));

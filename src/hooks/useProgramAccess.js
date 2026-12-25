@@ -3,8 +3,8 @@ import { OUTCOME, decideAccess } from "@/lib/access-policy";
 import { isPaidProgram } from "@/lib/paid-catalog";
 
 /**
- * The one client access check for paid programs: the desktop, direct routes and
- * the Signal Room investigation all ask it, through the shared contract in
+ * The one client access check for paid programs: the desktop and direct
+ * routes ask it, through the shared contract in
  * access-policy.js. Facts come only from the server (session ownership and the
  * private preview record); nothing in browser storage, the URL or history
  * state can grant access (SPT-P02). Protected content is also checked on the

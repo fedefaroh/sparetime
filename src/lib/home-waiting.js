@@ -8,7 +8,7 @@ import { MOTHLIGHT_RECORDS_KEY, parseRecords as parseFlights } from "./mothlight
 import { NIGHTS } from "./mothlight-nights.js";
 import { NOTES_KEY, isActive, parseNotebook } from "./notes-store.js";
 import { SIGNAL_LOG_KEY, parseLog } from "./signal-log.js";
-import { LENGTH, clockTime } from "./signal-room-script.js";
+import { CASE, SOLVED } from "./signal-case.js";
 import { TTT_KEY, boardOf, isOver, parseGame } from "./ttt-logic.js";
 
 const waiting = {
@@ -35,8 +35,8 @@ const waiting = {
     return { line: `${next.name} is next in Last Kick.`, action: "Carry on" };
   },
   "signal-room"(read) {
-    const { at } = parseLog(read(SIGNAL_LOG_KEY));
-    return at > 0 && at < LENGTH && { line: `Signal Room is paused at ${clockTime(at)}.`, action: "Listen on" };
+    const { step } = parseLog(read(SIGNAL_LOG_KEY));
+    return step > 0 && step < SOLVED && { line: `${CASE.title} isn’t solved yet in Signal Room.`, action: "Carry on" };
   },
   "tic-tac-toe"(read) {
     const game = parseGame(read(TTT_KEY));

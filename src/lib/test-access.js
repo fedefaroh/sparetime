@@ -1,5 +1,4 @@
-// Development test access, shared by every gated feature (the full Signal Room
-// investigation and Mothlight). It exists only in the development server or a
+// Development test access, shared by every gated feature (such as Mothlight). It exists only in the development server or a
 // designated test environment (VITE_SPARETIME_TEST_ENV=1 at build time). In any
 // public build the ?testaccess switch and any saved flag are ignored and the
 // saved flag is cleared. Public unlocks come in a later group.

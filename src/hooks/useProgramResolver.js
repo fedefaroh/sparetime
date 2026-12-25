@@ -5,7 +5,7 @@ import { hasOpenAccess, isProgramLaunchable, requiresInstallation } from "@/lib/
 import { resolveProgram } from "@/lib/program-registry";
 
 // Classification comes from the shared access contract. A restricted program
-// needs an entitlement to open at all; a preview-enabled one (Signal Room)
+// needs an entitlement to open at all; a preview-enabled one
 // opens its free part for everyone and checks the full program separately.
 const isRestricted = (programId) =>
   Object.prototype.hasOwnProperty.call(PROGRAM_CLASSES, programId) && PROGRAM_CLASSES[programId] === PROGRAM_CLASS.RESTRICTED;

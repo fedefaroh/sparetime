@@ -1,4 +1,3 @@
-import { PROGRAM_CLASS, PROGRAM_CLASSES } from "@/lib/access-policy";
 import { formatPrice, SHOW_FREE_PROGRAM_PRICES } from "@/lib/paid-catalog";
 
 const BTN =
@@ -42,20 +41,13 @@ export default function CatalogEntry({ program, owned, preview, highlighted, che
             <span className="text-sm text-[var(--st-ink-soft)]">
               {checking
                 ? "Checking preview access..."
-                : PROGRAM_CLASSES[program.id] === PROGRAM_CLASS.PREVIEW
-                  ? "Full investigation: preview access required"
-                  : "Preview access required"}
+                : "Preview access required"}
             </span>
           ) : (
             <button type="button" disabled={checking} onClick={() => onUnlock(program.id)} className={BTN}>
               {checking ? "Checking ownership..." : `Unlock for ${formatPrice(program.priceCents)}`}
             </button>
           )}
-          {program.id === "signal-room" ? (
-            <button type="button" id="open-free-signal-room" onClick={() => onOpen("signal-room", "open-free-signal-room")} className={BTN}>
-              Play free transmission
-            </button>
-          ) : null}
         </div>
       </div>
     </li>

@@ -60,10 +60,9 @@ test("every optional app appears once installed, for guests too, and hides when 
   }
 });
 
-test("the free release opens four paid programs; Signal Room's full investigation is not part of it", () => {
-  assert.deepEqual(APP_STORE_IDS.filter(hasOpenAccess).sort(), ["last-kick", "mothlight", "pattern-maker", "photo-booth"]);
-  assert.equal(hasOpenAccess("signal-room"), false);
+test("the free release opens every paid-catalog program", () => {
+  assert.deepEqual(APP_STORE_IDS.filter(hasOpenAccess).sort(), ["last-kick", "mothlight", "pattern-maker", "photo-booth", "signal-room"]);
   assert.equal(hasOpenAccess("notes"), false);
-  // The Third Channel article opens Signal Room's free part without installing it.
+  // The Third Channel article opens Signal Room without installing it.
   assert.deepEqual(OPTIONAL.filter((id) => !requiresInstallation(id)), ["signal-room"]);
 });
