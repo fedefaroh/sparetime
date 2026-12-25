@@ -210,9 +210,11 @@ const ENTRIES = [
   {
     ...fromDesktop("radio"),
     category: "listen",
-    blurb: "Quiet music while you do other things.",
+    blurb: "Ten quiet stations to leave on.",
     details: [
-      "Three quiet tracks. The music keeps playing when you close the window, with a pause button at the bottom of the screen.",
+      "Turn the dial through ten stations: rain and a piano, a night train, waves, a café, a fire, a summer field and more. Each is made live as it plays, so nothing loops.",
+      "It keeps playing when you close the window, with a pause button at the bottom of the screen. A sleep timer fades it out.",
+      "Your last station and volume are remembered on this device.",
     ],
   },
   {

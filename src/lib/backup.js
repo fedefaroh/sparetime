@@ -10,6 +10,7 @@ import { FOLDED_KEY } from "./program-groups.js";
 import { NOTES_KEY, parseNotebook } from "./notes-store.js";
 import { NAME_KEY } from "./person.js";
 import { PROGRAM_ORDER_KEY } from "./program-order.js";
+import { RADIO_KEY } from "./radio-stations.js";
 import { SAVED_DATA } from "./saved-data.js";
 import { UNREADABLE, savedWork } from "./saved-work.js";
 
@@ -22,6 +23,7 @@ export const SETTINGS_KEYS = [
   APPEARANCE_KEY,
   PROGRAM_ORDER_KEY,
   FOLDED_KEY,
+  RADIO_KEY,
   "sparetime.system-sounds",
   "sparetime.reduce-motion",
   "sparetime.cursor",

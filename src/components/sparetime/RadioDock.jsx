@@ -8,11 +8,11 @@ export default function RadioDock() {
   if (!radio.used || !isInstalled("radio")) return null;
 
   const state = radio.error
-    ? "could not load"
+    ? "can’t play"
     : radio.notice
       ? "press Play"
       : radio.interrupted
-        ? "paused for a clip"
+        ? "paused for now"
         : radio.playing
           ? "playing"
           : "paused";
@@ -21,13 +21,13 @@ export default function RadioDock() {
     <div className="flex min-w-0 items-center gap-2 text-xs">
       <span className="min-w-0 truncate" aria-live="polite">
         <span className="sr-only">Radio: </span>
-        {radio.track.title}
+        {radio.station.name}
         <span className="text-[var(--st-ink-soft)]"> · {state}</span>
       </span>
       <button
         type="button"
         onClick={toggleRadio}
-        aria-label={`${radio.playing ? "Pause" : "Play"} radio, ${radio.track.title}`}
+        aria-label={`${radio.playing ? "Pause" : "Play"} radio, ${radio.station.name}`}
         className="st-hand st-button st-button-chrome min-h-[1.75rem] shrink-0 border-[var(--st-line)] text-[13px]"
       >
         {radio.playing ? "Pause" : "Play"}

@@ -1,46 +1,36 @@
 // The site's one playback coordinator.
 //
-// Radio is a single audio element for the whole site. Anything else that makes
-// sound (Video today, Signal Room next) takes a hold with acquirePlayback(key)
-// when it actually starts and gives it back with releasePlayback(key). The
-// coordinator pauses Radio while any hold exists and resumes it afterwards only
-// if the hold interrupted it and the visitor has not changed Radio since.
-//
-// Signal Room integration point: call acquirePlayback(SOURCES.signalRoom) when
-// its transmission starts and releasePlayback(SOURCES.signalRoom) when it ends.
+// Radio plays for the whole site and outlives its window. Anything else that makes sound
+// (Video, Signal Room) takes a hold with acquirePlayback(key) when it actually starts and
+// gives it back with releasePlayback(key). The coordinator pauses Radio while any hold
+// exists and resumes it afterwards only if the hold interrupted it and the visitor has not
+// changed Radio since.
 import { useSyncExternalStore } from "react";
-import { RADIO_TRACKS } from "@/lib/radio-tracks";
+import { SLEEP_FADE, createRadioPlayer } from "@/lib/radio-player";
+import { RADIO_KEY, START, findStation, parseRadio, radioText } from "@/lib/radio-stations";
+import { readStoredString, writeStoredString } from "@/lib/storage";
 
 export const SOURCES = { video: "video", signalRoom: "signal-room" };
 export const RESUME_DELAY = 350; // ms: absorbs pause/play toggles so Radio never blips
 export const SWITCH_GRACE = 8000; // ms: leaving a clip for another keeps Radio quiet
 
-let audio = null;
-let trackId = RADIO_TRACKS[0].id;
+let player = null;
+let { station, volume } = START;
+let remembered = false; // whether this browser's station and volume have been read
 let used = false;
+let playing = false;
 let error = null;
 let notice = null;
+let moment = null; // the small thing just heard, in words
+let sleepAt = null; // when the sleep timer ends, in ms
+let sleepMinutes = null; // as it was chosen
 let resumeOnRelease = false; // Radio was playing when something else took over
 const holds = new Set();
-let timer = null;
+let resumeTimer = null;
 let due = 0;
+let sleepTimers = [];
 
-const trackById = (id) => RADIO_TRACKS.find((t) => t.id === id);
-const isPlaying = () => Boolean(audio) && !audio.paused;
-
-function build() {
-  const playing = isPlaying() && !error;
-  return {
-    trackId,
-    track: trackById(trackId),
-    used,
-    playing,
-    loading: playing && audio.readyState < 3,
-    error,
-    notice,
-    interrupted: resumeOnRelease,
-  };
-}
+const build = () => ({ stationId: station, station: findStation(station), volume, used, playing, error, notice, moment, sleepAt, sleepMinutes, interrupted: resumeOnRelease });
 
 const INITIAL = build();
 let snapshot = INITIAL;
@@ -51,58 +41,70 @@ function notify() {
   listeners.forEach((listener) => listener());
 }
 
-function getAudio() {
-  if (audio) return audio;
-  audio = new Audio();
-  audio.preload = "none";
-  audio.loop = true;
-  for (const name of ["play", "pause", "playing", "waiting"]) audio.addEventListener(name, notify);
-  audio.addEventListener("error", () => {
-    if (!audio.getAttribute("src")) return;
-    error = `${trackById(trackId).title} could not be loaded.`;
-    resumeOnRelease = false;
-    notify();
-  });
-  return audio;
+/** Reads the remembered station and volume, once, in the browser. */
+export function recallRadio() {
+  if (remembered) return;
+  remembered = true;
+  ({ station, volume } = parseRadio(readStoredString(RADIO_KEY)));
+  notify();
+}
+const remember = () => writeStoredString(RADIO_KEY, radioText({ station, volume }));
+
+function stopped(why) {
+  playing = false;
+  notice = why;
+  player?.pause();
+  notify();
 }
 
-function loadTrack(force) {
-  const a = getAudio();
-  if (force || a.dataset.track !== trackId) {
-    a.src = trackById(trackId).src;
-    a.dataset.track = trackId;
-    a.load();
-  }
+function getPlayer() {
+  player ??= createRadioPlayer({
+    onMoment(line) {
+      moment = line;
+      notify();
+    },
+    onInterrupted: () => stopped("This device paused Radio. Press Play to go on."),
+  });
+  player.setVolume(volume);
+  return player;
 }
 
 function startRadio(automatic) {
-  const result = getAudio().play();
-  result?.catch((err) => {
-    if (err?.name === "AbortError") return; // superseded by a newer action
-    if (err?.name === "NotAllowedError" && automatic) {
-      notice = "Radio could not resume on its own. Press Play.";
-    } else {
-      error = `${trackById(trackId).title} could not be played.`;
-    }
+  playing = true;
+  error = null;
+  const wanted = station;
+  let started = null;
+  try {
+    started = getPlayer().play(wanted);
+  } catch {
+    started = Promise.reject(new Error("no sound"));
+  }
+  started.then((running) => {
+    if (running || !playing || wanted !== station) return;
+    stopped(automatic ? "Radio could not resume on its own. Press Play." : "This browser didn’t start the sound. Press Play again.");
+  }, () => {
+    if (!playing || wanted !== station) return;
+    playing = false;
+    error = "Radio can’t play in this browser.";
     notify();
   });
 }
 
 function cancelResume() {
-  clearTimeout(timer);
-  timer = null;
+  clearTimeout(resumeTimer);
+  resumeTimer = null;
 }
 
 // The earliest requested time wins, so closing Video is never held up by a
 // longer grace set when the visitor left a single clip.
 function scheduleResume(delay) {
   const at = Date.now() + delay;
-  if (timer && due <= at) return;
-  clearTimeout(timer);
+  if (resumeTimer && due <= at) return;
+  clearTimeout(resumeTimer);
   due = at;
-  timer = setTimeout(() => {
-    timer = null;
-    if (holds.size > 0 || !resumeOnRelease || error) return;
+  resumeTimer = setTimeout(() => {
+    resumeTimer = null;
+    if (holds.size > 0 || !resumeOnRelease) return;
     resumeOnRelease = false;
     startRadio(true);
     notify();
@@ -111,60 +113,83 @@ function scheduleResume(delay) {
 
 // ---- Radio, called by the Radio window and the desktop control ----
 
-export function selectTrack(id) {
-  if (!trackById(id)) return;
+/** Tunes to a station. It starts only if Radio was already playing. */
+export function selectStation(id) {
+  recallRadio();
+  if (!findStation(id)) return;
+  const changed = id !== station;
+  station = id;
   used = true;
   notice = null;
-  cancelResume();
-  resumeOnRelease = false;
-  const wasPlaying = isPlaying();
-  const changed = id !== trackId;
-  trackId = id;
-  if (changed || error) {
-    error = null;
-    loadTrack(true);
-  }
-  if (wasPlaying && holds.size === 0) startRadio(false); // idle: only cue
+  if (changed) remember();
+  if (playing && changed) startRadio(false);
   notify();
 }
 
 export function playRadio() {
+  recallRadio();
   if (holds.size > 0) return;
   used = true;
   notice = null;
   cancelResume();
   resumeOnRelease = false;
-  if (error) {
-    error = null;
-    loadTrack(true);
-  } else {
-    loadTrack(false);
-  }
   startRadio(false);
   notify();
 }
 
 export function pauseRadio() {
-  notice = null;
   cancelResume();
   resumeOnRelease = false; // the visitor's choice: nothing may restart it
-  audio?.pause();
-  notify();
+  clearSleep();
+  stopped(null);
 }
 
 export function toggleRadio() {
-  if (isPlaying()) pauseRadio();
+  if (playing) pauseRadio();
   else playRadio();
+}
+
+/** The dial is being turned: `on` while it is between stations. */
+export const tuneBetween = (on) => player?.between(on);
+
+export function setRadioVolume(next) {
+  volume = Math.min(1, Math.max(0, next));
+  player?.setVolume(volume);
+  remember();
+  notify();
+}
+
+/** How loud Radio is right now, for its picture. */
+export const radioLevel = () => player?.level() ?? 0;
+
+function clearSleep() {
+  sleepTimers.forEach(clearTimeout);
+  sleepTimers = [];
+  if (sleepAt !== null) player?.fade(false);
+  sleepAt = null;
+  sleepMinutes = null;
+}
+
+/** Fades Radio out and stops it after `minutes`; null calls it off. */
+export function setSleep(minutes) {
+  clearSleep();
+  if (minutes) {
+    const wait = minutes * 60_000;
+    sleepAt = Date.now() + wait;
+    sleepMinutes = minutes;
+    sleepTimers = [setTimeout(() => player?.fade(true), wait - SLEEP_FADE * 1000), setTimeout(pauseRadio, wait)];
+  }
+  notify();
 }
 
 // ---- Other sound sources ----
 
 export function acquirePlayback(key) {
   cancelResume();
-  if (!resumeOnRelease) resumeOnRelease = isPlaying();
+  if (!resumeOnRelease) resumeOnRelease = playing;
   holds.add(key);
-  if (isPlaying()) audio.pause(); // position stays where it stopped
-  notify();
+  if (playing) stopped(null);
+  else notify();
 }
 
 export function releasePlayback(key, delay = RESUME_DELAY) {
