@@ -18,7 +18,7 @@ export const PAID_PROGRAMS = [
     name: "Mothlight",
     priceCents: 25,
     icon: "/icons/mothlight.svg",
-    blurb: "Guide a moth between six porch lights.",
+    blurb: "Guide a moth from light to light.",
   },
   {
     id: "photo-booth",

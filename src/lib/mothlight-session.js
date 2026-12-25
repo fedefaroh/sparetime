@@ -1,8 +1,8 @@
-// The current Mothlight run, kept for this page session so closing and
-// reopening the window returns to it (paused). A full refresh resets it.
-let saved = null;
+// A flight left unfinished, kept in memory so closing and reopening the window
+// returns to it, paused. A refresh starts fresh; records are saved separately.
+let kept = null;
 
-export const saveMothlightRun = (run) => {
-  saved = { ...run, held: false };
+export const keepRun = (run) => {
+  kept = run?.started && (run.phase === "flying" || run.phase === "perched") ? { ...run, held: false } : null;
 };
-export const peekMothlightRun = () => saved;
+export const keptRun = () => kept;
