@@ -262,7 +262,7 @@
 
 /* Draw-in by four panes in hard steps. */
 .st-draw {
-  animation: st-draw 320ms step-end both;
+  animation: st-draw 320ms step-end backwards;
 }
 
 
@@ -278,7 +278,7 @@
 
 /* Internet: article text comes in from the top down in uneven hard steps. */
 .st-article-in {
-  animation: st-article-in 700ms step-end both;
+  animation: st-article-in 700ms step-end backwards;
 }
 
 @keyframes st-article-in {

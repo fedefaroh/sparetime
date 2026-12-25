@@ -30,7 +30,7 @@ export function ResetPasswordPage() {
       return;
     }
     if (password !== confirm) {
-      setError("Passwords do not match");
+      setError("Those two passwords don’t match.");
       return;
     }
     setBusy(true);
@@ -82,7 +82,7 @@ export function ResetPasswordPage() {
           <Label htmlFor="reset-password">New password</Label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input id="reset-password" type="password" autoComplete="new-password" autoFocus placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 pl-10" aria-describedby={rules.length ? "reset-password-requirements" : undefined} required />
+            <Input id="reset-password" type="password" autoComplete="new-password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 pl-10" aria-describedby={rules.length ? "reset-password-requirements" : undefined} required />
           </div>
           <PasswordRequirements id="reset-password-requirements" rules={rules} />
         </div>
@@ -90,11 +90,11 @@ export function ResetPasswordPage() {
           <Label htmlFor="reset-confirm">Confirm password</Label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input id="reset-confirm" type="password" autoComplete="new-password" placeholder="••••••••" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="h-12 pl-10" required />
+            <Input id="reset-confirm" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="h-12 pl-10" required />
           </div>
         </div>
-        <SubmitButton busy={busy} busyLabel="Resetting...">
-          Reset password
+        <SubmitButton busy={busy} busyLabel="Saving...">
+          Save new password
         </SubmitButton>
       </form>
     </AuthLayout>

@@ -1,14 +1,17 @@
+import { ACCOUNT_PLACE } from "@/lib/account";
+import { safeReturnTo } from "@/lib/authReturnTo";
 import SystemSurface from "@/components/sparetime/SystemSurface";
 
 // The Sparetime system surface shared by the auth pages. Visual only: every flow, redirect and check lives in the pages.
 export function AuthLayout({ icon: Icon, title, subtitle, footer, children }) {
+  const back = safeReturnTo();
   return (
     <SystemSurface
       below={
         <>
           {footer && <p className="mt-6 text-center text-[15px] text-[var(--st-ink-soft)]">{footer}</p>}
           <p className="mt-4 text-center text-[15px]">
-            <a href="/desktop" className="text-[var(--st-ink-soft)] underline hover:text-[var(--st-ink)]">
+            <a href={back === ACCOUNT_PLACE ? back : "/desktop"} className="text-[var(--st-ink-soft)] underline hover:text-[var(--st-ink)]">
               Cancel and return to Sparetime
             </a>
           </p>

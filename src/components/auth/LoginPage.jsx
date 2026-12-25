@@ -1,6 +1,7 @@
 import { Loader2, Lock, LogIn, Mail } from "lucide-react";
 import { useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
+import { useCarriedEmail } from "@/hooks/useCarriedEmail";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { AuthError, AuthLink, GoogleButton, OrDivider, SubmitButton } from "@/components/auth/parts";
 import { Button } from "@/components/ui/button";
@@ -51,15 +52,16 @@ async function post(path, body) {
 // goes after signing in — the login gate and the MCP consent page send people here with it.
 export function LoginPage() {
   const returnTo = safeReturnTo();
-  const [email, setEmail] = useState("");
+  const carried = useCarriedEmail();
+  const [email, setEmail] = useState(carried);
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [mfaChallenge, setMfaChallenge] = useState(null);
   const [step, setStep] = useState("form");
   const [codeResent, setCodeResent] = useState(false);
-  // With email codes on, the page asks for an email and sends a code; the password form is a fallback.
-  const [usePassword, setUsePassword] = useState(false);
+  // Email and password come first in Sparetime; a sign-in code is the other way in.
+  const [wantsCode, setWantsCode] = useState(false);
   const [code, setCode] = useState("");
   const [sending, setSending] = useState(false);
   const [cooldown, setCooldown] = useCooldown();
@@ -73,6 +75,10 @@ export function LoginPage() {
   const emailCodeEnabled = authConfig ? authConfig.enable_email_code_login : true;
   // With passwords off, the code flow is the only sign-up: no password links.
   const passwordEnabled = authConfig ? authConfig.enable_username_password : true;
+  // The button follows the app's own setting; it shows if the settings failed to load.
+  const googleEnabled = authConfig ? authConfig.enable_google_login : true;
+  const usePassword = passwordEnabled && !wantsCode;
+  const setUsePassword = (on) => setWantsCode(!on);
 
   async function submit(e) {
     e.preventDefault();
@@ -215,7 +221,7 @@ export function LoginPage() {
   if (emailCodeEnabled && !usePassword) {
     return (
       <AuthLayout icon={LogIn} title="Welcome" subtitle="Sign in or create your account">
-        {authConfig?.enable_google_login && (
+        {googleEnabled && (
           <>
             <GoogleButton returnTo={returnTo} onError={setError} />
             <OrDivider />
@@ -255,9 +261,13 @@ export function LoginPage() {
   }
 
   return (
-    <AuthLayout icon={LogIn} title="Welcome back" subtitle="Log in to your account">
-      <GoogleButton returnTo={returnTo} onError={setError} />
-      <OrDivider />
+    <AuthLayout icon={LogIn} title="Sign in" subtitle="Welcome back to Sparetime.">
+      {googleEnabled && (
+        <>
+          <GoogleButton returnTo={returnTo} onError={setError} />
+          <OrDivider />
+        </>
+      )}
       <AuthError>{error}</AuthError>
       <form onSubmit={submit} className="space-y-4">
         <div className="space-y-2">
@@ -270,17 +280,17 @@ export function LoginPage() {
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <Label htmlFor="login-password">Password</Label>
-            <AuthLink to="/forgot-password" returnTo={returnTo} className="text-xs text-primary hover:underline">
+            <AuthLink to="/forgot-password" returnTo={returnTo} className="text-sm text-primary underline">
               Forgot password?
             </AuthLink>
           </div>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input id="login-password" type="password" autoComplete="current-password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 pl-10" required />
+            <Input id="login-password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 pl-10" required />
           </div>
         </div>
-        <SubmitButton busy={busy} busyLabel="Logging in...">
-          Log in
+        <SubmitButton busy={busy} busyLabel="Signing in...">
+          Sign in
         </SubmitButton>
         {emailCodeEnabled && (
           <button type="button" onClick={() => { setError(""); setUsePassword(false); }} className="block w-full text-center text-sm font-medium text-primary hover:underline">

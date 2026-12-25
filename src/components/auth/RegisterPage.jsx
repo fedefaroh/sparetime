@@ -2,6 +2,7 @@ import { Lock, Mail, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
+import { useCarriedEmail } from "@/hooks/useCarriedEmail";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { MfaFlow } from "@/components/auth/MfaFlow";
 import { MfaScreen, useAppInfo } from "@/components/auth/MfaParts";
@@ -39,7 +40,8 @@ const isAlreadyVerified = (err) => err?.status === 400 && /already verified/i.te
  */
 export function RegisterPage() {
   const returnTo = safeReturnTo();
-  const [email, setEmail] = useState("");
+  const carried = useCarriedEmail();
+  const [email, setEmail] = useState(carried);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [otpCode, setOtpCode] = useState("");
@@ -50,7 +52,10 @@ export function RegisterPage() {
   // Kept once the code is spent, so a failed submit retries only the submit.
   const [confirmationToken, setConfirmationToken] = useState(null);
   const [breached, setBreached] = useState(false);
-  const rules = passwordRules(useAppInfo()?.password_policy, password);
+  const appInfo = useAppInfo();
+  const rules = passwordRules(appInfo?.password_policy, password);
+  // Once the settings arrive, so the button never appears and then goes away.
+  const googleEnabled = Boolean(appInfo) && (appInfo.auth_config ? appInfo.auth_config.enable_google_login : true);
 
   async function register(e) {
     e.preventDefault();
@@ -60,7 +65,7 @@ export function RegisterPage() {
       return;
     }
     if (password !== confirm) {
-      setError("Passwords do not match");
+      setError("Those two passwords don’t match.");
       return;
     }
     setBusy(true);
@@ -142,7 +147,7 @@ export function RegisterPage() {
 
   if (step === "already_verified") {
     return (
-      <AuthLayout icon={UserPlus} title="Create your account" subtitle="Sign up to get started">
+      <AuthLayout icon={UserPlus} title="Create your account" subtitle="An email and a password. We’ll send a code to check the email is yours.">
         <p className="mb-4 text-sm text-muted-foreground">
           <span className="font-medium text-foreground">{email}</span> is already verified. Sign in to continue.
         </p>
@@ -166,7 +171,7 @@ export function RegisterPage() {
 
   if (step === "otp") {
     return (
-      <AuthLayout icon={UserPlus} title="Create your account" subtitle="Sign up to get started">
+      <AuthLayout icon={UserPlus} title="Create your account" subtitle="An email and a password. We’ll send a code to check the email is yours.">
         <form onSubmit={verify}>
           <p className="mb-4 text-sm text-muted-foreground">
             We sent a 6-digit code to <span className="font-medium text-foreground">{email}</span>.
@@ -198,9 +203,13 @@ export function RegisterPage() {
   }
 
   return (
-    <AuthLayout icon={UserPlus} title="Create your account" subtitle="Sign up to get started">
-      <GoogleButton returnTo={returnTo} onError={setError} />
-      <OrDivider />
+    <AuthLayout icon={UserPlus} title="Create your account" subtitle="An email and a password. We’ll send a code to check the email is yours.">
+      {googleEnabled && (
+        <>
+          <GoogleButton returnTo={returnTo} onError={setError} />
+          <OrDivider />
+        </>
+      )}
       <AuthError>{error}</AuthError>
       <form onSubmit={register} className="space-y-4">
         <div className="space-y-2">
@@ -214,7 +223,7 @@ export function RegisterPage() {
           <Label htmlFor="register-password">Password</Label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input id="register-password" type="password" autoComplete="new-password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 pl-10" disabled={busy} aria-describedby={rules.length ? "register-password-requirements" : undefined} required />
+            <Input id="register-password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 pl-10" disabled={busy} aria-describedby={rules.length ? "register-password-requirements" : undefined} required />
           </div>
           <PasswordRequirements id="register-password-requirements" rules={rules} />
         </div>
@@ -222,7 +231,7 @@ export function RegisterPage() {
           <Label htmlFor="register-confirm">Confirm password</Label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input id="register-confirm" type="password" autoComplete="new-password" placeholder="••••••••" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="h-12 pl-10" disabled={busy} required />
+            <Input id="register-confirm" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="h-12 pl-10" disabled={busy} required />
           </div>
         </div>
         <SubmitButton busy={busy} busyLabel="Creating account...">
@@ -232,7 +241,7 @@ export function RegisterPage() {
       <p className="mt-6 text-center text-sm text-muted-foreground">
         Already have an account?{" "}
         <AuthLink to="/login" returnTo={returnTo}>
-          Log in
+          Sign in
         </AuthLink>
       </p>
     </AuthLayout>

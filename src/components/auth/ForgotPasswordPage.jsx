@@ -1,6 +1,7 @@
 import { ArrowLeft, Mail } from "lucide-react";
 import { useState } from "react";
 import { base44 } from "@/api/base44Client";
+import { useCarriedEmail } from "@/hooks/useCarriedEmail";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { AuthLink, SubmitButton } from "@/components/auth/parts";
 import { Input } from "@/components/ui/input";
@@ -11,7 +12,8 @@ import { safeReturnTo } from "@/lib/authReturnTo";
 // message: the API does not reveal whether the email is registered, and neither should the UI.
 export function ForgotPasswordPage() {
   const returnTo = safeReturnTo();
-  const [email, setEmail] = useState("");
+  const carried = useCarriedEmail();
+  const [email, setEmail] = useState(carried);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
 
@@ -29,7 +31,7 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <AuthLayout icon={Mail} title="Reset password" subtitle="We'll send you a link to reset it">
+    <AuthLayout icon={Mail} title="Choose a new password" subtitle="We’ll email you a link to do it.">
       {sent ? (
         <p className="text-center text-sm text-foreground">If an account exists with that email, you'll receive a password reset link shortly.</p>
       ) : (
@@ -42,14 +44,14 @@ export function ForgotPasswordPage() {
             </div>
           </div>
           <SubmitButton busy={busy} busyLabel="Sending...">
-            Send reset link
+            Email me the link
           </SubmitButton>
         </form>
       )}
       <p className="mt-6 text-center text-sm text-muted-foreground">
         <AuthLink to="/login" returnTo={returnTo}>
           <ArrowLeft className="mr-1 inline h-3 w-3" aria-hidden="true" />
-          Back to log in
+          Back to sign in
         </AuthLink>
       </p>
     </AuthLayout>

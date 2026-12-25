@@ -1,0 +1,28 @@
+// Server-only: deleting an account. The account is always the signed-in session's.
+import { sameEmail } from "./account.js";
+
+const problem = (status, message) => Object.assign(new Error(message), { status });
+const OPEN_ORDERS = ["quoted", "pending", "paid"]; // paid but not settled still owes the person something
+
+/**
+ * Removes the signed-in account and what Sparetime keeps about it. Base44 holds a removed
+ * account for 30 days before it is gone for good, and never removes the app owner's.
+ * Payment records, if there are any, are kept. Returns { deleted } or { reason }.
+ */
+export async function removeAccount(context, typedEmail) {
+  const { user } = context;
+  if (!sameEmail(typedEmail, user.email)) throw problem(400, "That isn't this account's email.");
+  if (user.role === "admin") return { deleted: false, reason: "owner" };
+  const { User, CreditAccount, SparetimeOrder, ProgramOwnership, PreviewAccess } = context.getBase44().asServiceRole.entities;
+  const mine = { account_id: user.id };
+  const [credit, orders] = await Promise.all([CreditAccount.filter(mine), SparetimeOrder.filter({ ...mine, status: { $in: OPEN_ORDERS } })]);
+  if (credit.some((row) => row.balance_cents > 0) || orders.length > 0) return { deleted: false, reason: "credit" };
+
+  // The account goes first: if that fails, nothing about it has changed.
+  await User.delete(user.id);
+  const left = await Promise.allSettled([CreditAccount, ProgramOwnership, PreviewAccess].map(async (store) => {
+    for (const row of await store.filter(mine)) await store.delete(row.id);
+  }));
+  left.filter(({ status }) => status === "rejected").forEach(({ reason }) => console.error("Account records left behind:", reason?.message));
+  return { deleted: true };
+}
