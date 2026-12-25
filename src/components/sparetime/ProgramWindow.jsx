@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useProgramReset } from "@/components/sparetime/ProgramReset";
+import { ResetOverProgram } from "@/components/sparetime/ResetQuestion";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
+import { AWAY_EVENT } from "@/hooks/useGameLoop";
 import { acceptWindowAction, panelPlacement } from "@/lib/window-geometry";
 import { getTabStops, tabDestination } from "@/lib/window-focus";
 
@@ -14,7 +17,7 @@ const CHROME_BUTTON = "st-hand st-button st-button-chrome";
  */
 export default function ProgramWindow({
   title,
-  menuItems = [],
+  menuItems: ownItems = [],
   settings,
   bodyRef,
   onClose,
@@ -23,6 +26,9 @@ export default function ProgramWindow({
   children,
 }) {
   const { reduceMotion } = useSparetime();
+  const resettable = useProgramReset();
+  const [asking, setAsking] = useState(false); // the question before a reset
+  const menuItems = resettable ? [...ownItems, { label: `Reset ${title}`, onSelect: () => setAsking(true) }] : ownItems;
   const titleId = useId();
   const shellRef = useRef(null);
   const frameRef = useRef(null);
@@ -100,6 +106,7 @@ export default function ProgramWindow({
       closePanel();
       return;
     }
+    window.dispatchEvent(new Event(AWAY_EVENT));
     setPanel(name);
   };
 
@@ -235,6 +242,23 @@ export default function ProgramWindow({
             </div>
           ) : null}
         </div>
+
+        {resettable?.outcome ? (
+          <p role="status" className={resettable.outcome === "failed" ? "border-b border-[var(--st-line)] px-3 py-2 text-sm" : "sr-only"}>
+            {resettable.outcome === "failed" ? `${title} couldn’t be reset on this device.` : `${title} was reset.`}
+          </p>
+        ) : null}
+        {asking ? (
+          <ResetOverProgram
+            id={resettable.programId}
+            name={title}
+            onReset={resettable.reset}
+            onKeep={() => {
+              setAsking(false);
+              menuTriggerRef.current?.focus({ preventScroll: true });
+            }}
+          />
+        ) : null}
 
         <div
           ref={bodyRef}

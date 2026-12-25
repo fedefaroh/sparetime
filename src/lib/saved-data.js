@@ -22,6 +22,12 @@ export const SAVED_DATA = {
   exchange: { keys: ["sparetime.exchange.simulation"] },
 };
 
+// Programs holding things a person made. They have their own ways to delete and clear, so
+// resetting the whole program is offered in Settings, not beside the work itself.
+const MADE = new Set(["notes", "pixel-draw", "pattern-maker"]);
+export const isMade = (id) => MADE.has(id);
+export const resetsInside = (id) => Object.hasOwn(SAVED_DATA, id) && !isMade(id);
+
 function storedKeys(id) {
   const saved = Object.hasOwn(SAVED_DATA, id) ? SAVED_DATA[id] : null;
   if (!saved) return [];
