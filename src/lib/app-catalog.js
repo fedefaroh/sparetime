@@ -109,7 +109,11 @@ const ENTRIES = [
     ...fromPaidCatalog("last-kick"),
     category: "play",
     note: "Free",
-    details: ["Aim left or right, hold to charge, and release to kick. Play through each scene to reach the final penalty."],
+    details: [
+      "Aim, hold to charge, and let go to kick. Follow one player from the back yard to the last kick of the last game, through rain, wind and snow.",
+      "Each place has something new to learn: a defender to wait for, a wall to bend the ball round, a keeper to fool. Then keep scoring in extra time.",
+      "Your progress and best results are saved on this device.",
+    ],
   },
   {
     ...fromPaidCatalog("signal-room"),

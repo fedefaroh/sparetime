@@ -72,8 +72,8 @@ const APPS = {
     releases: [release("1.3", "2026-12-25", "Six nights to finish, with breezes, bats and swaying lanterns.", "Until morning: a flight that never ends.", "Land in the middle of a light to make it bright.", "Your best flights are kept."), release("1.2", "2026-12-24", FREE), release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)],
   },
   "last-kick": {
-    saves: null,
-    releases: [release("1.2", "2026-12-24", FREE), release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)],
+    saves: "Your progress and your best results",
+    releases: [release("1.3", "2026-12-25", "Seven places, from the back yard to one penalty under the lights.", "Wind, walls, bending the ball, and keepers who dive.", "All-new pixel artwork.", "Extra time: keep scoring until you miss three.", "Your progress and best results are kept."), release("1.2", "2026-12-24", FREE), release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)],
   },
   "signal-room": { saves: null, releases: [release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
   "photo-booth": {

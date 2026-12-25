@@ -39,7 +39,7 @@ export const PAID_PROGRAMS = [
     name: "Last Kick",
     priceCents: 50,
     icon: "/icons/last-kick.svg",
-    blurb: "Play three soccer scenes leading to one final penalty.",
+    blurb: "One ball, seven places, and one last penalty.",
   },
 ];
 

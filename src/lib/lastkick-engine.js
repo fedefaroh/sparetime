@@ -1,153 +1,159 @@
-// Last Kick rules, in pitch units (never screen pixels). Aim and power are
-// committed on release and the whole shot is worked out from them and the world
-// clock at that moment, so the same aim, power and defender position always give
-// the same result at any frame rate.
+// Last Kick's rules, in pitch units (never screen pixels). Aim, bend, power and
+// the world clock are read once, as the ball is struck, and the whole shot is
+// worked out from them, so the same kick always gives the same result.
+import { EXTRA_TIME, LAST, extraKick, findChapter } from "./lastkick-chapters.js";
+
 export const VIEW_W = 110;
 export const VIEW_H = 100;
 export const CX = 55;
 export const BALL = { x: 55, y: 82 };
-export const GOAL_Y = 38; // goal line
-export const BAR_Y = 26; // crossbar
-export const AIM_STEP = 0.2;
-const SPEED = 70; // ball speed, units per second
-const CHARGE_RATE = 0.7; // full charge in about 1.4 seconds
-const RESULT_TIME = 1.1;
-
-// lo: below this power the ball is short. hi: above it the ball goes over the bar.
-export const SCENES = [
-  { id: "practice", name: "Wet practice field", attempts: 3, goalW: 56, lo: 0.3, hi: 1, mover: null },
-  { id: "court", name: "Concrete pickup court", attempts: 3, goalW: 36, lo: 0.5, hi: 0.95,
-    mover: { kind: "defender", y: 58, amp: 20, period: 2.6, half: 6 } },
-  { id: "lights", name: "Under the lights", attempts: 1, goalW: 42, lo: 0.5, hi: 0.92,
-    mover: { kind: "keeper", y: GOAL_Y + 1, amp: 14, period: 2.2, half: 6 } },
-];
+export const GOAL_Y = 38; // the goal line
+export const BAR = 12; // how high the crossbar is
+export const LIVES = 3; // misses allowed in extra time
+const TICK = 1 / 60;
+const AIM_STEP = 0.1;
+const CHARGE_RATE = 0.62; // full power in about 1.6 seconds
+const BEND = 13; // how far a bent ball swings out, at most
+const RESULT_TIME = 1.5;
+const REACTION = 0.24; // seconds before a keeper moves
+const FOOLED = 0.09; // longer, for a bent ball
+const POST = 1.4;
 
 const tri = (t, period) => {
   const u = (((t / period) % 1) + 1) % 1;
   return u < 0.5 ? -1 + 4 * u : 3 - 4 * u;
 };
-export const moverX = (mover, clock) => CX + mover.amp * tri(clock, mover.period);
-export const aimX = (scene, aim) => CX + aim * (scene.goalW / 2 + 8);
+export const blockerX = (blocker, clock) => blocker.x + (blocker.amp ? blocker.amp * tri(clock, blocker.period) : 0);
+export const keeperX = (keeper, clock) => CX + keeper.amp * tri(clock, keeper.period);
+export const windAt = (spec, clock) => (spec.wind ? spec.wind.base + spec.wind.gust * Math.sin((clock / spec.wind.period) * Math.PI * 2) : 0);
+export const aimX = (spec, aim) => CX + aim * (spec.goalW / 2 + 8);
 
-export function createRun() {
-  return { scene: 0, used: 0, aim: 0, charge: 0, charging: false, source: null, phase: "aim", // aim | flight | result | failed | end
-    clock: 0, phaseT: 0, shot: null, label: null, scored: false };
+export function createRun(id, random = Math.random) {
+  const extra = id === EXTRA_TIME;
+  return {
+    id,
+    spec: extra ? extraKick(0, random) : findChapter(id),
+    phase: "aim", // aim | flight | result | over | complete
+    clock: 0,
+    t: 0, // seconds into the flight or the result
+    aim: 0,
+    bend: 0, // -1 swings out left, 1 swings out right
+    charge: 0,
+    charging: false,
+    goals: 0,
+    kicks: [], // true for each goal, false for each miss
+    shot: null,
+  };
 }
-export const cloneRun = (run) => ({ ...run, charging: false, charge: 0, source: null, shot: run.shot ? { ...run.shot } : null });
 
-export function stepAim(run, direction) {
-  if (run.phase !== "aim") return;
-  run.aim = Math.max(-1, Math.min(1, Math.round((run.aim + direction * AIM_STEP) * 10) / 10));
+export const ballsLeft = (run) => (run.id === EXTRA_TIME ? LIVES - (run.kicks.length - run.goals) : run.spec.balls - run.kicks.length);
+
+export function setAim(run, aim) {
+  if (run.phase === "aim") run.aim = Math.max(-1, Math.min(1, Math.round(aim * 20) / 20));
+}
+export const stepAim = (run, direction) => setAim(run, run.aim + direction * AIM_STEP);
+/** Aims at a point across the pitch, as when someone taps it. */
+export const aimAt = (run, x) => setAim(run, (x - CX) / (run.spec.goalW / 2 + 8));
+
+export function setBend(run, bend) {
+  if (run.phase === "aim" && run.spec.bend) run.bend = bend;
 }
 
-export function startCharge(run, source) {
+export function startCharge(run) {
   if (run.phase !== "aim" || run.charging) return;
   run.charging = true;
-  run.source = source;
   run.charge = 0;
 }
 
 export function cancelCharge(run) {
   run.charging = false;
   run.charge = 0;
-  run.source = null;
 }
 
-const lerp = (a, b, f) => a + (b - a) * f;
-const dist = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
-
-function plan(run) {
-  const scene = SCENES[run.scene];
-  const power = run.charge;
-  const tx = aimX(scene, run.aim);
-  const mover = scene.mover;
-  const goalTarget = { x: tx, y: GOAL_Y };
-  let label = "Goal";
-  let to = { x: tx, y: GOAL_Y - 6 };
-  let arc = 5;
-
-  if (power < scene.lo) {
-    const frac = 0.3 + 0.6 * (power / scene.lo);
-    to = { x: lerp(BALL.x, tx, frac), y: lerp(BALL.y, GOAL_Y, frac) };
-    return { label: "Short", to, arc: 3 };
-  }
-  const far = power > scene.hi ? { x: tx, y: 14 } : goalTarget;
-  if (mover?.kind === "defender") {
-    const frac = (BALL.y - mover.y) / (BALL.y - far.y);
-    const bx = lerp(BALL.x, far.x, frac);
-    const arrives = (frac * dist(BALL, far)) / SPEED;
-    if (Math.abs(bx - moverX(mover, run.clock + arrives)) <= mover.half + 1) {
-      return { label: "Blocked", to: { x: bx, y: mover.y }, arc: 2 };
-    }
-  }
-  if (power > scene.hi) return { label: "Over", to: far, arc: 14 };
-  if (Math.abs(tx - CX) > scene.goalW / 2) return { label: "Wide", to: { x: tx, y: GOAL_Y - 4 }, arc };
-  if (mover?.kind === "keeper") {
-    const arrives = dist(BALL, goalTarget) / SPEED;
-    if (Math.abs(moverX(mover, run.clock + arrives) - tx) <= mover.half + 1.5) {
-      label = "Saved";
-      to = { x: tx, y: GOAL_Y + 1 };
-    }
-  }
-  return { label, to, arc };
+/** Where the ball is, a fraction `f` of the way along its full path: x, y, and height z. */
+export function pathAt({ x, bend, drift, top, arc }, f) {
+  return {
+    x: BALL.x + (x - BALL.x) * f + bend * BEND * Math.sin(Math.PI * Math.min(1, f)) + drift * f * f,
+    y: BALL.y + (GOAL_Y - BALL.y) * f,
+    z: Math.max(0, top * f + arc * Math.sin(Math.PI * Math.min(1, f))),
+  };
 }
 
-/** Release: commit aim and power and start exactly one shot. */
-export function release(run, source) {
-  if (!run.charging || run.source !== source || run.phase !== "aim") return;
-  const result = plan(run);
-  const len = dist(BALL, result.to);
-  run.shot = { to: result.to, arc: result.arc, t: 0, dur: len / SPEED, label: result.label };
+/** Works out a whole kick. `end` is how far along the path the ball gets. */
+export function planShot(spec, { aim, bend, power, clock }) {
+  const lift = Math.max(0, Math.min(1, (power - spec.lo) / (spec.hi - spec.lo)));
+  const over = power > spec.hi;
+  const drift = windAt(spec, clock);
+  const path = { x: aimX(spec, aim), bend, drift, top: over ? 18 : lift * 9.5, arc: 2 + lift * 8 };
+  const time = (BALL.y - GOAL_Y) / (52 + power * 24); // seconds to the goal line
+  const shot = { path, time, end: 1, label: "Goal", goal: true, keeper: null, blocker: null };
+  const short = power < spec.lo;
+  if (short) Object.assign(shot, { end: 0.3 + 0.6 * (power / spec.lo), label: "Short", goal: false, path: { ...path, top: 0, arc: 1.5 } });
+
+  const blockers = [...(spec.blockers ?? [])].sort((a, b) => b.y - a.y);
+  for (const blocker of blockers) {
+    const f = (BALL.y - blocker.y) / (BALL.y - GOAL_Y);
+    if (f > shot.end) continue;
+    const at = pathAt(shot.path, f);
+    if (Math.abs(at.x - blockerX(blocker, clock + f * time)) <= blocker.half + 1.2 && at.z <= blocker.height) {
+      return { ...shot, end: f, label: "Blocked", goal: false, blocker: blocker.kind };
+    }
+  }
+
+  const x = path.x + drift;
+  if (spec.keeper) {
+    const from = keeperX(spec.keeper, clock);
+    const reach = spec.keeper.speed * Math.max(0, time - REACTION - (bend ? FOOLED : 0));
+    const to = from + Math.max(-reach, Math.min(reach, x - from));
+    shot.keeper = { from, to, high: lift > 0.55 };
+    if (!short && !over && Math.abs(to - x) <= spec.keeper.half - lift * 1.5) return { ...shot, label: "Saved", goal: false };
+  }
+  if (short) return shot;
+  if (over) return { ...shot, end: 1.25, label: "Over the bar", goal: false };
+  const past = Math.abs(x - CX) - spec.goalW / 2;
+  if (past > POST) return { ...shot, end: 1.25, label: "Wide", goal: false };
+  if (past > 0) return { ...shot, label: "Off the post", goal: false };
+  if (past > -POST) return { ...shot, label: "In off the post" };
+  return shot;
+}
+
+/** Lets go: the ball is struck with whatever power has built up. */
+export function kick(run) {
+  if (!run.charging || run.phase !== "aim") return;
+  run.shot = planShot(run.spec, { aim: run.aim, bend: run.bend, power: run.charge, clock: run.clock });
   run.charging = false;
   run.charge = 0;
-  run.source = null;
-  run.used += 1;
   run.phase = "flight";
+  run.t = 0;
 }
 
-function settle(run) {
-  const scene = SCENES[run.scene];
-  const label = run.label;
-  run.shot = null;
-  run.label = null;
-  run.phaseT = 0;
-  if (run.scored && run.scene < SCENES.length - 1) {
-    run.scene += 1;
-    run.used = 0;
-    run.scored = false;
+function settle(run, random) {
+  const { goal } = run.shot;
+  const extra = run.id === EXTRA_TIME;
+  if (run.id === LAST) run.phase = "complete"; // the story ends either way
+  else if (!extra && run.goals >= run.spec.need) run.phase = "complete";
+  else if (extra ? ballsLeft(run) === 0 : ballsLeft(run) < run.spec.need - run.goals) run.phase = "over";
+  else {
     run.phase = "aim";
-  } else if (run.scene === SCENES.length - 1) {
-    run.phase = "end";
-    run.label = label; // the closing outcome stays on screen
-  } else {
-    run.phase = run.used >= scene.attempts ? "failed" : "aim";
+    run.shot = null;
+    run.t = 0;
+    if (extra && goal) Object.assign(run, { spec: extraKick(run.goals, random), aim: 0, bend: 0 });
   }
 }
 
-export function retryScene(run) {
-  run.used = 0;
-  run.scored = false;
-  run.shot = null;
-  run.label = null;
-  run.phase = "aim";
-}
-
-/** Advance the world by `seconds` of real time. Only call while unpaused. */
-export function advance(run, seconds) {
-  const dt = Math.min(seconds, 0.25);
-  run.clock += dt;
-  if (run.phase === "aim" && run.charging) run.charge = Math.min(1, run.charge + CHARGE_RATE * dt);
-  if (run.phase === "flight") {
-    run.shot.t += dt;
-    if (run.shot.t >= run.shot.dur) {
-      run.shot.t = run.shot.dur;
-      run.label = run.shot.label;
-      run.scored = run.label === "Goal";
-      run.phase = "result";
-      run.phaseT = 0;
-    }
-  } else if (run.phase === "result") {
-    run.phaseT += dt;
-    if (run.phaseT >= RESULT_TIME) settle(run);
+/** Moves the world on by 1/60 of a second. */
+export function step(run, random = Math.random) {
+  if (run.phase === "over" || run.phase === "complete") return;
+  run.clock += TICK;
+  if (run.phase === "aim") {
+    if (run.charging) run.charge = Math.min(1, run.charge + CHARGE_RATE * TICK);
+    return;
   }
+  run.t += TICK;
+  if (run.phase === "flight" && run.t >= run.shot.time * run.shot.end) {
+    run.phase = "result";
+    run.t = 0;
+    run.kicks.push(run.shot.goal);
+    if (run.shot.goal) run.goals += 1;
+  } else if (run.phase === "result" && run.t >= RESULT_TIME) settle(run, random);
 }
