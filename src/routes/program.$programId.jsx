@@ -1,6 +1,7 @@
 import { Navigate, createFileRoute, redirect } from "@tanstack/react-router";
 import AccessGate from "@/components/sparetime/AccessGate";
 import Desktop from "@/components/sparetime/Desktop";
+import { ResettableProgram } from "@/components/sparetime/ProgramReset";
 import { useProgramResolver } from "@/hooks/useProgramResolver";
 import { resolveProgram } from "@/lib/program-registry";
 
@@ -29,7 +30,7 @@ function ProgramRoute() {
 
   return (
     <Desktop activeId={programId}>
-      {result.status === "resolved" ? <Program key={programId} /> : <AccessGate programId={programId} pending={result.pending} />}
+      {result.status === "resolved" ? <ResettableProgram key={programId} programId={programId} Program={Program} /> : <AccessGate programId={programId} pending={result.pending} />}
     </Desktop>
   );
 }
