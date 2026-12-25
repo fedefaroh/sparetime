@@ -14,6 +14,7 @@ export const SAVED_DATA = {
   hangman: { keys: ["sparetime.hangman.stats"] },
   dice: { keys: ["sparetime.dice"] },
   chess: { keys: ["sparetime.chess"] },
+  roundhouse: { keys: ["sparetime.roundhouse.records"] },
   exchange: { keys: ["sparetime.exchange.simulation"] },
 };
 

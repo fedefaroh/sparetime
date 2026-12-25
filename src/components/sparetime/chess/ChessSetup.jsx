@@ -1,22 +1,8 @@
 import { useState } from "react";
+import Choice from "@/components/sparetime/game/Choice";
 import { LEVELS, other } from "@/lib/chess-logic";
 
 const LEVEL_NAMES = { easy: "Easy", medium: "Medium", hard: "Hard" };
-
-function Choice({ label, options, value, onChange }) {
-  return (
-    <div role="group" aria-label={label} className="space-y-2">
-      <p className="text-[15px] font-semibold">{label}</p>
-      <div className="flex flex-wrap gap-2">
-        {options.map(([id, name]) => (
-          <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)} className={`st-hand st-button ${value === id ? "st-on" : ""}`}>
-            {name}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 /** The choices before a game: who to play, how strong, and which side. Starts on the last game's choices. */
 export default function ChessSetup({ last, playing, onStart, onCancel }) {

@@ -48,6 +48,7 @@ const APPS = {
       release("1.0", "2026-12-24", FIRST),
     ],
   },
+  roundhouse: { saves: "Your choices and each fighter's record", releases: [release("1.0", "2026-12-24", FIRST)] },
   exchange: {
     saves: "Your simulated market",
     releases: [release("1.1", "2026-12-24", "Selected buttons are easy to read."), release("1.0", "2026-12-22", FIRST)],
