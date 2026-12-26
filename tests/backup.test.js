@@ -59,7 +59,7 @@ test("backup: only Sparetime's own work and settings go in or come out", () => {
 });
 
 test("backup: every saved key in the app is either in the backup or left out on purpose", () => {
-  const LEFT_OUT = ["sparetime.test", "sparetime.testAccess", "sparetime.entered", "sparetime.home-preview", "sparetime.restored"];
+  const LEFT_OUT = ["sparetime.test", "sparetime.testAccess", "sparetime.entered", "sparetime.home-preview", "sparetime.restored", "sparetime.reloaded-for"];
   const files = readdirSync(new URL("../src", import.meta.url), { recursive: true }).filter((name) => /\.jsx?$/.test(name));
   const found = new Set(files.flatMap((name) => [...read(`src/${name}`).matchAll(/["'`](sparetime\.[A-Za-z0-9._-]+)["'`]/g)].map((m) => m[1])));
   const covered = new Set([...SETTINGS_KEYS, ...Object.values(SAVED_DATA).flatMap(({ keys, backups }) => [...keys, ...(backups ? [backups] : [])]), ...LEFT_OUT]);

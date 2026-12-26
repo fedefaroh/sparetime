@@ -1,30 +1,33 @@
-import BulletinProgram from "@/components/sparetime/programs/BulletinProgram";
-import CalculatorProgram from "@/components/sparetime/programs/CalculatorProgram";
-import FalconProgram from "@/components/sparetime/programs/FalconProgram";
-import HangmanProgram from "@/components/sparetime/programs/HangmanProgram";
-import DiceProgram from "@/components/sparetime/programs/DiceProgram";
-import ExchangeProgram from "@/components/sparetime/programs/ExchangeProgram";
-import CalendarProgram from "@/components/sparetime/programs/CalendarProgram";
-import CameraProgram from "@/components/sparetime/programs/CameraProgram";
-import ChessProgram from "@/components/sparetime/programs/ChessProgram";
-import ClockProgram from "@/components/sparetime/programs/ClockProgram";
-import InternetProgram from "@/components/sparetime/programs/InternetProgram";
-import MoreProgramsProgram from "@/components/sparetime/programs/MoreProgramsProgram";
-import MothlightProgram from "@/components/sparetime/programs/MothlightProgram";
-import LastKickProgram from "@/components/sparetime/programs/LastKickProgram";
-import PatternMakerProgram from "@/components/sparetime/programs/PatternMakerProgram";
-import PhotoBoothProgram from "@/components/sparetime/programs/PhotoBoothProgram";
-import NotesProgram from "@/components/sparetime/programs/NotesProgram";
-import PixelDrawProgram from "@/components/sparetime/programs/PixelDrawProgram";
-import RoundhouseProgram from "@/components/sparetime/programs/RoundhouseProgram";
-import RadioProgram from "@/components/sparetime/programs/RadioProgram";
-import SettingsProgram from "@/components/sparetime/programs/SettingsProgram";
-import SignalRoomProgram from "@/components/sparetime/programs/SignalRoomProgram";
-import TicTacToeProgram from "@/components/sparetime/programs/TicTacToeProgram";
-import VideoProgram from "@/components/sparetime/programs/VideoProgram";
-import WindowTestProgram from "@/components/sparetime/programs/WindowTestProgram";
 import { isProgramFound } from "@/lib/availability";
+import { lazyProgram } from "@/lib/lazy-program";
 import { resolveProgramIn } from "@/lib/program-resolve";
+
+// Each program's code is its own file, fetched when it is first needed (see loadProgram).
+const BulletinProgram = lazyProgram(() => import("@/components/sparetime/programs/BulletinProgram"));
+const CalculatorProgram = lazyProgram(() => import("@/components/sparetime/programs/CalculatorProgram"));
+const FalconProgram = lazyProgram(() => import("@/components/sparetime/programs/FalconProgram"));
+const HangmanProgram = lazyProgram(() => import("@/components/sparetime/programs/HangmanProgram"));
+const DiceProgram = lazyProgram(() => import("@/components/sparetime/programs/DiceProgram"));
+const ExchangeProgram = lazyProgram(() => import("@/components/sparetime/programs/ExchangeProgram"));
+const CalendarProgram = lazyProgram(() => import("@/components/sparetime/programs/CalendarProgram"));
+const CameraProgram = lazyProgram(() => import("@/components/sparetime/programs/CameraProgram"));
+const ChessProgram = lazyProgram(() => import("@/components/sparetime/programs/ChessProgram"));
+const ClockProgram = lazyProgram(() => import("@/components/sparetime/programs/ClockProgram"));
+const InternetProgram = lazyProgram(() => import("@/components/sparetime/programs/InternetProgram"));
+const MoreProgramsProgram = lazyProgram(() => import("@/components/sparetime/programs/MoreProgramsProgram"));
+const MothlightProgram = lazyProgram(() => import("@/components/sparetime/programs/MothlightProgram"));
+const LastKickProgram = lazyProgram(() => import("@/components/sparetime/programs/LastKickProgram"));
+const PatternMakerProgram = lazyProgram(() => import("@/components/sparetime/programs/PatternMakerProgram"));
+const PhotoBoothProgram = lazyProgram(() => import("@/components/sparetime/programs/PhotoBoothProgram"));
+const NotesProgram = lazyProgram(() => import("@/components/sparetime/programs/NotesProgram"));
+const PixelDrawProgram = lazyProgram(() => import("@/components/sparetime/programs/PixelDrawProgram"));
+const RoundhouseProgram = lazyProgram(() => import("@/components/sparetime/programs/RoundhouseProgram"));
+const RadioProgram = lazyProgram(() => import("@/components/sparetime/programs/RadioProgram"));
+const SettingsProgram = lazyProgram(() => import("@/components/sparetime/programs/SettingsProgram"));
+const SignalRoomProgram = lazyProgram(() => import("@/components/sparetime/programs/SignalRoomProgram"));
+const TicTacToeProgram = lazyProgram(() => import("@/components/sparetime/programs/TicTacToeProgram"));
+const VideoProgram = lazyProgram(() => import("@/components/sparetime/programs/VideoProgram"));
+const WindowTestProgram = lazyProgram(() => import("@/components/sparetime/programs/WindowTestProgram"));
 
 // Available programs, by catalog id. Adding a program means one entry here plus
 // its catalog row; the desktop grid and the window frame stay untouched.
@@ -69,3 +72,8 @@ export function resolveProgram(programId, access) {
 
 /** Identity only (never access): is this a registered program id that can be found? */
 export const isRegisteredProgram = (programId) => resolveProgram(programId).status !== "unknown";
+
+/** Fetches a program's code, if it is a program and isn't here yet. Resolves once it can be shown. */
+export const loadProgram = async (programId) => {
+  if (isRegisteredProgram(programId)) await PROGRAM_COMPONENTS[programId].load();
+};
