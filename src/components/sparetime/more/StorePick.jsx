@@ -6,7 +6,7 @@ export default function StorePick({ program, known, onShow, onStart }) {
     <section aria-label="Today’s pick" style={known ? undefined : { visibility: "hidden" }} className="overflow-hidden rounded-[var(--st-radius-lg)] border border-[var(--st-line)] bg-[var(--st-surface-2)]">
       <div className="grid window-wide:grid-cols-2">
         <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => onStart(program, "pick-action")} className="st-hand st-store-picture st-store-picture-pick">
-          {known ? <img src={program.screenshot} alt="" width={1072} height={670} draggable={false} /> : null}
+          {known ? <img src={program.cover} alt="" width={640} height={480} draggable={false} /> : null}
         </button>
         <div className="flex min-h-[13rem] flex-col items-start justify-center gap-3 p-5">
           <p className="text-sm font-semibold text-[var(--st-ink-soft)]">Today’s pick</p>

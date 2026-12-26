@@ -40,7 +40,7 @@ export default function SharePicker({ onChoose, onCancel }) {
           : found.map(({ id, items }) => (
             <li key={id}>
               <button type="button" onClick={() => setFrom(id)} className={ROW}>
-                <ProgramGlyph program={nameOf(id)} size={20} />
+                <ProgramGlyph program={nameOf(id)} size={24} />
                 <span className="min-w-0 flex-1">{nameOf(id).name}</span>
                 <span className="text-sm font-normal text-[var(--st-ink-soft)]">{items.length}</span>
               </button>

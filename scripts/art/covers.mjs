@@ -1,0 +1,412 @@
+// Every app's App Store cover: a scene somewhere in the valley outside Sparetime's
+// window, 160 by 120. The Alder Street mast is somewhere in each one.
+import { PixelBuffer, limb, mast, poly, ring, seeded, text } from "./kit.mjs";
+const W = 160, H = 120;
+const land = (p, f, light, haze = 0.2) => { for (let x = 0; x < W; x++) { const t = f(x); for (let y = Math.round(t); y < H; y++) p.shade(x, y, light + ((y - t) / H) * haze); } };
+const tree = (p, x, foot, tall, g) => { for (let j = 0; j < tall; j++) { const h = Math.round(j * 0.3 * (1 - (j % 4) * 0.09)); p.rect(x - h, foot - tall + j, h * 2 + 1, 1, g); } p.rect(x, foot, 1, 2, g); };
+const house = (p, x, foot, w, h, wall, roof, lit, dim) => { p.rect(x, foot - h, w, h, wall); for (let q = 0; q <= w / 2 + 1; q++) p.rect(x - 1 + q, foot - h - q, w + 2 - q * 2, 1, roof); p.rect(x + 2, foot - h + 3, 3, 3, lit); if (w > 11) p.rect(x + w - 5, foot - h + 3, 3, 3, dim ?? lit); p.rect(x + (w >> 1) - 1, foot - 4, 2, 4, roof); p.rect(x + w - 3, foot - h - (w >> 1) - 1, 2, 5, roof); };
+
+export const COVERS = {
+  falcon(p) {
+    const sx = 104, sy = 58;
+    p.wash(0, 0, W, H, (x, y) => 0.3 + (y / 95) * 0.42 + Math.max(0, 0.42 - Math.hypot(x - sx, y - sy) / 150));
+    p.disc(sx, sy, 27, 247);
+    for (const [y, a, b] of [[47, 78, 140], [52, 96, 150], [67, 70, 118], [72, 88, 139]]) for (let x = a; x < b; x++) if (Math.sin(x * 0.3 + y) > -0.7) p.shade(x, y, 0.72);
+    land(p, (x) => 88 + Math.sin(x * 0.045 + 1) * 6, 0.52);
+    mast(p, 122, 90, 21, 84);
+    land(p, (x) => 98 + Math.sin(x * 0.06 + 3) * 5, 0.32);
+    const r = seeded(5); for (let i = 0; i < 26; i++) { const x = r() * W; tree(p, x | 0, (101 + Math.sin(x * 0.06 + 3) * 5) | 0, 4 + r() * 6, 30); }
+    land(p, (x) => 111 + Math.sin(x * 0.08) * 3, 0.06, 0);
+    // two crags with a gap to thread
+    const crag = (s, x0) => { let w = 20; const q = seeded(x0 + 3); for (let y = 0; y < H; y++) { if (y % 7 === 0) w = 13 + (y / H) * 13 + q() * 7; for (let i = 0; i < w; i++) { const x = s > 0 ? i : W - 1 - i; const edge = w - i; p.shade(x, y, edge < 2 ? 0.02 : edge < 6 && s < 0 ? 0.34 : 0.1 + (((y + (i >> 1)) % 11) < 2 ? 0.12 : 0) + q() * 0.06); } } };
+    crag(1, 4); crag(-1, 9);
+    // the falcon
+    const half = [[0, -13], [3, -11], [5, -6], [14, -13], [25, -17], [37, -14], [52, -3], [72, 17], [54, 8], [50, 9], [44, 3], [34, 1], [24, 3], [14, 8], [7, 11], [5, 18], [7, 34], [3, 32], [0, 34]];
+    const turn = -0.34, cx = 78, cy = 48, at = ([x, y]) => [cx + (x * Math.cos(turn) - y * Math.sin(turn)) * 0.82, cy + (x * Math.sin(turn) + y * Math.cos(turn)) * 0.82];
+    const all = [...half, ...half.slice(1, -1).reverse().map(([x, y]) => [-x, y])].map(at);
+    poly(p, all.map(([x, y]) => [x + 1, y + 1]), 247); poly(p, all, 13);
+    for (const s of [-1, 1]) for (let i = 10; i < 50; i += 4) { const [a, b] = at([s * i, -6 + Math.max(0, i - 26) * 0.4]); p.rect(a, b, 2, 1, 122); if (i < 40) { const [c, d] = at([s * (i + 1), -2 + Math.max(0, i - 26) * 0.4]); p.set(c, d, 163); } }
+    for (let y = -2; y < 15; y += 3) for (let x = -3; x <= 3; x += 3) { const [a, b] = at([x + (y % 2), y]); p.set(a, b, 204); }
+    for (const y of [20, 25, 30]) { const [a, b] = at([-4, y]), [c, d] = at([4, y]); p.line(a, b, c, d, 122); }
+    const [hx, hy] = at([0, -12]); p.disc(hx, hy, 3, 13); p.set(hx - 1, hy - 1, 247); p.rect(hx - 3, hy - 4, 2, 2, 204);
+  },
+  notes(p) {
+    p.wash(0, 0, W, H, (x, y) => 0.1 + Math.max(0, 0.16 - Math.hypot(x - 122, y - 40) / 420));
+    // the window, and the valley at night
+    p.rect(10, 6, 64, 58, 84); p.wash(13, 9, 58, 52, (x, y) => 0.04 + y / 300);
+    const r = seeded(12); for (let i = 0; i < 26; i++) p.set(14 + r() * 56, 10 + r() * 28, r() > 0.5 ? 247 : 122);
+    for (let x = 13; x < 71; x++) { const t = 45 + Math.sin(x * 0.12) * 4; for (let y = t | 0; y < 61; y++) p.shade(x, y, 0.2); }
+    mast(p, 58, 47, 24, 163);
+    for (let i = 0; i < 9; i++) p.rect(16 + r() * 34, 52 + r() * 7, 2, 1, 247);
+    ring(p, 26, 19, 5, 247, 6); p.disc(28, 17, 4, 13); p.set(30, 17, 122);
+    p.rect(40, 6, 3, 58, 84); p.rect(10, 33, 64, 3, 84); p.rect(7, 64, 70, 3, 122); p.rect(7, 67, 70, 1, 13);
+    // the desk
+    p.wash(0, 76, W, 44, (x, y) => 0.3 + Math.max(0, 0.34 - Math.hypot((x - 94) * 0.6, y - 16) / 100) + (((x * 0.13 + Math.sin(y * 0.9) * 3 + y * 5) % 9) < 0.7 ? -0.1 : 0));
+    p.rect(0, 75, W, 1, 163);
+    // lamp light, then the lamp
+    for (let y = 34; y < 78; y++) { const s = (y - 34) * 0.95 + 13; for (let x = -s; x < s; x++) if (x + 121 < W) p.shade(121 + x - (y - 34) * 0.3, y, 0.36 + (1 - Math.abs(x) / s) * 0.3); }
+    p.line(146, 77, 150, 42, 13); p.line(147, 77, 151, 42, 13); p.line(150, 42, 124, 19, 13); p.line(151, 41, 125, 18, 13); p.disc(150, 42, 2, 204); p.rect(136, 77, 22, 4, 13); p.rect(137, 77, 20, 1, 122);
+    poly(p, [[115, 17], [127, 15], [138, 33], [103, 37]], 13); poly(p, [[117, 19], [120, 18], [116, 33], [107, 34]], 122); p.rect(105, 36, 32, 2, 247);
+    // the open notebook
+    poly(p, [[37, 113], [50, 73], [87, 77], [91, 77], [128, 73], [142, 113], [92, 118], [87, 118]], 13); p.rect(87, 78, 4, 38, 163); p.rect(89, 78, 1, 38, 84);
+    poly(p, [[40, 110], [52, 74], [87, 78], [87, 115]], (x) => (x > 81 ? 0.7 : 0.96)); poly(p, [[91, 115], [91, 78], [126, 74], [139, 110]], (x) => (x < 96 ? 0.76 : 0.99));
+    for (let i = 0; i < 7; i++) { const y = 82 + i * 4.3, l = 53 - i * 1.6; const w = [30, 26, 29, 18, 29, 24, 12][i]; for (let x = 0; x < w; x++) if ((x * 7 + i * 3) % 11 > 1) p.set(l + x, y + x * 0.06 + ((x * 5 + i) % 3 === 0 ? -1 : 0), 30); }
+    // a small drawing of the hill on the right page
+    for (let x = 0; x < 30; x++) p.set(98 + x, 97 - Math.sin(x * 0.11) * 7 , 13); for (let x = 0; x < 30; x += 3) p.set(98 + x, 100 - Math.sin(x * 0.11) * 5, 122);
+    ring(p, 122, 83, 3, 13); for (let i = 0; i < 3; i++) for (let x = 0; x < [26, 28, 15][i]; x++) if ((x * 5 + i) % 9 > 1) p.set(99 + x, 104 + i * 3 - x * 0.04, 84);
+    // pencil and mug
+    for (let t = 0; t < 34; t++) { const x = 108 + t, y = 108 - t * 0.62; p.rect(x, y, 1, 4, t < 4 ? 232 : t > 29 ? 122 : 30); if (t >= 4 && t < 29) p.set(x, y + 1, 204); } p.rect(106, 109, 2, 2, 13);
+    p.rect(12, 83, 19, 20, 13); p.rect(13, 84, 17, 18, 204); p.rect(13, 84, 4, 18, 247); p.rect(26, 84, 4, 18, 122); p.rect(13, 83, 17, 2, 30); ring(p, 32, 92, 5, 13, 2); for (let i = 0; i < 14; i++) if (i % 5) p.set(21 + Math.sin(i * 0.7) * 2, 80 - i, 163);
+  },
+  clock(p) {
+    p.wash(0, 0, W, H, (x, y) => 0.64 + (y / H) * 0.3);
+    const r = seeded(31); for (let i = 0; i < 5; i++) { const cx = r() * 70, cy = 12 + r() * 45, w = 12 + r() * 20; for (let y = 0; y < 5; y++) for (let x = -w; x < w; x++) if (Math.abs(x) / w + Math.abs(y - 2) * 0.2 < 0.85) p.shade(cx + x, cy + y, 0.99); }
+    land(p, (x) => 82 + Math.sin(x * 0.05) * 7, 0.6); mast(p, 21, 84, 38, 52);
+    land(p, (x) => 95 + Math.sin(x * 0.07 + 2) * 4, 0.44);
+    for (const [x, f, w, h] of [[-3, 116, 17, 14], [17, 113, 14, 18], [34, 118, 19, 13]]) house(p, x, f, w, h, 204, 30, 30, 84);
+    // the tower
+    p.wash(66, 0, 88, H, (x, y) => (x < 5 ? 0.66 : x > 78 ? 0.24 : 0.46) + (y % 8 === 0 || ((x + ((y >> 3) % 2) * 7) % 14 === 0) ? -0.15 : 0)); p.rect(65, 0, 1, H, 13); p.rect(154, 0, 1, H, 13);
+    p.rect(60, 0, 100, 5, 30); p.rect(60, 5, 100, 1, 204); p.rect(62, 104, 96, 5, 30); p.rect(62, 103, 96, 1, 204); for (let x = 64; x < 156; x += 6) p.rect(x, 109, 3, 3, 30);
+    const cx = 110, cy = 54; p.disc(cx, cy, 44, 13); p.disc(cx, cy, 42, 122); p.disc(cx, cy, 39, 13); p.disc(cx, cy, 37, 247);
+    for (let y = -37; y < 38; y++) for (let x = -37; x < 38; x++) { const d = Math.hypot(x, y); if (d < 37 && d > 32 && x + y > 16) p.shade(cx + x, cy + y, 0.84); }
+    for (let i = 0; i < 60; i++) { const a = (i / 60) * 6.2832, [s, c] = [Math.sin(a), -Math.cos(a)]; p.line(cx + s * (i % 5 ? 34 : 31), cy + c * (i % 5 ? 34 : 31), cx + s * 35, cy + c * 35, i % 5 ? 122 : 13); if (i % 15 === 0) p.disc(cx + s * 28, cy + c * 28, 2, 13); else if (i % 5 === 0) p.disc(cx + s * 28, cy + c * 28, 1, 13); }
+    ring(p, cx, cy, 22, 204); for (let i = 0; i < 12; i++) { const a = i * 0.5236; p.line(cx + Math.sin(a) * 8, cy - Math.cos(a) * 8, cx + Math.sin(a) * 15, cy - Math.cos(a) * 15, 204); }
+    const hand = (a, l, w) => { const s = Math.sin(a), c = -Math.cos(a); poly(p, [[cx - s * 7 - c * w, cy - c * 7 + s * w], [cx + s * l * 0.7 - c * (w + 1), cy + c * l * 0.7 + s * (w + 1)], [cx + s * l, cy + c * l], [cx + s * l * 0.7 + c * (w + 1), cy + c * l * 0.7 - s * (w + 1)], [cx - s * 7 + c * w, cy - c * 7 - s * w]], 13); };
+    hand(5.24, 20, 2); hand(1.05, 31, 1.2); p.disc(cx, cy, 4, 13); p.disc(cx, cy, 1, 247);
+    // pigeons on the ledge, one leaving
+    const bird = (x, y, f) => { p.disc(x, y, 3, 13); p.rect(f > 0 ? x - 7 : x + 3, y, 5, 2, 13); p.disc(x + f * 3, y - 4, 1, 13); p.set(x + f * 5, y - 4, 122); p.line(x, y + 3, x, y + 4, 13); };
+    bird(76, 98, 1); bird(86, 98, -1); bird(143, 98, -1);
+    p.line(44, 40, 50, 45, 13); p.line(44, 41, 50, 46, 13); p.line(50, 45, 58, 38, 13); p.line(50, 46, 58, 39, 13); p.rect(48, 45, 6, 2, 13);
+  },
+  internet(p) {
+    p.wash(0, 0, W, H, (x, y) => 0.03 + (y / H) * 0.2);
+    const r = seeded(8); for (let i = 0; i < 70; i++) p.set(r() * W, r() * 58, r() > 0.6 ? 247 : 122);
+    land(p, (x) => 62 - 16 * Math.exp(-(((x - 80) / 34) ** 2)) + Math.sin(x * 0.07) * 2, 0.2, 0.05);
+    for (let k = 1; k < 5; k++) for (let a = -2.75; a < -0.38; a += 0.05 / k) if (((a * 40) | 0) % 3) p.set(80 + Math.cos(a) * k * 11, 14 + Math.sin(a) * k * 8 + 2, [247, 204, 163, 122][k - 1]);
+    mast(p, 80, 48, 30, 204, 6);
+    land(p, (x) => 74 + Math.sin(x * 0.05 + 2) * 4, 0.12, 0.05); land(p, (x) => 95 + Math.sin(x * 0.06 + 5) * 4, 0.06, 0);
+    const homes = [[8, 83, 13, 10], [37, 78, 11, 8], [66, 85, 14, 10], [103, 79, 11, 8], [134, 84, 14, 11], [22, 109, 17, 13], [73, 113, 19, 14], [120, 110, 18, 14]];
+    const tops = homes.map(([x, f, w, h]) => [x + (w >> 1), f - h - (w >> 1) - 2]);
+    const wire = (a, b, sag) => { const n = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let t = 0; t <= 1; t += 0.7 / n) { const y = a[1] + (b[1] - a[1]) * t + Math.sin(t * 3.14) * sag; p.set(a[0] + (b[0] - a[0]) * t, y, 163); } for (let t = 0.2; t < 1; t += 0.3) p.disc(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + Math.sin(t * 3.14) * sag, 1, 247); };
+    for (const i of [0, 1, 2, 3, 4]) wire([80, 46], tops[i], 4);
+    for (const [a, b] of [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [2, 6], [4, 7], [5, 6], [6, 7]]) wire(tops[a], tops[b], 4);
+    homes.forEach(([x, f, w, h], i) => { p.wash(x - 3, f, w + 6, 2, 0.2); house(p, x, f, w, h, i > 4 ? 122 : 84, 13, 247); for (let q = 0; q <= w / 2 + 1; q++) { p.set(x - 1 + q, f - h - q, 163); p.set(x + w - q, f - h - q, 163); } });
+    for (let i = 0; i < 9; i++) tree(p, [3, 30, 56, 60, 97, 119, 152, 104, 47][i], [86, 82, 90, 111, 87, 86, 112, 114, 113][i], 10, 13);
+  },
+  "tic-tac-toe"(p) {
+    // a draw, traced with a finger on a fogged window; the evening shows through the lines
+    const r = seeded(44), out = new PixelBuffer(W, H);
+    out.wash(0, 0, W, H, (x, y) => 0.03 + (y / H) * 0.2); for (let i = 0; i < 60; i++) out.set(r() * W, r() * 60, 204);
+    land(out, (x) => 72 + Math.sin(x * 0.05 + 1) * 5, 0.16, 0); mast(out, 139, 74, 46, 204, 7); land(out, (x) => 86 + Math.sin(x * 0.06 + 3) * 4, 0.08, 0);
+    for (const [x, f] of [[6, 90], [30, 93], [52, 92], [84, 93], [106, 91], [140, 93]]) house(out, x, f, 14, 9, 52, 13, 247);
+    const fog = new Float32Array(W * H).fill(1);
+    const rub = (x, y, q, k = 0) => { for (let b = -q - 2; b <= q + 2; b++) for (let a = -q - 2; a <= q + 2; a++) { const u = (x + a) | 0, v = (y + b) | 0; if (u < 0 || v < 0 || u >= W || v >= H) continue; const d = Math.hypot(a, b); if (d <= q) fog[v * W + u] = Math.min(fog[v * W + u], k); } };
+    const stroke = (x0, y0, x1, y1, q = 2.2, bow = 0) => { const n = Math.hypot(x1 - x0, y1 - y0) * 1.5; for (let i = 0; i <= n; i++) { const t = i / n; rub(x0 + (x1 - x0) * t + Math.sin(t * 3.14) * bow, y0 + (y1 - y0) * t + Math.sin(t * 3.14) * bow, q); } };
+    stroke(46, 11, 44, 98, 2.2, 1); stroke(77, 9, 78, 99, 2.2, -1); stroke(16, 39, 108, 37, 2.2, 1); stroke(15, 69, 109, 68, 2.2, -1);
+    const X = (x, y) => { stroke(x - 8, y - 8, x + 8, y + 9, 2.2, 1); stroke(x + 8, y - 9, x - 8, y + 8, 2.2, -1); }, O = (x, y) => { for (let g = -1.4; g < 5.2; g += 0.05) rub(x + Math.cos(g) * 9, y + Math.sin(g) * 9.5, 2.2); };
+    X(29, 23); O(61, 23); X(94, 22); X(28, 54); O(61, 53); O(94, 53); O(28, 85); X(61, 85); X(94, 85);
+    // somebody wiped a round place to look out
+    for (let y = -34; y < 35; y++) for (let x = -20; x < 21; x++) if (Math.hypot(x / 19, y / 33) + Math.sin(Math.atan2(y, x) * 4) * 0.05 < 1 && 136 + x < 154) fog[(45 + y) * W + 136 + x] = 0;
+    // and the lines have started to run
+    for (const [x, y, l] of [[44, 98, 9], [78, 99, 6], [23, 94, 11], [101, 94, 8], [61, 62, 10], [36, 62, 5], [92, 62, 13], [126, 76, 18], [143, 77, 12], [108, 69, 16], [16, 70, 8]]) { for (let i = 0; i < l; i++) { fog[Math.min(H - 1, y + i) * W + x] = 0; } if (y + l < H) { fog[(y + l) * W + x] = 0; fog[(y + l) * W + x + 1] = 0; } }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (fog[i] === 0) { const lit = x > 0 && y > 0 && (fog[i - 1] > 0 || fog[i - W] > 0); p.set(x, y, lit ? 13 : out.pixels[i]); } else { const under = x + 1 < W && y > 0 && (fog[i - W] === 0 || fog[i - 1] === 0); p.shade(x, y, under ? 0.99 : 0.72 - Math.abs(y - 50) / 420 + Math.sin(x * 0.07 + y * 0.05) * 0.04); } }
+    // the frame, the sill, and a mug
+    for (const [x, y, w, h] of [[0, 0, W, 5], [0, 0, 6, H], [154, 0, 6, H], [115, 0, 5, 108]]) { p.rect(x, y, w, h, 30); } p.rect(6, 5, 109, 1, 13); p.rect(120, 5, 34, 1, 13); p.rect(6, 5, 1, 103, 13); p.rect(119, 5, 1, 103, 84); p.rect(153, 5, 1, 103, 84);
+    p.rect(0, 107, W, 13, 52); p.rect(0, 107, W, 2, 204); p.rect(0, 109, W, 1, 13);
+    for (const [x, g, d] of [[130, 247, 1]]) { p.rect(x, 97, 12, 13, 13); p.rect(x + 1, 98, 10, 11, g); p.rect(x + 1, 98, 10, 2, 13); p.rect(d > 0 ? x + 8 : x + 1, 100, 3, 9, g === 247 ? 163 : 52); const h = d > 0 ? x + 12 : x - 4; p.rect(h, 100, 4, 6, 13); p.rect(h + (d > 0 ? 0 : 1), 101, 3, 4, g); p.rect(h + 1, 102, d > 0 ? 1 : 2, 2, 13); for (let i = 0; i < 9; i++) if (i % 4) p.set(x + 6 + Math.sin(i * 0.8 + x) * 1.6, 95 - i, 247); }
+  },
+  chess(p) {
+    p.wash(0, 0, W, H, (x, y) => 0.95 - Math.max(0, 0.42 - y / 130) + 0);
+    p.disc(110, 34, 17, 247); ring(p, 110, 34, 18, 204);
+    for (const [y, a, b] of [[27, 100, 146], [31, 118, 158], [40, 84, 124]]) for (let x = a; x < b; x++) if ((x + y) % 7) p.shade(x, y, 0.8);
+    land(p, (x) => 53 + Math.sin(x * 0.05 + 1.2) * 6, 0.62, 0.1); mast(p, 138, 52, 24, 52);
+    land(p, (x) => 60 + Math.sin(x * 0.06 + 3) * 2, 0.44, 0); const r = seeded(3); for (let i = 0; i < 20; i++) tree(p, (60 + r() * 100) | 0, 64, 4 + r() * 5, 30);
+    // the valley floor is the board
+    const hz = 64; for (let y = hz; y < H; y++) { const z = 260 / (y - hz + 5); for (let x = 0; x < W; x++) { const u = Math.floor(((x - 100) * z) / 118 + 40), v = Math.floor(z * 1.35); p.shade(x, y, (u + v) % 2 ? 0.97 : 0.3 - (y - hz) / 500); } } p.rect(0, hz, W, 1, 13);
+    // far pieces, waiting
+    const pawn = (x, y, s, g, hi) => { p.wash(x - 5 * s, y, 13 * s, 2 * s, 0.12); poly(p, [[x - 4 * s, y], [x - 4 * s, y - 2 * s], [x - 1.5 * s, y - 4 * s], [x - 1.3 * s, y - 8 * s], [x + 1.6 * s, y - 8 * s], [x + 2 * s, y - 4 * s], [x + 4.4 * s, y - 2 * s], [x + 4.4 * s, y]], g); p.rect(x - 2.5 * s, y - 9 * s, 5.4 * s, s, g); p.disc(x, y - 11 * s, Math.round(2.3 * s), g); p.rect(x - s, y - 12 * s, 1, s, hi); };
+    const king = (x, y, s) => { p.wash(x - 7 * s, y, 20 * s, 2 * s, 0.12); poly(p, [[x - 6 * s, y], [x - 6 * s, y - 3 * s], [x - 3 * s, y - 6 * s], [x - 2 * s, y - 16 * s], [x - 5 * s, y - 23 * s], [x, y - 25 * s], [x + 5 * s, y - 23 * s], [x + 2 * s, y - 16 * s], [x + 3 * s, y - 6 * s], [x + 6 * s, y - 3 * s], [x + 6 * s, y]], 30); p.rect(x - 4 * s, y - 17 * s, 8 * s, s, 204); p.rect(x - 5 * s, y - 4 * s, 10 * s, 1, 204); p.rect(x - 0.6 * s, y - 31 * s, 1.6 * s, 7 * s, 30); p.rect(x - 2.6 * s, y - 29 * s, 5.4 * s, 1.5 * s, 30); };
+    pawn(84, 76, 0.9, 30, 204); pawn(103, 76, 0.9, 30, 204); king(121, 80, 1.05);  pawn(140, 104, 1.8, 13, 163);
+    // the knight
+    const k = 1.62, ox = 4, oy = 12, at = ([x, y]) => [ox + x * k, oy + y * k];
+    // faces right, toward them
+    const pts = [[4, 64], [4, 58], [9, 54], [10, 44], [6, 30], [8, 17], [15, 8], [20, 5], [22, -1], [26, 5], [33, 12], [39, 22], [41, 29], [37, 33], [32, 31], [27, 28], [23, 28], [28, 36], [33, 45], [34, 54], [39, 58], [39, 64]].map(at);
+    poly(p, pts.map(([x, y]) => [x + 2, y - 1]), 247); poly(p, pts, (x, y) => { const u = (x - ox) / k; return 0.05 + Math.max(0, (u - 17) / 60) + (y > oy + 54 * k ? 0.03 : 0); });
+    for (let i = 0; i < 8; i++) { const [a, b] = at([13 - Math.sin(i * 0.4) * 5 + (i < 2 ? 4 - i * 2 : 0), 11 + i * 4.6]), [c, d] = at([21 - Math.sin(i * 0.4) * 3, 13 + i * 4.6]); p.line(a, b, c, d, 122); p.line(a, b + 1, c, d + 1, 52); }
+    const [ex, ey] = at([26, 14]); p.disc(ex, ey, 2, 247); p.rect(ex, ey - 1, 2, 2, 13); p.line(ex - 4, ey - 4, ex + 3, ey - 4, 163); const [nx, ny] = at([37, 26]); p.rect(nx, ny, 2, 2, 204); const [m0, m1] = at([31, 29]); p.line(m0, m1, m0 + 9, m1 - 1, 163);
+    for (const y of [54, 58]) { const [a, b] = at([y === 54 ? 9 : 4, y]), [c] = at([y === 54 ? 34 : 39, y]); p.line(a, b, c, b, 204); }
+  },
+  dice(p) {
+    // two dice the size of houses, come to rest on the hill
+    p.wash(0, 0, W, H, (x, y) => 0.16 + (y / 80) * 0.7); const r = seeded(6);
+    for (let i = 0; i < 18; i++) p.set(r() * W, r() * 24, 204);
+    for (const [y, a, b] of [[22, 6, 44], [26, 20, 66], [18, 118, 156], [40, 120, 150]]) for (let x = a; x < b; x++) if (Math.sin(x * 0.4 + y) > -0.6) p.rect(x, y, 1, 2, 204);
+    land(p, (x) => 72 + Math.sin(x * 0.05 + 2) * 6, 0.5, 0.1); mast(p, 14, 74, 32, 30);
+    land(p, (x) => 84 + Math.sin(x * 0.045 + 5) * 4, 0.3, 0); for (let i = 0; i < 24; i++) { const x = (r() * W) | 0; tree(p, x, (86 + Math.sin(x * 0.045 + 5) * 4) | 0, 4 + r() * 6, 13); }
+    const cube = (o, u, v, w, pips, hue) => { const q = (a, b, c) => [o[0] + u[0] * a + v[0] * b + w[0] * c, o[1] + u[1] * a + v[1] * b + w[1] * c]; const face = (f, light, marks) => { poly(p, [f(0, 0), f(1, 0), f(1, 1), f(0, 1)], (x, y) => light + ((x + y) % 23 === 0 ? -0.04 : 0)); for (const [a, b] of marks) { const c = f(a, b); const e = (t) => [c[0] + (f(1, 0)[0] - f(0, 0)[0]) * 0.095 * Math.cos(t) + (f(0, 1)[0] - f(0, 0)[0]) * 0.095 * Math.sin(t), c[1] + (f(1, 0)[1] - f(0, 0)[1]) * 0.095 * Math.cos(t) + (f(0, 1)[1] - f(0, 0)[1]) * 0.095 * Math.sin(t)]; poly(p, Array.from({ length: 14 }, (_, i) => e((i / 14) * 6.283)), light > 0.4 ? 13 : 0 || 13); } for (const [s, e] of [[[0, 0], [1, 0]], [[1, 0], [1, 1]], [[1, 1], [0, 1]], [[0, 1], [0, 0]]]) p.line(...f(...s), ...f(...e), 13); };
+      const A = 0.24, B = 0.5, C = 0.76, set = { 1: [[B, B]], 2: [[A, A], [C, C]], 3: [[A, A], [B, B], [C, C]], 4: [[A, A], [C, A], [A, C], [C, C]], 5: [[A, A], [C, A], [B, B], [A, C], [C, C]], 6: [[A, A], [C, A], [A, B], [C, B], [A, C], [C, C]] };
+      face((a, b) => q(a, 0, b), 0.96 * hue, set[pips[0]]); face((a, b) => q(a, b, 0), 0.72 * hue, set[pips[1]]); face((a, b) => q(1, b, a), 0.4 * hue, set[pips[2]]); };
+    // shadows on the grass
+    poly(p, [[18, 100], [66, 116], [132, 108], [158, 98], [120, 92]], 13);
+    cube([102, 55], [30, 7], [-3, 30], [15, -11], [3, 1, 5], 0.96);
+    cube([24, 57], [42, 9], [3, 43], [21, -17], [5, 6, 4], 1);
+    land(p, (x) => 113 + Math.sin(x * 0.09) * 2, 0.06, 0); for (let x = 0; x < W; x += 2) p.line(x, 114 + Math.sin(x * 0.09) * 2, x + (r() - 0.5) * 3, 109 + r() * 4, 13);
+  },
+  mothlight(p) {
+    p.wash(0, 0, W, H, (x, y) => 0.05 + Math.max(0, 0.86 - (Math.hypot(x - 42, y - 50) / 84) ** 0.8));
+    const r = seeded(21); for (let i = 0; i < 40; i++) p.set(70 + r() * 90, r() * 70, r() > 0.5 ? 247 : 122);
+    land(p, (x) => 98 + Math.sin(x * 0.05 + 1) * 5, 0.13, 0); mast(p, 144, 98, 30, 122);
+    for (let i = 0; i < 16; i++) { const x = 60 + r() * 100; tree(p, x | 0, (102 + Math.sin(x * 0.05 + 1) * 5) | 0, 5 + r() * 9, 13); }
+    // the lantern
+    p.line(42, 0, 42, 12, 13); ring(p, 42, 15, 4, 13); poly(p, [[42, 17], [60, 28], [24, 28]], 13); p.rect(22, 28, 41, 3, 30); p.rect(26, 31, 33, 42, 13);
+    p.wash(28, 32, 29, 40, (x, y) => 1.04 - Math.hypot(x - 14, (y - 22) * 0.7) / 60); p.rect(42, 32, 1, 40, 122); p.rect(28, 51, 29, 1, 122);
+    poly(p, [[42, 40], [47, 52], [45, 60], [39, 60], [37, 52]], 247); poly(p, [[42, 48], [44, 55], [42, 60], [40, 55]], 163); p.rect(39, 61, 7, 11, 204); p.rect(39, 61, 1, 11, 84); p.rect(45, 61, 1, 11, 84);
+    p.rect(22, 73, 41, 4, 30); p.rect(28, 77, 29, 3, 13); p.rect(22, 73, 41, 1, 122); p.line(24, 29, 24, 73, 13); p.line(60, 29, 60, 73, 13);
+    // the moth, wings open
+    const cx = 105, cy = 53, turn = 0.34, at = ([x, y]) => [cx + (x * Math.cos(turn) - y * Math.sin(turn)) * 1.02, cy + (x * Math.sin(turn) + y * Math.cos(turn)) * 1.02];
+    const up = [[1, -5], [12, -19], [27, -26], [40, -24], [38, -13], [30, -2], [18, 5], [3, 4]], low = [[2, 2], [17, 4], [27, 9], [29, 19], [21, 28], [11, 25], [4, 14]];
+    for (const s of [-1, 1]) for (const [shape, l] of [[low, 0.66], [up, 0.84]]) { const pts = shape.map(([x, y]) => at([x * s, y])); poly(p, pts.map(([x, y]) => [x, y]), (x, y) => l - Math.hypot(x - cx, y - cy) / 160 + ((Math.hypot(x - cx, y - cy) | 0) % 9 < 2 ? -0.26 : 0) + (s < 0 ? 0.08 : -0.12)); pts.forEach((a, i) => p.line(...a, ...pts[(i + 1) % pts.length], 13)); }
+    for (const s of [-1, 1]) { const [a, b] = at([25 * s, -14]).map(Math.round); p.disc(a, b, 4, 13); p.disc(a, b, 2, 247); p.set(a, b, 13); const [c, d] = at([17 * s, 16]).map(Math.round); p.disc(c, d, 3, 13); p.disc(c, d, 1, 232); }
+    limb(p, ...at([0, -8]), ...at([0, 20]), 3.4, 1.4, 30); for (let y = 0; y < 19; y += 3) p.line(...at([-2, y]), ...at([2, y]), 163); limb(p, ...at([0, -7]), ...at([0, -5]), 4, 4, 204); const [hx, hy] = at([0, -12]).map(Math.round); p.disc(hx, hy, 2, 13);
+    for (const s of [-1, 1]) for (let i = 0; i < 11; i++) { const [a, b] = at([s * (1 + i * 0.9), -14 - i * 1.1 + i * i * 0.03]); p.set(a, b, 247); if (i > 2) p.set(a + 1, b + 1, 204); }
+    for (let i = 0; i < 9; i++) if (i % 2) p.rect(100 - i * 4, 92 - i * 1.5 + Math.sin(i) * 5, 2, 1, 163);
+  },
+  "last-kick"(p) {
+    // the spot, the keeper, the lights
+    const hz = 58, r = seeded(18); p.wash(0, 0, W, hz + 4, (x, y) => 0.03 + (y / hz) * 0.24); mast(p, 97, 48, 26, 122);
+    land(p, (x) => 47 + Math.sin(x * 0.05 + 2) * 2, 0.13, 0);
+    for (const x of [16, 143]) { for (let y = 0; y < 34; y++) for (let a = -y * 0.8 - 8; a < y * 0.8 + 8; a++) { const px = x + a, i = (17 + y) * W + (px | 0); if (px >= 0 && px < W && p.pixels[i] < 60) p.shade(px, 17 + y, 0.24 - y / 210); } p.rect(x - 1, 14, 3, 44, 122); p.rect(x - 10, 4, 21, 11, 13); for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) p.disc(x - 7 + i * 5, 7 + j * 5, 1, 247); }
+    // the crowd
+    for (let y = 47; y < 57; y += 3) for (let x = (y % 2) * 2; x < W; x += 4) { p.disc(x, y, 1, r() > 0.5 ? 84 : 52); if (r() > 0.86) p.rect(x, y - 3, 1, 3, 163); } p.rect(0, 57, W, 3, 13); p.rect(0, 57, W, 1, 163);
+    // the grass, mown in stripes
+    for (let y = 60; y < H; y++) { const z = 90 / (y - 48); for (let x = 0; x < W; x++) p.shade(x, y, (Math.floor((x - 80) * z * 0.055 + 40) % 2 ? 0.5 : 0.4) + (y - 60) / 500); }
+    p.line(20, 70, 140, 70, 247); p.line(20, 70, 2, 92, 247); p.line(140, 70, 158, 92, 247);
+    // the goal
+    for (let x = 51; x < 110; x += 4) p.line(x, 37, x + (80 - x) * 0.08, 66, 122); for (let y = 39; y < 66; y += 4) p.line(50, y, 110, y, 122); for (const [x, y, w, h] of [[48, 34, 64, 3], [48, 34, 3, 34], [109, 34, 3, 34]]) p.rect(x, y, w, h, 247);
+    // the keeper, waiting
+    for (const [g, d] of [[13, 1], [232, 0]]) { limb(p, 80 + d, 49, 80 + d, 57, 3, 2.4, g === 13 ? 13 : 30); limb(p, 78, 57, 74, 67, 1.6, 1.2, 30); limb(p, 82, 57, 86, 67, 1.6, 1.2, 30); limb(p, 77, 49, 68, 45, 1.4, 1, 30); limb(p, 83, 49, 92, 45, 1.4, 1, 30); } p.disc(80, 43, 2, 204); p.rect(78, 40, 5, 2, 13); p.disc(67, 44, 1, 247); p.disc(93, 44, 1, 247);
+    // the ball, near enough to touch
+    const bx = 72, by = 97, br = 20; for (let a = -26; a < 44; a++) for (let b = -3; b < 5; b++) if ((a - 8) ** 2 / 900 + (b * b) / 18 < 1) p.set(bx + a, by + 18 + b, 13);
+    for (let y = -br; y <= br; y++) for (let x = -br; x <= br; x++) { const d = Math.hypot(x, y); if (d <= br) p.shade(bx + x, by + y, d > br - 1.2 ? 0.02 : 1.03 - Math.max(0, (x + y + 6) / 58)); }
+    const patch = (cx, cy, s, sq = 1, rot = 0) => poly(p, Array.from({ length: 5 }, (_, i) => { const g = (i / 5) * 6.283 - 1.57 + rot; return [bx + cx + Math.cos(g) * s * sq, by + cy + Math.sin(g) * s]; }), 13);
+    patch(-2, -1, 6.4); for (let i = 0; i < 5; i++) { const g = (i / 5) * 6.283 - 1.57, c = Math.cos(g), s = Math.sin(g); p.line(bx - 2 + c * 6, by - 1 + s * 6, bx - 1 + c * 13, by + s * 13, 52); const q = [bx + c * 17.4, by + s * 17.4]; for (let y = -4; y < 5; y++) for (let x = -4; x < 5; x++) if (Math.hypot(x, y) < 4.2 && Math.hypot(q[0] + x - bx, q[1] + y - by) < br) p.set(q[0] + x, q[1] + y, 13); const g2 = g + 0.628; p.line(bx - 1 + c * 13, by + s * 13, bx - 1 + Math.cos(g2) * 15, by + Math.sin(g2) * 15, 122); const g3 = g - 0.628; p.line(bx - 1 + c * 13, by + s * 13, bx - 1 + Math.cos(g3) * 15, by + Math.sin(g3) * 15, 122); }
+    // and one boot
+    poly(p, [[121, 120], [120, 104], [118, 94], [133, 91], [137, 104], [139, 120]], 13); poly(p, [[137, 120], [139, 108], [131, 104], [116, 106], [106, 111], [104, 117], [107, 120]], 30); for (let i = 0; i < 4; i++) p.line(114 + i * 4, 108 - i * 0.6, 118 + i * 4, 113 - i * 0.6, 247); p.line(105, 117, 137, 118, 204); for (let y = 94; y < 104; y += 3) p.line(120, y, 134, y - 2, 204);
+    for (let x = 0; x < W; x += 3) if (r() > 0.4) p.line(x, 119, x + r() * 3 - 1, 115 + r() * 3, 52);
+  },
+  roundhouse(p) {
+    // the hall, late: one kick against the big window
+    p.wash(0, 0, W, H, 0.09); for (let y = 0; y < 92; y += 7) for (let x = ((y / 7) % 2) * 9; x < W; x += 18) { p.rect(x, y, 1, 7, 13); p.rect(x, y, 18, 1, 13); }
+    const cx = 80, R = 52; for (let y = 4; y < 92; y++) for (let x = cx - R; x <= cx + R; x++) if (y > 56 || Math.hypot(x - cx, y - 56) < R) p.shade(x, y, 0.62 + y / 260 + Math.max(0, 0.3 - Math.hypot(x - 104, y - 36) / 90));
+    p.disc(106, 34, 11, 247); for (let x = cx - R; x <= cx + R; x++) { const t = 78 + Math.sin(x * 0.08) * 4; for (let y = t | 0; y < 92; y++) p.shade(x, y, 0.42); } mast(p, 47, 80, 30, 84);
+    for (const x of [45, 62, 80, 98, 115]) for (let y = 4; y < 92; y++) if (y > 56 || Math.hypot(x - cx, y - 56) < R) p.rect(x, y, x === 80 ? 2 : 1, 1, 52); p.rect(cx - R, 56, R * 2 + 1, 2, 52); ring(p, cx, 56, 0, 13); for (let g = 3.14; g < 6.29; g += 0.008) for (let w = 0; w < 3; w++) p.set(cx + Math.cos(g) * (R + w), 56 + Math.sin(g) * (R + w), 13); p.rect(cx - R - 2, 56, 3, 36, 13); p.rect(cx + R, 56, 3, 36, 13);
+    // the floor, with the window lying across it
+    p.wash(0, 92, W, 28, (x, y) => 0.2 + (Math.abs(x - 80) < 50 + y * 1.4 ? 0.34 : 0) - ((x - 80) % 17 === 0 ? 0.1 : 0)); p.rect(0, 92, W, 1, 13); p.rect(0, 93, W, 1, 122);
+    for (let i = -2; i < 3; i++) p.line(80 + i * 18, 94, 80 + i * 30, 119, 84);
+    const K = 13;
+    // the kick
+    limb(p, 60, 113, 58, 97, 2.2, 3, K); limb(p, 58, 97, 62, 80, 3, 4.6, K); limb(p, 60, 114, 66, 115, 2, 1.4, K); limb(p, 62, 79, 50, 60, 5.2, 6, K); limb(p, 63, 78, 80, 67, 4.8, 3.4, K); limb(p, 80, 67, 97, 55, 3.3, 2, K); limb(p, 97, 55, 101, 49, 2, 1.6, K);
+    limb(p, 47, 56, 38, 66, 3, 2.2, K); limb(p, 38, 66, 47, 71, 2.2, 1.8, K); limb(p, 53, 56, 63, 60, 2.8, 2, K); limb(p, 63, 60, 66, 51, 2, 2.2, K); limb(p, 44, 47, 43, 45, 5, 5, K); limb(p, 38, 44, 29, 49, 1.2, 0.7, K); limb(p, 38, 45, 31, 55, 1.2, 0.6, K); p.line(38, 42, 47, 41, 204); p.line(54, 72, 65, 75, 204); limb(p, 56, 74, 50, 84, 1, 0.7, K);
+    // the lean
+    limb(p, 104, 114, 108, 98, 2.2, 3, K); limb(p, 108, 98, 113, 83, 3, 4.6, K); limb(p, 128, 113, 126, 98, 2.2, 3, K); limb(p, 126, 98, 115, 83, 3, 4.6, K); limb(p, 104, 115, 99, 115, 2, 1.3, K); limb(p, 128, 114, 133, 115, 2, 1.4, K); limb(p, 114, 82, 121, 62, 5.2, 6.2, K); limb(p, 118, 60, 108, 66, 2.8, 2.2, K); limb(p, 108, 66, 107, 56, 2.2, 2.4, K); limb(p, 125, 61, 119, 71, 2.8, 2.2, K); limb(p, 119, 71, 112, 63, 2.2, 2.2, K); limb(p, 124, 50, 125, 48, 5, 5, K); p.line(120, 45, 129, 47, 204); limb(p, 129, 46, 136, 43, 1.1, 0.6, K); p.line(110, 77, 120, 80, 204); 
+    p.wash(48, 117, 34, 2, 0.1); p.wash(96, 117, 42, 2, 0.1);
+    for (const [a, b, c, d] of [[88, 80, 97, 72], [94, 85, 102, 76], [84, 86, 89, 82]]) p.line(a, b, c, d, 247);
+  },
+  hangman(p) {
+    p.wash(0, 0, W, H, (x, y) => 0.5 + (y / 80) * 0.36 + Math.max(0, 0.3 - Math.hypot(x - 116, y - 66) / 130)); p.disc(116, 66, 21, 247);
+    for (const [y, a, b] of [[16, 90, 150], [21, 104, 158], [30, 4, 40]]) for (let x = a; x < b; x++) if (Math.sin(x * 0.35 + y) > -0.7) p.rect(x, y, 1, 2, 204);
+    land(p, (x) => 72 + Math.sin(x * 0.05 + 0.6) * 5, 0.52, 0.1); mast(p, 141, 74, 30, 52);
+    const r = seeded(33); p.wash(0, 82, W, 38, (x, y) => 0.34 - y / 170); for (let q = 0; q < 5; q++) for (let x = 0; x < W; x += 3) { const y = 84 + q * 8, t = 5 + q * 2 + r() * 3; p.line(x, y, x + r() * 3 - 1, y - t, q % 2 ? 163 : 122); p.rect(x, y - t, 1, 2, 204); }
+    // the scarecrow
+    p.rect(66, 22, 4, 90, 13); p.rect(30, 43, 77, 4, 13); p.rect(30, 43, 77, 1, 122);
+    poly(p, [[36, 40], [100, 40], [102, 50], [84, 54], [85, 86], [79, 82], [75, 90], [70, 84], [64, 91], [60, 83], [53, 87], [53, 54], [35, 50]], (x, y) => 0.13 + ((x >> 2) + (y >> 2)) % 3 * 0.07);
+    for (const [x, d] of [[34, -1], [102, 1]]) for (let i = 0; i < 6; i++) p.line(x, 42 + i * 1.4, x + d * (6 + r() * 5), 41 + i * 2.4, 232);
+    for (let i = 0; i < 8; i++) p.line(55 + i * 4, 85, 53 + i * 4.4, 92 + r() * 5, 232);
+    p.rect(68, 54, 1, 30, 122); for (const y of [58, 66, 74]) p.disc(71, y, 1, 232); poly(p, [[56, 62], [64, 61], [65, 71], [57, 72]], 163); for (const [a, b] of [[55, 63], [57, 60], [65, 62], [66, 69], [57, 73]]) p.set(a, b, 247);
+    p.disc(68, 28, 10, 13); p.disc(68, 28, 9, 204); for (let y = -8; y < 9; y++) for (let x = 2; x < 9; x++) if (Math.hypot(x, y) < 9 && (x + y) % 2) p.set(68 + x, 28 + y, 163); for (const x of [63, 71]) { p.line(x, 25, x + 3, 28, 13); p.line(x + 3, 25, x, 28, 13); } p.line(62, 32, 74, 32, 13); for (let x = 63; x < 75; x += 3) p.rect(x, 31, 1, 3, 13); p.rect(60, 37, 17, 3, 84);
+    poly(p, [[50, 21], [86, 18], [87, 21], [51, 25]], 13); poly(p, [[57, 21], [60, 8], [66, 5], [75, 8], [79, 20]], 30); p.line(58, 18, 79, 16, 204); p.line(58, 19, 79, 17, 204);
+    // the crows, and the word along the fence
+    const crow = (x, y, d) => { limb(p, x, y, x - d * 6, y + 3, 3, 1, 13); p.disc(x + d * 3, y - 3, 2, 13); p.line(x + d * 5, y - 3, x + d * 8, y - 2, 13); p.set(x + d * 3, y - 4, 247); p.line(x, y + 3, x, y + 5, 13); };
+    crow(94, 37, -1); crow(42, 37, 1); for (const [x, y] of [[20, 20], [31, 13], [133, 26]]) { p.line(x - 6, y - 3, x, y, 13); p.line(x, y, x + 6, y - 4, 13); p.line(x - 6, y - 2, x, y + 1, 13); }
+    p.rect(0, 100, W, 3, 13); p.rect(0, 100, W, 1, 163); for (const x of [6, 154]) p.rect(x, 92, 4, 28, 13);
+    const tag = (x, draw) => { p.line(x + 7, 101, x + 7, 105, 13); p.rect(x, 104, 15, 14, 13); p.rect(x + 1, 105, 13, 12, 247); if (draw) draw(x + 5, 108); else p.rect(x + 4, 114, 7, 1, 84); };
+    const letter = (rows) => (x, y) => rows.forEach((row, j) => { for (let b = 0; b < 5; b++) if (row & (16 >> b)) p.rect(x + b, y + j, 1, 1, 13); });
+    tag(24); tag(47, letter([14, 17, 31, 17, 17, 17])); tag(70); tag(93, letter([30, 17, 30, 20, 18, 17])); tag(116);
+  },
+  "signal-room"(p) {
+    // the tape deck by the window, still turning
+    p.wash(0, 0, W, H, (x, y) => 0.12 + Math.max(0, 0.12 - Math.hypot(x - 80, y - 50) / 500)); const r = seeded(9);
+    p.rect(104, 5, 50, 38, 13); p.wash(107, 8, 44, 32, (x, y) => 0.05 + y / 130); for (let i = 0; i < 16; i++) p.set(108 + r() * 42, 9 + r() * 18, 204); for (let x = 107; x < 151; x++) for (let y = (34 + Math.sin(x * 0.12) * 2) | 0; y < 40; y++) p.shade(x, y, 0.2); mast(p, 134, 35, 20, 204, 4); p.rect(128, 8, 1, 32, 13); p.rect(101, 43, 56, 2, 122);
+    // the map, with a pin where the signal should be
+    p.rect(5, 6, 52, 36, 13); p.rect(6, 7, 50, 34, 204); for (let q = 0; q < 4; q++) for (let x = 0; x < 48; x++) p.set(7 + x, 12 + q * 7 + Math.sin(x * 0.2 + q) * 3, 122); p.line(12, 36, 30, 20, 30); p.line(30, 20, 49, 26, 30); p.disc(30, 20, 2, 13); p.disc(49, 26, 1, 13); p.disc(12, 36, 1, 13); for (const [x, y] of [[6, 7], [54, 7], [6, 39], [54, 39]]) p.rect(x, y, 2, 2, 13);
+    p.rect(64, 9, 32, 26, 13); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { p.rect(66 + i * 10, 11 + j * 12, 8, 10, j && i === 1 ? 247 : 84); p.rect(67 + i * 10, 13 + j * 12, 6, 1, 13); p.rect(67 + i * 10, 15 + j * 12, 4, 1, 13); }
+    // the machine
+    p.rect(9, 48, 142, 62, 13); p.wash(11, 50, 138, 58, (x, y) => 0.4 - y / 330); p.rect(11, 50, 138, 1, 204); p.rect(12, 86, 136, 1, 13); for (const [x, y] of [[14, 53], [145, 53], [14, 104], [145, 104]]) p.rect(x, y, 2, 2, 204);
+    const reel = (x, y, full, a) => { p.disc(x, y, 17, 13); p.disc(x, y, 16, 204); p.disc(x, y, 15, 122); p.disc(x, y, full, 30); for (let q = full - 1; q > 6; q -= 2) ring(p, x, y, q, 52); for (let i = 0; i < 3; i++) { const g = a + i * 2.094; for (let w = -0.34; w < 0.34; w += 0.04) for (let q = 5; q < 15; q++) p.set(x + Math.cos(g + w * (1.4 - q / 24)) * q, y + Math.sin(g + w * (1.4 - q / 24)) * q, 232); } p.disc(x, y, 5, 247); p.disc(x, y, 2, 13); for (let i = 0; i < 3; i++) p.set(x + Math.cos(a + i * 2.094) * 4, y + Math.sin(a + i * 2.094) * 4, 13); };
+    reel(37, 68, 13, 0.4); reel(123, 68, 10, 1.1); p.line(31, 84, 66, 80, 13); p.line(94, 80, 128, 84, 13); p.rect(66, 76, 28, 9, 13); p.rect(68, 78, 24, 5, 163); for (const x of [72, 80, 88]) p.rect(x, 77, 2, 7, 13);
+    for (const [x, a] of [[60, -0.5], [82, 0.35]]) { p.rect(x, 54, 19, 14, 13); p.rect(x + 1, 55, 17, 12, 247); for (let g = -0.9; g < 1; g += 0.22) p.set(x + 9 + Math.sin(g) * 9, 67 - Math.cos(g) * 9, 30); p.line(x + 9, 66, x + 9 + Math.sin(a) * 9, 66 - Math.cos(a) * 9, 13); p.rect(x + 1, 65, 17, 2, 122); }
+    for (let i = 0; i < 6; i++) { p.rect(18 + i * 10, 91, 8, 10, 13); p.rect(19 + i * 10, 92, 6, i === 2 ? 7 : 6, i === 2 ? 247 : 163); } for (const x of [90, 104]) { p.disc(x, 96, 6, 13); p.disc(x, 96, 4, 163); p.line(x, 96, x + 2, 93, 13); } for (let y = 90; y < 103; y += 3) for (let x = 116; x < 145; x += 3) p.rect(x, y, 2, 2, 13);
+    p.rect(0, 110, W, 10, 30); p.rect(0, 110, W, 1, 122);
+    p.line(150, 100, 156, 110, 13); poly(p, [[62, 112], [96, 111], [98, 118], [60, 119]], 247); for (let i = 0; i < 3; i++) p.rect(66, 113 + i * 2, 24 - i * 5, 1, 84);
+  },
+  exchange(p) {
+    // the bell, a moment before the morning begins
+    p.wash(0, 0, W, H, (x, y) => 0.2 + Math.max(0, 0.2 - Math.hypot(x - 40, y - 20) / 420));
+    for (const x of [6, 146]) { p.wash(x, 0, 12, 84, (a) => 0.9 - Math.abs(a - 4) * 0.08); for (const a of [3, 6, 9]) p.rect(x + a, 4, 1, 78, 122); p.rect(x - 3, 0, 18, 4, 232); p.rect(x - 3, 4, 18, 1, 13); p.rect(x - 3, 80, 18, 5, 204); }
+    // the tall window
+    p.disc(37, 30, 16, 13); p.rect(21, 30, 33, 48, 13); p.wash(23, 30, 29, 46, (x, y) => 0.98 - y / 300); for (let y = -14; y < 0; y++) for (let x = -14; x < 15; x++) if (Math.hypot(x, y) < 14.4) p.set(37 + x, 30 + y, 247); for (let x = 23; x < 52; x++) for (let y = (66 + Math.sin(x * 0.15) * 3) | 0; y < 76; y++) p.shade(x, y, 0.56); mast(p, 43, 67, 27, 52, 4); p.rect(37, 16, 1, 60, 13); p.rect(23, 44, 29, 1, 13); p.rect(23, 60, 29, 1, 13); p.rect(19, 77, 37, 3, 163);
+    // the board, chalked by hand
+    p.rect(62, 5, 80, 62, 122); p.rect(64, 7, 76, 58, 13); p.wash(65, 8, 74, 56, 0.06); for (let y = 16; y < 62; y += 9) p.rect(67, y, 70, 1, 52);
+    const pts = [0, 5, 3, 9, 7, 14, 10, 17, 24, 20, 26, 33, 29, 38]; pts.forEach((v, i) => { if (i) for (const o of [0, 1]) p.line(68 + (i - 1) * 5.1, 58 - pts[i - 1] + o, 68 + i * 5.1, 58 - v + o, 247); }); [2, 6, 5, 9, 8, 13, 9, 14, 11, 10, 15, 13, 18, 16].forEach((v, i, q) => { if (i) p.line(68 + (i - 1) * 5.1, 60 - q[i - 1], 68 + i * 5.1, 60 - v, 122); });
+    text(p, 68, 10, "+2.4", 204); text(p, 88, 10, "-1.1", 122); text(p, 108, 10, "+0.6", 204); p.rect(134, 18, 3, 1, 247); p.line(137, 23, 134, 20, 247);
+    // ladder against it
+    for (const x of [122, 134]) p.line(x, 84, x - 6, 24, 204); for (let y = 30; y < 84; y += 8) p.line(116 + (y - 24) * 0.1, y, 128 + (y - 24) * 0.1, y, 204);
+    p.wash(0, 84, W, 36, (x, y) => 0.42 - y / 110 + (((x - 80) * (60 / (y + 22)) + 800) % 16 < 1 ? -0.14 : 0)); p.rect(0, 84, W, 1, 13);
+    const r = seeded(14); for (let i = 0; i < 22; i++) { const x = r() * W, y = 88 + r() * 30; poly(p, [[x, y], [x + 5, y - 1], [x + 6, y + 2], [x + 1, y + 3]], r() > 0.4 ? 247 : 163); }
+    // the bell
+    const cx = 78; p.wash(44, 114, 74, 4, 0.03); p.rect(50, 107, 56, 8, 13); p.rect(51, 108, 54, 3, 122); p.rect(54, 103, 48, 4, 30); for (const x of [52, 101]) { p.rect(x, 54, 4, 52, 13); p.rect(x + 1, 55, 1, 50, 163); } p.rect(50, 50, 57, 5, 13); p.rect(51, 51, 55, 1, 163); p.rect(cx - 2, 55, 5, 4, 13);
+    for (let y = 58; y < 97; y++) { const t = (y - 58) / 38, w = 6 + Math.min(1, t * 3.2) * 6 + t ** 4 * 9; for (let x = -Math.round(w); x <= w; x++) { const u = x / w; p.shade(cx + x, y, Math.abs(u) > 0.94 ? 0.02 : 0.52 + Math.max(0, 0.48 - Math.abs(u + 0.42) * 1.5) - Math.max(0, u) * 0.4 - (y % 38 === 14 || y === 88 ? 0.24 : 0)); } } p.rect(cx - 22, 96, 45, 2, 13); p.disc(cx, 100, 3, 13); p.line(cx, 100, cx + 1, 112, 204); p.disc(cx + 1, 113, 1, 247);
+  },
+  radio(p) {
+    // the long way home, with something good on
+    const r = seeded(17); p.wash(0, 0, W, 74, (x, y) => 0.03 + (y / 74) * 0.3); for (let i = 0; i < 60; i++) p.set(r() * W, r() * 40, r() > 0.6 ? 247 : 122); ring(p, 30, 17, 7, 247, 8); p.disc(33, 15, 6, 13);
+    land(p, (x) => 47 + Math.sin(x * 0.045 + 0.6) * 5, 0.16, 0); mast(p, 112, 45, 32, 204, 5); for (let k = 1; k < 4; k++) for (let g = -0.75; g < 0.76; g += 0.09 / k) { p.set(112 + Math.cos(g) * k * 7, 9 + Math.sin(g) * k * 7, [247, 204, 122][k - 1]); p.set(112 - Math.cos(g) * k * 7, 9 + Math.sin(g) * k * 7, [247, 204, 122][k - 1]); }
+    land(p, (x) => 54 + Math.sin(x * 0.06 + 3) * 2, 0.09, 0); for (let i = 0; i < 7; i++) p.rect(12 + r() * 40, 53 + r() * 4, 2, 1, 247);
+    // the road, in the headlights
+    for (let y = 55; y < 76; y++) { const t = (y - 55) / 21, c = 84 - t * t * 14, w = 2 + t * 46; for (let x = 0; x < W; x++) { const d = Math.abs(x - c); if (d < w) p.shade(x, y, 0.3 + t * 0.32 - (d / w) * 0.16); else if (d < w + 1 + t * 2) p.set(x, y, 247); else if (y > 58) p.shade(x, y, 0.1 + Math.max(0, 0.18 - (d - w) / 140)); } if ((((1 - t) * 20) | 0) % 5 < 3) p.rect(c - t * 1.5, y, 1 + t * 3, 1, 247); }
+    for (const [x, f, t] of [[20, 64, 13], [38, 60, 8], [134, 66, 17], [118, 61, 9], [148, 72, 22]]) tree(p, x, f, t, 13);
+    // the car
+    poly(p, [[0, 0], [9, 0], [2, 74], [0, 74]], 13); poly(p, [[160, 0], [151, 0], [158, 74], [160, 74]], 13); p.rect(0, 0, W, 3, 13); p.rect(76, 0, 3, 5, 13); poly(p, [[62, 5], [96, 5], [93, 12], [65, 12]], 13); p.rect(66, 6, 27, 4, 52); p.rect(70, 8, 5, 1, 163);
+    for (let y = 72; y < H; y++) for (let x = 0; x < W; x++) if (y > 77 - Math.sin((x / W) * 3.14) * 5) p.shade(x, y, 0.14 - (y - 74) / 700 + (y < 80 ? 0.1 : 0)); for (let x = 0; x < W; x++) p.set(x, 78 - Math.sin((x / W) * 3.14) * 5, 122);
+    // the radio, lit
+    p.rect(44, 82, 100, 34, 13); p.wash(46, 84, 96, 30, 0.3); p.rect(46, 84, 96, 1, 163); p.rect(62, 87, 64, 13, 13); p.wash(63, 88, 62, 11, (x) => 1 - Math.abs(x - 36) / 150); for (let x = 66; x < 124; x += 4) p.rect(x, 89, 1, (x - 66) % 20 === 0 ? 4 : 2, 13); text(p, 66, 94, "5", 30); text(p, 82, 94, "7", 30); text(p, 106, 94, "10", 30); p.rect(98, 88, 2, 11, 13); 
+    for (const x of [53, 135]) { p.disc(x, 94, 6, 13); p.disc(x, 94, 5, 204); p.disc(x, 94, 3, 122); p.line(x, 94, x + 2, 90, 13); } for (let i = 0; i < 5; i++) { p.rect(63 + i * 13, 103, 11, 8, 13); p.rect(64 + i * 13, 104, 9, 5, i === 2 ? 247 : 122); }
+    // hand on the wheel
+    for (let g = 3.05; g < 6.5; g += 0.008) for (let w = 0; w < 5; w++) p.set(18 + Math.cos(g) * (33 + w), 124 + Math.sin(g) * (38 + w), w === 4 ? 122 : 13); limb(p, 40, 93, 50, 101, 4, 4, 204); for (let i = 0; i < 4; i++) p.line(41 + i * 3, 90 + i * 3, 37 + i * 3, 95 + i * 3, 84);
+  },
+  "pixel-draw"(p) {
+    // the same hill twice: once in grass, once in squares
+    const r = seeded(23), scene = (q, w, h) => { q.wash(0, 0, w, h, (x, y) => 0.7 + (y / h) * 0.28); };
+    scene(p, W, H); p.disc(24, 22, 9, 247); ring(p, 24, 22, 10, 204); for (const [x, y, w] of [[8, 38, 26], [118, 14, 34], [132, 19, 22]]) for (let a = 0; a < w; a++) p.rect(x + a, y - Math.sin((a / w) * 3.14) * 3, 1, 4, 247);
+    land(p, (x) => 58 + Math.sin(x * 0.05 + 2.6) * 7, 0.66, 0.06); mast(p, 144, 60, 34, 52); land(p, (x) => 72 + Math.sin(x * 0.04) * 5, 0.52, 0); for (const [x, f, t] of [[6, 77, 12], [15, 79, 9], [138, 74, 12], [148, 73, 9], [27, 79, 7]]) tree(p, x, f, t, 52);
+    land(p, (x) => 92 + Math.sin(x * 0.06 + 1) * 3, 0.36, 0); for (let i = 0; i < 90; i++) { const x = r() * W, y = 96 + r() * 24; p.line(x, y, x + 1, y - 3, r() > 0.5 ? 122 : 52); if (r() > 0.88) p.disc(x, y - 3, 1, 247); }
+    // the easel
+    for (const [a, b, c, d] of [[60, 88, 44, 119], [108, 88, 124, 119], [84, 88, 84, 113]]) { limb(p, a, b, c, d, 1.5, 1.5, 13); p.line(a - 1, b, c - 1, d, 122); } p.rect(82, 4, 5, 9, 13); p.rect(43, 87, 82, 5, 13); p.rect(43, 87, 82, 1, 163);
+    p.rect(42, 10, 84, 78, 13); p.rect(44, 12, 80, 74, 247);
+    const g = ["00000000000000000000", "00000000000000000000", "00110000000000000000", "01111000000000300000", "01111000000000300000", "00110000000003330000", "00000022200000300000", "00002222222003330000", "00222222222223033000", "02222222222223333322", "22222444422222222222", "22224433442222255222", "24444433444422555522", "44444444444444455444", "44464444444444455444", "46664444664444444444", "44444446666444444444", "55555555555555555555"]; const tone = { 1: 247, 2: 163, 3: 13, 4: 122, 5: 52, 6: 247 };
+    g.forEach((row, y) => [...row].forEach((v, x) => { const u = 44 + x * 4, w = 13 + y * 4; if (v === "0") p.rect(u, w, 4, 4, y < 4 ? 204 : 232); else p.rect(u, w, 4, 4, tone[v]); if (v === "1") p.rect(u, w, 4, 4, 247); }));
+    // the last square, about to go in
+    p.rect(100, 61, 4, 4, 13); p.rect(101, 62, 2, 2, 247); for (let i = 0; i < 40; i++) { const x = 103 + i * 0.9, y = 65 + i * 0.62; p.rect(x, y, 3, 3, i < 7 ? 13 : i < 11 ? 204 : 52); if (i >= 11) p.set(x, y, 163); } limb(p, 134, 84, 159, 104, 5, 9, 13); limb(p, 131, 82, 135, 87, 4, 4, 204); for (let i = 0; i < 3; i++) p.line(127 + i * 2, 81 + i * 3, 132 + i * 2, 80 + i * 3, 84); p.rect(138, 85, 3, 3, 204);
+  },
+  "pattern-maker"(p) {
+    // washing day: every quilt a different one
+    p.wash(0, 0, W, H, (x, y) => 0.6 + (y / H) * 0.38); const r = seeded(29);
+    for (const [x, y, w] of [[10, 12, 34], [86, 9, 44], [120, 15, 34]]) for (let a = 0; a < w; a++) p.rect(x + a, y - Math.sin((a / w) * 3.14) * 4, 1, 5, 247);
+    land(p, (x) => 66 + Math.sin(x * 0.045 + 2) * 8, 0.62, 0.1); mast(p, 80, 60, 44, 84, 6); land(p, (x) => 90 + Math.sin(x * 0.05) * 5, 0.42, 0); for (let i = 0; i < 14; i++) { const x = r() * W; tree(p, x | 0, (92 + Math.sin(x * 0.05) * 5) | 0, 4 + r() * 7, 52); }
+    const rope = (x) => 22 + Math.sin((x / W) * 3.14) * 7; for (const x of [3, 154]) { p.rect(x, 12, 4, 102, 13); p.rect(x, 12, 1, 102, 122); p.rect(x - 5, 17, 14, 3, 13); } for (let x = 3; x < 158; x++) p.set(x, rope(x), 13);
+    const quilts = [(a, b) => { const x = a % 12, y = b % 12; return Math.abs(x - 6) + Math.abs(y - 6) < 6 ? (Math.abs(x - 6) + Math.abs(y - 6) < 3 ? 247 : 30) : 204; }, (a, b) => ((a >> 3) + (b >> 3)) % 2 ? ((a % 8) + (b % 8) < 8 ? 13 : 247) : (a % 8) > (b % 8) ? 122 : 232, (a, b) => { const u = (a + Math.abs((b % 16) - 8)) % 12; return u < 3 ? 13 : u < 6 ? 247 : u < 9 ? 122 : 232; }, (a, b) => { const d = Math.hypot((a % 14) - 7, (b % 14) - 7); return d < 2 ? 13 : d < 4 ? 247 : d < 6 ? 52 : 204; }];
+    [[11, 32, 60], [47, 30, 70], [82, 32, 64], [119, 31, 58]].forEach(([x0, w, h], q) => { for (let a = 0; a < w; a++) { const top = rope(x0 + a), sway = Math.sin(a * 0.42 + q) * 1.6; for (let b = 0; b < h + sway; b++) { const lean = Math.round((b / h) ** 2 * 5 * [1, 0.8, 1.1, 0.9][q]); const edge = a < 2 || a >= w - 2 || b < 3 || b > h + sway - 3; let g = edge ? (q % 2 ? 30 : 247) : quilts[q](a, b); if (!edge && Math.sin(a * 0.42 + q) < -0.82) g = g === 247 ? 204 : g === 204 || g === 232 ? 163 : g; p.set(x0 + a + lean, top + b, g); if (a === 0 || a === w - 1 || b > h + sway - 1) p.set(x0 + a + lean, top + b, 13); } } for (const a of [3, w - 5]) { p.rect(x0 + a, rope(x0 + a) - 3, 2, 7, 13); p.rect(x0 + a, rope(x0 + a) - 2, 1, 5, 232); } });
+    for (let i = 0; i < 120; i++) { const x = r() * W, y = 104 + r() * 16; p.line(x, y, x + 2, y - 3, r() > 0.5 ? 163 : 52); }
+    // the basket
+    poly(p, [[60, 104], [96, 104], [92, 118], [64, 118]], 13); for (let y = 106; y < 117; y += 3) for (let x = 63; x < 93; x += 4) p.rect(x + (y % 2) * 2, y, 3, 2, 163); poly(p, [[62, 105], [68, 98], [80, 101], [90, 97], [94, 105]], 247); p.line(68, 99, 74, 104, 122); p.line(86, 99, 82, 104, 122); p.rect(59, 104, 38, 2, 13);
+  },
+  "photo-booth"(p) {
+    // four flashes, after hours
+    p.wash(0, 0, W, H, (x, y) => 0.04 + (y / H) * 0.14); const r = seeded(37); for (let i = 0; i < 34; i++) p.set(r() * W, r() * 40, r() > 0.5 ? 247 : 122); mast(p, 143, 62, 36, 122, 5);
+    for (const [x, w, t] of [[0, 18, 42], [120, 16, 52], [134, 26, 60]]) { p.rect(x, t, w, 60, 30); for (let y = t + 4; y < 96; y += 7) for (let a = 3; a < w - 3; a += 5) p.rect(x + a, y, 2, 3, r() > 0.62 ? 247 : 13); }
+    p.wash(0, 100, W, 20, (x, y) => 0.2 + Math.max(0, 0.62 - Math.hypot((x - 60) * 0.5, y * 1.6) / 34)); p.rect(0, 100, W, 1, 13); for (let x = -20; x < W; x += 22) p.line(x + 10, 101, x, 119, 30);
+    // the booth
+    p.rect(17, 22, 100, 86, 13); p.wash(19, 24, 96, 82, (x) => 0.58 - (x > 86 ? 0.16 : 0)); p.rect(12, 8, 110, 16, 13); p.rect(14, 10, 106, 12, 247);
+    const L = { P: [30, 17, 30, 16, 16], H: [17, 17, 31, 17, 17], O: [14, 17, 17, 17, 14], T: [31, 4, 4, 4, 4], S: [15, 16, 14, 1, 30] }; [..."PHOTOS"].forEach((ch, i) => L[ch].forEach((row, j) => { for (let b = 0; b < 5; b++) if (row & (16 >> b)) p.rect(37 + i * 11 + b * 1.6, 12 + j * 1.7, 2, 2, 13); })); for (let x = 16; x < 119; x += 6) { p.set(x, 9, 247); p.set(x, 22, 247); }
+    // inside, behind the curtain
+    p.rect(23, 28, 52, 78, 13); p.wash(25, 30, 48, 76, (x, y) => 1 - y / 190); 
+    for (let a = 0; a < 48; a++) { const fold = Math.sin(a * 0.75), b0 = 86 + Math.round(fold * 1.4); if (a < 38) for (let y = 31; y < b0; y++) p.shade(25 + a + (y - 31) * 0.04, y, 0.26 + fold * 0.17 - (a > 35 ? 0.2 : 0)); } p.rect(23, 30, 52, 2, 204); for (let a = 2; a < 40; a += 5) p.rect(25 + a, 29, 2, 4, 13);
+    // two pairs of legs
+    p.rect(30, 95, 34, 3, 13); for (const [x, g] of [[35, 13], [42, 13], [52, 84], [59, 84]]) { p.rect(x, 86, 4, 17, g); } for (const [x, g] of [[33, 30], [40, 30]]) poly(p, [[x, 107], [x, 104], [x + 3, 101], [x + 7, 101], [x + 7, 107]], g); for (const x of [52, 59]) { p.rect(x, 101, 4, 2, 247); poly(p, [[x - 1, 107], [x - 1, 103], [x + 5, 103], [x + 8, 107]], 247); p.rect(x - 1, 106, 9, 1, 13); }
+    // the strip, just dropped
+    p.rect(82, 30, 18, 66, 13); p.rect(83, 31, 16, 64, 247); for (let i = 0; i < 4; i++) { const y = 33 + i * 15.5; p.rect(85, y, 12, 13, 13); p.wash(86, y + 1, 10, 11, 0.62); const h = [0, 1, -1, 0][i]; p.disc(89 + h, y + 5, 2, 247); p.disc(93 - h, y + 6 - (i === 2 ? 2 : 0), 2, i % 2 ? 247 : 204); p.rect(87 + h, y + 2, 4, 2, 13); p.rect(91 - h, y + 4 - (i === 2 ? 2 : 0), 1, 3, 30); p.rect(87, y + 8, 4, 4, 30); p.rect(91, y + 9, 5, 3, 84); }
+    p.rect(104, 34, 9, 9, 13); p.disc(108, 38, 3, 163); p.set(107, 37, 247); p.rect(104, 48, 9, 2, 13); p.rect(104, 54, 9, 14, 13); for (let y = 56; y < 67; y += 3) p.rect(106, y, 5, 1, 204); p.rect(17, 106, 100, 3, 13);
+  },
+  camera(p) {
+    // on the hill at golden hour, with the mast in the frame
+    const r = seeded(41), sky = (q, w, h, sx, sy, k) => { q.wash(0, 0, w, h, (x, y) => 0.42 + (y / h) * 0.34 + Math.max(0, 0.34 - Math.hypot(x - sx, y - sy) / (90 * k))); q.disc(sx, sy, Math.round(11 * k), 247); };
+    sky(p, W, H, 132, 46, 1); for (const [y, a, b] of [[20, 96, 150], [25, 114, 158], [14, 4, 38], [33, 92, 118]]) for (let x = a; x < b; x++) if (Math.sin(x * 0.3 + y) > -0.8) p.rect(x, y, 1, 2, 232);
+    land(p, (x) => 64 + Math.sin(x * 0.05 + 2.4) * 6, 0.5, 0.08); mast(p, 112, 62, 26, 30); land(p, (x) => 80 + Math.sin(x * 0.05 + 4) * 5, 0.32, 0); for (let i = 0; i < 16; i++) { const x = r() * W; tree(p, x | 0, (82 + Math.sin(x * 0.05 + 4) * 5) | 0, 5 + r() * 8, 13); } land(p, (x) => 104 + Math.sin(x * 0.04) * 3, 0.1, 0); for (let i = 0; i < 90; i++) { const x = r() * W; p.line(x, 108 + r() * 10, x + r() * 4 - 2, 101 + r() * 8, r() > 0.7 ? 84 : 13); }
+    // the tripod
+    for (const [x1, x2] of [[48, 24], [60, 60], [70, 94]]) { limb(p, x1, 82, x2, 119, 2, 1.4, 13); p.line(x1 - 1, 82, x2 - 1, 119, 122); } p.rect(44, 77, 31, 6, 13); p.rect(45, 78, 29, 1, 163);
+    // the camera, from behind
+    p.rect(13, 20, 90, 58, 13); p.wash(15, 22, 86, 54, (x, y) => (y < 9 || y > 48 ? 0.72 - y / 300 : 0.16 + ((x * 3 + y * 5) % 7 === 0 ? 0.12 : 0))); p.rect(15, 31, 86, 1, 13); p.rect(15, 70, 86, 1, 13); p.rect(15, 22, 86, 1, 247);
+    p.rect(42, 11, 32, 10, 13); p.rect(44, 13, 28, 8, 163); p.rect(50, 14, 16, 6, 13); p.rect(52, 15, 12, 4, 232); p.rect(20, 14, 16, 7, 13); p.rect(21, 15, 14, 5, 204); for (let x = 22; x < 35; x += 2) p.rect(x, 15, 1, 5, 84); p.rect(82, 15, 10, 6, 13); p.rect(83, 16, 8, 3, 247); p.rect(77, 17, 4, 4, 13);
+    // what it sees
+    const v = new PixelBuffer(56, 34); sky(v, 56, 34, 41, 14, 0.62); for (let x = 0; x < 56; x++) { for (let y = (22 + Math.sin(x * 0.12 + 1) * 2) | 0; y < 34; y++) v.shade(x, y, 0.52); } mast(v, 18, 24, 19, 13, 4); for (let x = 0; x < 56; x++) for (let y = (28 + Math.sin(x * 0.1 + 3) * 2) | 0; y < 34; y++) v.shade(x, y, 0.14);
+    p.rect(20, 33, 60, 37, 13); for (let y = 0; y < 34; y++) for (let x = 0; x < 56; x++) p.set(22 + x, 35 + y, v.pixels[y * 56 + x]); for (const [x, y, a, b] of [[24, 37, 1, 1], [75, 37, -1, 1], [24, 66, 1, -1], [75, 66, -1, -1]]) { p.line(x, y, x + a * 6, y, 247); p.line(x, y, x, y + b * 5, 247); } p.rect(34, 45, 12, 1, 247); p.rect(34, 58, 12, 1, 247); p.rect(34, 45, 1, 14, 247); p.rect(45, 45, 1, 14, 247);
+    for (const [x, y, q] of [[91, 40, 5], [91, 54, 3], [91, 64, 3]]) { p.disc(x, y, q, 13); p.disc(x, y, q - 1, 163); if (q > 4) { p.disc(x, y, 1, 13); p.set(x - 2, y, 13); p.set(x + 2, y, 13); } } p.disc(97, 27, 1, 247);
+    // the strap
+    for (let t = 0; t < 1; t += 0.006) { const x = 13 - Math.sin(t * 3.14) * 9, y = 26 + t * 58; p.rect(x, y, 3, 2, 30); if ((t * 60 | 0) % 3 === 0) p.set(x + 1, y, 204); }
+  },
+  calendar(p) {
+    // one hill, one tree, one year
+    const r = seeded(52), ground = (x) => 82 + Math.sin(x * 0.04 + 0.4) * 5;
+    for (let s = 0; s < 4; s++) {
+      const x0 = s * 40, clip = new PixelBuffer(W, H); const q = clip; q.pixels.set(p.pixels);
+      const top = [0.8, 0.96, 0.6, 0.34][s]; q.wash(0, 0, W, H, (x, y) => top + (y / 90) * (s === 3 ? 0.36 : 0.16));
+      if (s === 1) { q.disc(66, 19, 8, 247); ring(q, 66, 19, 10, 204); } if (s === 0) for (let i = 0; i < 26; i++) { const x = r() * 40, y = r() * 70; q.line(x, y, x - 2, y + 5, 122); }
+      const far = (x) => 66 + Math.sin(x * 0.05 + 1) * 5; for (let x = x0; x < x0 + 40; x++) for (let y = far(x) | 0; y < H; y++) q.shade(x, y, [0.62, 0.58, 0.5, 0.86][s]); if (s === 2) mast(q, 103, 66, 38, 30, 6);
+      for (let x = x0; x < x0 + 40; x++) { const g = ground(x); for (let y = g | 0; y < H; y++) q.shade(x, y, [0.44, 0.34, 0.4, 0.98][s] - (y - g) / 300); }
+      const tx = x0 + 19, ty = ground(tx) + 4, bark = s === 3 ? 13 : 30;
+      limb(q, tx, ty, tx, ty - 22, 2.4, 1.6, bark); const tips = []; const branch = (x, y, a, l, w) => { const u = x + Math.cos(a) * l, v = y + Math.sin(a) * l; limb(q, x, y, u, v, w, w * 0.6, bark); if (l > 4) { branch(u, v, a - 0.52, l * 0.7, w * 0.6); branch(u, v, a + 0.46, l * 0.72, w * 0.6); } else tips.push([u, v]); }; branch(tx, ty - 20, -1.57, 12, 1.5);
+      if (s === 0) for (const [x, y] of tips) for (let i = 0; i < 7; i++) q.disc(Math.round(x + r() * 9 - 4.5), Math.round(y + r() * 7 - 3.5), r() > 0.5 ? 1 : 0, r() > 0.25 ? 247 : 163);
+      if (s === 1) for (const [x, y] of tips) for (let b = -5; b < 6; b++) for (let a = -6; a < 7; a++) if (a * a + b * b < 26 + r() * 10) q.shade(x + a, y + b, 0.2 + (a - b < -2 ? 0.24 : 0) + r() * 0.1);
+      if (s === 2) { for (const [x, y] of tips) for (let i = 0; i < 6; i++) q.rect(x + r() * 8 - 4, y + r() * 7 - 3, 2, 1, r() > 0.45 ? 84 : 232); for (let i = 0; i < 26; i++) q.rect(x0 + r() * 38, ty - 3 + r() * 14, 2, 1, r() > 0.5 ? 232 : 13); for (let i = 0; i < 7; i++) q.rect(x0 + 20 + r() * 18, 40 + r() * 40, 2, 1, 30); }
+      if (s === 3) { for (const [x, y] of tips) q.rect(x - 1, y - 1, 3, 1, 247); for (let i = 0; i < 46; i++) q.set(x0 + r() * 40, r() * 82, 247); q.disc(x0 + 31, Math.round(ground(x0 + 31)) + 6, 4, 247); ring(q, x0 + 31, Math.round(ground(x0 + 31)) + 6, 4, 122); q.disc(x0 + 31, Math.round(ground(x0 + 31)), 2, 247); ring(q, x0 + 31, Math.round(ground(x0 + 31)), 3, 122); q.rect(x0 + 29, ground(x0 + 31) - 5, 5, 3, 13); q.set(x0 + 30, ground(x0 + 31), 13); q.set(x0 + 32, ground(x0 + 31), 13); }
+      for (let y = 0; y < H; y++) for (let x = x0; x < x0 + 40; x++) p.set(x, y, q.pixels[y * W + x]);
+    }
+    for (let i = 0; i < 12; i++) { const x = 72 + i * 4; if (i < 3) p.line(x - 3, 28 - i * 5, x, 30 - i * 5, 13), p.line(x, 30 - i * 5, x + 3, 28 - i * 5, 13); }
+    // the days, along the foot of it
+    p.rect(0, 101, W, 19, 247); p.rect(0, 101, W, 1, 13); for (let i = 0; i < 52; i++) { const x = 3 + (i % 26) * 6, y = 105 + ((i / 26) | 0) * 7; p.rect(x, y, 4, 5, i < 41 ? 163 : i === 41 ? 13 : 232); if (i < 41 && i % 7 === 3) p.rect(x + 1, y + 1, 2, 2, 30); } p.rect(3 + 15 * 6 - 1, 111, 6, 7, 13); p.rect(3 + 15 * 6 + 1, 113, 2, 3, 247);
+    for (const x of [40, 80, 120]) { p.rect(x - 1, 0, 2, 101, 247); p.rect(x + 1, 0, 1, 101, 13); }
+  },
+  calculator(p) {
+    // the block on the corner, working late
+    const r = seeded(61); p.wash(0, 0, W, H, (x, y) => 0.05 + (y / H) * 0.3); for (let i = 0; i < 60; i++) p.set(r() * W, r() * 70, r() > 0.6 ? 247 : 122); ring(p, 139, 18, 8, 247, 9);
+    land(p, (x) => 88 + Math.sin(x * 0.06) * 4, 0.16, 0); mast(p, 14, 90, 46, 163, 6); for (const [x, f, w, h] of [[-4, 110, 16, 14], [22, 109, 14, 11], [128, 109, 15, 13], [147, 111, 16, 18]]) house(p, x, f, w, h, 52, 13, 247);
+    p.wash(0, 108, W, 12, (x, y) => 0.12 + Math.max(0, 0.42 - Math.abs(x - 80) / 110)); p.rect(0, 108, W, 1, 13);
+    // the building
+    poly(p, [[118, 14], [126, 20], [126, 110], [118, 110]], 13); p.rect(40, 12, 79, 99, 13); p.wash(42, 14, 75, 96, (x, y) => 0.42 - y / 420 + (y % 6 === 0 || (x + ((y / 6) | 0) % 2 * 5) % 10 === 0 ? -0.1 : 0)); p.rect(37, 9, 85, 5, 13); p.rect(37, 9, 85, 1, 204); for (let x = 40; x < 120; x += 4) p.rect(x, 14, 2, 2, 13);
+    for (const x of [51, 104]) p.rect(x, 4, 1, 6, 122); p.rect(82, 1, 13, 9, 13); p.rect(83, 2, 11, 7, 84); for (let y = 3; y < 9; y += 2) p.rect(83, y, 11, 1, 13);
+    // the sign across the top
+    p.rect(46, 19, 67, 17, 13); p.rect(47, 20, 65, 15, 30); p.rect(48, 21, 63, 13, 232); text(p, 64, 22, "1225", 163, 2); text(p, 66, 23, "", 13, 2); p.rect(48, 21, 63, 13, 232); text(p, 56, 23, "12.5x8", 13, 2);
+    // the keys: people home, people out
+    const keys = ["789/", "456x", "123-", "0.=+"], out = "4-3."; keys.forEach((row, j) => [...row].forEach((k, i) => { const x = 47 + i * 17, y = 40 + j * 15; const lit = !out.includes(k); p.rect(x, y, 14, 12, 13); p.rect(x + 1, y + 1, 12, 10, lit ? (i === 3 ? 204 : 247) : 52); if (lit) p.wash(x + 1, y + 7, 12, 4, i === 3 ? 0.68 : 0.9); text(p, x + 4, y + 1, k, lit ? 13 : 122, 2); p.rect(x - 1, y + 12, 16, 1, 204); }));
+    p.rect(71, 99, 17, 12, 13); p.rect(73, 101, 13, 10, 247); p.rect(79, 101, 1, 10, 13); p.rect(68, 97, 23, 3, 122); p.disc(76, 106, 0, 13);
+    // a bicycle by the door
+    for (const x of [98, 110]) ring(p, x, 109, 4, 204); p.line(98, 109, 102, 103, 204); p.line(102, 103, 108, 103, 204); p.line(108, 103, 110, 109, 204); p.line(98, 109, 104, 109, 204); p.line(104, 109, 108, 103, 204); p.rect(100, 101, 4, 1, 247); p.line(108, 103, 108, 100, 204); p.rect(108, 100, 3, 1, 204);
+  },
+  bulletin(p) {
+    // the board on the hill, first thing
+    const r = seeded(71); p.wash(0, 0, W, H, (x, y) => 0.98 - Math.max(0, 0.34 - y / 160)); p.disc(18, 40, 11, 247); ring(p, 18, 40, 12, 204);
+    land(p, (x) => 58 + Math.sin(x * 0.05 + 3) * 6, 0.66, 0.08); mast(p, 146, 62, 42, 52, 6); land(p, (x) => 76 + Math.sin(x * 0.045 + 1) * 5, 0.5, 0); for (const [x, f] of [[2, 84], [136, 80], [148, 84]]) house(p, x, f, 11, 8, 232, 30, 30); for (let i = 0; i < 9; i++) tree(p, (r() * W) | 0, 84, 5 + r() * 7, 52); land(p, (x) => 95 + Math.sin(x * 0.05 + 2) * 3, 0.3, 0); for (let i = 0; i < 150; i++) { const x = r() * W, y = 100 + r() * 20; p.line(x, y, x + r() * 3 - 1, y - 4, r() > 0.6 ? 122 : 30); } poly(p, [[70, 120], [84, 96], [92, 96], [112, 120]], (x, y) => 0.7 - (y - 96) / 160);
+    // posts, roof, lamp
+    for (const x of [27, 126]) { p.rect(x, 22, 6, 90, 13); p.rect(x + 1, 22, 1, 88, 122); }
+    poly(p, [[80, 1], [146, 20], [146, 27], [14, 27], [14, 20]], 13); for (let y = 5; y < 26; y += 4) { const w = Math.min(64, (y - 1) * 3.4); for (let x = -w; x < w; x += 7) p.rect(80 + x + ((y >> 2) % 2) * 3, y, 5, 2, 84); } p.rect(15, 24, 130, 2, 163);
+    p.rect(30, 29, 99, 62, 13); p.wash(33, 32, 93, 56, (x, y) => 0.52 + ((x * 7 + y * 13) % 11 === 0 ? -0.18 : 0));
+    const note = (x, y, w, h, g, d, mark) => { poly(p, [[x + 2, y + 2], [x + w + 2, y + d + 2], [x + w - d + 2, y + h + d + 2], [x - d + 2, y + h + 2]], 30); poly(p, [[x, y], [x + w, y + d], [x + w - d, y + h + d], [x - d, y + h]], g); mark?.(x, y); p.disc(Math.round(x + w / 2), Math.round(y + 2 + d / 2), 1, 13); p.set(x + w / 2, y + 1 + d / 2, 247); };
+    const lines = (n, w, g = 84) => (x, y) => { for (let i = 0; i < n; i++) p.rect(x + 3, y + 6 + i * 3, w - (i === n - 1 ? 7 : (i % 2) * 2), 1, g); };
+    note(37, 34, 24, 21, 247, 1, lines(5, 18)); note(66, 35, 19, 25, 204, -1, (x, y) => { p.rect(x + 3, y + 5, 13, 11, 13); p.rect(x + 4, y + 6, 11, 9, 163); ring(p, x + 11, y + 9, 1, 247, 2); for (let i = 0; i < 11; i++) p.line(x + 4 + i, y + 14 - Math.abs(5 - i) * 0.6, x + 4 + i, y + 14, 30); lines(2, 13)(x, y + 12); }); note(92, 34, 28, 17, 247, 1, lines(4, 22)); note(36, 61, 20, 22, 232, -1, (x, y) => { for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) p.rect(x + 4 + i * 5, y + 6 + j * 5, 3, 3, (i + j) % 2 ? 13 : 122); }); note(62, 65, 27, 18, 247, 1, lines(4, 21)); note(95, 56, 25, 28, 30, -1, (x, y) => { p.disc(x + 12, y + 12, 6, 247); p.disc(x + 15, y + 10, 5, 30); for (let i = 0; i < 6; i++) p.set(x + 3 + i * 4, y + 6 + (i * 7) % 13, 247); lines(2, 18, 204)(x, y + 16); });
+    // one corner lifting in the wind, and the next note on its way
+    poly(p, [[119, 78], [124, 72], [125, 80]], 204); poly(p, [[136, 100], [150, 96], [153, 107], [139, 111]], 247); for (let i = 0; i < 3; i++) p.line(140, 102 + i * 3, 149, 99.5 + i * 3, 122); limb(p, 159, 116, 151, 107, 6, 3, 13);
+  },
+  video(p) {
+    // the last film of the summer, in the field
+    const r = seeded(83); p.wash(0, 0, W, H, (x, y) => 0.04 + (y / H) * 0.22); for (let i = 0; i < 70; i++) p.set(r() * W, r() * 60, r() > 0.6 ? 247 : 122);
+    land(p, (x) => 66 + Math.sin(x * 0.05 + 1) * 5, 0.16, 0); mast(p, 14, 68, 40, 163, 5); land(p, (x) => 80 + Math.sin(x * 0.05) * 2, 0.1, 0);
+    for (let y = 14; y < 112; y++) for (let x = 24; x < 146; x++) { const t = (112 - y) / 98; if (Math.abs(x - 84) < 4 + t * 54 && (x + y) % 2) p.shade(x, y, 0.2 + t * 0.1); }
+    for (const x of [30, 136]) p.rect(x, 12, 3, 76, 13); p.rect(28, 10, 113, 66, 13); p.rect(31, 13, 107, 60, 247);
+    // the picture: a train, coming in
+    p.wash(33, 15, 103, 56, (x, y) => 0.9 - y / 190); for (let i = 0; i < 9; i++) p.disc(Math.round(92 + i * 4.4), Math.round(24 - Math.sin(i * 0.8) * 3), 3 + (i % 3), 247); for (let x = 33; x < 136; x++) for (let y = (52 + Math.sin(x * 0.07) * 4) | 0; y < 71; y++) p.shade(x, y, 0.5); poly(p, [[50, 71], [82, 50], [92, 50], [122, 71]], 122); for (let i = 0; i < 6; i++) p.rect(56 + i * 4.5, 68 - i * 3.4, 60 - i * 8.6, 1.5, 30); p.line(60, 71, 84, 50, 13); p.line(112, 71, 90, 50, 13); p.disc(87, 42, 13, 13); p.rect(74, 42, 27, 15, 13); p.disc(87, 42, 10, 84); p.disc(87, 42, 8, 30); p.disc(87, 38, 3, 247); p.rect(84, 22, 7, 9, 13); p.rect(82, 21, 11, 2, 13); poly(p, [[74, 57], [101, 57], [106, 64], [69, 64]], 13); for (let i = 0; i < 6; i++) p.rect(73 + i * 5, 58, 1, 6, 163);
+    p.rect(33, 15, 2, 56, 204);
+    // everyone watching
+    for (const [y, n, k] of [[88, 11, 2], [99, 8, 3], [112, 6, 5]]) for (let i = 0; i < n; i++) { const x = ((i + 0.5) / n) * 150 + 5 + r() * 5 - 2; if (Math.abs(x - 84) < k * 2.4) continue; p.disc(Math.round(x), y, k, 13); poly(p, [[x - k * 2, y + k * 4], [x - k * 1.7, y + k * 1.5], [x, y + k], [x + k * 1.7, y + k * 1.5], [x + k * 2, y + k * 4]], 13); for (let g = 3.5; g < 5.9; g += 0.1) p.set(x + Math.cos(g) * k, y + Math.sin(g) * k, 163); if (r() > 0.6) p.rect(x - k, y - k - 1, k * 2, 2, 13); }
+    p.rect(76, 108, 17, 10, 13); p.rect(77, 109, 15, 8, 84); p.disc(80, 105, 4, 13); p.disc(89, 104, 4, 13); p.disc(80, 105, 2, 163); p.disc(89, 104, 2, 163); p.rect(82, 111, 5, 3, 247);
+  },
+};

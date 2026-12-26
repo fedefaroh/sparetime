@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import Machine from "@/components/sparetime/Machine";
+import HomeShelf from "@/components/sparetime/HomeShelf";
 import HomeView from "@/components/sparetime/HomeView";
 import HomeWorkspace from "@/components/sparetime/HomeWorkspace";
 import PaneReveal from "@/components/sparetime/PaneReveal";
@@ -23,9 +24,9 @@ import { useCloseProgram } from "@/hooks/useCloseProgram";
 
 /**
  * The Sparetime environment for /desktop (home) and every /program/{id}
- * route. `activeId` is the open program and `children` its window. The
- * Program Library stays usable with a program open: selecting another program
- * switches straight to it.
+ * route. `activeId` is the open program and `children` its window. At home the
+ * programs stand on a shelf under the window; with a program open they are the
+ * Program Library beside it, where selecting another switches straight to it.
  */
 export default function Desktop({ activeId = null, children }) {
   const navigate = useNavigate();
@@ -63,7 +64,7 @@ export default function Desktop({ activeId = null, children }) {
     }
     const next = returnTargetRef.current;
     const icon = next?.id ? document.getElementById(`program-${next.id}`) : null;
-    // Its group may be folded away: then its heading takes the focus.
+    // It may stand on another shelf: then that shelf's button takes the focus.
     const heading = next?.id ? document.getElementById(`group-${programEntry(next.id)?.category}`) : null;
     const target = [icon, heading].find((element) => element?.getClientRects().length) ?? shellRef.current;
     target?.focus({ preventScroll: true });
@@ -113,7 +114,7 @@ export default function Desktop({ activeId = null, children }) {
       }
       workspace={workspace}
       bar={<SystemBar hint={hint} hideRadio={activeId === "radio"} onOpenClock={activeId === "clock" ? undefined : () => openProgram(programEntry("clock"), { view: "timers" })} />}
-      library={
+      library={activeId ? (
         <ProgramLibrary
           programs={programs}
           activeId={activeId}
@@ -121,7 +122,7 @@ export default function Desktop({ activeId = null, children }) {
           onOpen={openProgram}
           onHint={setHint}
         />
-      }
+      ) : <HomeShelf programs={programs} onOpen={openProgram} onHint={setHint} />}
     />
     {arriving ? <PaneReveal returning={returning} onDone={arrived} /> : null}
     </>

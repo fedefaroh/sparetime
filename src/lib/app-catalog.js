@@ -247,6 +247,7 @@ const ENTRIES = [
 
 export const APP_STORE_PROGRAMS = ENTRIES.map((program) => ({
   ...program,
+  cover: `/covers/${program.id}.png`,
   screenshot: `/store/${program.id}.jpg`,
   ...appRelease(program.id),
   availability: getProgramAvailability(program.id),

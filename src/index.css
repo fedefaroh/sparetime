@@ -578,17 +578,45 @@
   .st-machine[data-layout="pocket"] .st-machine-work { padding: var(--st-workspace-pad); }
 }
 
-/* Phones at home: the view, then every program as an icon under its group's name. */
+/* Home: the window, and under it every program on a shelf against the same dark wall. */
+.st-shelf {
+  --st-glyph-size: 48px;
+  --st-shelf-row: 106px;
+  --st-focus: var(--st-display-text);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 0;
+  background-color: var(--st-view);
+  color: var(--st-display-text);
+}
+/* One ledge to a row, drawn as pixels, moving with the rows when they scroll. */
+.st-shelf-row {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: flex-start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='106' preserveAspectRatio='none'%3E%3Cpath fill='%23a3a3a3' d='M0 60h8v2H0z'/%3E%3Cpath fill='%23545454' d='M0 62h8v3H0z'/%3E%3C/svg%3E") 0 0 / 8px var(--st-shelf-row) repeat local;
+}
+.st-shelf-row li { width: min(33.33%, 8rem); height: var(--st-shelf-row); }
+.st-shelf .st-nav-item { color: inherit; }
+.st-shelf-row .st-nav-item { height: 100%; flex-direction: column; justify-content: flex-start; gap: 9px; padding: 12px 4px 0; font-size: 14px; text-align: center; }
+.st-shelf-row .st-nav-label { max-width: 100%; white-space: normal; }
+.st-shelf .st-nav-item:hover, .st-shelf .st-nav-item:active { background-color: transparent; }
+.st-shelf .st-nav-item:hover .st-nav-label { text-decoration: underline; text-underline-offset: 3px; }
+.st-shelf-empty { padding: 26px var(--st-space-4); font-size: 15px; }
+.st-shelf-foot { flex: none; padding: var(--st-space-2) var(--st-space-3) var(--st-space-3); }
+.st-shelf-tabs { display: flex; gap: var(--st-space-2); overflow-x: auto; padding: 4px; }
+.st-shelf-tabs .st-button { flex: none; }
+.st-shelf-tabs [aria-pressed="true"], .st-shelf-tabs [aria-pressed="true"]:hover { border-color: var(--st-display-text); background-color: var(--st-display-text); color: var(--st-view); }
+.st-shelf-system { --st-glyph-size: 24px; display: grid; grid-template-columns: 1fr 1fr; padding-top: 4px; }
+.st-shelf-system .st-nav-item { min-height: var(--st-touch); justify-content: center; }
+
 @media (max-width: 899px) {
-  .st-machine[data-layout="home"] .st-machine-library { --st-glyph-size: 28px; padding: 0 var(--st-space-2) var(--st-space-4); }
-  .st-machine[data-layout="home"] .st-nav-scroll { overflow: visible; padding: 0; }
-  .st-machine[data-layout="home"] .st-nav-group { padding: 0; border: 0; }
-  .st-machine[data-layout="home"] .st-nav-name { display: block; }
-  .st-machine[data-layout="home"] .st-nav-head { display: none; }
-  .st-machine[data-layout="home"] .st-nav-group[data-folded="true"] li { display: block; }
-  .st-machine[data-layout="home"] .st-nav-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 0; }
-  .st-machine[data-layout="home"] .st-nav-item { min-height: 72px; height: 100%; flex-direction: column; justify-content: flex-start; gap: 8px; padding: 8px 2px; font-size: 13px; text-align: center; }
-  .st-machine[data-layout="home"] .st-nav-label { max-width: 100%; white-space: normal; }
   /* Nothing is hovered on a phone, so at home the bar appears only for Radio. */
   .st-machine[data-layout="home"] .st-machine-bar:not(:has(button)) { display: none; }
 }
@@ -601,6 +629,24 @@
     grid-template-rows: auto minmax(0, 1fr) auto;
     grid-template-areas: "head head" "work lib" "bar bar";
   }
+}
+
+@media (min-width: 900px) {
+  .st-machine[data-layout="home"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "head" "work" "lib" "bar";
+  }
+  /* A little over two rows, so a third shows itself. */
+  .st-shelf-row { max-height: calc(var(--st-shelf-row) * 2.34); padding: 0 var(--st-space-6); }
+  .st-shelf-row li { width: 112px; }
+  .st-shelf-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--st-space-6); padding: var(--st-space-2) var(--st-space-6) var(--st-space-3); }
+  .st-shelf-system { display: flex; padding: 0; }
+  .st-shelf-system .st-nav-item { width: auto; }
+}
+/* A short screen keeps room for the window: one shelf, and the next one showing. */
+@media (min-width: 900px) and (max-height: 759px) {
+  .st-shelf-row { max-height: calc(var(--st-shelf-row) * 1.34); }
 }
 
 /* Stage on constrained desktop widths: an icon-only library, names kept
@@ -643,13 +689,6 @@
 }
 .st-nav-scroll { min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; padding: var(--st-space-2); }
 .st-nav-group[data-folded="true"] li:not([data-open]) { display: none; }
-.st-nav-name {
-  display: none;
-  padding: 12px 8px 2px;
-  color: var(--st-ink-soft);
-  font-size: 14px;
-  font-weight: 400;
-}
 .st-nav-head {
   display: flex;
   width: 100%;
@@ -1108,8 +1147,7 @@
 [data-window-wide="true"] .st-store-wall { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .st-store-picture { display: block; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); background: var(--st-surface-2); }
 .st-store-picture:hover, li:focus-within > .st-store-picture { border-color: var(--st-ink); }
-/* The pictures show a whole window: come in past its frame. */
-.st-store-picture img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 72% 60%; transform: scale(1.12); }
+.st-store-picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .st-store-picture-pick { height: 100%; min-height: 13rem; border: 0; border-radius: 0; }
 .st-store-name { min-height: var(--st-touch); min-width: var(--st-touch); overflow-wrap: anywhere; padding: 10px 2px; text-align: left; font-weight: 600; line-height: 1.25; }
 .st-store-name:hover { text-decoration: underline; text-underline-offset: 3px; }

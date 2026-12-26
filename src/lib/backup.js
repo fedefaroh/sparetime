@@ -7,7 +7,7 @@
 // access or anything else. No React.
 import { APPEARANCE_KEY } from "./appearance.js";
 import { CALENDAR_KEY, calendarText, parseCalendar } from "./calendar-store.js";
-import { FOLDED_KEY } from "./program-groups.js";
+import { FOLDED_KEY, SHELF_KEY } from "./program-groups.js";
 import { NOTES_KEY, parseNotebook } from "./notes-store.js";
 import { NAME_KEY } from "./person.js";
 import { PROGRAM_ORDER_KEY } from "./program-order.js";
@@ -24,6 +24,7 @@ export const SETTINGS_KEYS = [
   APPEARANCE_KEY,
   PROGRAM_ORDER_KEY,
   FOLDED_KEY,
+  SHELF_KEY,
   RADIO_KEY,
   "sparetime.system-sounds",
   "sparetime.reduce-motion",
