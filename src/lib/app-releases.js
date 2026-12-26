@@ -32,7 +32,7 @@ const APPS = {
       release("1.0", "2026-12-20", FIRST),
     ],
   },
-  calculator: { saves: null, releases: [release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
+  calculator: { saves: "Your tape and the number in memory", releases: [release("2.0", "2026-12-26", "A roll of paper that keeps every sum, with room for a word beside each.", "Percent, a memory, a sign key and Undo.", "Split a bill, convert, and count the days between two dates.", "Soft key and paper sounds, with their own off switch."), release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
   internet: {
     saves: "The pages you keep, and which ones you’ve read",
     releases: [

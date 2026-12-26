@@ -1,46 +1,42 @@
+import { OP_LABEL } from "@/lib/calculator-engine";
+
+const digit = (value, more) => ({ label: value, action: { type: "digit", digit: value }, ...more });
+const operator = (op, name) => ({ label: OP_LABEL[op], name, action: { type: "operator", op } });
 const KEYS = [
+  { label: "MC", name: "Empty the memory", action: { type: "forget" }, small: true, needs: "memory" },
+  { label: "MR", name: "Use the number in memory", action: { type: "recall" }, small: true, needs: "memory" },
+  { label: "M+", name: "Add to memory", action: { type: "remember" }, small: true },
+  { label: "Undo", name: "Undo", action: { type: "undo" }, small: true, needs: "undo" },
   { label: "C", name: "Clear", action: { type: "clear" } },
-  { label: "Del", name: "Backspace", action: { type: "backspace" } },
-  { label: "÷", name: "Divide", action: { type: "operator", op: "/" } },
-  { label: "×", name: "Multiply", action: { type: "operator", op: "*" } },
-  { label: "7", action: { type: "digit", digit: "7" } },
-  { label: "8", action: { type: "digit", digit: "8" } },
-  { label: "9", action: { type: "digit", digit: "9" } },
-  { label: "-", name: "Subtract", action: { type: "operator", op: "-" } },
-  { label: "4", action: { type: "digit", digit: "4" } },
-  { label: "5", action: { type: "digit", digit: "5" } },
-  { label: "6", action: { type: "digit", digit: "6" } },
-  { label: "+", name: "Add", action: { type: "operator", op: "+" } },
-  { label: "1", action: { type: "digit", digit: "1" } },
-  { label: "2", action: { type: "digit", digit: "2" } },
-  { label: "3", action: { type: "digit", digit: "3" } },
-  { label: "=", name: "Equals", action: { type: "equals" }, span: "row-span-2" },
-  { label: "0", action: { type: "digit", digit: "0" }, span: "col-span-2" },
+  { label: "±", name: "Change the sign", action: { type: "sign" } },
+  { label: "%", name: "Percent", action: { type: "percent" } },
+  operator("/", "Divide"),
+  digit("7"), digit("8"), digit("9"), operator("*", "Multiply"),
+  digit("4"), digit("5"), digit("6"), operator("-", "Subtract"),
+  digit("1"), digit("2"), digit("3"), operator("+", "Add"),
+  digit("0"),
   { label: ".", name: "Decimal point", action: { type: "decimal" } },
+  { label: "Del", name: "Delete the last digit", action: { type: "backspace" } },
+  { label: "=", name: "Equals", action: { type: "equals" }, main: true },
 ];
 
-const BASE =
-  "st-hand flex items-center justify-center border border-[var(--st-border-strong)] text-lg active:opacity-75";
-
-export default function CalculatorKeypad({ pendingOp, onAction }) {
+/** The keys. `can` says whether there is a memory to use and anything to undo. */
+export default function CalculatorKeypad({ pendingOp, can, onAction }) {
   return (
-    <div className="grid auto-rows-[3.5rem] grid-cols-4 gap-2">
+    <div role="group" aria-label="Keys" className="st-calc-keys">
       {KEYS.map((key) => {
         const isOp = key.action.type === "operator";
         const active = isOp && key.action.op === pendingOp;
-        const tone = active
-          ? "st-on"
-          : isOp || key.action.type === "equals"
-            ? "bg-[var(--st-paper-deep)] hover:bg-[var(--st-line)]"
-            : "bg-[var(--st-surface)] hover:bg-[var(--st-paper-deep)]";
+        const off = key.needs && !can[key.needs];
         return (
           <button
             key={key.label}
             type="button"
             aria-label={key.name}
             aria-pressed={isOp ? active : undefined}
-            onClick={() => onAction(key.action)}
-            className={`${BASE} ${tone} ${key.span ?? ""}`}
+            aria-disabled={off || undefined}
+            onClick={() => (off ? null : onAction(key.action))}
+            className={`st-hand st-calc-key ${key.small ? "is-small" : ""} ${isOp ? "is-op" : ""} ${key.main ? "is-main" : ""} ${active ? "st-on" : ""}`}
           >
             {key.label}
           </button>
