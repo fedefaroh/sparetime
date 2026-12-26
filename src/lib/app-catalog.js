@@ -256,8 +256,28 @@ export const APP_STORE_IDS = APP_STORE_PROGRAMS.map((program) => program.id);
 export const APP_STORE_ID_SET = new Set(APP_STORE_IDS);
 export const BUILT_IN_ID_SET = new Set(APP_STORE_PROGRAMS.filter((program) => program.builtIn).map((program) => program.id));
 
-/** The app on the App Store's front page. Change it here. */
-export const FEATURED_ID = "chess";
+/** The App Store's front page, by what someone feels like doing. Every app sits on one shelf. */
+export const SHELVES = [
+  { id: "five", name: "Five minutes", line: "Quick to start, easy to leave.", apps: ["falcon", "dice", "mothlight", "last-kick"] },
+  { id: "friend", name: "With a friend", line: "Pull up a chair. They’re good alone, too.", apps: ["chess", "tic-tac-toe", "roundhouse", "hangman"] },
+  { id: "settle", name: "Settle in", line: "Something to stay with.", apps: ["signal-room", "exchange", "internet", "radio", "video"] },
+  { id: "make", name: "Make something", line: "Small things, made by you.", apps: ["pixel-draw", "pattern-maker", "photo-booth", "camera"] },
+  { id: "everyday", name: "Everyday", line: "For keeping track of things.", apps: ["notes", "calendar", "clock", "calculator"] },
+  { id: "together", name: "Together", line: "Other people, at an easy pace.", apps: ["bulletin"] },
+];
+
+// Today's pick goes round these, a day each.
+const PICKS = ["mothlight", "chess", "signal-room", "last-kick", "pixel-draw", "hangman", "radio", "exchange", "roundhouse", "internet", "pattern-maker", "tic-tac-toe", "clock"];
+
+/** The app put forward on a day, by the visitor's own calendar, among the ones that can be opened. */
+export function pickFor(date, programs) {
+  const choices = PICKS.map((id) => programs.find((program) => program.id === id)).filter(Boolean);
+  const day = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000);
+  return choices[((day % choices.length) + choices.length) % choices.length] ?? null;
+}
+
+/** What an app's button says. */
+export const appVerb = ({ id, category }) => (category === "play" || id === "exchange" ? "Play" : "Open");
 
 /** Store sections, in shelf order. Labels come from CATEGORIES in machine.js. */
 export const APP_STORE_SECTIONS = ["everyday", "make", "play", "listen", "together"];

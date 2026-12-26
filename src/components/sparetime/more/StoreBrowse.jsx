@@ -1,101 +1,77 @@
-import StoreFeatured from "@/components/sparetime/more/StoreFeatured";
+import StorePick from "@/components/sparetime/more/StorePick";
 import StoreRow from "@/components/sparetime/more/StoreRow";
-import { APP_STORE_SECTIONS, FEATURED_ID } from "@/lib/app-catalog";
-import { closedNote } from "@/lib/availability";
+import StoreTile from "@/components/sparetime/more/StoreTile";
+import { useMinute } from "@/hooks/useMinute";
+import { SHELVES, pickFor } from "@/lib/app-catalog";
 import { latestReleases, shortReleaseDate } from "@/lib/app-releases";
 import { searchApps } from "@/lib/app-search";
+import { closedNote } from "@/lib/availability";
 import { CATEGORIES } from "@/lib/machine";
 
-// Two columns only when each has room for its text and button.
-const LIST = "grid gap-x-6 grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))]";
+// Until the day is known: written as a calendar day, so the server and every time zone agree on it.
+const ANY_DAY = new Date(2026, 0, 1);
 
-/** The App Store's front page: search, categories, the featured app, what's new, then every app by category. */
-export default function StoreBrowse({ programs, query, category, onQuery, onCategory, isInstalled, onShow, onInstall, onOpen }) {
+/** The App Store's wall: today's pick and the shelves, one category, or what a search found. */
+export default function StoreBrowse({ programs, query, category, onShowAll, onShow, onStart }) {
+  const today = useMinute();
   const searching = query.trim() !== "";
-  const sections = APP_STORE_SECTIONS.filter((id) => programs.some((program) => program.category === id)); // none is ever shown empty
   const inCategory = category ? programs.filter((program) => program.category === category) : programs;
-  const results = searchApps(inCategory, query);
-  const featured = programs.find((program) => program.id === FEATURED_ID && !closedNote(program.id));
-  const row = (program, extra) => (
-    <StoreRow key={program.id} program={program} installed={isInstalled(program.id)} onShow={onShow} onInstall={onInstall} onOpen={onOpen} {...extra} />
+  const wall = (list) => (
+    <ul className="st-store-wall">
+      {list.map((program) => <StoreTile key={program.id} program={program} onShow={onShow} onStart={onStart} />)}
+    </ul>
   );
 
+  if (searching) {
+    const results = searchApps(inCategory, query);
+    const count = results.length === 0 ? "No apps match" : results.length === 1 ? "1 app matches" : `${results.length} apps match`;
+    return (
+      <>
+        <p role="status" className="text-sm text-[var(--st-ink-soft)]">{count} “{query.trim()}”{category ? ` in ${CATEGORIES[category].label}` : ""}.</p>
+        {results.length > 0 ? wall(results) : <button type="button" onClick={onShowAll} className="st-hand st-button">Show all apps</button>}
+      </>
+    );
+  }
+
+  if (category) {
+    return (
+      <section aria-labelledby="store-category">
+        <h3 id="store-category" className="st-title mb-3">{CATEGORIES[category].label}</h3>
+        {wall(inCategory)}
+      </section>
+    );
+  }
+
+  const open = programs.filter((program) => !closedNote(program.id));
+  const pick = pickFor(today ?? ANY_DAY, open);
   return (
     <>
-      <div className="space-y-3">
-        <input
-          type="search"
-          value={query}
-          maxLength={60}
-          aria-label="Search apps"
-          placeholder="Search apps"
-          autoComplete="off"
-          onChange={(event) => onQuery(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key !== "Escape" || !query) return;
-            event.preventDefault();
-            event.stopPropagation();
-            onQuery("");
-          }}
-          className="block min-h-[var(--st-touch)] w-full cursor-text rounded-[var(--st-radius)] border border-[var(--st-border-strong)] bg-[var(--st-field)] px-3 text-base text-[var(--st-ink)] [&::-webkit-search-cancel-button]:grayscale"
-        />
-        <div role="group" aria-label="Category" className="flex flex-wrap gap-2">
-          {[null, ...sections].map((id) => (
-            <button key={id ?? "all"} type="button" aria-pressed={category === id} onClick={() => onCategory(id)} className={`st-hand st-button ${category === id ? "st-on" : ""}`}>
-              {id ? CATEGORIES[id].label : "All"}
-            </button>
+      {pick ? <StorePick program={pick} known={today !== null} onShow={onShow} onStart={onStart} /> : null}
+      {SHELVES.map(({ id, name, line, apps }) => {
+        const here = apps.map((app) => programs.find((program) => program.id === app)).filter(Boolean);
+        return here.length === 0 ? null : ( // none is ever shown empty
+          <section key={id} aria-labelledby={`shelf-${id}`}>
+            <h3 id={`shelf-${id}`} className="font-display text-[1.25rem] leading-tight">{name}</h3>
+            <p className="mb-3 mt-1 text-[15px] text-[var(--st-ink-soft)]">{line}</p>
+            {wall(here)}
+          </section>
+        );
+      })}
+      <section aria-labelledby="store-latest">
+        <h3 id="store-latest" className="font-display text-[1.25rem] leading-tight">New and updated</h3>
+        <ul className="mt-2">
+          {latestReleases(programs, 4).map(({ program, latest, isNew }) => (
+            <StoreRow
+              key={program.id}
+              program={program}
+              idPrefix="latest-"
+              caption={`${isNew ? "New" : "Updated"} ${shortReleaseDate(latest.date)} · ${isNew ? program.blurb : latest.notes[0]}`}
+              onShow={onShow}
+              onStart={onStart}
+            />
           ))}
-        </div>
-      </div>
-
-      {/* Always present, so each new count is announced. */}
-      <p role="status" className={searching ? "text-sm text-[var(--st-ink-soft)]" : "sr-only"}>
-        {searching ? `${results.length === 0 ? "No apps match" : results.length === 1 ? "1 app matches" : `${results.length} apps match`} “${query.trim()}”${category ? ` in ${CATEGORIES[category].label}` : ""}.` : ""}
-      </p>
-
-      {searching ? (
-        results.length > 0 ? (
-          <ul className={LIST}>{results.map((program) => row(program))}</ul>
-        ) : (
-          <button
-            type="button"
-            onClick={() => {
-              onQuery("");
-              onCategory(null);
-            }}
-            className="st-hand st-button"
-          >
-            Show all apps
-          </button>
-        )
-      ) : (
-        <>
-          {category ? null : (
-            <>
-              {featured ? (
-                <StoreFeatured program={featured} installed={isInstalled(featured.id)} onShow={onShow} onInstall={onInstall} onOpen={onOpen} />
-              ) : null}
-              <section aria-labelledby="store-latest">
-                <h3 id="store-latest" className="st-title border-b border-[var(--st-line)] pb-2">New and updated</h3>
-                <ul className={LIST}>
-                  {latestReleases(programs.filter((program) => program !== featured), 4).map(({ program, latest, isNew }) =>
-                    row(program, {
-                      idPrefix: "latest-",
-                      caption: `${isNew ? "New" : "Updated"} ${shortReleaseDate(latest.date)} · ${isNew ? program.blurb : latest.notes[0]}`,
-                    }),
-                  )}
-                </ul>
-              </section>
-            </>
-          )}
-          {sections.filter((id) => !category || id === category).map((id) => (
-            <section key={id} aria-labelledby={`store-${id}`}>
-              <h3 id={`store-${id}`} className="st-title border-b border-[var(--st-line)] pb-2">{CATEGORIES[id].label}</h3>
-              <ul className={LIST}>{programs.filter((program) => program.category === id).map((program) => row(program))}</ul>
-            </section>
-          ))}
-        </>
-      )}
+        </ul>
+      </section>
     </>
   );
 }

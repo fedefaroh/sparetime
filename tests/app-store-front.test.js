@@ -1,10 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { APP_STORE_IDS, APP_STORE_PROGRAMS, FEATURED_ID } from "../src/lib/app-catalog.js";
+import { readFileSync } from "node:fs";
+import { APP_STORE_IDS, APP_STORE_PROGRAMS, SHELVES, appVerb, pickFor } from "../src/lib/app-catalog.js";
 import { latestReleases, releaseDate, shortReleaseDate } from "../src/lib/app-releases.js";
 import { searchApps } from "../src/lib/app-search.js";
 import { SAVED_DATA } from "../src/lib/saved-data.js";
 
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const find = (query) => searchApps(APP_STORE_PROGRAMS, query).map((program) => program.id);
 const number = (version) => version.split(".").reduce((total, part) => total * 1000 + Number(part), 0);
 
@@ -50,8 +52,33 @@ test("New and updated lists the latest releases, new apps first within a day", (
   latest.slice(1).forEach((item, index) => assert.ok(latest[index].latest.date >= item.latest.date));
 });
 
-test("the featured app exists, and dates never shift with the time zone", () => {
-  assert.ok(APP_STORE_IDS.includes(FEATURED_ID));
+test("every app sits on exactly one shelf", () => {
+  assert.deepEqual(SHELVES.flatMap(({ apps }) => apps).sort(), [...APP_STORE_IDS].sort());
+  for (const { name, line } of SHELVES) assert.ok(name && line);
+});
+
+test("today's pick lasts the visitor's day, changes the next, and is always one that opens", () => {
+  const pick = (...when) => pickFor(new Date(...when), APP_STORE_PROGRAMS);
+  assert.equal(pick(2026, 11, 26, 0, 1), pick(2026, 11, 26, 23, 59));
+  for (let day = 1; day < 30; day += 1) assert.notEqual(pick(2026, 11, day), pick(2026, 11, day + 1));
+  const month = new Set(Array.from({ length: 30 }, (_, day) => pick(2027, 0, day + 1).id));
+  assert.equal(month.size, 13);
+  assert.equal(pickFor(new Date(), APP_STORE_PROGRAMS.filter(({ id }) => id === "chess")).id, "chess");
+  assert.equal(pickFor(new Date(), []), null);
+});
+
+test("games say Play and everything else says Open", () => {
+  for (const program of APP_STORE_PROGRAMS) assert.equal(appVerb(program), program.category === "play" || program.id === "exchange" ? "Play" : "Open", program.id);
+});
+
+test("one press adds an app and opens it, and nothing in the store asks to install first", () => {
+  const store = read("src/components/sparetime/programs/MoreProgramsProgram.jsx");
+  const start = store.slice(store.indexOf("const start ="), store.indexOf("const remove ="));
+  assert.ok(start.includes("install(program.id)") && start.includes("open(starting.id, starting.focus)"));
+  for (const name of ["StoreTile", "StorePick", "StoreRow", "StoreBrowse", "StoreAppPage"]) assert.doesNotMatch(read(`src/components/sparetime/more/${name}.jsx`), /[">`]Install\b/, name);
+});
+
+test("dates never shift with the time zone", () => {
   assert.equal(releaseDate("2026-12-24"), "December 24, 2026");
   assert.equal(shortReleaseDate("2026-12-01"), "Dec 1");
 });

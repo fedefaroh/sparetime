@@ -3,13 +3,14 @@ import ProgramGlyph from "@/components/sparetime/ProgramGlyph";
 import StoreConfirm from "@/components/sparetime/more/StoreConfirm";
 import StoreReleases from "@/components/sparetime/more/StoreReleases";
 import { useUninstall } from "@/components/sparetime/more/useUninstall";
+import { appVerb } from "@/lib/app-catalog";
 import { builderNote, closedNote } from "@/lib/availability";
 import { CATEGORIES } from "@/lib/machine";
 import { releaseDate } from "@/lib/app-releases";
 import { hasSavedData } from "@/lib/saved-data";
 
-/** One app's page in the App Store: what it is, a picture of it, and Install, Open or Uninstall. */
-export default function StoreAppPage({ program, installed, notice, backLabel, onBack, onInstall, onOpen, onUninstall, onDeleteData }) {
+/** One app's page in the App Store: what it is, a picture of it, and one button to open it. */
+export default function StoreAppPage({ program, installed, notice, backLabel, onBack, onStart, onUninstall, onDeleteData }) {
   const actionRef = useRef(null);
   const nameRef = useRef(null);
   const closed = closedNote(program.id);
@@ -52,10 +53,10 @@ export default function StoreAppPage({ program, installed, notice, backLabel, on
             ref={actionRef}
             type="button"
             id={`action-${program.id}`}
-            onClick={() => (installed ? onOpen(program.id, `action-${program.id}`) : onInstall(program))}
+            onClick={() => onStart(program, `action-${program.id}`)}
             className="st-hand st-button st-button-primary min-w-[6.5rem]"
           >
-            {installed ? "Open" : "Install"}
+            {appVerb(program)}
           </button>}
           {installed && !confirm ? (
             <button type="button" id={`uninstall-${program.id}`} onClick={ask} className="st-hand st-button">Uninstall</button>
@@ -84,7 +85,7 @@ export default function StoreAppPage({ program, installed, notice, backLabel, on
           />
         ) : (
           <div className="flex flex-wrap items-center gap-2">
-            <p className="min-w-[14rem] flex-1 text-sm text-[var(--st-ink-soft)]">This device still has what you saved in {program.name}.{closed ? "" : " Install it again to get it back."}</p>
+            <p className="min-w-[14rem] flex-1 text-sm text-[var(--st-ink-soft)]">This device still has what you saved in {program.name}.{closed ? "" : ` Press ${appVerb(program)} to carry on with it.`}</p>
             <button type="button" onClick={() => setErasing(true)} className="st-hand st-button">Delete saved data</button>
           </div>
         )
@@ -113,7 +114,7 @@ export default function StoreAppPage({ program, installed, notice, backLabel, on
           ["Last updated", releaseDate(program.latest.date)],
           ["Availability", builderNote(program.id) ?? closed?.label ?? program.note],
           ["Saved on this device", program.saves ?? "Nothing"],
-          ["On this computer", installed ? "Installed" : "Not installed"],
+          ["In your programs", installed ? "Yes" : "Not yet"],
         ].map(([term, value]) => (
           <div key={term}>
             <dt className="text-[var(--st-ink-soft)]">{term}</dt>

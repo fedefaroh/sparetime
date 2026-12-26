@@ -1,16 +1,17 @@
 import ProgramGlyph from "@/components/sparetime/ProgramGlyph";
 import StoreConfirm from "@/components/sparetime/more/StoreConfirm";
 import { useUninstall } from "@/components/sparetime/more/useUninstall";
+import { appVerb } from "@/lib/app-catalog";
 import { closedNote } from "@/lib/availability";
 
 /**
  * One App Store row: the icon, name and caption open the app's page; the button
- * installs or opens it. `caption` replaces the usual one, and `idPrefix` keeps ids
- * unique when an app is listed twice on a page. With onUninstall (the Installed list) it can also be uninstalled.
+ * opens it at once. `caption` replaces the usual one, and `idPrefix` keeps ids
+ * unique when an app is listed twice on a page. With onUninstall (the Yours list) it can also be uninstalled.
  */
-export default function StoreRow({ program, installed, onShow, onInstall, onOpen, onUninstall, caption, idPrefix = "" }) {
+export default function StoreRow({ program, onShow, onStart, onUninstall, caption, idPrefix = "" }) {
   const { ask, confirm } = useUninstall(program, onUninstall);
-  const closed = closedNote(program.id); // nothing to install or open for now
+  const closed = closedNote(program.id); // nothing to open for now
   const actionId = `${idPrefix}action-${program.id}`;
   const entryId = `${idPrefix}entry-${program.id}`;
   return (
@@ -36,11 +37,11 @@ export default function StoreRow({ program, installed, onShow, onInstall, onOpen
           {closed ? <span className="px-2 text-sm text-[var(--st-ink-soft)]">{closed.label}</span> : <button
             type="button"
             id={actionId}
-            aria-label={`${installed ? "Open" : "Install"} ${program.name}`}
-            onClick={() => (installed ? onOpen(program.id, actionId) : onInstall(program))}
+            aria-label={`${appVerb(program)} ${program.name}`}
+            onClick={() => onStart(program, actionId)}
             className="st-hand st-button w-[5.5rem]"
           >
-            {installed ? "Open" : "Install"}
+            {appVerb(program)}
           </button>}
           {onUninstall ? (
             <button type="button" id={`uninstall-${program.id}`} aria-label={`Uninstall ${program.name}`} onClick={ask} className="st-hand st-button">

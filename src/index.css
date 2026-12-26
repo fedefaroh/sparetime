@@ -1102,6 +1102,18 @@
   }
 }
 
+/* The App Store's wall. Two pictures across on a phone, then three, then four. */
+.st-store-wall { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; }
+[data-window-mid="true"] .st-store-wall { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+[data-window-wide="true"] .st-store-wall { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.st-store-picture { display: block; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); background: var(--st-surface-2); }
+.st-store-picture:hover, li:focus-within > .st-store-picture { border-color: var(--st-ink); }
+/* The pictures show a whole window: come in past its frame. */
+.st-store-picture img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 72% 60%; transform: scale(1.12); }
+.st-store-picture-pick { height: 100%; min-height: 13rem; border: 0; border-radius: 0; }
+.st-store-name { min-height: var(--st-touch); min-width: var(--st-touch); overflow-wrap: anywhere; padding: 10px 2px; text-align: left; font-weight: 600; line-height: 1.25; }
+.st-store-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+
 /* Program interiors reflow against the window's own width: the window-wide:, window-mid: and
    window-notes: variants, defined in tailwind.config.js and set by ProgramWindow. */
 
