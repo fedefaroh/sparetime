@@ -56,6 +56,7 @@ const APPS = {
   "tic-tac-toe": {
     saves: "Your round and your scores",
     releases: [
+      release("1.3", "2026-12-26", "Pencil on paper: a sound for each mark, with its own off switch."),
       release("1.2", "2026-12-25", "Play against the computer at Easy, Medium or Hard.", "Your round and scores are saved.", "Players take turns going first."),
       release("1.1", "2026-12-22", LOOK),
       release("1.0", "2026-12-20", FIRST),
@@ -79,6 +80,7 @@ const APPS = {
   chess: {
     saves: "Your current game, and your record against each level",
     releases: [
+      release("1.3", "2026-12-26", "Wooden sounds for moves, captures and check, with their own off switch."),
       release("1.2", "2026-12-25", "Your wins, losses and draws against each level are kept.", "See every move, and step back through the game.", "See the pieces each side has taken, and who is ahead.", "Resign when a game is lost."),
       release("1.1", "2026-12-24", "Play against the computer at Easy, Medium or Hard, as White or Black.", "Turn the board round."),
       release("1.0", "2026-12-24", FIRST),
