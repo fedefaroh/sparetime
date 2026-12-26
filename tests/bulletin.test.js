@@ -2,9 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { HOURLY_POSTS, PAGE, POST_LENGTH, VISIT_GAP, cleanPost, cleanShare, PAPER_IDS, SHARED_TEXT, WALLPAPERS, cleanWallpaper, dayHeading, dayOf, newSince, postedTime, readHandle, readPost, seenFrom, startsDay } from "../src/lib/bulletin.js";
-import { BOARD, PICTURE, SCENE_IDS, TILE, TILE_IDS, drawBoard, drawPicture, drawTile } from "../src/lib/bulletin-art.js";
+import { BOARD, PICTURE, SCENE_IDS, TILE, TILE_IDS, drawBoard, drawExchange, drawPicture, drawTile } from "../src/lib/bulletin-art.js";
 import { DRAFT_KEY, EMPTY_DRAFT, parseDraft } from "../src/lib/bulletin-draft.js";
 import { PICTURE_GROUPS, PICTURE_IDS } from "../src/lib/bulletin-pictures.js";
+import { COMMANDS, readLine } from "../src/lib/bulletin-line.js";
+import { RESIDENTS, RESIDENT_HANDLES, findResident, isOn, isResidentPin, residentPins, residentProfile } from "../src/lib/bulletin-residents.js";
+import { withResidents } from "../src/lib/bulletin-world.js";
+import { findStation } from "../src/lib/radio-stations.js";
 import { PROMPTS, promptFor } from "../src/lib/bulletin-prompts.js";
 import { RESULT_IDS, shareables } from "../src/lib/bulletin-shares.js";
 import { programEntry } from "../src/lib/machine.js";
@@ -16,7 +20,7 @@ const HOUR = 3_600_000;
 
 /** A pretend Base44 that keeps records in memory. `as(id)` is one signed-in account's view of it. */
 function pretend() {
-  const tables = { BulletinProfile: [], BulletinPost: [] };
+  const tables = { BulletinProfile: [], BulletinPost: [], BulletinAnswer: [], BulletinFollow: [] };
   let made = 0;
   const fits = (row, query) => Object.entries(query).every(([key, want]) => {
     if (want === null || typeof want !== "object") return row[key] === want;
@@ -36,8 +40,10 @@ function pretend() {
     },
     update: async (id, data) => Object.assign(tables[name].find((row) => row.id === id), data),
     delete: async (id) => { tables[name] = tables[name].filter((row) => row.id !== id); },
+    deleteMany: async (query) => { tables[name] = tables[name].filter((row) => !fits(row, query)); },
+    count: async (query) => tables[name].filter((row) => fits(row, query)).length,
   });
-  const entities = { BulletinProfile: store("BulletinProfile"), BulletinPost: store("BulletinPost") };
+  const entities = Object.fromEntries(Object.keys(tables).map((name) => [name, store(name)]));
   return { tables, as: (id) => ({ user: { id, email: `${id}@example.com` }, getBase44: () => ({ asServiceRole: { entities } }) }) };
 }
 async function two() {
@@ -70,7 +76,7 @@ test("bulletin: nobody reads or writes without a handle, and an unreleased Bulle
   for (const act of [() => bulletin.readBoard(stranger), () => bulletin.writePost(stranger, { text: "hi", share: null }), () => bulletin.logOn(stranger), () => bulletin.readProfile(stranger, "ada"), () => bulletin.saveProfile(stranger, {})]) await assert.rejects(act, { status: 403 });
   assert.throws(() => bulletin.assertOpen(), { status: 404 }); // private, and this is not a development build
   const fns = read("src/lib/bulletin-fns.js").split("createServerFn(").slice(1);
-  assert.ok(fns.length >= 9 && fns.every((fn) => fn.includes("bulletin.assertOpen();") && fn.includes(".middleware([requireUser])")));
+  assert.ok(fns.length >= 19 && fns.every((fn) => fn.includes("bulletin.assertOpen();") && fn.includes(".middleware([requireUser])")));
 });
 
 test("bulletin: what is sent back never holds an account id or an email", async () => {
@@ -283,4 +289,141 @@ test("bulletin: without an account it opens as you, works the same, and keeps ev
 test("bulletin: opening it never asks anyone to sign in or log on", () => {
   const source = read("src/components/sparetime/programs/BulletinProgram.jsx");
   assert.ok(!/LogOn|Guest\b|\/login|\/register|Sign in/.test(source));
+});
+
+/** `context` as the screens see it: its own board with the residents in it. */
+const worldOf = (context, joinedAt, now) => withResidents({
+  board: (before, following) => bulletin.readBoard(context, before, following), profile: (handle, before) => bulletin.readProfile(context, handle, before), follows: () => bulletin.readFollows(context),
+  connections: (handle) => bulletin.readConnections(context, handle), people: () => bulletin.readPeople(context), find: (words) => bulletin.find(context, words), pin: (id) => bulletin.readPin(context, id), counts: (ids) => bulletin.countAnswers(context, ids),
+}, joinedAt, () => now);
+const DAY = 24 * HOUR;
+
+test("bulletin: following is one cord each, counted on both pages, and only for someone who is there", async () => {
+  const { ada, ben } = await two();
+  assert.ok((await bulletin.follow(ada, "nobody_here", true)).problem);
+  assert.ok((await bulletin.follow(ada, "@Ada", true)).problem);
+  await bulletin.follow(ada, "@Ben", true, NOW);
+  await bulletin.follow(ada, "ben", true, NOW + 1);
+  await bulletin.follow(ada, "oda", true, NOW + 2);
+  assert.deepEqual((await bulletin.readFollows(ada)).map(({ handle }) => handle), ["oda", "ben"]);
+  assert.deepEqual((await bulletin.readProfile(ben, "ada")).counts, { pins: 0, following: 2, followers: 0 });
+  assert.deepEqual((await bulletin.readProfile(ada, "ben")).counts, { pins: 0, following: 0, followers: 1 });
+  const seen = await bulletin.readConnections(ben, "ben");
+  assert.deepEqual(seen.followers.map(({ handle }) => handle), ["ada"]);
+  assert.ok(!/a1|b1|account_id/.test(JSON.stringify(seen)));
+  await bulletin.follow(ada, "ben", false);
+  assert.equal((await bulletin.readConnections(ben, "ben")).followers.length, 0);
+});
+
+test("bulletin: the following board is only the people followed, and yourself", async () => {
+  const { ada, ben, as } = await two();
+  await bulletin.join(as("c1"), { handle: "cleo", name: "", picture: "fox" });
+  for (const [who, text] of [[ada, "from ada"], [ben, "from ben"], [as("c1"), "from cleo"]]) await bulletin.writePost(who, { text, share: null }, NOW);
+  await bulletin.follow(ada, "ben", true, NOW);
+  assert.deepEqual((await bulletin.readBoard(ada, undefined, true)).posts.map(({ text }) => text).sort(), ["from ada", "from ben"]);
+  assert.equal((await bulletin.readBoard(ada)).posts.length, 3);
+});
+
+test("bulletin: answers hang from their pin, only yours can be deleted, and they go when the pin does", async () => {
+  const { ada, ben, tables } = await two();
+  const { post } = await bulletin.writePost(ada, { text: "Anyone up?", share: null }, NOW);
+  assert.ok((await bulletin.answerPin(ben, "gone", "hello")).problem && (await bulletin.answerPin(ben, post.id, "  ")).problem);
+  const { answer } = await bulletin.answerPin(ben, post.id, "Always.", NOW + 1000);
+  await bulletin.answerPin(ben, post.id, "Always.", NOW + 2000);
+  await bulletin.answerPin(ada, post.id, "Good.", NOW + 3000);
+  assert.deepEqual((await bulletin.readPin(ada, post.id)).answers.map(({ text }) => text), ["Always.", "Good."]);
+  assert.equal((await bulletin.readBoard(ben)).posts[0].answers, 2);
+  await bulletin.deleteAnswer(ada, answer.id);
+  assert.equal(tables.BulletinAnswer.length, 2);
+  await bulletin.deletePost(ada, post.id);
+  assert.equal(tables.BulletinAnswer.length, 0);
+});
+
+test("bulletin: find needs every word, and looks in what was shared and who shared it", async () => {
+  const { ada, ben } = await two();
+  await bulletin.writePost(ada, { text: "Rain on the roof", share: null }, NOW);
+  await bulletin.writePost(ben, { text: "", share: { kind: "radio", id: "rain-window" } }, NOW + 1);
+  const texts = async (words) => (await bulletin.find(ada, words)).length;
+  assert.deepEqual([await texts("rain"), await texts("RAIN roof"), await texts("ben"), await texts("snow"), await texts("  ")], [2, 1, 1, 0, 0]);
+});
+
+test("residents: whole people with somewhere to go, whose handles nobody else can have", () => {
+  assert.equal(RESIDENTS.length, 8);
+  for (const { handle, name, picture, wallpaper, station, about, signature, away, hours, follows, back } of RESIDENTS) {
+    assert.ok(readHandle(handle).problem, handle);
+    assert.ok(name && about && signature && back > 0 && PICTURE_IDS.includes(picture) && findStation(station) && cleanWallpaper(wallpaper) === wallpaper, handle);
+    assert.ok(about.length <= 160 && signature.length <= 60 && away.length <= 60 && hours.length === 2, handle);
+    assert.ok(follows.every((one) => findResident(one) && one !== handle), handle);
+    assert.ok(residentProfile(handle, NOW).resident);
+  }
+  for (let hour = 0; hour < 24; hour++) assert.ok(RESIDENTS.some((one) => isOn(one, new Date(2026, 11, 25, hour).getTime())), `${hour}: somebody is always up`);
+});
+
+test("residents: their story comes a little at a time, in order, and then it is done", () => {
+  const start = new Date(2026, 11, 25, 15).getTime();
+  const count = (days) => residentPins(start, start + days * DAY).length;
+  assert.ok(count(0) >= 10 && count(7) > count(0) && count(28) > count(14));
+  assert.equal(count(28), count(400));
+  const all = residentPins(start, start + 40 * DAY);
+  assert.equal(new Set(all.map(({ id }) => id)).size, all.length);
+  for (const { id, text, share, paper, said, postedAt } of all) {
+    assert.ok(isResidentPin(id) && id.length <= 60 && [...text].length <= POST_LENGTH && PAPER_IDS.includes(paper), id);
+    if (share) assert.deepEqual(cleanShare(share), share);
+    said.forEach((answer, i) => assert.ok(answer.postedAt > (said[i - 1]?.postedAt ?? postedAt) && answer.author.handle, id));
+  }
+  assert.ok(residentPins(start, start).every(({ postedAt, said }) => postedAt <= start && said.every((answer) => answer.postedAt <= start)));
+  assert.equal(isResidentPin("r-oda-99-0000"), false);
+});
+
+test("residents: they are in among everyone, on every page of the board, and no server ever holds them", async () => {
+  const { ada, ben, tables } = await two();
+  const now = NOW + 10 * DAY;
+  tables.BulletinPost = Array.from({ length: PAGE + 5 }, (_, i) => ({ id: `p${i}`, account_id: "b1", text: `Post ${i}`, posted_at: NOW + i * 6 * HOUR }));
+  const world = worldOf(ada, NOW, now);
+  const first = await world.board();
+  const second = await world.board(first.next);
+  const all = [...first.posts, ...second.posts];
+  assert.equal(all.filter(({ author }) => author.resident).length, residentPins(NOW, now).length);
+  assert.equal(new Set(all.map(({ id }) => id)).size, all.length);
+  assert.deepEqual(all.map(({ postedAt }) => postedAt), all.map(({ postedAt }) => postedAt).toSorted((a, b) => b - a));
+  const target = all.find(({ author }) => author.handle === "tomas");
+  await bulletin.answerPin(ben, target.id, "Leave it.", now);
+  const { pin, answers } = await world.pin(target.id);
+  assert.equal(pin.answers, answers.length);
+  assert.equal(answers.at(-1).author.handle, "ben");
+  assert.ok((await world.find("piano key")).length >= 2);
+});
+
+test("residents: they follow you back in their own time, and only you see it", async () => {
+  const { ada, ben } = await two();
+  await bulletin.follow(ada, "nightdesk", true, NOW);
+  const followers = async (who, now) => (await worldOf(who, NOW, now).profile("ada")).counts.followers;
+  assert.deepEqual([await followers(ada, NOW + HOUR), await followers(ada, NOW + 3 * HOUR), await followers(ben, NOW + 3 * HOUR)], [0, 1, 0]);
+  const { followers: list } = await worldOf(ada, NOW, NOW + 3 * HOUR).connections("ada", true);
+  assert.deepEqual(list.map(({ handle, resident }) => [handle, resident]), [["nightdesk", true]]);
+  const desk = await worldOf(ben, NOW, NOW).profile("nightdesk");
+  assert.equal(desk.counts.followers, RESIDENTS.filter(({ follows }) => follows.includes("nightdesk")).length + 1);
+});
+
+test("the line: every command it lists works, names can be said any way, and anything else is looked for", () => {
+  for (const { say } of COMMANDS) assert.ok(!["say", undefined].includes(readLine(say, RESIDENTS)?.act), say);
+  const read = (line) => readLine(line, RESIDENTS);
+  assert.deepEqual(read("go ottoline"), { act: "go", handle: "wren_lane" });
+  assert.deepEqual(read("> FOLLOW @Oda "), { act: "follow", handle: "oda" });
+  assert.deepEqual(read("follow somebody_else"), { act: "follow", handle: "somebody_else" });
+  assert.deepEqual(read("ines"), { act: "go", handle: "ines_light" });
+  assert.deepEqual(read("the night desk"), { act: "go", handle: "nightdesk" });
+  assert.deepEqual(read("wet shoes"), { act: "find", words: "wet shoes" });
+  assert.deepEqual(read("who left the light on"), { act: "find", words: "who left the light on" });
+  assert.deepEqual(read("new It is late"), { act: "new", text: "It is late" });
+  assert.equal(read("tune low").station.id, "low-tide");
+  for (const bad of ["tune", "tune jazz fm", "follow", "find"]) assert.equal(read(bad).act, "say", bad);
+  assert.equal(read("   "), null);
+});
+
+test("the exchange: a lamp for whoever is here, and a cord for whoever you follow", () => {
+  const at = (lines) => { const { ctx, drawn } = easel(); drawExchange(ctx, PALETTE, { lines }, 3); return drawn.join(); };
+  const none = RESIDENT_HANDLES.map(() => ({ on: false, tied: false }));
+  const looks = [none, none.map((one, i) => ({ ...one, on: i === 2 })), none.map((one, i) => ({ ...one, tied: i === 2 })), none.map(() => ({ on: true, tied: true }))].map(at);
+  assert.equal(new Set(looks).size, 4);
 });

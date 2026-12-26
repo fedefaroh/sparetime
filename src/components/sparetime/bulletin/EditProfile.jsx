@@ -37,7 +37,7 @@ export default function EditProfile({ profile, alone, onSave, onSaved, onCancel 
         <Field id="profile-name" label="Display name" maxLength={NAME_LENGTH} autoComplete="off" {...field("name")} note={alone ? undefined : `Your handle stays @${profile.handle}.`} />
         {alone ? <Field id="profile-handle" label="Handle" maxLength={HANDLE_MAX + 1} autoComplete="off" autoCapitalize="none" spellCheck={false} {...field("handle")} problem={problem} note="Letters, numbers and underscores." /> : null}
         <Field id="profile-about" label="About" lines={3} maxLength={ABOUT_LENGTH} {...field("about")} note={alone ? "A line or two." : "A line or two. Everyone on Bulletin can read it."} />
-        <Field id="profile-signature" label="Signature" maxLength={SIGNATURE_LENGTH} autoComplete="off" {...field("signature")} note="A few words under every post you make, old ones too." />
+        <Field id="profile-signature" label="Signature" maxLength={SIGNATURE_LENGTH} autoComplete="off" {...field("signature")} note="A few words under every pin you put up, old ones too." />
         <Field id="profile-away" label="Away message" maxLength={AWAY_LENGTH} autoComplete="off" {...field("away")} note="Like “Gone for coffee. Back Sunday.” Clear it when you’re back." />
         <div className="space-y-1.5">
           <label htmlFor="profile-station" className="block text-[15px] font-semibold">Page station</label>

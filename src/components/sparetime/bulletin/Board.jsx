@@ -3,33 +3,38 @@ import Posts from "@/components/sparetime/bulletin/Posts";
 import { useBoard } from "@/hooks/useBulletin";
 import { dayOf, newSince } from "@/lib/bulletin";
 
-/** The board itself: how it looks from here at this hour, what is new, and every post. */
-export default function Board({ alone, lastVisit, now, onPerson, onWrite, onDelete, onPin }) {
-  const query = useBoard();
+/** The board itself: how it looks from here at this hour, what is new, and every pin, from everyone or those you follow. */
+export default function Board({ joinedAt, following, lastVisit, now, onFollowing, onWrite, onPeople, ...actions }) {
+  const query = useBoard(joinedAt, following);
   const posts = query.data?.pages.flatMap((page) => page.posts) ?? [];
   const fresh = newSince(posts, lastVisit);
   const news = () => {
     if (!query.data) return "";
-    if (!lastVisit) return alone ? "Welcome. The board is yours." : "Welcome. This is everyone’s board.";
-    if (fresh) return `${fresh}${query.hasNextPage && fresh === posts.length ? " or more" : ""} new since ${dayOf(lastVisit, now)}.`;
-    return alone ? "" : `Nothing new since ${dayOf(lastVisit, now)}.`; // the masthead has already said when
+    if (!lastVisit) return "Welcome to the board.";
+    const then = dayOf(lastVisit, now) === "today" ? "earlier today" : dayOf(lastVisit, now);
+    return fresh ? `${fresh}${query.hasNextPage && fresh === posts.length ? " or more" : ""} new since ${then}.` : `Nothing new since ${then}.`;
   };
   const empty = (
     <div className="space-y-3 py-6 text-center">
-      <p className="text-[16px]">{alone ? "Nothing is pinned up yet." : "Nobody has pinned anything up yet."}</p>
-      <button type="button" onClick={onWrite} className="st-hand st-button st-button-primary">Write the first post</button>
+      <p className="text-[16px]">{following ? "Pins from people you follow go here, with your own." : "Nothing is pinned up yet."}</p>
+      {following
+        ? <button type="button" onClick={onPeople} className="st-hand st-button st-button-primary">Find someone to follow</button>
+        : <button type="button" onClick={onWrite} className="st-hand st-button st-button-primary">Put up the first pin</button>}
     </div>
   );
   return (
-    <section aria-label="Board" className="space-y-5">
-      <div className="space-y-2">
+    <section aria-label={following ? "Following" : "Everyone"} className="space-y-5">
+      <div className="space-y-3">
         <Noticeboard now={now} papers={Math.min(10, posts.length)} />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p role="status" className="text-[15px]">{news()}</p>
-          {alone ? null : <button type="button" disabled={query.isFetching} onClick={() => query.refetch()} className="st-hand st-button st-button-quiet">{query.isRefetching ? "Checking…" : "Check again"}</button>}
+          <div role="group" aria-label="Whose pins" className="flex gap-2">
+            {[false, true].map((one) => <button key={String(one)} type="button" aria-pressed={following === one} onClick={() => onFollowing(one)} className={`st-hand st-button st-button-quiet ${following === one ? "st-on" : ""}`}>{one ? "Following" : "Everyone"}</button>)}
+          </div>
+          <button type="button" disabled={query.isFetching} onClick={() => query.refetch()} className="st-hand st-button st-button-quiet">{query.isRefetching ? "Checking…" : "Check again"}</button>
         </div>
+        <p role="status" className="text-[15px]">{news()}</p>
       </div>
-      <Posts query={query} lastVisit={lastVisit} now={now} empty={empty} onPerson={onPerson} onDelete={onDelete} onPin={onPin} />
+      <Posts query={query} lastVisit={lastVisit} now={now} empty={empty} {...actions} />
     </section>
   );
 }

@@ -1094,3 +1094,6 @@
   --st-hover: #2b2b2b;
   --st-pressed: #383838;
 }
+.st-line-input { color: var(--st-display-text); outline: none; }
+.st-line-input::placeholder { color: var(--st-display-soft); opacity: 1; }
+.st-display:has(.st-line-input:focus-visible) { outline: 2px solid var(--st-ink); outline-offset: 2px; }

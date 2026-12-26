@@ -39,10 +39,10 @@ export const logOnToBulletin = createServerFn({ method: "POST" })
 
 export const getBoard = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ before }))
+  .validator(z.object({ before, following: z.boolean() }))
   .handler(({ data, context }) => {
     bulletin.assertOpen();
-    return bulletin.readBoard(context, data.before);
+    return bulletin.readBoard(context, data.before, data.following);
   });
 
 export const getBulletinProfile = createServerFn({ method: "POST" })
@@ -83,4 +83,74 @@ export const pinBulletinPost = createServerFn({ method: "POST" })
   .handler(({ data, context }) => {
     bulletin.assertOpen();
     return bulletin.pinPost(context, data.id);
+  });
+
+export const getFollows = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(({ context }) => {
+    bulletin.assertOpen();
+    return bulletin.readFollows(context);
+  });
+
+export const followOnBulletin = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ handle: words(60), on: z.boolean() }))
+  .handler(({ data, context }) => {
+    bulletin.assertOpen();
+    return bulletin.follow(context, data.handle, data.on);
+  });
+
+export const getConnections = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ handle: words(60) }))
+  .handler(({ data, context }) => {
+    bulletin.assertOpen();
+    return bulletin.readConnections(context, data.handle);
+  });
+
+export const getBulletinPeople = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(({ context }) => {
+    bulletin.assertOpen();
+    return bulletin.readPeople(context);
+  });
+
+export const findOnBulletin = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ words: words(200) }))
+  .handler(({ data, context }) => {
+    bulletin.assertOpen();
+    return bulletin.find(context, data.words);
+  });
+
+export const getBulletinPin = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ id: words(60) }))
+  .handler(({ data, context }) => {
+    bulletin.assertOpen();
+    return bulletin.readPin(context, data.id);
+  });
+
+export const getAnswerCounts = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ ids: z.array(words(60)).max(100) }))
+  .handler(({ data, context }) => {
+    bulletin.assertOpen();
+    return bulletin.countAnswers(context, data.ids);
+  });
+
+export const answerOnBulletin = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ id: words(60), text: words(5000) }))
+  .handler(({ data, context }) => {
+    bulletin.assertOpen();
+    return bulletin.answerPin(context, data.id, data.text);
+  });
+
+export const deleteBulletinAnswer = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ id: words(40) }))
+  .handler(({ data, context }) => {
+    bulletin.assertOpen();
+    return bulletin.deleteAnswer(context, data.id);
   });

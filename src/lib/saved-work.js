@@ -98,7 +98,7 @@ const LINES = {
   },
   bulletin(read) {
     const posts = parseGuest(read(BULLETIN_KEY)).BulletinPost.length;
-    return both(posts > 0 && some(posts, "post", "posts"), isStarted(parseDraft(read(DRAFT_KEY))) && "one you haven’t finished");
+    return both(posts > 0 && some(posts, "pin", "pins"), isStarted(parseDraft(read(DRAFT_KEY))) && "one you haven’t finished");
   },
   exchange(read) {
     const market = json(read(SAVED_DATA.exchange.keys[0]));

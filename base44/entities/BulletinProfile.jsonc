@@ -49,6 +49,10 @@
     "pinned_id": {
       "type": "string",
       "description": "Id of the post kept at the top of their page, or empty"
+    },
+    "joined_at": {
+      "type": "integer",
+      "description": "Epoch ms when they joined"
     }
   },
   "required": [

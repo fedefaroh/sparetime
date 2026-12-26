@@ -2,8 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import Board from "@/components/sparetime/bulletin/Board";
 import Compose from "@/components/sparetime/bulletin/Compose";
+import Connections from "@/components/sparetime/bulletin/Connections";
+import Found from "@/components/sparetime/bulletin/Found";
 import Join from "@/components/sparetime/bulletin/Join";
+import Line from "@/components/sparetime/bulletin/Line";
 import Masthead from "@/components/sparetime/bulletin/Masthead";
+import People from "@/components/sparetime/bulletin/People";
+import PinPage from "@/components/sparetime/bulletin/PinPage";
 import Profile from "@/components/sparetime/bulletin/Profile";
 import Trouble from "@/components/sparetime/bulletin/Trouble";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
@@ -13,33 +18,95 @@ import { useMinute } from "@/hooks/useMinute";
 import { useAuth } from "@/lib/AuthContext";
 import { accountState } from "@/lib/account";
 import { dayOf } from "@/lib/bulletin";
+import { keepDraft, readDraft } from "@/lib/bulletin-draft";
+import { RESIDENTS, isOn } from "@/lib/bulletin-residents";
+import { pauseRadio, playRadio, selectStation } from "@/lib/playback";
+
+const text = (value) => (typeof value === "string" || typeof value === "number" ? String(value) : null);
+/** The place an address asks for. The board when it asks for nothing. */
+function placeOf(search) {
+  const who = text(search.who);
+  const list = ["following", "followers"].includes(search.list) ? search.list : null;
+  if (search.write) return { at: "write" };
+  if (text(search.pin)) return { at: "pin", id: text(search.pin) };
+  if (text(search.find)) return { at: "find", words: text(search.find) };
+  if (who) return list ? { at: "list", who, list } : { at: "page", who };
+  return { at: ["people", "following"].includes(search.view) ? search.view : "board" };
+}
 
 /**
- * Bulletin: short posts, newest first, with an end. It opens straight onto the board: signed
- * in, that is the one shared online; without an account, one kept in this browser alone.
- * Whose page is open lives in this history entry's search (?who=), so a refresh lands on it.
+ * Bulletin: a noticeboard with people around it. It opens straight onto the board: signed in,
+ * the one shared online; without an account, one kept in this browser. The residents are on
+ * both. Where the reader is lives in this history entry's search, so a refresh lands on it.
  */
 export default function BulletinProgram() {
   const closeProgram = useCloseProgram();
   const navigate = useNavigate();
-  const search = useSearch({ strict: false });
+  const place = placeOf(useSearch({ strict: false }));
   const auth = useAuth();
   const state = accountState(auth);
-  const { alone, me, visit, setMe, write, save, pin, remove } = useBulletin(state === "guest" || state === "signed-in");
+  const bulletin = useBulletin(state === "guest" || state === "signed-in");
+  const { alone, me, visit, follows, setMe, write, save, keep, remove, follow, answer, removeAnswer } = bulletin;
   const now = useMinute()?.getTime() ?? Date.now();
-  const [writing, setWriting] = useState(Boolean(search.write)); // another program can send something here to be shared
-  const topRef = useRef(null);
-  const who = typeof search.who === "string" ? search.who : null;
+  const bodyRef = useRef(null);
+  const [trail, setTrail] = useState([]); // the places behind this one, and how far down each was
+  const returnTo = useRef(0);
   const profile = me.data;
+  const spot = JSON.stringify(place);
 
-  const show = (handle) => {
-    setWriting(false);
-    navigate({ to: "/program/$programId", params: { programId: "bulletin" }, search: handle ? { who: handle } : {}, replace: true, state: true });
-  };
-  // In braces: browsers now return a promise from scrolling, which React would take for a clean-up.
+  // Going on starts at the top; going back finds the same spot.
   useEffect(() => {
-    topRef.current?.scrollIntoView({ block: "start" });
-  }, [who, writing]);
+    const top = returnTo.current;
+    returnTo.current = 0;
+    requestAnimationFrame(() => {
+      if (bodyRef.current) bodyRef.current.scrollTop = top;
+    });
+  }, [spot]);
+
+  const travel = (search) => navigate({ to: "/program/$programId", params: { programId: "bulletin" }, search, replace: true, state: true });
+  const searchOf = ({ at, who, list, id, words }) => ({ board: {}, following: { view: "following" }, people: { view: "people" }, write: { write: 1 }, page: { who }, list: { who, list }, pin: { pin: id }, find: { find: words } })[at];
+  /** To one of the main places, leaving nothing behind. */
+  const turn = (next) => {
+    setTrail([]);
+    travel(searchOf(next));
+  };
+  /** Further in, with a way back. */
+  const go = (next) => {
+    if (JSON.stringify(next) === spot) return;
+    setTrail((behind) => [...behind, { place, top: bodyRef.current?.scrollTop ?? 0 }].slice(-30));
+    travel(searchOf(next));
+  };
+  const back = () => {
+    const last = trail.at(-1);
+    returnTo.current = last?.top ?? 0;
+    setTrail(trail.slice(0, -1));
+    travel(searchOf(last?.place ?? { at: "board" }));
+  };
+
+  /** Does what was typed on the line, and says so. */
+  const onLine = async ({ act, handle, words, station, text: first }) => {
+    if (act === "go") return void go({ at: "page", who: handle });
+    if (act === "me") return void turn({ at: "page", who: profile.handle });
+    if (act === "find") return void go({ at: "find", words });
+    if (act === "tune") {
+      selectStation(station.id);
+      playRadio();
+      return `${station.name} is on.`;
+    }
+    if (act === "stop") {
+      pauseRadio();
+      return "Radio is off.";
+    }
+    if (act === "new") {
+      if (first) keepDraft({ ...readDraft(), text: first });
+      return void turn({ at: "write" });
+    }
+    if (act === "follow" || act === "unfollow") {
+      const { problem } = await follow(handle, act === "follow").catch(() => ({ problem: "That didn’t go through. Try again in a moment." }));
+      return problem ?? (act === "follow" ? `You’re through to @${handle}.` : `The cord to @${handle} is out.`);
+    }
+    return void turn({ at: act });
+  };
 
   let inside;
   if (state === "error") inside = <Trouble onRetry={() => auth.refresh().catch(() => {})} />;
@@ -48,33 +115,43 @@ export default function BulletinProgram() {
   else if (me.isSuccess && !profile) inside = <Join onJoined={setMe} />;
   else if (!profile || !visit.data) inside = <p role="status" className="py-8 text-center text-[15px] text-[var(--st-ink-soft)]">One moment…</p>;
   else {
-    const { lastVisit } = visit.data;
-    const place = writing ? "write" : who === profile.handle ? "me" : who ? "other" : "board";
-    const tab = (id, label, press) => (
-      <button type="button" aria-current={place === id ? "page" : undefined} onClick={press} className={`st-hand st-button ${place === id ? "st-on" : ""}`}>{label}</button>
+    const { lastVisit, joinedAt } = visit.data;
+    const onPage = place.at === "page" && place.who === profile.handle;
+    const here = RESIDENTS.filter((resident) => isOn(resident, now)).length;
+    const tab = (label, current, next) => (
+      <button type="button" aria-current={current ? "page" : undefined} onClick={() => turn(next)} className={`st-hand st-button ${current ? "st-on" : ""}`}>{label}</button>
     );
+    const onPerson = (handle) => go({ at: "page", who: handle });
+    const pins = { onPerson, onOpen: (id) => go({ at: "pin", id }), onDelete: remove, onKeep: keep };
+    const places = {
+      board: () => <Board key={place.at} joinedAt={joinedAt} following={place.at === "following"} lastVisit={lastVisit} now={now} onFollowing={(on) => turn({ at: on ? "following" : "board" })} onWrite={() => turn({ at: "write" })} onPeople={() => turn({ at: "people" })} {...pins} />,
+      people: () => <People joinedAt={joinedAt} alone={alone} follows={follows} onPerson={onPerson} onFollow={follow} />,
+      write: () => <Compose profile={profile} now={now} alone={alone} onWrite={write} onCancel={() => turn({ at: "board" })} onPosted={() => turn({ at: "board" })} />,
+      page: () => <Profile key={place.who} joinedAt={joinedAt} handle={place.who} now={now} alone={alone} follows={follows} onFollow={follow} onList={(list) => go({ at: "list", who: place.who, list })} onSave={save} onSaved={(next) => next.handle !== place.who && turn({ at: "page", who: next.handle })} {...pins} />,
+      list: () => <Connections joinedAt={joinedAt} handle={place.who} list={place.list} me={profile} follows={follows} onPerson={onPerson} onFollow={follow} onList={(list) => travel(searchOf({ ...place, list }))} />,
+      pin: () => <PinPage key={place.id} joinedAt={joinedAt} id={place.id} now={now} onPerson={onPerson} onAnswer={answer} onRemoveAnswer={removeAnswer} onDelete={async (id) => { await remove(id); back(); }} onKeep={keep} />,
+      find: () => <Found joinedAt={joinedAt} words={place.words} now={now} {...pins} />,
+    };
+    const deep = ["pin", "find", "list"].includes(place.at) || (place.at === "page" && !onPage);
     inside = (
-      <div ref={topRef} className="scroll-mt-4 space-y-5">
-        <Masthead>@{profile.handle}{lastVisit ? `. Last here ${dayOf(lastVisit, now)}.` : ". Your first visit."}</Masthead>
+      <div className="space-y-5">
+        <Masthead>@{profile.handle} · {here} on the line{lastVisit ? ` · Last here ${dayOf(lastVisit, now)}` : " · Your first visit"}</Masthead>
+        <Line people={RESIDENTS} spot={spot} onLine={onLine} />
         <nav aria-label="Bulletin" className="flex flex-wrap gap-2">
-          {tab("board", "Board", () => show(null))}
-          {tab("me", "Your page", () => show(profile.handle))}
-          {tab("write", "New post", () => setWriting(true))}
+          {tab("Board", place.at === "board" || place.at === "following", { at: "board" })}
+          {tab("People", place.at === "people", { at: "people" })}
+          {tab("You", onPage, { at: "page", who: profile.handle })}
+          {tab("New pin", place.at === "write", { at: "write" })}
         </nav>
-        {place === "write" ? (
-          <Compose profile={profile} now={now} alone={alone} onWrite={write} onCancel={() => setWriting(false)} onPosted={() => show(null)} />
-        ) : who ? (
-          <Profile key={who} handle={who} now={now} alone={alone} onDelete={remove} onPin={pin} onSave={save} onSaved={(next) => next.handle !== who && show(next.handle)} />
-        ) : (
-          <Board alone={alone} lastVisit={lastVisit} now={now} onPerson={show} onWrite={() => setWriting(true)} onDelete={remove} onPin={pin} />
-        )}
-        {alone ? <p className="border-t border-[var(--st-line)] pt-3 text-sm leading-snug text-[var(--st-ink-soft)]">You’re here without an account, so your posts stay on this device and only you can see them.</p> : null}
+        {deep ? <button type="button" onClick={back} className="st-hand st-button st-button-quiet"><span aria-hidden="true">&larr;</span> Back</button> : null}
+        {(places[place.at] ?? places.board)()}
+        {alone ? <p className="border-t border-[var(--st-line)] pt-3 text-sm leading-snug text-[var(--st-ink-soft)]">You’re here without an account, so what you pin up stays on this device and only you can see it.</p> : null}
       </div>
     );
   }
 
   return (
-    <ProgramWindow title="Bulletin" onClose={closeProgram}>
+    <ProgramWindow title="Bulletin" onClose={closeProgram} bodyRef={bodyRef}>
       <div className="mx-auto w-full max-w-[40rem]">{inside}</div>
     </ProgramWindow>
   );

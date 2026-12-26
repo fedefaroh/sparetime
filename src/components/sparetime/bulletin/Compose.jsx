@@ -79,7 +79,7 @@ export default function Compose({ profile, now, alone, onWrite, onPosted, onCanc
   }
   return (
     <form onSubmit={look} className="space-y-5">
-      {heading("New post")}
+      {heading("New pin")}
       <div className="space-y-1.5">
         <label htmlFor="bulletin-text" className="sr-only">Your words</label>
         <div data-paper={draft.paper} className="st-slip">

@@ -1,0 +1,50 @@
+{
+  "name": "BulletinAnswer",
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "description": "The account that wrote it. Never sent to the browser"
+    },
+    "pin_id": {
+      "type": "string",
+      "description": "The pin it answers: a BulletinPost id, or a resident's pin"
+    },
+    "text": {
+      "type": "string",
+      "description": "Plain text, up to 300 characters"
+    },
+    "posted_at": {
+      "type": "integer",
+      "description": "Epoch ms, set by the server"
+    }
+  },
+  "required": [
+    "account_id",
+    "pin_id",
+    "text",
+    "posted_at"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

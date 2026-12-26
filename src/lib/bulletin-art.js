@@ -502,6 +502,45 @@ export function drawBoard(ctx, palette, { part = "day", papers = 0 }, t = 0) {
   });
 }
 
+// ---- The exchange: a jack and a lamp for each resident, and a cord from you to everyone you follow. ----
+const NUMBERS = [["XXX", "X.X", "X.X", "X.X", "XXX"], [".X.", "XX.", ".X.", ".X.", "XXX"], ["XX.", "..X", ".X.", "X..", "XXX"], ["XX.", "..X", ".X.", "..X", "XX."], ["X.X", "X.X", "XXX", "..X", "..X"], ["XXX", "X..", "XX.", "..X", "XX."], [".XX", "X..", "XXX", "X.X", "XXX"], ["XXX", "..X", ".X.", ".X.", ".X."], ["XXX", "X.X", "XXX", "X.X", "XXX"]];
+/** `lines` is [{ on, tied }], one for each resident in order: whether they are here now, and whether you follow them. */
+export function drawExchange(ctx, palette, { lines }, t = 0) {
+  const p = penFor(ctx, palette);
+  const { c } = p;
+  const { width: W, height: H } = BOARD;
+  p.rect(0, 0, W, H, c.mid);
+  for (let y = 0; y < 56; y += 7) p.fill(0, y, W, 1, c.fg, 3); // the grain of the wood
+  p.rect(6, 5, W - 12, 47); p.rect(7, 6, W - 14, 45, c.mid); p.fill(7, 6, W - 14, 45, c.fg, 2);
+  p.rect(0, 58, W, H - 58, c.fg); p.rect(0, 58, W, 2, c.low); p.fill(0, 62, W, H - 62, c.mid, 4);
+  const at = (i) => 26 + i * ((W - 52) / (lines.length - 1));
+  lines.forEach(({ on }, i) => {
+    const x = at(i);
+    p.rect(x - 12, 10, 25, 37); p.rect(x - 11, 11, 23, 35, c.low); p.fill(x - 11, 11, 23, 35, c.mid, 4);
+    p.rect(x - 4, 13, 9, 7, c.bg); p.sprite(NUMBERS[i + 1], x - 1, 14);
+    p.oval(x, 26, 4, 4); p.oval(x, 26, 3, 3, on ? c.lit : c.mid);
+    if (on && Math.sin(t / 9 + i * 1.9) > -0.85) p.oval(x, 26, 5, 5, c.lit, 3); // a lamp breathes a little
+    if (on) p.oval(x, 26, 3, 3, c.lit);
+    p.oval(x, 39, 5, 5); p.oval(x, 39, 4, 4, c.low); p.oval(x, 39, 2, 2);
+  });
+  const you = W / 2;
+  p.rect(you - 19, 66, 39, 18, c.low); p.rect(you - 18, 67, 37, 16); p.sprite(["X.X.XXX.X.X", "X.X.X.X.X.X", ".X..X.X.X.X", ".X..X.X.X.X", ".X..XXX.XXX"], you - 5, 76, c.lit);
+  lines.forEach(({ tied }, i) => {
+    if (!tied) return;
+    const from = [you + (i - 3.5) * 4, 70];
+    const to = [at(i), 39];
+    const sag = 13 + Math.abs(i - 3.5) * 2 + Math.sin(t / 14 + i) * 0.7;
+    const cord = (dy, color) => {
+      for (let k = 0; k <= 90; k++) {
+        const u = k / 90;
+        p.rect(from[0] + (to[0] - from[0]) * u, Math.min(H - 3, from[1] + (to[1] - from[1]) * u + Math.sin(u * Math.PI) * sag) + dy, 2, 1, color);
+      }
+    };
+    cord(1, c.fg); cord(0, i % 2 ? c.bg : c.lit);
+    p.oval(to[0], to[1], 3, 3, c.lit); p.oval(to[0], to[1], 1, 1, c.mid); p.rect(from[0], from[1] - 1, 2, 3, c.lit);
+  });
+}
+
 // ---- Wallpapers: one 16 by 16 tile each, quiet enough to sit behind a page. ----
 const TILES = {
   dots: (p) => { p.rect(3, 3, 2, 2, p.c.mid); p.rect(11, 11, 2, 2, p.c.mid); p.rect(11, 3, 1, 1, p.c.low); p.rect(3, 11, 1, 1, p.c.low); },

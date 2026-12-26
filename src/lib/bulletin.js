@@ -1,6 +1,7 @@
 // Bulletin's rules, shared by its screens and its server. No React.
 import { FIRST_PICTURE, PICTURE_IDS } from "./bulletin-pictures.js";
 import { cleanName } from "./person.js";
+import { RESIDENT_HANDLES } from "./bulletin-residents.js";
 import { findStation } from "./radio-stations.js";
 
 export const HANDLE_MIN = 3;
@@ -13,12 +14,21 @@ export const SHARED_TITLE = 100;
 export const SHARED_TEXT = 1200; // a shared note, longer than a post because it was already written
 export const PAGE = 20;
 export const HOURLY_POSTS = 10;
+export const HOURLY_ANSWERS = 30;
+export const MOST_FOLLOWS = 300;
+export const FIND_WITHIN = 300; // the newest pins that are looked through
 export const VISIT_GAP = 30 * 60_000; // ms: coming back sooner is still the same visit
 
 // Names that could pass for Sparetime itself or someone who runs it.
-const RESERVED = new Set(["sparetime", "bulletin", "admin", "administrator", "moderator", "mod", "owner", "staff", "team", "support", "help", "official", "system", "root", "base44", "everyone", "alder_street"]);
+const RESERVED = new Set(["sparetime", "bulletin", "admin", "administrator", "moderator", "mod", "owner", "staff", "team", "support", "help", "official", "system", "root", "base44", "everyone", ...RESIDENT_HANDLES]);
 
-/** { handle } as it is kept, or { problem } in plain words. */
+/** A handle as typed, with or without its @, if it could be anyone's; else "". */
+export function asHandle(raw) {
+  const handle = String(raw ?? "").trim().replace(/^@/, "").toLowerCase();
+  return /^[a-z0-9_]{1,20}$/.test(handle) ? handle : "";
+}
+
+/** { handle } for someone choosing one, or { problem } in plain words. */
 export function readHandle(raw) {
   const handle = String(raw ?? "").trim().replace(/^@/, "").toLowerCase();
   if (handle.length < HANDLE_MIN) return { problem: `At least ${HANDLE_MIN} characters.` };
@@ -66,9 +76,23 @@ export function readPost({ text, share, paper }) {
   const words = cleanPost(text);
   const shared = cleanShare(share);
   if (!words && !shared) return { problem: "Write something, or share something." };
-  if (lengthOf(words) > POST_LENGTH) return { problem: `Posts can be up to ${POST_LENGTH} characters.` };
+  if (lengthOf(words) > POST_LENGTH) return { problem: `Up to ${POST_LENGTH} characters.` };
   return { text: words, share: shared, paper: cleanPaper(paper) };
 }
+
+/** { text } of an answer, or { problem }. */
+export function readAnswer(raw) {
+  const text = cleanPost(raw);
+  if (!text) return { problem: "Write something first." };
+  return lengthOf(text) > POST_LENGTH ? { problem: `Up to ${POST_LENGTH} characters.` } : { text };
+}
+
+/** Whether every one of `words` is somewhere in a pin or the name on it. */
+export function matches({ text, share, author }, words) {
+  const all = [text, share?.title, share?.text, author.name, `@${author.handle}`, share?.kind === "radio" ? findStation(share.id)?.name : ""].join(" ").toLowerCase();
+  return words.every((word) => all.includes(word));
+}
+export const wordsOf = (raw) => cleanLine(raw, 100).toLowerCase().split(" ").filter(Boolean);
 
 export const readDetails = ({ name, about, away, picture, signature, station, wallpaper }) => ({
   name: cleanName(String(name ?? "").replace(INVISIBLE, " ")),
@@ -100,6 +124,8 @@ export function dayHeading(at, now) {
   return daysAgo(at, now) > 1 && daysAgo(at, now) < 7 ? `${day}, ${date(at, now)}` : day;
 }
 export const postedTime = (at, now) => (now - at < 60_000 ? "Just now" : clock(at));
+/** When, all in one: "Just now", "9:05 AM", "Yesterday, 10:05 PM". */
+export const postedWhen = (at, now) => (dayOf(at, now) === "today" ? postedTime(at, now) : `${dayHeading(at, now)}, ${clock(at)}`);
 /** Whether the post at `index` is the first of its day in the list. */
 export const startsDay = (posts, index) => index === 0 || startOfDay(posts[index].postedAt) !== startOfDay(posts[index - 1].postedAt);
 

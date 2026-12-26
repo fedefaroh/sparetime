@@ -103,9 +103,10 @@ const ENTRIES = [
     blurb: "Leave a note, and see what others left.",
     note: "Free",
     details: [
-      "A noticeboard on the hill below Alder Street. Short posts, newest first, with a line where you left off, and an end.",
+      "A noticeboard on the hill below Alder Street. Short pins, newest first, with a line where you left off, and an end.",
       "Write on the paper you like, or share a radio station, one of your notes, or something you did in a game. Make a page of your own with a picture, wallpaper, a signature and a station.",
-      "It opens without signing in. Your posts then stay on this device, and only you can see them. When you’re signed in to an account, you post online under your own handle, where others on Bulletin can read it.",
+      "Follow people, answer them, and meet the residents: eight characters with their own hours and a story that unfolds over four weeks. Type to it, if you like to type.",
+      "It opens without signing in. Your pins then stay on this device, and only you can see them. When you’re signed in to an account, you pin things up online under your own handle, where others on Bulletin can read it.",
     ],
   },
   {

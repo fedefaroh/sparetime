@@ -23,15 +23,25 @@ function PageStation({ id }) {
 }
 
 /** The top of someone's page: wallpaper, picture, names, a few words, and the station they chose. */
-export default function PageHead({ profile, children }) {
-  const { name, handle, about, away, signature, picture, wallpaper, station } = profile;
+export default function PageHead({ profile, counts, onList, children }) {
+  const { name, handle, about, away, signature, picture, wallpaper, station, resident } = profile;
   return (
     <section aria-label="Profile" className="overflow-hidden rounded-[var(--st-radius)] border border-[var(--st-border-strong)] bg-[var(--st-surface)]">
       <Wallpaper id={wallpaper} className="h-20 border-b border-[var(--st-border-strong)]" />
       <div className="-mt-12 px-4 pb-4">
         <Picture id={picture} size={96} alive />
         <h3 className="mt-3 break-words font-display text-[1.5rem] leading-tight">{name || `@${handle}`}</h3>
-        <p className="break-words text-[15px] text-[var(--st-ink-soft)]">@{handle}</p>
+        <p className="break-words text-[15px] text-[var(--st-ink-soft)]">@{handle}{resident ? " · Resident" : ""}</p>
+        {counts ? (
+          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
+            <li className="flex min-h-[2.25rem] items-center gap-1.5"><span className="font-semibold tabular-nums">{counts.pins}</span> {counts.pins === 1 ? "Pin" : "Pins"}</li>
+            {["following", "followers"].map((list) => (
+              <li key={list}>
+                <button type="button" onClick={() => onList(list)} className="st-hand flex min-h-[2.25rem] items-center gap-1.5 underline decoration-[var(--st-line)] underline-offset-4 hover:decoration-[var(--st-ink)]"><span className="font-semibold tabular-nums">{counts[list]}</span> {list === "following" ? "Following" : counts[list] === 1 ? "Follower" : "Followers"}</button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         {about ? <p className="mt-3 break-words text-[16px] leading-relaxed">{about}</p> : null}
         {signature ? <p className="mt-2 break-words text-[15px] italic text-[var(--st-ink-soft)]">{signature}</p> : null}
         {children ? <div className="mt-4">{children}</div> : null}
