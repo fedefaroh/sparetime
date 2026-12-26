@@ -22,11 +22,8 @@ test("nothing answers only to a mouse", () => {
   for (const path of files("src/components/sparetime")) {
     // The entrance takes a press anywhere, and has a real button too.
     if (path.endsWith("Entrance.jsx")) continue;
-    for (const [tag] of read(path).matchAll(/<(tr|td|li|span|p|img|section|article)\b[^>]*\bonClick=/g)) {
-      assert.ok(path.endsWith("ExchangeProgram.jsx") && tag.startsWith("<tr"), `${path}: ${tag.slice(0, 80)}`);
-    }
+    assert.ok(!/<(tr|td|li|span|p|img|section|article)\b[^>]*\bonClick=/.test(read(path)), path);
   }
-  assert.match(read("src/components/sparetime/programs/ExchangeProgram.jsx"), /<td[^>]*><button[^>]*aria-pressed=\{selected\.id === company\.id\}/);
 });
 
 test("words on a selected surface, and on a locked choice, can be read", () => {

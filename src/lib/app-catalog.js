@@ -88,10 +88,10 @@ const ENTRIES = [
     name: "Sparetime Exchange",
     icon: "/icons/exchange.svg",
     category: "everyday",
-    blurb: "Watch a fictional market and make simulated decisions.",
+    blurb: "A small trading floor, with play money and a morning paper.",
     note: "Free",
     details: [
-      "Follow ten invented companies, keep a watchlist, and buy or sell shares with simulated cash. Advance the market a day at a time and see what the news does to prices.",
+      "Start with $10,000 of play money and ten invented companies. Read the morning paper, decide who to believe, buy or sell, and ring the bell when you’re ready for tomorrow. Nothing moves until you do.",
       "Everything is fictional. No real money or real companies are involved.",
     ],
   },

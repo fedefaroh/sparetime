@@ -56,6 +56,10 @@ export function pinSound() {
 }
 
 export const arrivalSound = () => PANE_NOTES.forEach((pitch, index) => note(pitch, { after: index * 0.26, length: 1.5, level: 0.045 }));
+/** One small brass bell, struck twice, for the end of a day at the exchange. */
+export function bellSound() {
+  [880, 2217].forEach((pitch, over) => [0, 0.34].forEach((after) => note(pitch, { after, length: over ? 0.6 : 1.6, level: over ? 0.012 : 0.04 })));
+}
 
 /**
  * Clock ringing: three soft bells, a rest, and again, a little fuller each time, for up to a

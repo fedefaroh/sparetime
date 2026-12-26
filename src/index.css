@@ -342,6 +342,19 @@
 .st-site-tag { position: relative; padding-left: 40px; border-radius: 22px var(--st-radius) var(--st-radius) 22px; }
 .st-site-tag::before { content: ""; position: absolute; left: 14px; top: calc(50% - 6px); width: 12px; height: 12px; border: 1px solid var(--st-border-strong); border-radius: 50%; background: var(--st-paper); }
 
+/* Exchange: the room, the board in chalk, and the paper. */
+.st-floor { display: block; width: 100%; aspect-ratio: 240 / 72; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); image-rendering: pixelated; }
+.st-exchange-tab { min-height: var(--st-touch); border-bottom: 2px solid transparent; font-size: 16px; }
+.st-exchange-tab:hover { border-color: var(--st-line); }
+.st-exchange-tab[aria-current="page"] { border-color: var(--st-ink); font-weight: 700; }
+.st-chalk { overflow: hidden; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius); background: var(--st-display); color: var(--st-display-text); }
+.st-chalk li + li { border-top: 1px dashed color-mix(in srgb, var(--st-display-text) 26%, transparent); }
+.st-chalk button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 16px; padding: 9px 16px; text-align: left; }
+.st-chalk button:hover { background: color-mix(in srgb, var(--st-display-text) 10%, transparent); }
+.st-chalk button:focus-visible { outline-offset: -3px; outline-color: var(--st-display-text); }
+.st-paper-head { padding-bottom: 8px; border-bottom: 4px double var(--st-border-strong); text-align: center; }
+.st-paper-title { padding-bottom: 4px; border-bottom: 1px solid var(--st-border-strong); font-weight: 700; }
+
 /* Internet: article text comes in from the top down in uneven hard steps. */
 .st-article-in {
   animation: st-article-in 700ms step-end backwards;

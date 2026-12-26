@@ -72,7 +72,7 @@ const APPS = {
   },
   hangman: {
     saves: "Your wins, losses and best streak",
-    releases: [release("1.1", "2026-12-24", "Selected buttons are easy to read."), release("1.0", "2026-12-22", FIRST)],
+    releases: [release("2.0", "2026-12-26", "A trading floor, with a board, a morning paper and a bell.", "Nothing moves until you ring the bell.", "Stories in the paper are settled a few days later, and that’s what moves the prices.", "Some companies pay you for holding them.", "Your market carries on from the day it was on."), release("1.1", "2026-12-24", "Selected buttons are easy to read."), release("1.0", "2026-12-22", FIRST)],
   },
   bulletin: { saves: "Your pins, answers, pocket and who you follow, when you use it without an account", releases: [release("1.0", "2026-12-25", FIRST)] },
   dice: { saves: "Your number of dice and recent rolls", releases: [release("1.0", "2026-12-24", FIRST)] },

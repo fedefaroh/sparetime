@@ -212,7 +212,7 @@ export const PAGES = Object.fromEntries([
     "Trading ended before the closing bell.",
     "The exchange’s last printed sheet showed four prices unchanged and two left blank. A statement expected before closing did not arrive.",
     "The next morning, the blank spaces were still there.",
-  ], { kicker: "From the cuttings drawer", related: ["tern-cuttings", "war-vintage"], words: "exchange prices trading money newspaper" }),
+  ], { kicker: "From the cuttings drawer", action: { program: "exchange", label: "Open Sparetime Exchange", note: "It has been known to happen again." }, related: ["tern-cuttings", "war-vintage"], words: "exchange prices trading money newspaper" }),
 
   page("war-vintage", tern, "cuttings/dispatch", "War Vintage", "", [
     "Two offices issued separate statements this morning. Both said they expected no announcement.",

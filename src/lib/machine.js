@@ -30,7 +30,7 @@ export const PROGRAM_META = [
   { id: "clock", category: "everyday", layout: "pocket" },
   { id: "calculator", category: "everyday", layout: "pocket" },
   { id: "internet", category: "everyday", layout: "page" },
-  { id: "exchange", category: "everyday", layout: "page", description: "Watch a fictional market and make simulated decisions." },
+  { id: "exchange", category: "everyday", layout: "page", description: "A small trading floor, with play money and a morning paper." },
   { id: "camera", category: "make", layout: "stage" },
   { id: "pixel-draw", category: "make", layout: "stage" },
   { id: "photo-booth", category: "make", layout: "stage" },
