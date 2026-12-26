@@ -12,7 +12,7 @@
     },
     "share_kind": {
       "type": "string",
-      "description": "What is shared from Sparetime: radio, or empty"
+      "description": "What is shared from Sparetime: radio, note, result, drawing, article, or empty"
     },
     "share_id": {
       "type": "string",
@@ -21,6 +21,18 @@
     "posted_at": {
       "type": "integer",
       "description": "Epoch ms, set by the server"
+    },
+    "paper": {
+      "type": "string",
+      "description": "Id of the paper it is written on"
+    },
+    "share_title": {
+      "type": "string",
+      "description": "The shared note's title, or the result"
+    },
+    "share_text": {
+      "type": "string",
+      "description": "The shared note's words as they were, or a drawing as 256 hex digits"
     }
   },
   "required": [

@@ -2,6 +2,7 @@
 // in plain words. Reads only. A program that has saved nothing of the person's is left
 // out, even when it has stored its starting state. No React.
 import { BULLETIN_KEY, parseGuest } from "./bulletin-guest.js";
+import { DRAFT_KEY, isStarted, parseDraft } from "./bulletin-draft.js";
 import { CHESS_KEY, outcome, parseChess } from "./chess-logic.js";
 import { CHESS_RECORDS_KEY, parseRecords as parseChessRecords } from "./chess-records.js";
 import { DICE_KEY, parseDice } from "./dice-logic.js";
@@ -97,7 +98,7 @@ const LINES = {
   },
   bulletin(read) {
     const posts = parseGuest(read(BULLETIN_KEY)).BulletinPost.length;
-    return posts > 0 ? some(posts, "post", "posts") : "";
+    return both(posts > 0 && some(posts, "pin", "pins"), isStarted(parseDraft(read(DRAFT_KEY))) && "one you haven’t finished");
   },
   exchange(read) {
     const market = json(read(SAVED_DATA.exchange.keys[0]));

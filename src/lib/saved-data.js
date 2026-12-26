@@ -20,7 +20,7 @@ export const SAVED_DATA = {
   "last-kick": { keys: ["sparetime.lastkick.records"] },
   "signal-room": { keys: ["sparetime.signalroom.log"] },
   exchange: { keys: ["sparetime.exchange.simulation"] },
-  bulletin: { keys: ["sparetime.bulletin.guest"] },
+  bulletin: { keys: ["sparetime.bulletin.guest", "sparetime.bulletin.draft", "sparetime.bulletin.welcome"] },
 };
 
 // Programs holding things a person made. They have their own ways to delete and clear, so

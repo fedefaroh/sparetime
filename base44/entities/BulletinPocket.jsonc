@@ -1,0 +1,44 @@
+{
+  "name": "BulletinPocket",
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "description": "The account whose pocket it is. Private to them, and never sent to the browser"
+    },
+    "pin_id": {
+      "type": "string",
+      "description": "The pin kept: a BulletinPost id, or a resident's pin"
+    },
+    "kept_at": {
+      "type": "integer",
+      "description": "Epoch ms, set by the server"
+    }
+  },
+  "required": [
+    "account_id",
+    "pin_id"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

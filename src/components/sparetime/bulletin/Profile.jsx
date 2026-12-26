@@ -1,38 +1,40 @@
 import { useState } from "react";
 import EditProfile from "@/components/sparetime/bulletin/EditProfile";
-import Picture from "@/components/sparetime/bulletin/Picture";
+import FollowButton from "@/components/sparetime/bulletin/FollowButton";
+import PageHead from "@/components/sparetime/bulletin/PageHead";
+import Post from "@/components/sparetime/bulletin/Post";
 import Posts from "@/components/sparetime/bulletin/Posts";
+import Wallpaper from "@/components/sparetime/bulletin/Wallpaper";
 import { useBulletinProfile } from "@/hooks/useBulletin";
 
-/** One person's page: their picture, names, a line about them, an away message and their posts. */
-export default function Profile({ handle, now, alone, onSave, onSaved, onDelete }) {
-  const query = useBulletinProfile(handle);
+/** One person's page: who they are, who they know, the pin they keep at the top, and everything they have put up. */
+export default function Profile({ joinedAt, handle, now, alone, follows, onFollow, onList, onPocketed, onSave, onSaved, ...actions }) {
+  const query = useBulletinProfile(joinedAt, handle);
   const [editing, setEditing] = useState(false);
   const first = query.data?.pages[0];
   if (first && !first.profile) return <p className="py-8 text-center text-[15px]">Nobody here goes by @{handle}.</p>;
   if (editing) {
     return <EditProfile profile={first.profile} alone={alone} onSave={onSave} onCancel={() => setEditing(false)} onSaved={(profile) => { setEditing(false); onSaved(profile); }} />;
   }
-  const profile = first?.profile;
+  const mine = first?.mine;
+  const papered = first && first.profile.wallpaper !== "none";
+  const empty = <p className="py-8 text-center"><span className="st-datestamp">{mine ? "You haven’t pinned anything up yet." : "Nothing pinned up yet."}</span></p>;
   return (
-    <div className="space-y-4">
-      {profile ? (
-        <section aria-label="Profile" className="space-y-3">
-          <div className="flex items-start gap-4">
-            <Picture id={profile.picture} size={88} />
-            <div className="min-w-0 flex-1">
-              <h3 className="break-words font-display text-[1.375rem] leading-tight">{profile.name || `@${profile.handle}`}</h3>
-              <p className="break-words text-[15px] text-[var(--st-ink-soft)]">@{profile.handle}</p>
-              {profile.about ? <p className="mt-2 break-words text-[15px] leading-relaxed">{profile.about}</p> : null}
-            </div>
-          </div>
-          {profile.away ? <p className="break-words rounded-[var(--st-radius)] border border-[var(--st-border-strong)] px-3 py-2 text-[15px]"><span className="font-semibold">Away:</span> {profile.away}</p> : null}
-          {first.mine ? <button type="button" onClick={() => setEditing(true)} className="st-hand st-button">Change your profile</button> : null}
+    <Wallpaper id={first?.profile.wallpaper ?? "none"} className={`space-y-6 ${papered ? "st-papered" : ""}`}>
+      {first ? (
+        <PageHead profile={first.profile} counts={first.counts} onList={onList}>
+          {mine
+            ? <><button type="button" onClick={() => setEditing(true)} className="st-hand st-button">Change your page</button><button type="button" onClick={onPocketed} className="st-hand st-button">Your pocket{actions.pocket.size ? ` ${actions.pocket.size}` : ""}</button></>
+            : <FollowButton person={first.profile} following={follows.has(handle)} onFollow={onFollow} />}
+        </PageHead>
+      ) : null}
+      {first?.pinned ? (
+        <section aria-labelledby="kept-title" className="space-y-3">
+          <h3 id="kept-title" className="text-center"><span className="st-datestamp">Kept at the top</span></h3>
+          <Post post={first.pinned} now={now} kept dated {...actions} />
         </section>
       ) : null}
-      <div className={profile ? "border-t border-[var(--st-line)]" : ""}>
-        <Posts query={query} now={now} empty={first?.mine ? "You haven’t posted yet." : "No posts yet."} onDelete={onDelete} />
-      </div>
-    </div>
+      <Posts query={query} now={now} empty={empty} keptId={first?.pinned?.id} {...actions} />
+    </Wallpaper>
   );
 }

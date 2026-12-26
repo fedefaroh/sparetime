@@ -53,7 +53,7 @@ const APPS = {
     saves: "Your wins, losses and best streak",
     releases: [release("1.1", "2026-12-24", "Selected buttons are easy to read."), release("1.0", "2026-12-22", FIRST)],
   },
-  bulletin: { saves: "Your posts, when you use it without an account", releases: [release("1.0", "2026-12-25", FIRST)] },
+  bulletin: { saves: "Your pins, answers, pocket and who you follow, when you use it without an account", releases: [release("1.0", "2026-12-25", FIRST)] },
   dice: { saves: "Your number of dice and recent rolls", releases: [release("1.0", "2026-12-24", FIRST)] },
   chess: {
     saves: "Your current game, and your record against each level",

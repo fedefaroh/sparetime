@@ -1,13 +1,15 @@
 // Bulletin without an account: the same board and the same rules (bulletin-core.js), over
 // records kept in this browser. Nothing here is ever sent anywhere. No React.
 import * as core from "./bulletin-core.js";
-import { readHandle } from "./bulletin.js";
+import { asHandle, readHandle } from "./bulletin.js";
+import { residentPins } from "./bulletin-residents.js";
+import { FIRST_PICTURE } from "./bulletin-pictures.js";
 import { NAME_KEY, cleanName } from "./person.js";
 import { readStoredString, writeStoredString } from "./storage.js";
 
 export const BULLETIN_KEY = "sparetime.bulletin.guest";
 const GUEST = "guest"; // the one account there is
-const EMPTY = { made: 0, BulletinProfile: [], BulletinPost: [] };
+const EMPTY = { made: 0, BulletinProfile: [], BulletinPost: [], BulletinAnswer: [], BulletinFollow: [], BulletinPocket: [] };
 const isRow = (row) => typeof row?.id === "string" && row.account_id === GUEST;
 
 /** The kept records, with anything damaged left out. */
@@ -22,9 +24,19 @@ export function parseGuest(raw) {
   const list = (rows) => (Array.isArray(rows) ? rows.filter(isRow) : []);
   return {
     made: Number.isInteger(saved.made) ? saved.made : 0,
-    BulletinProfile: list(saved.BulletinProfile).filter(({ handle }) => readHandle(handle).handle === handle).slice(0, 1),
+    BulletinProfile: list(saved.BulletinProfile).filter(({ handle }) => handle && asHandle(handle) === handle).slice(0, 1),
     BulletinPost: list(saved.BulletinPost).filter(({ text, posted_at }) => typeof text === "string" && Number.isFinite(posted_at)),
+    BulletinAnswer: list(saved.BulletinAnswer).filter(({ text, pin_id, posted_at }) => typeof text === "string" && typeof pin_id === "string" && Number.isFinite(posted_at)),
+    BulletinFollow: list(saved.BulletinFollow).filter(({ handle, followed_at }) => handle && asHandle(handle) === handle && Number.isFinite(followed_at)),
+    BulletinPocket: list(saved.BulletinPocket).filter(({ pin_id, kept_at }) => typeof pin_id === "string" && Number.isFinite(kept_at)),
   };
+}
+
+/** Whether the residents have pinned anything up since this reader last came by. */
+export function hasNews(raw, now) {
+  const [profile] = parseGuest(raw).BulletinProfile;
+  if (!profile?.visited_at) return false;
+  return residentPins(profile.joined_at || profile.previous_visit_at || profile.visited_at, now).some(({ postedAt }) => postedAt > profile.visited_at);
 }
 
 let memory = null; // what is shown when this browser keeps nothing
@@ -61,8 +73,13 @@ const store = (name) => ({
     const tables = load();
     keep({ ...tables, [name]: tables[name].filter((row) => row.id !== id) });
   },
+  async deleteMany(query) {
+    const tables = load();
+    keep({ ...tables, [name]: tables[name].filter((row) => !fits(row, query)) });
+  },
+  count: async (query) => load()[name].filter((row) => fits(row, query)).length,
 });
-const entities = { BulletinProfile: store("BulletinProfile"), BulletinPost: store("BulletinPost") };
+const entities = { BulletinProfile: store("BulletinProfile"), BulletinPost: store("BulletinPost"), BulletinAnswer: store("BulletinAnswer"), BulletinFollow: store("BulletinFollow"), BulletinPocket: store("BulletinPocket") };
 const context = { user: { id: GUEST }, getBase44: () => ({ asServiceRole: { entities } }) };
 
 /** A handle to begin with: the name from Settings if it can be one. It can be changed. */
@@ -75,10 +92,21 @@ export const guestBulletin = {
     const profile = await core.whoAmI(context);
     if (profile) return profile;
     const name = cleanName(readStoredString(NAME_KEY));
-    return (await core.join(context, { handle: firstHandle(name), name, picture: "radio" })).profile;
+    return (await core.join(context, { handle: firstHandle(name), name, picture: FIRST_PICTURE })).profile;
   },
   arrive: () => core.logOn(context),
-  board: (before) => core.readBoard(context, before),
+  board: (before, following) => core.readBoard(context, before, following),
+  follows: () => core.readFollows(context),
+  follow: (handle, on) => core.follow(context, handle, on),
+  connections: (handle) => core.readConnections(context, handle),
+  people: () => core.readPeople(context),
+  find: (words) => core.find(context, words),
+  pocket: () => core.readPocket(context),
+  putInPocket: (id, on) => core.pocketPin(context, id, on),
+  pin: (id) => core.readPin(context, id),
+  counts: (ids) => core.countAnswers(context, ids),
+  answer: (id, text) => core.answerPin(context, id, text),
+  removeAnswer: (id) => core.deleteAnswer(context, id),
   profile: (handle, before) => core.readProfile(context, handle, before),
   /** { profile } or { problem }. With nobody else here, the handle can change too. */
   async save(details) {
@@ -89,5 +117,6 @@ export const guestBulletin = {
     return core.saveProfile(context, details);
   },
   write: (draft) => core.writePost(context, draft),
+  keep: (id) => core.pinPost(context, id),
   remove: (id) => core.deletePost(context, id),
 };

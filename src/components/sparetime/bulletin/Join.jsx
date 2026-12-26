@@ -5,7 +5,7 @@ import PictureChoice from "@/components/sparetime/bulletin/PictureChoice";
 import { usePreferences } from "@/components/sparetime/PreferencesProvider";
 import { HANDLE_MAX, HANDLE_MIN, readHandle } from "@/lib/bulletin";
 import { checkHandle, joinBulletin } from "@/lib/bulletin-fns";
-import { PICTURE_IDS } from "@/lib/bulletin-pictures";
+import { FIRST_PICTURE } from "@/lib/bulletin-pictures";
 import { NAME_LENGTH } from "@/lib/person";
 
 const PAUSE = 600; // ms
@@ -15,7 +15,7 @@ export default function Join({ onJoined }) {
   const { name: homeName } = usePreferences();
   const [handle, setHandle] = useState("");
   const [name, setName] = useState(null); // null until typed: the name from Settings shows
-  const [picture, setPicture] = useState(PICTURE_IDS[0]);
+  const [picture, setPicture] = useState(FIRST_PICTURE);
   const [answer, setAnswer] = useState({}); // what was said about the handle: { problem } or { free }
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);

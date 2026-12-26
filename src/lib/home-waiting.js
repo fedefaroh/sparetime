@@ -1,6 +1,8 @@
 // The one quiet line at home: something of yours that is really waiting, read from what
 // is saved on this device. Nothing saved means nothing is said. It never counts days,
 // scores or time away. No React.
+import { BULLETIN_KEY, hasNews } from "./bulletin-guest.js";
+import { DRAFT_KEY, isStarted, parseDraft } from "./bulletin-draft.js";
 import { CHESS_KEY, currentPosition, outcome, parseChess } from "./chess-logic.js";
 import { LASTKICK_RECORDS_KEY, isDone, parseRecords as parseKicks } from "./lastkick-records.js";
 import { CHAPTERS } from "./lastkick-chapters.js";
@@ -38,6 +40,10 @@ const waiting = {
     const { step } = parseLog(read(SIGNAL_LOG_KEY));
     return step > 0 && step < SOLVED && { line: `${CASE.title} isn’t solved yet in Signal Room.`, action: "Carry on" };
   },
+  bulletin(read) {
+    if (isStarted(parseDraft(read(DRAFT_KEY)))) return { line: "A pin you started is still on your desk.", action: "Finish it" };
+    return hasNews(read(BULLETIN_KEY), Date.now()) && { line: "There’s something new on the board.", action: "Take a look" };
+  },
   "tic-tac-toe"(read) {
     const game = parseGame(read(TTT_KEY));
     return game?.moves.length > 0 && !isOver(boardOf(game)) && { line: "Your round of Tic-Tac-Toe isn’t finished.", action: "Finish it" };
@@ -46,10 +52,10 @@ const waiting = {
 
 // What suits each part of the day comes first.
 const ORDER = {
-  morning: ["notes", "chess", "last-kick", "tic-tac-toe", "mothlight", "signal-room"],
-  day: ["chess", "last-kick", "notes", "tic-tac-toe", "mothlight", "signal-room"],
-  evening: ["mothlight", "last-kick", "chess", "signal-room", "tic-tac-toe", "notes"],
-  night: ["signal-room", "mothlight", "notes", "chess", "tic-tac-toe", "last-kick"],
+  morning: ["notes", "chess", "last-kick", "tic-tac-toe", "mothlight", "signal-room", "bulletin"],
+  day: ["chess", "last-kick", "notes", "tic-tac-toe", "mothlight", "signal-room", "bulletin"],
+  evening: ["mothlight", "last-kick", "chess", "signal-room", "tic-tac-toe", "notes", "bulletin"],
+  night: ["signal-room", "mothlight", "notes", "chess", "tic-tac-toe", "last-kick", "bulletin"],
 };
 
 /**

@@ -13,15 +13,18 @@ export async function removeAccount(context, typedEmail) {
   const { user } = context;
   if (!sameEmail(typedEmail, user.email)) throw problem(400, "That isn't this account's email.");
   if (user.role === "admin") return { deleted: false, reason: "owner" };
-  const { User, CreditAccount, SparetimeOrder, ProgramOwnership, PreviewAccess, BulletinProfile, BulletinPost } = context.getBase44().asServiceRole.entities;
+  const { User, CreditAccount, SparetimeOrder, ProgramOwnership, PreviewAccess, BulletinProfile, BulletinPost, BulletinAnswer, BulletinFollow, BulletinPocket } = context.getBase44().asServiceRole.entities;
   const mine = { account_id: user.id };
   const [credit, orders] = await Promise.all([CreditAccount.filter(mine), SparetimeOrder.filter({ ...mine, status: { $in: OPEN_ORDERS } })]);
   if (credit.some((row) => row.balance_cents > 0) || orders.length > 0) return { deleted: false, reason: "credit" };
 
+  const [profile] = await BulletinProfile.filter(mine);
+
   // The account goes first: if that fails, nothing about it has changed.
   await User.delete(user.id);
   // Bulletin shows no post whose profile has gone, so either of its two is enough to hide them.
-  const left = await Promise.allSettled([BulletinProfile, BulletinPost, CreditAccount, ProgramOwnership, PreviewAccess].map((store) => store.deleteMany(mine)));
+  const left = await Promise.allSettled([BulletinProfile, BulletinPost, BulletinAnswer, BulletinFollow, BulletinPocket, CreditAccount, ProgramOwnership, PreviewAccess].map((store) => store.deleteMany(mine)));
+  if (profile) await BulletinFollow.deleteMany({ handle: profile.handle }).catch((error) => console.error("Followers left behind:", error?.message));
   left.filter(({ status }) => status === "rejected").forEach(({ reason }) => console.error("Account records left behind:", reason?.message));
   return { deleted: true };
 }

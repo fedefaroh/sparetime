@@ -1,29 +1,22 @@
-import { Fragment } from "react";
-import Post from "@/components/sparetime/bulletin/Post";
+import Slips from "@/components/sparetime/bulletin/Slips";
 import Trouble from "@/components/sparetime/bulletin/Trouble";
-import { dayOf, seenFrom } from "@/lib/bulletin";
+import { dayPart } from "@/lib/day-part";
 
-/** A list of posts, newest first, with a line where you left off, and an end. */
-export default function Posts({ query, lastVisit = 0, now, empty, onPerson, onDelete }) {
+const GOODBYE = { morning: "Have a good morning.", day: "The day’s still yours.", evening: "Enjoy your evening.", night: "Good night." };
+
+/** A long list of pins, a page at a time, newest first, to an end. */
+export default function Posts({ query, empty, keptId = null, ...rest }) {
   if (query.isPending) return <p role="status" className="py-6 text-center text-[15px] text-[var(--st-ink-soft)]">Reading the board…</p>;
   if (query.isError && !query.data) return <div className="py-4"><Trouble busy={query.isFetching} onRetry={() => query.refetch()} /></div>;
-  const posts = query.data.pages.flatMap((page) => page.posts);
-  if (!posts.length && !query.hasNextPage) return <p className="py-8 text-center text-[15px] text-[var(--st-ink-soft)]">{empty}</p>;
-  const line = seenFrom(posts, lastVisit);
+  const posts = query.data.pages.flatMap((page) => page.posts).filter(({ id }) => id !== keptId); // already at the top
+  if (!posts.length && !query.hasNextPage) return keptId ? null : empty;
   return (
-    <div>
-      <div className="divide-y divide-[var(--st-line)]">
-        {posts.map((post, index) => (
-          <Fragment key={post.id}>
-            {index === line ? <p className="bg-[var(--st-surface-2)] py-2 text-center text-sm">You were here {dayOf(lastVisit, now)}. Below is what you’ve seen.</p> : null}
-            <Post post={post} now={now} onPerson={onPerson} onDelete={onDelete} />
-          </Fragment>
-        ))}
-      </div>
-      <div className="border-t border-[var(--st-line)] py-5 text-center">
+    <div className="space-y-5">
+      <Slips posts={posts} {...rest} />
+      <div className="py-3 text-center">
         {query.hasNextPage ? (
-          <button type="button" disabled={query.isFetchingNextPage} onClick={() => query.fetchNextPage()} className="st-hand st-button">{query.isFetchingNextPage ? "Reading…" : "Older posts"}</button>
-        ) : <p className="text-[15px] text-[var(--st-ink-soft)]">That’s everything.</p>}
+          <button type="button" disabled={query.isFetchingNextPage} onClick={() => query.fetchNextPage()} className="st-hand st-button">{query.isFetchingNextPage ? "Reading…" : "Older pins"}</button>
+        ) : <p><span className="st-datestamp">That’s everything. {GOODBYE[dayPart(new Date(rest.now))]}</span></p>}
         {query.isFetchNextPageError ? <p role="alert" className="mt-2 text-sm">Those didn’t load. Try again.</p> : null}
       </div>
     </div>

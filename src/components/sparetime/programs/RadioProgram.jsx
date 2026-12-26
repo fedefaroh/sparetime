@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ShareToBulletin from "@/components/sparetime/ShareToBulletin";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import RadioScene from "@/components/sparetime/radio/RadioScene";
 import SleepTimer from "@/components/sparetime/radio/SleepTimer";
@@ -72,6 +73,7 @@ export default function RadioProgram() {
           <SleepTimer minutes={radio.sleepMinutes} endsAt={radio.sleepAt} />
         </div>
 
+        <ShareToBulletin from="radio" share={{ kind: "radio", id: radio.stationId, title: "", text: "" }} />
         <StationList currentId={radio.stationId} onChoose={(id) => settle(stationIndex(id))} />
       </div>
     </ProgramWindow>

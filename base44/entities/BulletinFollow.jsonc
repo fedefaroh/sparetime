@@ -1,0 +1,44 @@
+{
+  "name": "BulletinFollow",
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "description": "The account that follows. Never sent to the browser"
+    },
+    "handle": {
+      "type": "string",
+      "description": "The handle they follow: a person's, or a resident's from src/lib/bulletin-residents.js"
+    },
+    "followed_at": {
+      "type": "integer",
+      "description": "Epoch ms, set by the server"
+    }
+  },
+  "required": [
+    "account_id",
+    "handle"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
