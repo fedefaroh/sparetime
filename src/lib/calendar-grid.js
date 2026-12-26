@@ -26,21 +26,13 @@ export const WEEKDAYS = [
   { short: "Sat", full: "Saturday" },
 ];
 
-// The month `shift` months away from the month containing `date`.
-export function monthFor(date, shift) {
-  const total = date.getFullYear() * 12 + date.getMonth() + shift;
-  const year = Math.floor(total / 12);
-  return { year, month: total - year * 12 };
-}
-
 export function buildWeeks(year, month) {
-  const lead = new Date(year, month, 1).getDay();
-  const days = new Date(year, month + 1, 0).getDate();
+  const first = new Date(2000, 0, 1);
+  first.setFullYear(year, month, 1); // years below 100 too
+  const last = new Date(first);
+  last.setMonth(month + 1, 0);
+  const [lead, days] = [first.getDay(), last.getDate()];
   const cells = [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
   while (cells.length < 42) cells.push(null);
   return Array.from({ length: 6 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
-}
-
-export function isToday(date, { year, month }, day) {
-  return date.getFullYear() === year && date.getMonth() === month && date.getDate() === day;
 }

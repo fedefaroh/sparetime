@@ -164,10 +164,11 @@ const ENTRIES = [
   {
     ...fromDesktop("calendar"),
     category: "everyday",
-    blurb: "The month at a glance.",
+    blurb: "Any day, and what you wrote on it.",
     details: [
-      "See any month, with today marked. Step back and forward a month at a time, or jump straight back to today.",
-      "It shows dates only; it doesn't keep events.",
+      "Choose any day, past or future, and write on it. As many notes as you like, saved as you type. A small square marks the days that have something on them.",
+      "Go straight to any month of any year, find a note by a word in it, and see what you wrote on this day in earlier years.",
+      "It doesn’t remind you or count anything. What you write stays on this device, and goes into your backup.",
     ],
   },
   {

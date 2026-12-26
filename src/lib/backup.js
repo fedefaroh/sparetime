@@ -1,11 +1,12 @@
 // Backup and restore: everything a person saved here, in one plain file they keep.
 //
 // A backup holds the saved text of each key as it is. Restoring works program by program:
-// notes are added together, anything else is replaced as a whole, and nothing is written
+// notes, and what is on the calendar, are added together, anything else is replaced as a whole, and nothing is written
 // until the person has seen what would change. Either all of it is written or none of it.
 // Only the keys named here ever go in or come out, so a file can never switch on test
 // access or anything else. No React.
 import { APPEARANCE_KEY } from "./appearance.js";
+import { CALENDAR_KEY, calendarText, parseCalendar } from "./calendar-store.js";
 import { FOLDED_KEY } from "./program-groups.js";
 import { NOTES_KEY, parseNotebook } from "./notes-store.js";
 import { NAME_KEY } from "./person.js";
@@ -67,6 +68,19 @@ export function readBackup(text) {
   return { made, data };
 }
 
+// What is added together, note by note, instead of replaced.
+const JOINS = {
+  notes: { key: NOTES_KEY, parse: parseNotebook, text: (notes, mine) => JSON.stringify({ version: 1, notes, selectedId: mine?.selectedId ?? null }) },
+  calendar: {
+    key: CALENDAR_KEY,
+    parse: (raw) => {
+      const notes = parseCalendar(raw);
+      return notes && { notes };
+    },
+    text: calendarText,
+  },
+};
+
 /** Both notebooks as one: every note once, and the later version of a note found in both. */
 function mergeNotes(mine, theirs) {
   const incoming = new Map(theirs.notes.map((note) => [note.id, note]));
@@ -93,12 +107,13 @@ function changesFor(id, data, read, now) {
   const { keys, backups } = SAVED_DATA[id];
   const changes = Object.fromEntries(Object.keys(data).filter((key) => isAside(key, backups) && read(key) === null).map((key) => [key, data[key]]));
   const readable = !savedWork(read).some(({ program, line }) => program.id === id && line === UNREADABLE);
-  if (id === "notes" && theirs(NOTES_KEY) !== null) {
-    const mine = parseNotebook(read(NOTES_KEY));
-    const merged = mergeNotes(mine ?? { notes: [] }, parseNotebook(theirs(NOTES_KEY)));
+  const joins = JOINS[id];
+  if (joins && theirs(joins.key) !== null) {
+    const mine = joins.parse(read(joins.key));
+    const merged = mergeNotes(mine ?? { notes: [] }, joins.parse(theirs(joins.key)));
     if (merged.added || merged.updated) {
-      changes[NOTES_KEY] = JSON.stringify({ version: 1, notes: merged.notes, selectedId: mine?.selectedId ?? null });
-      if (!readable) changes[backups + now] = read(NOTES_KEY);
+      changes[joins.key] = joins.text(merged.notes, mine);
+      if (!readable) changes[backups + now] = read(joins.key);
     }
     return { changes, notes: merged };
   }

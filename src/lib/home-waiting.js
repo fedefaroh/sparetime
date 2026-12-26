@@ -3,6 +3,8 @@
 // scores or time away. No React.
 import { BULLETIN_KEY, hasNews } from "./bulletin-guest.js";
 import { DRAFT_KEY, isStarted, parseDraft } from "./bulletin-draft.js";
+import { keyOf } from "./calendar-days.js";
+import { CALENDAR_KEY, notesOn, parseCalendar } from "./calendar-store.js";
 import { CHESS_KEY, currentPosition, outcome, parseChess } from "./chess-logic.js";
 import { LASTKICK_RECORDS_KEY, isDone, parseRecords as parseKicks } from "./lastkick-records.js";
 import { CHAPTERS } from "./lastkick-chapters.js";
@@ -17,6 +19,9 @@ const waiting = {
   notes(read) {
     const notes = parseNotebook(read(NOTES_KEY))?.notes ?? [];
     return notes.some((note) => isActive(note) && `${note.title}${note.body}`.trim()) && { line: "Your last note is where you left it.", action: "Read it" };
+  },
+  calendar(read) {
+    return notesOn(parseCalendar(read(CALENDAR_KEY)) ?? [], keyOf(new Date())).length > 0 && { line: "You wrote something for today.", action: "Read it" };
   },
   chess(read) {
     const game = parseChess(read(CHESS_KEY));
@@ -52,10 +57,10 @@ const waiting = {
 
 // What suits each part of the day comes first.
 const ORDER = {
-  morning: ["notes", "chess", "last-kick", "tic-tac-toe", "mothlight", "signal-room", "bulletin"],
-  day: ["chess", "last-kick", "notes", "tic-tac-toe", "mothlight", "signal-room", "bulletin"],
-  evening: ["mothlight", "last-kick", "chess", "signal-room", "tic-tac-toe", "notes", "bulletin"],
-  night: ["signal-room", "mothlight", "notes", "chess", "tic-tac-toe", "last-kick", "bulletin"],
+  morning: ["calendar", "notes", "chess", "last-kick", "tic-tac-toe", "mothlight", "signal-room", "bulletin"],
+  day: ["calendar", "chess", "last-kick", "notes", "tic-tac-toe", "mothlight", "signal-room", "bulletin"],
+  evening: ["calendar", "mothlight", "last-kick", "chess", "signal-room", "tic-tac-toe", "notes", "bulletin"],
+  night: ["calendar", "signal-room", "mothlight", "notes", "chess", "tic-tac-toe", "last-kick", "bulletin"],
 };
 
 /**

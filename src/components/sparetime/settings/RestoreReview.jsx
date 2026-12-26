@@ -13,7 +13,7 @@ const inText = ({ id, name }) => (id === SETTINGS ? "your settings" : name);
 function effect({ id, state, here, added, updated }) {
   if (state === "same") return "Already here.";
   if (state === "unreadable") return "This part of the file can’t be restored.";
-  if (state === "add") return `Joins the notes here: ${[added > 0 && `${added} added`, updated > 0 && `${some(updated, "newer version", "newer versions")}`].filter(Boolean).join(", ") || "an older copy"}.`;
+  if (state === "add") return `Joins what is here: ${[added > 0 && `${added} added`, updated > 0 && `${some(updated, "newer version", "newer versions")}`].filter(Boolean).join(", ") || "an older copy"}.`;
   if (state === "replace") return id === SETTINGS ? "Replaces the settings here." : `Replaces what is here: ${sentence(here[0].toLowerCase() + here.slice(1))}`;
   return "";
 }

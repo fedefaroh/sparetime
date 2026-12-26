@@ -70,7 +70,7 @@ test("your work: says what is there in plain words, in the library's order", () 
 test("your work: work that can't be read is still shown, and nothing damaged stops the list", () => {
   const damaged = Object.fromEntries(Object.values(SAVED_DATA).flatMap(({ keys }) => keys).map((key) => [key, "{broken"]));
   const found = work(damaged);
-  assert.deepEqual(Object.keys(found), ["notes", "pixel-draw", "pattern-maker"]);
+  assert.deepEqual(Object.keys(found), ["notes", "calendar", "pixel-draw", "pattern-maker"]);
   for (const line of Object.values(found)) assert.match(line, /can’t be read\. It is kept/);
   assert.match(work({ "sparetime.notes.backup.17": "x" }).notes, /older copy/);
   for (const text of ["null", "[]", "3", '"x"']) assert.doesNotThrow(() => work(Object.fromEntries(Object.keys(damaged).map((key) => [key, text]))), text);

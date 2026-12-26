@@ -16,7 +16,14 @@ const APPS = {
       release("1.0", "2026-12-20", FIRST),
     ],
   },
-  calendar: { saves: null, releases: [release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
+  calendar: {
+    saves: "What you write on each day",
+    releases: [
+      release("2.0", "2026-12-26", "Write on any day, past or future.", "Go straight to any month of any year.", "Find a note by a word in it, and see what you wrote on this day in earlier years."),
+      release("1.1", "2026-12-22", LOOK),
+      release("1.0", "2026-12-20", FIRST),
+    ],
+  },
   clock: { saves: null, releases: [release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
   calculator: { saves: null, releases: [release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
   internet: { saves: null, releases: [release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
