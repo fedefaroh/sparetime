@@ -278,6 +278,70 @@
 }
 
 
+/* Internet: the bar, and the sites under it. Each site has its own look, made from the
+   same tokens: the station is typed under a dark sign, the reading room is ruled and
+   centered, the shop hangs tags on squared paper. */
+.st-web-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--st-border-strong);
+  background: var(--st-surface);
+}
+.st-web-address { display: flex; flex: 1 1 16rem; gap: 6px; min-width: 0; }
+.st-web-keep { min-width: 4rem; }
+[data-window-mid="false"] .st-web-address { order: 3; flex-basis: 100%; }
+[data-window-mid="false"] .st-web-keep { margin-left: auto; }
+
+.st-web-link { text-decoration: underline; text-underline-offset: 4px; }
+.st-web-link:hover { background: var(--st-hover); }
+.st-web-link[data-been="true"] { text-decoration-style: dotted; }
+
+.st-site { min-height: 100%; font-size: 16px; line-height: 1.6; }
+.st-site-body { max-width: 42rem; margin-inline: auto; padding: 24px 20px 40px; }
+.st-site-body > * + * { margin-top: 18px; }
+.st-site-picture { display: block; width: 100%; max-width: 42rem; margin-inline: auto; aspect-ratio: 240 / 64; image-rendering: pixelated; }
+.st-site-head { border-bottom: 1px solid var(--st-border-strong); }
+.st-site-name, .st-site-line, .st-site-nav { max-width: 42rem; margin-inline: auto; }
+.st-site-name { padding: 14px 20px 0; font-size: 20px; font-weight: 700; line-height: 1.25; }
+.st-site-line { padding: 2px 20px 0; font-size: 15px; }
+.st-site-nav { display: flex; flex-wrap: wrap; gap: 0 18px; padding: 6px 20px 8px; font-size: 15px; }
+.st-site-nav a { display: inline-flex; min-height: 2.25rem; align-items: center; }
+.st-site-nav a[aria-current="page"] { font-weight: 700; text-decoration: none; }
+@media (pointer: coarse) { .st-site-nav a { min-height: var(--st-touch); } }
+.st-site-heading { padding-bottom: 4px; border-bottom: 1px solid var(--st-line); font-size: 17px; font-weight: 700; }
+.st-site-box { padding: 12px 16px; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius); background: var(--st-surface); }
+.st-site-typed { font-family: "Courier New", Courier, monospace; }
+.st-site-rows li { display: grid; gap: 0 16px; padding: 10px 0; border-bottom: 1px solid var(--st-line); }
+.st-site-term { font-weight: 600; }
+[data-window-mid="true"] .st-site-rows li { grid-template-columns: 9.5rem minmax(0, 1fr); }
+.st-site-now { margin-left: 8px; padding: 1px 6px; border: 1px solid currentColor; font-size: 13px; }
+.st-site-lamp { width: 10px; height: 10px; flex: none; border: 1px solid var(--st-ink); border-radius: 50%; }
+.st-site-lamp[data-on="true"] { background: var(--st-ink); }
+
+.st-site[data-look="station"] .st-site-head { border-bottom: 0; background: var(--st-display); color: var(--st-display-text); }
+.st-site[data-look="station"] .st-site-name,
+.st-site[data-look="station"] .st-site-line,
+.st-site[data-look="station"] .st-site-nav,
+.st-site[data-look="station"] .st-site-heading,
+.st-site[data-look="station"] .st-site-term { font-family: "Courier New", Courier, monospace; }
+.st-site[data-look="station"] .st-site-head .st-web-link:hover { background: color-mix(in srgb, var(--st-display-text) 14%, transparent); }
+
+.st-site[data-look="library"] .st-site-head { border-bottom: 4px double var(--st-border-strong); text-align: center; }
+.st-site[data-look="library"] .st-site-nav { justify-content: center; }
+.st-site[data-look="library"] .st-site-body { max-width: 36rem; }
+.st-site[data-look="library"] .st-site-box { border-width: 1px 0; border-radius: 0; text-align: center; background: transparent; }
+.st-site[data-look="library"] .st-site-heading { border-bottom: 0; text-align: center; }
+
+.st-site[data-look="shop"] { background-image: repeating-linear-gradient(transparent 0 23px, var(--st-line) 23px 24px), repeating-linear-gradient(90deg, transparent 0 23px, var(--st-line) 23px 24px); }
+.st-site[data-look="shop"] .st-site-head { background: var(--st-surface); }
+.st-site[data-look="shop"] .st-site-body { margin-block: 20px; padding: 20px 20px 28px; border: 1px solid var(--st-border-strong); background: var(--st-surface); }
+[data-window-wide="false"] .st-site[data-look="shop"] .st-site-body { margin-inline: 10px; }
+.st-site-tag { position: relative; padding-left: 40px; border-radius: 22px var(--st-radius) var(--st-radius) 22px; }
+.st-site-tag::before { content: ""; position: absolute; left: 14px; top: calc(50% - 6px); width: 12px; height: 12px; border: 1px solid var(--st-border-strong); border-radius: 50%; background: var(--st-paper); }
+
 /* Internet: article text comes in from the top down in uneven hard steps. */
 .st-article-in {
   animation: st-article-in 700ms step-end backwards;

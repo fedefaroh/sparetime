@@ -5,6 +5,7 @@ import ProgramGlyph from "@/components/sparetime/ProgramGlyph";
 import RadioScene from "@/components/sparetime/radio/RadioScene";
 import { useOpenFrom } from "@/hooks/useOpenFrom";
 import { PAGES } from "@/lib/internet-pages";
+import { plainWords } from "@/lib/internet-web";
 import { programEntry } from "@/lib/machine";
 import { pauseRadio, playRadio, selectStation, useRadio } from "@/lib/playback";
 import { DIAL_GAP, findStation, stationIndex } from "@/lib/radio-stations";
@@ -71,7 +72,7 @@ function Article({ id }) {
     <div className={`${CARD} max-w-[26rem] space-y-2`}>
       <p className="flex items-center gap-2 text-sm text-[var(--st-ink-soft)]"><ProgramGlyph program={programEntry("internet")} />From Internet</p>
       <p className="text-[17px] font-semibold leading-snug">{title}</p>
-      <p className="line-clamp-3 text-[15px] leading-relaxed">{body.find((part) => typeof part === "string")}</p>
+      <p className="line-clamp-3 text-[15px] leading-relaxed">{plainWords(body.find((part) => typeof part === "string"))}</p>
       <button type="button" aria-label={`Read ${title}`} onClick={() => openFrom("internet", {}, { page: id })} className="st-hand st-button">Read it</button>
     </div>
   );

@@ -33,7 +33,14 @@ const APPS = {
     ],
   },
   calculator: { saves: null, releases: [release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
-  internet: { saves: null, releases: [release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
+  internet: {
+    saves: "The pages you keep, and which ones you’ve read",
+    releases: [
+      release("2.0", "2026-12-26", "A small Internet that works like one: addresses, links, Back, Forward and Home.", "A directory to begin from, and three complete sites that lead to each other.", "Search that always leads somewhere.", "Keep a page, and find it again."),
+      release("1.1", "2026-12-22", LOOK),
+      release("1.0", "2026-12-20", FIRST),
+    ],
+  },
   camera: {
     saves: null,
     releases: [release("1.1", "2026-12-22", "A self-timer: 3 or 10 seconds.", LOOK), release("1.0", "2026-12-20", FIRST)],

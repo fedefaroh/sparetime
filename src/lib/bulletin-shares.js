@@ -5,7 +5,7 @@ import { CHESS_RECORDS_KEY, parseRecords as parseChess } from "./chess-records.j
 import { LEVEL_NAMES } from "./chess-logic.js";
 import { DICE_KEY, parseDice, total } from "./dice-logic.js";
 import { accountValue, normalizeSimulation } from "./exchange-simulation.js";
-import { PAGES, SEARCH_IDS } from "./internet-pages.js";
+import { PAGES, LISTED } from "./internet-pages.js";
 import { CHAPTERS } from "./lastkick-chapters.js";
 import { LASTKICK_RECORDS_KEY, isDone, parseRecords as parseKicks } from "./lastkick-records.js";
 import { NIGHTS } from "./mothlight-nights.js";
@@ -104,7 +104,7 @@ export function shareables(read, programs) {
     let items = [];
     if (id === "radio") items = STATIONS.map((station) => ({ label: station.name, share: { kind: "radio", id: station.id, title: "", text: "" } }));
     else if (id === "notes") items = notes(read);
-    else if (id === "internet") items = SEARCH_IDS.map((page) => ({ label: PAGES[page].title, share: { kind: "article", id: page, title: "", text: "" } }));
+    else if (id === "internet") items = LISTED.map((page) => ({ label: PAGES[page].title, share: { kind: "article", id: page, title: "", text: "" } }));
     else if (Object.hasOwn(MADE, id)) items = MADE[id](read).map(({ label, cells }) => ({ label, share: { kind: "drawing", id, title: "", text: packed(cells) } }));
     else if (Object.hasOwn(RESULTS, id)) items = RESULTS[id](read).map((line) => ({ label: line, share: { kind: "result", id, title: line, text: "" } }));
     return items.length ? [{ id, items }] : [];

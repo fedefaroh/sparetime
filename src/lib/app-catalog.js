@@ -192,9 +192,9 @@ const ENTRIES = [
   {
     ...fromDesktop("internet"),
     category: "everyday",
-    blurb: "Read pages from a small, quiet archive.",
+    blurb: "A small web of its own, to wander through.",
     details: [
-      "Search and read Sparetime's own pages, and follow the links between them. Every page is fictional, and it doesn't reach the real internet.",
+      "Start at the directory and follow the links: a radio station on a hill, a reading room that's open late, and a shop full of clocks. Type an address, search, go back, and keep the pages you like. Every place is invented, and it doesn't reach the real internet.",
     ],
   },
   {

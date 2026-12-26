@@ -9,6 +9,7 @@ import { CHESS_RECORDS_KEY, parseRecords as parseChessRecords } from "./chess-re
 import { CLOCK_KEY, parseClock } from "./clock-core.js";
 import { DICE_KEY, parseDice } from "./dice-logic.js";
 import { normalizeSimulation } from "./exchange-simulation.js";
+import { INTERNET_KEY, parseInternet } from "./internet-store.js";
 import { LASTKICK_RECORDS_KEY, isDone, parseRecords as parseKicks } from "./lastkick-records.js";
 import { CHAPTERS } from "./lastkick-chapters.js";
 import { PROGRAM_META, programEntry } from "./machine.js";
@@ -66,6 +67,10 @@ const LINES = {
       stopwatch.status !== "idle" && "your stopwatch",
     ].filter(Boolean);
     return both(parts.slice(0, -1).join(", "), parts.at(-1));
+  },
+  internet(read) {
+    const { kept, been } = parseInternet(read(INTERNET_KEY));
+    return both(kept.length > 0 && some(kept.length, "page kept", "pages kept"), been.length > 0 && `${been.length} read`);
   },
   "pixel-draw"(read) {
     const raw = read(SAVED_DATA["pixel-draw"].keys[0]);
