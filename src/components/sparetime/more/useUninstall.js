@@ -8,8 +8,8 @@ export function useUninstall(program, onUninstall) {
   const ask = () =>
     setQuestion(
       hasSavedData(program.id)
-        ? `Uninstall ${program.name}? What you saved in it stays on this device and comes back if you install it again.`
-        : `Uninstall ${program.name}? You can install it again at any time.`,
+        ? `Uninstall ${program.name}? What you saved in it stays on this device and comes back if you add it again.`
+        : `Uninstall ${program.name}? You can add it again at any time.`,
     );
   const close = () => setQuestion(null);
 

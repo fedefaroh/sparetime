@@ -71,7 +71,7 @@ export default function WorkSettings({ onOpen }) {
             const closed = closedNote(program.id);
             const here = shown.has(program.id) && !closed;
             const found = isProgramFound(program.id);
-            const why = here ? "" : !found ? "Not available right now." : closed ? `${closed.label}.` : "Not installed now.";
+            const why = here ? "" : !found ? "Not available right now." : closed ? `${closed.label}.` : "Not in your programs now.";
             return (
               <li key={program.id} className="flex min-h-[3.5rem] flex-wrap items-center gap-x-3 gap-y-2 py-2">
                 <ProgramGlyph program={program} />
