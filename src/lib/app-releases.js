@@ -75,7 +75,7 @@ const APPS = {
     releases: [release("2.0", "2026-12-26", "A field, a scarecrow and some crows.", "Eight boxes of words, 192 in all, each with a clue you can ask for.", "Levels go by how hard a word is to guess, not how long it is.", "Set a word for someone else.", "The word you’re on is kept. Streaks are gone."), release("1.1", "2026-12-24", "Selected buttons are easy to read."), release("1.0", "2026-12-22", FIRST)],
   },
   bulletin: { saves: "Your pins, answers, pocket and who you follow, when you use it without an account", releases: [release("1.0", "2026-12-25", FIRST)] },
-  dice: { saves: "Your number of dice and recent rolls", releases: [release("1.0", "2026-12-24", FIRST)] },
+  dice: { saves: "Your dice, recent rolls, games and best results", releases: [release("2.0", "2026-12-26", "A real table: shake the dice, throw them, and watch them settle.", "Keep some back and roll the rest.", "Three games: Pig, Shut the Box and Five Dice, on your own, against the computer or with a friend.", "A soft wooden sound, with its own off switch."), release("1.0", "2026-12-24", FIRST)] },
   chess: {
     saves: "Your current game, and your record against each level",
     releases: [

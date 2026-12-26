@@ -24,7 +24,7 @@ export const SAVED_DATA = {
   "tic-tac-toe": { keys: ["sparetime.tictactoe"] },
   falcon: { keys: ["sparetime.falcon.high-score"] },
   hangman: { keys: [HANGMAN_KEY], forget: forgetHangman },
-  dice: { keys: ["sparetime.dice"] },
+  dice: { keys: ["sparetime.dice", "sparetime.dice.games"] },
   chess: { keys: ["sparetime.chess", "sparetime.chess.records"] },
   roundhouse: { keys: ["sparetime.roundhouse.records"] },
   mothlight: { keys: ["sparetime.mothlight.records"] },

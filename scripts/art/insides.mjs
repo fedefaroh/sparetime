@@ -31,10 +31,10 @@ export const INSIDES = {
     for (let i = 0; i < 13; i += 1) key(p, 9 + i * 8, 76, 6, 5, i % 5 === 1);
   },
   dice(p) {
-    p.wash(0, 0, W, H, 0.62);
-    const die = (x, y, pips) => { p.rect(x + 2, y + 2, 26, 26, DIM); box(p, x, y, 26, 26); for (const n of pips) p.disc(x + 6 + (n % 3) * 7, y + 6 + ((n / 3) | 0) * 7, 2, INK); };
-    die(13, 14, [0, 2, 4, 6, 8]); die(48, 14, [2, 4, 6]); die(83, 14, [0, 2, 3, 5, 6, 8]);
-    middle(p, 48, "14", INK, 3); key(p, 41, 69, 40, 10, true); middle(p, 72, "ROLL", PAPER);
+    p.wash(0, 0, W, H, 0.97); p.rect(4, 5, 74, 74, INK); p.wash(7, 8, 68, 68, 0.6); p.rect(7, 56, 68, 1, INK); p.wash(7, 57, 68, 19, 0.86);
+    const die = (x, y, pips) => { p.rect(x + 2, y + 2, 17, 17, DIM); box(p, x, y, 17, 17); for (const n of pips) p.rect(x + 3 + (n % 3) * 4, y + 3 + ((n / 3) | 0) * 4, 3, 3, INK); };
+    die(12, 14, [0, 2, 4, 6, 8]); die(50, 11, [2, 4, 6]); die(33, 34, [0, 8]); die(21, 58, [0, 2, 3, 5, 6, 8]); die(43, 58, [0, 2, 3, 5, 6, 8]);
+    for (let i = 0; i < 9; i += 1) { p.rect(84, 9 + i * 8, [16, 20, 14, 18, 12, 20, 16, 19, 13][i], 1, MID); p.rect(84, 13 + i * 8, 32, 1, PALE); if (i % 3 !== 1) text(p, 109, 7 + i * 8, ["12", "", "18", "25", "", "30", "24", "", "50"][i], INK); }
   },
   chess(p) {
     p.wash(0, 0, W, H, 0.97); const at = (x, y) => [4 + x * 9, 6 + y * 9];

@@ -11,8 +11,8 @@ export const APP_GUIDES = {
     goesWith: { "tic-tac-toe": "Another quick one for two at one screen.", internet: "More of the valley the words come from." },
   },
   dice: {
-    steps: ["Choose how many dice, from one to six.", "Press Roll.", "Look back at your last ten rolls below."],
-    goesWith: { notes: "Somewhere to keep the score.", "tic-tac-toe": "Roll to see who goes first." },
+    steps: ["Hold the table to shake the dice, and let go to throw them. Or press Roll.", "Tap a die to keep it, then roll the rest.", "Choose Pig, Shut the Box or Five Dice at the top for a game."],
+    goesWith: { "tic-tac-toe": "Roll to see who goes first.", radio: "Something low to play to." },
   },
   chess: {
     steps: ["Choose the computer or a friend.", "Choose a piece to see everywhere it can go, then choose where it goes.", "Press Undo to take a move back."],
