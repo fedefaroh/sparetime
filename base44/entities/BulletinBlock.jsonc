@@ -1,0 +1,48 @@
+{
+  "name": "BulletinBlock",
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "description": "The account that blocked someone. Never sent to the browser"
+    },
+    "blocked_id": {
+      "type": "string",
+      "description": "The account blocked, or empty for a resident who is only hidden"
+    },
+    "handle": {
+      "type": "string",
+      "description": "The handle blocked or hidden"
+    },
+    "blocked_at": {
+      "type": "integer",
+      "description": "Epoch ms, set by the server"
+    }
+  },
+  "required": [
+    "account_id",
+    "handle"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

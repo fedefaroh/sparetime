@@ -19,6 +19,11 @@ export const HOURLY_ANSWERS = 30;
 export const MOST_FOLLOWS = 300;
 export const FIND_WITHIN = 500; // the newest pins, and people, that are looked through
 export const MOST_POCKET = 200;
+export const MOST_BLOCKS = 300;
+export const DAILY_REPORTS = 20;
+export const ENOUGH_REPORTS = 3; // different people, before something waits out of sight for the owner
+export const NOTE_LENGTH = 300;
+export const FOR_GOOD = -1; // a pause with no end
 export const VISIT_GAP = 30 * 60_000; // ms: coming back sooner is still the same visit
 
 // Names that could pass for Sparetime itself or someone who runs it.
@@ -134,7 +139,8 @@ const clock = (at) => new Date(at).toLocaleTimeString("en-US", { hour: "numeric"
 const date = (at, now) => new Date(at).toLocaleDateString("en-US", { month: "long", day: "numeric", ...(new Date(at).getFullYear() === new Date(now).getFullYear() ? {} : { year: "numeric" }) });
 
 /** "today", "yesterday", "Friday" within the week, else "December 3". */
-export function dayOf(at, now) {
+export function dayOf(at, now, ahead = false) {
+  if (ahead) return new Date(at).toLocaleDateString("en-US", { month: "long", day: "numeric" });
   const days = daysAgo(at, now);
   if (days <= 0) return "today";
   if (days === 1) return "yesterday";

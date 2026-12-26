@@ -108,7 +108,7 @@ test("server: every account-scoped function requires a session and uses the sess
   assert.ok(/decideAccess\(/.test(code("src/lib/ownership.server.js")));
 });
 test("account data isolation: every account entity is admin-only for all four operations", () => {
-  for (const name of ["ProgramOwnership", "PreviewAccess", "CreditAccount", "LedgerEntry", "SparetimeOrder", "BulletinProfile", "BulletinPost", "BulletinAnswer", "BulletinFollow", "BulletinPocket"]) {
+  for (const name of ["ProgramOwnership", "PreviewAccess", "CreditAccount", "LedgerEntry", "SparetimeOrder", "BulletinProfile", "BulletinPost", "BulletinAnswer", "BulletinFollow", "BulletinPocket", "BulletinBlock", "BulletinReport"]) {
     const schema = JSON.parse(read(`base44/entities/${name}.jsonc`));
     for (const op of ["read", "create", "update", "delete"]) assert.deepEqual(schema.rls[op], { user_condition: { role: "admin" } }, `${name}.${op}`);
   }

@@ -17,6 +17,11 @@ const online = {
   connections: (handle) => fns.getConnections({ data: { handle } }),
   people: () => fns.getBulletinPeople(),
   find: (words) => fns.findOnBulletin({ data: { words } }),
+  blocks: () => fns.getBlocks(),
+  block: (handle, on) => fns.blockOnBulletin({ data: { handle, on } }),
+  report: ({ kind, id, reason, note }) => fns.reportOnBulletin({ data: { kind, id, reason, note } }),
+  settle: ({ kind, id, down }) => fns.settleOnBulletin({ data: { kind, id, down } }),
+  pause: (handle, days) => fns.pauseOnBulletin({ data: { handle, days } }),
   pocket: () => fns.getPocket(),
   putInPocket: (id, on) => fns.putInPocket({ data: { id, on } }),
   pin: (id) => fns.getBulletinPin({ data: { id } }),
@@ -48,6 +53,7 @@ export function useBulletin(ready) {
   const visit = useQuery({ ...CALM, gcTime: Infinity, queryKey: key("visit"), queryFn: source.arrive, enabled: ready && Boolean(me.data) });
   const follows = useQuery({ ...CALM, queryKey: key("follows"), queryFn: source.follows, enabled: ready && Boolean(visit.data) });
   const pocket = useQuery({ ...CALM, queryKey: key("pocket"), queryFn: async () => (await source.pocket()).ids, enabled: ready && Boolean(visit.data) });
+  const blocks = useQuery({ ...CALM, queryKey: key("blocks"), queryFn: source.blocks, enabled: ready && Boolean(visit.data) });
   const actions = useMemo(() => {
     const refresh = () => client.invalidateQueries({ queryKey: key("read") });
     const setMe = (profile) => client.setQueryData(key("me"), profile);
@@ -71,6 +77,17 @@ export function useBulletin(ready) {
         }
         return result;
       },
+      async block(handle, on) {
+        const result = await source.block(handle, on);
+        if (!result.problem) {
+          await Promise.all(["blocks", "follows"].map((part) => client.refetchQueries({ queryKey: key(part) })));
+          await refresh();
+        }
+        return result;
+      },
+      report: source.report,
+      settle: then(source.settle ?? (() => {}), () => true),
+      pause: then(source.pause ?? (() => {}), () => true),
       async putInPocket(id, on) {
         const result = await source.putInPocket(id, on);
         if (result.problem) throw new Error(result.problem);
@@ -87,13 +104,14 @@ export function useBulletin(ready) {
       },
     };
   }, [client, key, source]);
-  return { alone: account === "guest", me, visit, follows: useMemo(() => new Set(follows.data?.map(({ handle }) => handle)), [follows.data]), pocket: useMemo(() => new Set(pocket.data), [pocket.data]), ...actions };
+  return { alone: account === "guest", me, visit, follows: useMemo(() => new Set(follows.data?.map(({ handle }) => handle)), [follows.data]), pocket: useMemo(() => new Set(pocket.data), [pocket.data]), blocks: blocks.data ?? [], ...actions };
 }
 
 /** Reading the world as it is for someone who came at `joinedAt`. Everything read is kept until something changes it. */
 function useWorld(joinedAt) {
   const { account, source } = useAccount();
-  const world = useMemo(() => withResidents(source, joinedAt), [source, joinedAt]);
+  const client = useQueryClient();
+  const world = useMemo(() => withResidents(source, joinedAt, Date.now, () => client.ensureQueryData({ ...CALM, queryKey: ["bulletin", account, "blocks"], queryFn: source.blocks })), [source, joinedAt, client, account]);
   return { world, key: (...part) => ["bulletin", account, "read", ...part] };
 }
 export function useBoard(joinedAt, following) {
@@ -115,6 +133,11 @@ export function usePeople(joinedAt) {
 export function useFind(joinedAt, words) {
   const { world, key } = useWorld(joinedAt);
   return useQuery({ ...CALM, queryKey: key("find", words), queryFn: () => world.find(words) });
+}
+/** The owner's desk. The server refuses anyone else. */
+export function useDesk() {
+  const { account } = useAccount();
+  return useQuery({ ...CALM, queryKey: ["bulletin", account, "read", "desk"], queryFn: () => fns.getDesk() });
 }
 export function usePocket(joinedAt) {
   const { world, key } = useWorld(joinedAt);

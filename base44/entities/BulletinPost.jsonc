@@ -33,6 +33,14 @@
     "share_text": {
       "type": "string",
       "description": "The shared note's words as they were, or a drawing as 256 hex digits"
+    },
+    "held_at": {
+      "type": "integer",
+      "description": "Epoch ms when enough reports held it back until the owner looks; 0 or missing if not"
+    },
+    "removed_at": {
+      "type": "integer",
+      "description": "Epoch ms when the owner took it down; 0 or missing if not"
     }
   },
   "required": [

@@ -648,7 +648,7 @@ export function drawExchange(ctx, palette, { lines }, t = 0) {
   for (let y = 0; y < 56; y += 7) p.fill(0, y, W, 1, c.fg, 3); // the grain of the wood
   p.rect(6, 5, W - 12, 47); p.rect(7, 6, W - 14, 45, c.mid); p.fill(7, 6, W - 14, 45, c.fg, 2);
   p.rect(0, 58, W, H - 58, c.fg); p.rect(0, 58, W, 2, c.low); p.fill(0, 62, W, H - 62, c.mid, 4);
-  const at = (i) => 26 + i * ((W - 52) / (lines.length - 1));
+  const at = (i) => 26 + i * ((W - 52) / Math.max(1, lines.length - 1));
   lines.forEach(({ on }, i) => {
     const x = at(i);
     p.rect(x - 12, 10, 25, 37); p.rect(x - 11, 11, 23, 35, c.low); p.fill(x - 11, 11, 23, 35, c.mid, 4);

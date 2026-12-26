@@ -106,6 +106,7 @@ const ENTRIES = [
       "A noticeboard on the hill below Alder Street. Short pins, newest first, with a line where you left off, and an end.",
       "Write on the paper you like, or share something from the apps you have: a station, a note, a drawing, an article, a good game. Make a page of your own with a picture, wallpaper, a signature and a station.",
       "Follow people, answer them, and meet the residents: eight characters with their own hours and a story that unfolds over four weeks. Search for people and pins, and keep the ones you love in your pocket.",
+      "There are house rules, in plain words. Anything can be reported, and you can block someone so that neither of you sees the other.",
       "It opens without signing in. Your pins then stay on this device, and only you can see them. When you’re signed in to an account, you pin things up online under your own handle, where others on Bulletin can read it.",
     ],
   },

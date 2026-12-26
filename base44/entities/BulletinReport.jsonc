@@ -1,0 +1,74 @@
+{
+  "name": "BulletinReport",
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "description": "The account that reported it. Never sent to the browser, not even to the owner's desk"
+    },
+    "about_id": {
+      "type": "string",
+      "description": "The account reported. Never sent to the browser"
+    },
+    "kind": {
+      "type": "string",
+      "description": "What was reported: pin, answer or page"
+    },
+    "target_id": {
+      "type": "string",
+      "description": "The pin or answer id, or the handle of a page"
+    },
+    "reason": {
+      "type": "string",
+      "description": "Id of one of the reasons in src/lib/bulletin-rules.js"
+    },
+    "note": {
+      "type": "string",
+      "description": "What the reporter added, or empty"
+    },
+    "said": {
+      "type": "string",
+      "description": "The words as they were when reported"
+    },
+    "reported_at": {
+      "type": "integer",
+      "description": "Epoch ms, set by the server"
+    },
+    "closed_at": {
+      "type": "integer",
+      "description": "Epoch ms when it was decided; 0 while it is open"
+    },
+    "outcome": {
+      "type": "string",
+      "description": "down or fine, once decided"
+    }
+  },
+  "required": [
+    "account_id",
+    "kind",
+    "target_id",
+    "reason"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

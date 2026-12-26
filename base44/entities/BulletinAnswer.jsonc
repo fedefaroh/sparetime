@@ -17,6 +17,14 @@
     "posted_at": {
       "type": "integer",
       "description": "Epoch ms, set by the server"
+    },
+    "held_at": {
+      "type": "integer",
+      "description": "Epoch ms when enough reports held it back until the owner looks; 0 or missing if not"
+    },
+    "removed_at": {
+      "type": "integer",
+      "description": "Epoch ms when the owner took it down; 0 or missing if not"
     }
   },
   "required": [
