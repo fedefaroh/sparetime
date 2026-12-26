@@ -61,6 +61,28 @@ export const letterSound = (right) => note(right ? 659.3 : 146.8, { length: righ
 /** The word is settled: up when it was found, down when it wasn't. */
 export const wordSound = (found) => (found ? [392, 523.3, 659.3] : [293.7, 220]).forEach((pitch, index) => note(pitch, { after: index * 0.13, length: 0.6, level: 0.03 }));
 
+/** A die knocking on wood, or on another die. `hard` is 0 to 1. */
+export function knockSound(hard) {
+  const audio = wakeSound();
+  if (!audio) return;
+  const start = audio.currentTime;
+  const length = Math.round(audio.sampleRate * 0.05);
+  const grain = audio.createBuffer(1, length, audio.sampleRate);
+  const data = grain.getChannelData(0);
+  for (let i = 0; i < length; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 4;
+  const source = audio.createBufferSource();
+  const wood = audio.createBiquadFilter();
+  const volume = audio.createGain();
+  source.buffer = grain;
+  wood.type = "bandpass";
+  wood.frequency.value = 900 + Math.random() * 700;
+  wood.Q.value = 3;
+  volume.gain.value = 0.06 + hard * 0.22;
+  source.connect(wood).connect(volume).connect(audio.destination);
+  source.start(start);
+  note(170 + Math.random() * 50, { length: 0.06, level: 0.012 + hard * 0.03 });
+}
+
 /** One small brass bell, struck twice, for the end of a day at the exchange. */
 export function bellSound() {
   [880, 2217].forEach((pitch, over) => [0, 0.34].forEach((after) => note(pitch, { after, length: over ? 0.6 : 1.6, level: over ? 0.012 : 0.04 })));

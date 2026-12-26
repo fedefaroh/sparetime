@@ -28,9 +28,10 @@ export function setCount(state, count) {
   return isCount(count) ? { ...state, count } : state;
 }
 
-/** Rolls the chosen number of dice; `rolls` is newest first. */
-export function roll(state, nextByte) {
-  const dice = Array.from({ length: state.count }, () => rollDie(nextByte));
+/** Rolls the chosen number of dice; `rolls` is newest first. Kept dice stay as they were. */
+export function roll(state, nextByte, kept = []) {
+  const last = state.rolls[0]?.length === state.count ? state.rolls[0] : [];
+  const dice = Array.from({ length: state.count }, (_, index) => (kept[index] && last[index]) || rollDie(nextByte));
   return { ...state, rolls: [dice, ...state.rolls].slice(0, HISTORY_LIMIT) };
 }
 

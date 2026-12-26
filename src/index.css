@@ -342,6 +342,30 @@
 .st-site-tag { position: relative; padding-left: 40px; border-radius: 22px var(--st-radius) var(--st-radius) 22px; }
 .st-site-tag::before { content: ""; position: absolute; left: 14px; top: calc(50% - 6px); width: 12px; height: 12px; border: 1px solid var(--st-border-strong); border-radius: 50%; background: var(--st-paper); }
 
+/* Dice: the table, the tiles of Shut the Box and the card of Five Dice. */
+.st-dice-table { position: relative; overflow: hidden; border-radius: var(--st-radius-lg); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.st-dice-table.is-ready { touch-action: none; }
+.st-dice-table canvas { display: block; width: 100%; aspect-ratio: 240 / 168; image-rendering: pixelated; }
+.st-dice-die { position: absolute; width: max(2.75rem, 14%); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: var(--st-radius); }
+.st-dice [aria-disabled="true"] { opacity: 0.45; cursor: default; }
+.st-dice .st-on[aria-disabled="true"] { opacity: 1; }
+.st-box-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+[data-window-wide="true"] .st-box-tiles { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+.st-box-tile { min-height: 4rem; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius); background: var(--st-surface); font-size: 1.5rem; font-weight: 700; }
+.st-box-tile:not([aria-disabled]):hover { background: var(--st-paper-deep); }
+.st-dice .st-box-tile[aria-disabled="true"] { opacity: 1; }
+.st-box-tile.is-shut { display: flex; align-items: flex-end; justify-content: center; border: 0; border-bottom: 1px solid var(--st-line); background: transparent; color: var(--st-ink-soft); font-size: 0.9375rem; font-weight: 400; }
+.st-sea { display: block; width: 100%; aspect-ratio: 252 / 84; border: 1px solid var(--st-border-strong); border-bottom: 0; border-radius: var(--st-radius-lg) var(--st-radius-lg) 0 0; image-rendering: pixelated; }
+.st-lanes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); overflow: hidden; border: 1px solid var(--st-border-strong); border-radius: 0 0 var(--st-radius-lg) var(--st-radius-lg); text-align: center; }
+.st-lanes li { padding-block: 6px; color: var(--st-ink-soft); }
+.st-lanes li + li { border-left: 1px solid var(--st-line); }
+.st-lanes li.is-out { background: var(--st-selected); color: var(--st-selected-text); font-weight: 700; }
+.st-score-card { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+.st-score-row { display: flex; width: 100%; min-height: 3rem; align-items: center; gap: 6px; border-bottom: 1px solid var(--st-line); padding-inline: 4px; text-align: left; font-size: 15px; line-height: 1.2; }
+button.st-score-row { border-radius: var(--st-radius); }
+button.st-score-row:hover { background: var(--st-hover); }
+.st-score-number { width: 2.25rem; flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+
 /* Hangman: the field, the word and the letters. */
 .st-field-art { display: block; width: 100%; aspect-ratio: 240 / 92; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); image-rendering: pixelated; }
 .st-word { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 26px; }
