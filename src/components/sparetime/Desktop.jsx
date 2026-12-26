@@ -19,6 +19,7 @@ import { layoutFor, programEntry } from "@/lib/machine";
 import { openSound } from "@/lib/system-sounds";
 import { useLibraryPrograms } from "@/hooks/useLibraryPrograms";
 import { useKeyboardInset } from "@/hooks/useKeyboardInset";
+import { getReady, useReadyPrograms } from "@/hooks/useReadyPrograms";
 import { useHomePreview } from "@/hooks/useHomePreview";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 
@@ -43,6 +44,11 @@ export default function Desktop({ activeId = null, children }) {
   const [returning] = useState(isReturningEntry);
   const arrived = useCallback(() => setArriving(false), []);
   const [hint, setHint] = useState(null);
+  const pointAt = (program) => {
+    setHint(program);
+    getReady(program);
+  };
+  useReadyPrograms(programs, !activeId);
   const shellRef = useRef(null);
   // Keep the same return target when React replays an effect during development.
   const returnTargetRef = useRef(undefined);
@@ -120,9 +126,9 @@ export default function Desktop({ activeId = null, children }) {
           activeId={activeId}
           compact={layout === "stage"}
           onOpen={openProgram}
-          onHint={setHint}
+          onHint={pointAt}
         />
-      ) : <HomeShelf programs={programs} onOpen={openProgram} onHint={setHint} />}
+      ) : <HomeShelf programs={programs} onOpen={openProgram} onHint={pointAt} />}
     />
     {arriving ? <PaneReveal returning={returning} onDone={arrived} /> : null}
     </>

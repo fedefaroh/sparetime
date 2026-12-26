@@ -11,7 +11,7 @@ import { OPENED_IN_APP, wasOpenedInApp } from "../src/lib/program-history.js";
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const registrySource = read("src/lib/program-registry.js");
 const imports = Object.fromEntries(
-  [...registrySource.matchAll(/^import (\w+) from "@\/(components\/sparetime\/programs\/\w+)";$/gm)].map((m) => [m[1], m[2]]),
+  [...registrySource.matchAll(/^const (\w+) = lazyProgram\(\(\) => import\("@\/(components\/sparetime\/programs\/\w+)"\)\);$/gm)].map((m) => [m[1], m[2]]),
 );
 const block = registrySource.match(/PROGRAM_COMPONENTS = \{([\s\S]*?)\};/)[1];
 const entries = [...block.matchAll(/^\s*"?([a-z0-9-]+)"?:\s*(\w+),\s*$/gm)].map((m) => [m[1], m[2]]);
@@ -24,7 +24,7 @@ test("registry has 25 programs with unique ids", () => {
 });
 test("every registry entry maps to an existing program component file", () => {
   for (const [id, name] of entries) {
-    assert.ok(imports[name], `${id}: ${name} is not imported`);
+    assert.ok(imports[name], `${id}: ${name} is not fetched by the registry`);
     assert.ok(existsSync(new URL(`../src/${imports[name]}.jsx`, import.meta.url)), `${id}: component file missing`);
   }
 });

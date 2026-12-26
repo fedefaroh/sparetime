@@ -20,8 +20,6 @@ test("every page has one main part and a first heading", () => {
 
 test("nothing answers only to a mouse", () => {
   for (const path of files("src/components/sparetime")) {
-    // The entrance takes a press anywhere, and has a real button too.
-    if (path.endsWith("Entrance.jsx")) continue;
     assert.ok(!/<(tr|td|li|span|p|img|section|article)\b[^>]*\bonClick=/.test(read(path)), path);
   }
 });
