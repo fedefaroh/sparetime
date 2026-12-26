@@ -144,6 +144,7 @@ export default function MoreProgramsProgram() {
             notice={message || lockedText}
             backLabel={yours ? "Yours" : "App Store"}
             onBack={() => show(viewSearch)}
+            onShow={(id) => show({ ...viewSearch, app: id })}
             onStart={start}
             onUninstall={remove}
             onDeleteData={erase}

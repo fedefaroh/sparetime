@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import ProgramGlyph from "@/components/sparetime/ProgramGlyph";
 import StoreConfirm from "@/components/sparetime/more/StoreConfirm";
+import StoreGoesWith from "@/components/sparetime/more/StoreGoesWith";
 import StoreReleases from "@/components/sparetime/more/StoreReleases";
 import { useUninstall } from "@/components/sparetime/more/useUninstall";
 import { appVerb } from "@/lib/app-catalog";
@@ -9,8 +10,11 @@ import { CATEGORIES } from "@/lib/machine";
 import { releaseDate } from "@/lib/app-releases";
 import { hasSavedData } from "@/lib/saved-data";
 
-/** One app's page in the App Store: what it is, a simple picture of its inside, and one button to open it. */
-export default function StoreAppPage({ program, installed, notice, backLabel, onBack, onStart, onUninstall, onDeleteData }) {
+/**
+ * One app's page in the App Store: what it is, a simple picture of its inside,
+ * how to use it, what goes well with it, and one button to open it.
+ */
+export default function StoreAppPage({ program, installed, notice, backLabel, onBack, onShow, onStart, onUninstall, onDeleteData }) {
   const actionRef = useRef(null);
   const nameRef = useRef(null);
   const closed = closedNote(program.id);
@@ -105,6 +109,16 @@ export default function StoreAppPage({ program, installed, notice, backLabel, on
           <h4 id="store-app-about" className="st-title">About</h4>
           {program.details.map((text) => <p key={text} className="max-w-[42rem] text-[15px]">{text}</p>)}
         </section>
+      </div>
+
+      <div className="grid items-start gap-x-5 gap-y-6 border-t border-[var(--st-line)] pt-4 window-wide:grid-cols-2">
+        <section aria-labelledby="store-app-how" className="space-y-2">
+          <h4 id="store-app-how" className="st-title">{program.category === "play" ? "How to play" : "How to use it"}</h4>
+          <ol className="max-w-[42rem] list-decimal space-y-1.5 pl-5 text-[15px]">
+            {program.steps.map((step) => <li key={step} className="pl-1">{step}</li>)}
+          </ol>
+        </section>
+        <StoreGoesWith program={program} onShow={onShow} />
       </div>
 
       <StoreReleases key={program.id} releases={program.releases} />

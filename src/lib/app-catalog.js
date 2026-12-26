@@ -1,6 +1,7 @@
 // The App Store catalog. Installation is a local presentation state; program
 // code remains shipped with Sparetime so every feature can be hidden, restored,
 // or enabled later without deleting its implementation.
+import { APP_GUIDES } from "./app-guides.js";
 import { appRelease } from "./app-releases.js";
 import { getProgramAvailability } from "./availability.js";
 import { findPaidProgram } from "./paid-catalog.js";
@@ -30,8 +31,8 @@ const ENTRIES = [
     blurb: "An endless flight through an ever-tightening sky.",
     note: "Free",
     details: [
-      "Tap, click or press Space to keep Falcon in the air and slip through each gap. The gaps narrow as your score climbs.",
-      "Pause whenever you like. Your best score is kept on this device.",
+      "One small bird, a dark sky and a long row of pillars. There is no end to reach, only a little further than last time.",
+      "Your best score is kept on this device.",
     ],
   },
   {
@@ -42,8 +43,8 @@ const ENTRIES = [
     blurb: "Find the word before the scarecrow is finished.",
     note: "Free",
     details: [
-      "Guess a letter at a time, on screen or with your keyboard. Every letter you find brings a crow to the fence. Every miss puts up another piece of the scarecrow, and there are only six.",
-      "The words come in eight boxes, from the kitchen to the valley itself, each with a clue if you ask. You can also set a word for someone sitting next to you.",
+      "Every letter you find brings a crow to the fence. Every miss puts up another piece of the scarecrow, and there are only six.",
+      "The words come in eight boxes, from the kitchen to the valley itself, each with a clue. You can also set a word for someone sitting next to you.",
       "The word you’re on and the words you’ve found are kept on this device.",
     ],
   },
@@ -55,7 +56,7 @@ const ENTRIES = [
     blurb: "Roll up to six dice and see the total.",
     note: "Free",
     details: [
-      "Choose from one to six dice and roll. Each roll shows its faces and total, with your last ten rolls listed below.",
+      "For when a board game has lost its dice, or something needs deciding. Each roll shows its faces and its total.",
       "Your number of dice and recent rolls are kept on this device.",
     ],
   },
@@ -67,8 +68,8 @@ const ENTRIES = [
     blurb: "Play the computer or a friend.",
     note: "Free",
     details: [
-      "Play the computer at Easy, Medium or Hard, as White or Black, or take turns with a friend on the same screen. Choose a piece to see everywhere it can go.",
-      "Every rule is included, and check, checkmate and draws are called for you. Undo takes back a move, and the move list lets you look back through the whole game.",
+      "Play the computer at Easy, Medium or Hard, as White or Black, or take turns with a friend on the same screen.",
+      "Every rule is included, and check, checkmate and draws are called for you. The move list lets you look back through the whole game.",
       "Your game, and your wins, losses and draws against each level, are saved on this device.",
     ],
   },
@@ -80,7 +81,7 @@ const ENTRIES = [
     blurb: "Six fighters, one ring, best of three rounds.",
     note: "Free",
     details: [
-      "Pick from six fighters, each with their own special. Strikes beat throws, throws beat blocks, and blocks beat strikes.",
+      "Six fighters, each with their own special, and a win that comes from reading the other person as much as from being quick.",
       "Fight the computer at Easy, Medium or Hard, take on the other five in a row, or play a friend on the same keyboard. Each fighter's record is kept on this device.",
     ],
   },
@@ -92,7 +93,7 @@ const ENTRIES = [
     blurb: "A small trading floor, with play money and a morning paper.",
     note: "Free",
     details: [
-      "Start with $10,000 of play money and ten invented companies. Read the morning paper, decide who to believe, buy or sell, and ring the bell when you’re ready for tomorrow. Nothing moves until you do.",
+      "Start with $10,000 of play money and ten invented companies. The paper has the news, and not all of it comes true. Nothing moves until you ring the bell.",
       "Everything is fictional. No real money or real companies are involved.",
     ],
   },
@@ -116,8 +117,8 @@ const ENTRIES = [
     category: "play",
     note: "Free",
     details: [
-      "Hold to climb and let go to come down. Guide the moth from light to light across six nights, each with something new: longer flights, breezes, bats, swaying lanterns and a storm.",
-      "Finish the first night to open Until morning, where the lights never end. Land in the middle of a light to make it bright.",
+      "Six nights of flying from light to light, each with something new: longer flights, breezes, bats, swaying lanterns and a storm.",
+      "Finish the first night to open Until morning, where the lights never end.",
       "Your best flight on each night is saved on this device.",
     ],
   },
@@ -126,7 +127,7 @@ const ENTRIES = [
     category: "play",
     note: "Free",
     details: [
-      "Aim, hold to charge, and let go to kick. Follow one player from the back yard to the last kick of the last game, through rain, wind and snow.",
+      "Follow one player from the back yard to the last kick of the last game, through rain, wind and snow.",
       "Each place has something new to learn: a defender to wait for, a wall to bend the ball round, a keeper to fool. Then keep scoring in extra time.",
       "Your progress and best results are saved on this device.",
     ],
@@ -137,8 +138,7 @@ const ENTRIES = [
     note: "Free",
     details: [
       "The Missing Noon: a radio station went silent for eleven minutes, and nobody knows why. Sit at the operator's desk with the tape from that day and find out. It takes about ten minutes.",
-      "Tune in the signal, clear the noise away, work out which room it came from and when, then file your report.",
-      "It is best with sound. Sounds can also be described in words, there are hints if you want them, and your place is saved on this device.",
+      "It is best with sound. Sounds can also be described in words, and your place is saved on this device.",
     ],
   },
   {
@@ -158,8 +158,8 @@ const ENTRIES = [
     category: "everyday",
     blurb: "Write, list and keep what matters.",
     details: [
-      "Write notes and lists, each with its own title. Export any note as a file.",
-      "Notes save as you type and stay on this device. Deleted notes wait in Recently Deleted until you remove them for good.",
+      "Somewhere plain to put things down: a list, a letter, a thought to come back to.",
+      "Your notes stay on this device. Deleted notes wait in Recently Deleted until you remove them for good.",
     ],
   },
   {
@@ -167,7 +167,7 @@ const ENTRIES = [
     category: "everyday",
     blurb: "Any day, and what you wrote on it.",
     details: [
-      "Choose any day, past or future, and write on it. As many notes as you like, saved as you type. A small square marks the days that have something on them.",
+      "Every day has room for as many notes as you like, whether it’s long gone or years away.",
       "Go straight to any month of any year, find a note by a word in it, and see what you wrote on this day in earlier years.",
       "It doesn’t remind you or count anything. What you write stays on this device, and goes into your backup.",
     ],
@@ -187,7 +187,7 @@ const ENTRIES = [
     category: "everyday",
     blurb: "Quick sums, nothing more.",
     details: [
-      "Add, subtract, multiply and divide, on screen or with your keyboard.",
+      "Add, subtract, multiply and divide.",
     ],
   },
   {
@@ -195,7 +195,7 @@ const ENTRIES = [
     category: "everyday",
     blurb: "A small web of its own, to wander through.",
     details: [
-      "Start at the directory and follow the links: a radio station on a hill, a reading room that's open late, and a shop full of clocks. Type an address, search, go back, and keep the pages you like. Every place is invented, and it doesn't reach the real internet.",
+      "There is a radio station on a hill, a reading room that's open late, and a shop full of clocks, and they all know each other. Every place is invented, and it doesn't reach the real internet.",
     ],
   },
   {
@@ -203,7 +203,7 @@ const ENTRIES = [
     category: "make",
     blurb: "Take a photo and keep it.",
     details: [
-      "Take one black-and-white, pixel-dithered photo at a time, with a self-timer if you want one.",
+      "Take one black-and-white, pixel-dithered photo at a time.",
       "Photos are made on this device. Nothing is kept unless you download it.",
     ],
   },
@@ -212,7 +212,7 @@ const ENTRIES = [
     category: "make",
     blurb: "Draw small pictures one pixel at a time.",
     details: [
-      "Draw on a 32 by 32 grid with a pencil and an eraser. Undo mistakes, and export your picture as a PNG.",
+      "Draw on a 32 by 32 grid with a pencil, an eraser and nothing else to choose.",
       "Your drawing is saved on this device.",
     ],
   },
@@ -230,8 +230,8 @@ const ENTRIES = [
     category: "listen",
     blurb: "Ten quiet stations to leave on.",
     details: [
-      "Turn the dial through ten stations: rain and a piano, a night train, waves, a café, a fire, a summer field and more. Each is made live as it plays, so nothing loops.",
-      "It keeps playing when you close the window, with a pause button at the bottom of the screen. A sleep timer fades it out.",
+      "Ten stations: rain and a piano, a night train, waves, a café, a fire, a summer field and more. Each is made live as it plays, so nothing loops.",
+      "It keeps playing when you close the window, with a pause button at the bottom of the screen.",
       "Your last station and volume are remembered on this device.",
     ],
   },
@@ -240,7 +240,7 @@ const ENTRIES = [
     category: "listen",
     blurb: "Short clips to watch.",
     details: [
-      "Pick a clip from a small shelf and watch it. Radio pauses while a clip plays.",
+      "A small shelf of clips, each a few seconds long.",
     ],
   },
 ];
@@ -249,6 +249,7 @@ export const APP_STORE_PROGRAMS = ENTRIES.map((program) => ({
   ...program,
   cover: `/covers/${program.id}.png`,
   inside: `/insides/${program.id}.png`,
+  ...APP_GUIDES[program.id],
   ...appRelease(program.id),
   availability: getProgramAvailability(program.id),
 }));
