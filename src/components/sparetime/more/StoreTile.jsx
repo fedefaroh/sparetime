@@ -2,7 +2,7 @@ import { closedNote } from "@/lib/availability";
 import { appVerb } from "@/lib/app-catalog";
 
 /**
- * One app on the App Store's wall. Its picture and its button both open it at once, adding it to
+ * One app on the App Store's wall. Its cover and its button both open it at once, adding it to
  * the person's programs if it isn't there; its name opens its page.
  */
 export default function StoreTile({ program, onShow, onStart }) {
@@ -14,7 +14,7 @@ export default function StoreTile({ program, onShow, onStart }) {
     <li className="flex min-w-0 flex-col">
       {/* The button below does the same, so this one is left out of the keyboard's and screen readers' way. */}
       <button type="button" tabIndex={-1} aria-hidden="true" onClick={start} className="st-hand st-store-picture">
-        <img src={program.screenshot} alt="" width={1072} height={670} draggable={false} />
+        <img src={program.cover} alt="" width={640} height={480} draggable={false} />
       </button>
       <div className="flex items-start justify-between gap-1 pt-1">
         <button type="button" id={entryId} aria-label={`About ${program.name}`} onClick={() => onShow(program.id, entryId)} className="st-hand st-store-name">

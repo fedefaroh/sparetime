@@ -41,8 +41,8 @@ export default function StoreAppPage({ program, installed, notice, backLabel, on
       </button>
 
       <header className="flex flex-wrap items-center gap-4">
-        <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-[var(--st-radius-lg)] border border-[var(--st-line)] bg-[var(--st-field)]">
-          <ProgramGlyph program={program} size={48} />
+        <span className="flex h-24 w-24 shrink-0 items-center justify-center rounded-[var(--st-radius-lg)] border border-[var(--st-line)] bg-[var(--st-field)]">
+          <ProgramGlyph program={program} size={72} />
         </span>
         <div className="min-w-[12rem] flex-1">
           <h3 ref={nameRef} id="store-app-name" tabIndex={-1} className="font-display text-[1.6rem] leading-tight outline-none">{program.name}</h3>

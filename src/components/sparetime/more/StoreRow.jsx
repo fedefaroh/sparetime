@@ -23,7 +23,7 @@ export default function StoreRow({ program, onShow, onStart, onUninstall, captio
         className={`st-hand flex min-h-[var(--st-touch)] min-w-0 flex-1 items-center gap-3 rounded-[var(--st-radius)] p-2 text-left hover:bg-[var(--st-hover)] active:bg-[var(--st-pressed)] ${onUninstall ? "basis-[15rem]" : ""}`}
       >
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--st-radius-lg)] border border-[var(--st-line)] bg-[var(--st-field)]">
-          <ProgramGlyph program={program} size={32} />
+          <ProgramGlyph program={program} size={48} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-[16px] font-semibold leading-tight">{program.name}</span>

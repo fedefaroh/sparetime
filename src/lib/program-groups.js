@@ -14,6 +14,23 @@ export const groupPrograms = (programs) =>
 /** The same programs, group by group. */
 export const inGroups = (programs) => groupPrograms(programs).flatMap((group) => group.programs);
 
+/** Which shelf stands at home. */
+export const SHELF_KEY = "sparetime.home-shelf";
+export const parseShelf = (raw) => (raw !== "system" && GROUP_IDS.includes(raw) ? raw : "all");
+
+/** Home's shelf: the groups to choose between, the programs standing on the chosen one, and the two that are always at hand. */
+export function shelfOf(programs, chosen) {
+  const groups = groupPrograms(programs);
+  const shelves = groups.filter(({ id }) => id !== "system");
+  const shelf = shelves.find(({ id }) => id === chosen);
+  return {
+    shelves,
+    shown: shelf ? shelf.id : "all",
+    standing: shelf ? shelf.programs : shelves.flatMap((group) => group.programs),
+    system: groups.find(({ id }) => id === "system")?.programs ?? [],
+  };
+}
+
 /** Saved text → the folded group ids; missing or damaged gives the default. */
 export function parseFolded(raw) {
   try {
