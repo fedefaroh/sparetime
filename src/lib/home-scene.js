@@ -19,7 +19,7 @@ export function sceneSize(width, height) {
   return { small, scale, width: Math.max(1, Math.ceil(width / scale)), height: h, sill: Math.max(Math.round(h * 0.3), Math.round((height - words) / scale)) };
 }
 
-function drawMug(p, x, sill, gray) {
+export function drawMug(p, x, sill, gray) {
   p.rect(x - 1, sill - 10, 12, 10, 13);
   p.rect(x + 10, sill - 8, 4, 7, 13);
   p.rect(x, sill - 9, 10, 9, gray);
@@ -32,7 +32,7 @@ function drawMug(p, x, sill, gray) {
 
 const LEAVES = [[-9, -26], [-4, -34], [4, -38], [10, -34], [16, -27], [20, -19], [-12, -18]];
 
-function drawPlant(p, x, sill, pot, leaf) {
+export function drawPlant(p, x, sill, pot, leaf) {
   for (let j = 0; j < 10; j += 1) p.rect(x + (j >> 2), sill - 10 + j, 15 - 2 * (j >> 2), 1, pot);
   p.rect(x - 1, sill - 12, 17, 3, pot);
   const x0 = x + 7;
@@ -47,7 +47,7 @@ function drawPlant(p, x, sill, pot, leaf) {
   });
 }
 
-function drawRadio(p, x, sill, edge, face, mesh) {
+export function drawRadio(p, x, sill, edge, face, mesh) {
   p.line(x + 38, sill - 26, x + 48, sill - 42, edge);
   p.rect(x, sill - 26, 46, 24, edge);
   p.rect(x + 1, sill - 25, 44, 22, face);

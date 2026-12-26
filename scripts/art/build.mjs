@@ -1,6 +1,7 @@
-// Draws every cover and icon into public/. Run it after changing the art: node scripts/art/build.mjs
+// Draws every cover, icon and mouse pointer into public/. Run it after changing the art: node scripts/art/build.mjs
 import { mkdirSync, writeFileSync } from "node:fs";
 import { COVERS } from "./covers.mjs";
+import { CURSORS, INK, SIZE as POINTER } from "./cursors.mjs";
 import { I, ICONS, L, M, SIZE } from "./icons.mjs";
 import { PixelBuffer, save } from "./kit.mjs";
 
@@ -29,4 +30,13 @@ for (const [id, draw] of Object.entries(ICONS)) {
     return d && `<path${opacity < 1 ? ` opacity="${opacity}"` : ""} d="${d}"/>`;
   });
   writeFileSync(new URL(`${id}.svg`, folder("icons")), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}" shape-rendering="crispEdges">${paths.join("")}</svg>\n`);
+}
+
+// A gray that no pointer uses stands for see-through.
+const CLEAR = 1;
+mkdirSync(folder("cursors"), { recursive: true });
+for (const [id, grid] of Object.entries(CURSORS)) {
+  const picture = new PixelBuffer(POINTER, POINTER);
+  grid.forEach((row, y) => row.forEach((ink, x) => picture.set(x, y, ink ? INK[ink] : CLEAR)));
+  save(new URL(`${id}.png`, folder("cursors")), picture, 2, CLEAR);
 }

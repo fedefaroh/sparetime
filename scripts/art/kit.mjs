@@ -27,7 +27,7 @@ const FONT = { 0: [7, 5, 5, 5, 7], 1: [2, 6, 2, 2, 7], 2: [7, 1, 7, 4, 7], 3: [7
 /** Digits and signs, three by five, at a scale. */
 export const text = (p, x, y, s, g, k = 1) => [...s].forEach((c, i) => FONT[c]?.forEach((row, j) => { for (let b = 0; b < 3; b++) if (row & (4 >> b)) p.rect(x + (i * 4 + b) * k, y + j * k, k, k, g); }));
 /** A grayscale picture as a small PNG: the kit's nine tones, four bits a pixel, each pixel drawn k by k. */
-export function save(file, p, k = 1) {
+export function save(file, p, k = 1, clear = -1) {
   const tones = [...new Set(p.pixels)].sort((a, b) => a - b), w = p.width * k, h = p.height * k, at = new Map(tones.map((t, i) => [t, i]));
   if (tones.length > 16) throw new Error(`${file} uses ${tones.length} tones`);
   const table = Array.from({ length: 256 }, (_, n) => { for (let i = 0; i < 8; i++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
@@ -36,5 +36,5 @@ export function save(file, p, k = 1) {
   const head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 4; head[9] = 3;
   const line = Math.ceil(w / 2) + 1, raw = Buffer.alloc(line * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) raw[y * line + 1 + (x >> 1)] |= at.get(p.pixels[((y / k) | 0) * p.width + ((x / k) | 0)]) << (x & 1 ? 0 : 4);
-  fs.writeFileSync(file, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("PLTE", Buffer.from(tones.flatMap((t) => [t, t, t]))), chunk("IDAT", zlib.deflateSync(raw, { level: 9 })), chunk("IEND", Buffer.alloc(0))]));
+  fs.writeFileSync(file, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("PLTE", Buffer.from(tones.flatMap((t) => [t, t, t]))), ...(clear < 0 ? [] : [chunk("tRNS", Buffer.from(tones.map((t) => (t === clear ? 0 : 255))))]), chunk("IDAT", zlib.deflateSync(raw, { level: 9 })), chunk("IEND", Buffer.alloc(0))]));
 }

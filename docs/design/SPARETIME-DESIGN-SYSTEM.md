@@ -95,6 +95,10 @@ One environment (`Machine.jsx`, driven by `Desktop.jsx`) for `/desktop` and ever
 
 **The quiet line** (`home-waiting.js`): a greeting and at most one thing of the person's that is really saved and unfinished, with a way back to it. Never a count of days, a score, a streak, news or a suggestion. With nothing waiting it says what Sparetime is.
 
+**The entrance** (`Entrance.jsx`, `entrance-scene.js`, `misted-glass.js`): the same window from outside, misted over, with the name written in the mist. The mouse, or a finger, clears a trail with a pressed-in edge; the valley shows through, now and then a drop runs down, and in about ten seconds it mists over again. Close to the name the mist stays, so it can always be read. If nobody touches it, a line draws itself under the name once. One button on the wall goes in. Further down, a few apps under the same mist lead to their App Store pages, then three promises, which must stay true. With reduced motion nothing moves by itself and what is wiped stays clear. It makes no sound. Mist belongs here only, not over anything a person is using.
+
+**The mouse** (`cursors.js`, drawn in `scripts/art/cursors.mjs`): a hand in a knitted cuff, an arrow, a paper plane, a pencil and a feather, or the device's own. Each has one clear tip and a dark edge, so it can be found on any background.
+
 **Coming in** (`entrance-transition.js`, `PaneReveal.jsx`): the entrance goes dark and the four panes of the window clear one at a time, faster for someone returning. Any press finishes it. The ring shows only when the desktop is slow to load.
 
 **Sound** (`system-sounds.js`): four soft notes on arriving and a quiet pair on opening or closing a program. Nothing else in the system makes a sound. Settings turns them off.

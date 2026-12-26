@@ -206,7 +206,7 @@ test("1F preservation: storage keys, entrance words and routes are unchanged", (
   assert.match(prefs, /"sparetime\.cursor"/);
   assert.match(prefs, /"sparetime\.cursor-trail"/);
   const entrance = read("src/components/sparetime/Entrance.jsx");
-  assert.match(entrance, /Press to enter/);
+  assert.match(entrance, /Come in/);
   assert.match(entrance, /A quiet little computer for spare moments\./);
   assert.match(read("src/routes/program.$programId.jsx"), /<Desktop activeId=\{programId\}>/);
   assert.match(read("docs/design/SPARETIME-DESIGN-SYSTEM.md"), /future programs must inherit/i);
