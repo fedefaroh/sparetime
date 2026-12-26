@@ -3,6 +3,8 @@
 import { ASIDE_PREFIX, CALENDAR_KEY, forgetCalendar } from "./calendar-store.js";
 import { CLOCK_KEY } from "./clock-core.js";
 import { forgetClock } from "./clock-store.js";
+import { EXCHANGE_KEY } from "./exchange-simulation.js";
+import { forgetExchange } from "./exchange-store.js";
 import { forgetInternet, INTERNET_KEY } from "./internet-store.js";
 import { forgetNotes, NOTES_KEY } from "./notes-store.js";
 import { forgetPattern } from "./pattern-store.js";
@@ -26,7 +28,7 @@ export const SAVED_DATA = {
   mothlight: { keys: ["sparetime.mothlight.records"] },
   "last-kick": { keys: ["sparetime.lastkick.records"] },
   "signal-room": { keys: ["sparetime.signalroom.log"] },
-  exchange: { keys: ["sparetime.exchange.simulation"] },
+  exchange: { keys: [EXCHANGE_KEY], forget: forgetExchange },
   bulletin: { keys: ["sparetime.bulletin.guest", "sparetime.bulletin.draft", "sparetime.bulletin.welcome"] },
 };
 
