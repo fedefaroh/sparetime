@@ -94,11 +94,11 @@ test("safe with missing state: no staged return means a fresh program", () => {
   assert.equal(peekReturn("internet"), null);
   assert.equal(readInternetSnapshot(null, {}), null);
 });
-test("Internet snapshot: only known pages, bounded query, numeric positions", () => {
+test("Internet snapshot: only known pages, bounded searches, numeric positions", () => {
   const pages = { "third-channel": {}, about: {} };
-  const snap = readInternetSnapshot({ stack: ["about", "gone", "__proto__", "third-channel"], query: "q".repeat(300), positions: { about: 10, gone: 5, home: 3, "third-channel": "x" } }, pages);
-  assert.deepEqual(snap.stack, ["about", "third-channel"]);
-  assert.equal(snap.query.length, 200);
+  const snap = readInternetSnapshot({ stack: ["about", "gone", "__proto__", "third-channel", "?a moth", `?${"q".repeat(300)}`], ahead: ["gone", "about"], positions: { about: 10, gone: 5, home: 3, "third-channel": "x" } }, pages);
+  assert.deepEqual(snap.stack, ["about", "third-channel", "?a moth"]);
+  assert.deepEqual(snap.ahead, ["about"]);
   assert.deepEqual(snap.positions, { about: 10, home: 3 });
 });
 test("access gating preserved: origins never resolve programs, the route resolver still locks", () => {

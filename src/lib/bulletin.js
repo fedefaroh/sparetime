@@ -1,6 +1,6 @@
 // Bulletin's rules, shared by its screens and its server. No React.
 import { FIRST_PICTURE, PICTURE_IDS } from "./bulletin-pictures.js";
-import { PAGES, SEARCH_IDS } from "./internet-pages.js";
+import { PAGES, LISTED } from "./internet-pages.js";
 import { cleanName } from "./person.js";
 import { RESIDENT_HANDLES } from "./bulletin-residents.js";
 import { findStation } from "./radio-stations.js";
@@ -74,7 +74,7 @@ const GAMES = new Set(["falcon", "hangman", "chess", "tic-tac-toe", "roundhouse"
 const MADE = new Set(["pixel-draw", "pattern-maker"]);
 const isMade = (text) => /^[0-9a-f]{256}$/.test(text ?? "") && /[^0]/.test(text);
 /** Whether an article can be shared: only those anyone can come across for themselves. */
-const isArticle = (id) => SEARCH_IDS.includes(id);
+const isArticle = (id) => LISTED.includes(id);
 /** What a post shares, if it is something Sparetime knows; else null. */
 export function cleanShare(share) {
   const { kind, id } = share ?? {};

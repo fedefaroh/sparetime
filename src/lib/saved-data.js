@@ -3,6 +3,7 @@
 import { ASIDE_PREFIX, CALENDAR_KEY, forgetCalendar } from "./calendar-store.js";
 import { CLOCK_KEY } from "./clock-core.js";
 import { forgetClock } from "./clock-store.js";
+import { forgetInternet, INTERNET_KEY } from "./internet-store.js";
 import { forgetNotes, NOTES_KEY } from "./notes-store.js";
 import { forgetPattern } from "./pattern-store.js";
 import { forgetDrawing } from "./pixel-draw-store.js";
@@ -13,6 +14,7 @@ export const SAVED_DATA = {
   notes: { keys: [NOTES_KEY], backups: "sparetime.notes.backup.", forget: forgetNotes },
   calendar: { keys: [CALENDAR_KEY], backups: ASIDE_PREFIX, forget: forgetCalendar },
   clock: { keys: [CLOCK_KEY], forget: forgetClock },
+  internet: { keys: [INTERNET_KEY], forget: forgetInternet },
   "pixel-draw": { keys: ["sparetime.pixeldraw.v1"], backups: "sparetime.pixeldraw.v1.backup.", forget: forgetDrawing },
   "pattern-maker": { keys: ["sparetime.patternmaker.v1"], backups: "sparetime.patternmaker.v1.backup.", forget: forgetPattern },
   "tic-tac-toe": { keys: ["sparetime.tictactoe"] },
