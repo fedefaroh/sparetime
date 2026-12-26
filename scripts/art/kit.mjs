@@ -23,8 +23,9 @@ export function limb(p, x0, y0, x1, y1, a, b, g) {
   const n = Math.max(1, Math.hypot(x1 - x0, y1 - y0) * 2);
   for (let i = 0; i <= n; i++) { const t = i / n, r = a + (b - a) * t, cx = x0 + (x1 - x0) * t, cy = y0 + (y1 - y0) * t; for (let y = -Math.ceil(r); y <= r; y++) for (let x = -Math.ceil(r); x <= r; x++) if (x * x + y * y <= r * r + 0.4) p.set(Math.round(cx + x), Math.round(cy + y), g); }
 }
-const FONT = { 0: [7, 5, 5, 5, 7], 1: [2, 6, 2, 2, 7], 2: [7, 1, 7, 4, 7], 3: [7, 1, 7, 1, 7], 4: [5, 5, 7, 1, 1], 5: [7, 4, 7, 1, 7], 6: [7, 4, 7, 5, 7], 7: [7, 1, 2, 2, 2], 8: [7, 5, 7, 5, 7], 9: [7, 5, 7, 1, 7], "+": [0, 2, 7, 2, 0], "-": [0, 0, 7, 0, 0], "=": [0, 7, 0, 7, 0], x: [0, 5, 2, 5, 0], "/": [1, 1, 2, 4, 4], ".": [0, 0, 0, 0, 2] };
-/** Digits and signs, three by five, at a scale. */
+const FONT = { 0: [7, 5, 5, 5, 7], 1: [2, 6, 2, 2, 7], 2: [7, 1, 7, 4, 7], 3: [7, 1, 7, 1, 7], 4: [5, 5, 7, 1, 1], 5: [7, 4, 7, 1, 7], 6: [7, 4, 7, 5, 7], 7: [7, 1, 2, 2, 2], 8: [7, 5, 7, 5, 7], 9: [7, 5, 7, 1, 7], "+": [0, 2, 7, 2, 0], "-": [0, 0, 7, 0, 0], "=": [0, 7, 0, 7, 0], x: [0, 5, 2, 5, 0], "/": [1, 1, 2, 4, 4], ".": [0, 0, 0, 0, 2],
+  A: [2, 5, 7, 5, 5], B: [6, 5, 6, 5, 6], C: [3, 4, 4, 4, 3], D: [6, 5, 5, 5, 6], E: [7, 4, 6, 4, 7], F: [7, 4, 6, 4, 4], G: [3, 4, 5, 5, 3], H: [5, 5, 7, 5, 5], I: [7, 2, 2, 2, 7], K: [5, 5, 6, 5, 5], L: [4, 4, 4, 4, 7], M: [5, 7, 7, 5, 5], N: [6, 5, 5, 5, 5], O: [7, 5, 5, 5, 7], P: [6, 5, 6, 4, 4], R: [6, 5, 6, 5, 5], S: [3, 4, 2, 1, 6], T: [7, 2, 2, 2, 2], U: [5, 5, 5, 5, 7], V: [5, 5, 5, 5, 2], W: [5, 5, 7, 7, 5], X: [5, 5, 2, 5, 5], Y: [5, 5, 2, 2, 2] };
+/** Digits, signs and capitals, three by five, at a scale. */
 export const text = (p, x, y, s, g, k = 1) => [...s].forEach((c, i) => FONT[c]?.forEach((row, j) => { for (let b = 0; b < 3; b++) if (row & (4 >> b)) p.rect(x + (i * 4 + b) * k, y + j * k, k, k, g); }));
 /** A grayscale picture as a small PNG: the kit's nine tones, four bits a pixel, each pixel drawn k by k. */
 export function save(file, p, k = 1, clear = -1) {

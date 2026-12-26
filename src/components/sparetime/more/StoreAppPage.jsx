@@ -9,7 +9,7 @@ import { CATEGORIES } from "@/lib/machine";
 import { releaseDate } from "@/lib/app-releases";
 import { hasSavedData } from "@/lib/saved-data";
 
-/** One app's page in the App Store: what it is, a picture of it, and one button to open it. */
+/** One app's page in the App Store: what it is, a simple picture of its inside, and one button to open it. */
 export default function StoreAppPage({ program, installed, notice, backLabel, onBack, onStart, onUninstall, onDeleteData }) {
   const actionRef = useRef(null);
   const nameRef = useRef(null);
@@ -91,19 +91,21 @@ export default function StoreAppPage({ program, installed, notice, backLabel, on
         )
       ) : null}
 
-      <section aria-labelledby="store-app-about" className="space-y-2">
-        <h4 id="store-app-about" className="st-title">About</h4>
-        {program.details.map((text) => <p key={text} className="max-w-[42rem] text-[15px]">{text}</p>)}
-      </section>
-
-      <img
-        src={program.screenshot}
-        alt={`${program.name} open in Sparetime`}
-        width={1072}
-        height={670}
-        draggable={false}
-        className="block h-auto w-full rounded-[var(--st-radius-lg)] border border-[var(--st-line)]"
-      />
+      {/* Laid out like Today's pick: the picture on one side, the words on the other. */}
+      <div className="grid items-start gap-5 window-wide:grid-cols-2">
+        <img
+          src={program.inside}
+          alt={`A drawing of ${program.name} open in Sparetime`}
+          width={640}
+          height={480}
+          draggable={false}
+          className="block h-auto w-full rounded-[var(--st-radius-lg)] border border-[var(--st-line)]"
+        />
+        <section aria-labelledby="store-app-about" className="space-y-2">
+          <h4 id="store-app-about" className="st-title">About</h4>
+          {program.details.map((text) => <p key={text} className="max-w-[42rem] text-[15px]">{text}</p>)}
+        </section>
+      </div>
 
       <StoreReleases key={program.id} releases={program.releases} />
 

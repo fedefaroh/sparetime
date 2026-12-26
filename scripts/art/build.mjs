@@ -1,6 +1,8 @@
 // Draws every cover, icon and mouse pointer into public/. Run it after changing the art: node scripts/art/build.mjs
 import { mkdirSync, writeFileSync } from "node:fs";
 import { COVERS } from "./covers.mjs";
+import { APP_STORE_PROGRAMS } from "../../src/lib/app-catalog.js";
+import { drawInside } from "./insides.mjs";
 import { CURSORS, INK, SIZE as POINTER } from "./cursors.mjs";
 import { I, ICONS, L, M, SIZE } from "./icons.mjs";
 import { PixelBuffer, save } from "./kit.mjs";
@@ -13,6 +15,9 @@ for (const [id, draw] of Object.entries(COVERS)) {
   draw(picture);
   save(new URL(`${id}.png`, folder("covers")), picture, 4);
 }
+
+mkdirSync(folder("insides"), { recursive: true });
+for (const { id, name } of APP_STORE_PROGRAMS) save(new URL(`${id}.png`, folder("insides")), drawInside(id, name, COVERS[id]), 4);
 
 const STRENGTH = { [I]: 1, [M]: 0.5, [L]: 0.14 };
 for (const [id, draw] of Object.entries(ICONS)) {
