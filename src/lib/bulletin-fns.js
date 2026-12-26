@@ -5,7 +5,7 @@ import * as bulletin from "@/lib/bulletin.server";
 
 const words = (most) => z.string().max(most);
 const before = z.number().int().positive().optional();
-const details = { name: words(200), picture: words(40), about: words(1000).optional(), away: words(400).optional() };
+const details = { name: words(200), picture: words(40), about: words(1000).optional(), away: words(400).optional(), signature: words(400).optional(), station: words(40).optional(), wallpaper: words(40).optional() };
 
 export const getMyBulletin = createServerFn({ method: "GET" })
   .middleware([requireUser])
@@ -63,7 +63,7 @@ export const saveBulletinProfile = createServerFn({ method: "POST" })
 
 export const writeBulletinPost = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ text: words(5000), share: z.object({ kind: words(20), id: words(40) }).nullable() }))
+  .validator(z.object({ text: words(5000), paper: words(20), share: z.object({ kind: words(20), id: words(40), title: words(400), text: words(5000) }).nullable() }))
   .handler(({ data, context }) => {
     bulletin.assertOpen();
     return bulletin.writePost(context, data);
@@ -75,4 +75,12 @@ export const deleteBulletinPost = createServerFn({ method: "POST" })
   .handler(({ data, context }) => {
     bulletin.assertOpen();
     return bulletin.deletePost(context, data.id);
+  });
+
+export const pinBulletinPost = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ id: words(40).nullable() }))
+  .handler(({ data, context }) => {
+    bulletin.assertOpen();
+    return bulletin.pinPost(context, data.id);
   });

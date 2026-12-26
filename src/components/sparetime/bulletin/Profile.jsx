@@ -1,11 +1,12 @@
 import { useState } from "react";
 import EditProfile from "@/components/sparetime/bulletin/EditProfile";
-import Picture from "@/components/sparetime/bulletin/Picture";
+import PageHead from "@/components/sparetime/bulletin/PageHead";
+import Post from "@/components/sparetime/bulletin/Post";
 import Posts from "@/components/sparetime/bulletin/Posts";
 import { useBulletinProfile } from "@/hooks/useBulletin";
 
-/** One person's page: their picture, names, a line about them, an away message and their posts. */
-export default function Profile({ handle, now, alone, onSave, onSaved, onDelete }) {
+/** One person's page: who they are, the post they keep at the top, and everything they have posted. */
+export default function Profile({ handle, now, alone, onSave, onSaved, onDelete, onPin }) {
   const query = useBulletinProfile(handle);
   const [editing, setEditing] = useState(false);
   const first = query.data?.pages[0];
@@ -13,26 +14,22 @@ export default function Profile({ handle, now, alone, onSave, onSaved, onDelete 
   if (editing) {
     return <EditProfile profile={first.profile} alone={alone} onSave={onSave} onCancel={() => setEditing(false)} onSaved={(profile) => { setEditing(false); onSaved(profile); }} />;
   }
-  const profile = first?.profile;
+  const mine = first?.mine;
+  const empty = <p className="py-8 text-center text-[15px] text-[var(--st-ink-soft)]">{mine ? "You haven’t posted yet." : "No posts yet."}</p>;
   return (
-    <div className="space-y-4">
-      {profile ? (
-        <section aria-label="Profile" className="space-y-3">
-          <div className="flex items-start gap-4">
-            <Picture id={profile.picture} size={88} />
-            <div className="min-w-0 flex-1">
-              <h3 className="break-words font-display text-[1.375rem] leading-tight">{profile.name || `@${profile.handle}`}</h3>
-              <p className="break-words text-[15px] text-[var(--st-ink-soft)]">@{profile.handle}</p>
-              {profile.about ? <p className="mt-2 break-words text-[15px] leading-relaxed">{profile.about}</p> : null}
-            </div>
-          </div>
-          {profile.away ? <p className="break-words rounded-[var(--st-radius)] border border-[var(--st-border-strong)] px-3 py-2 text-[15px]"><span className="font-semibold">Away:</span> {profile.away}</p> : null}
-          {first.mine ? <button type="button" onClick={() => setEditing(true)} className="st-hand st-button">Change your profile</button> : null}
+    <div className="space-y-6">
+      {first ? (
+        <PageHead profile={first.profile}>
+          {mine ? <button type="button" onClick={() => setEditing(true)} className="st-hand st-button">Change your page</button> : null}
+        </PageHead>
+      ) : null}
+      {first?.pinned ? (
+        <section aria-labelledby="pinned-title" className="space-y-3">
+          <h3 id="pinned-title" className="text-center text-[15px] font-semibold">Pinned to this page</h3>
+          <Post post={first.pinned} now={now} pinned dated onDelete={onDelete} onPin={onPin} />
         </section>
       ) : null}
-      <div className={profile ? "border-t border-[var(--st-line)]" : ""}>
-        <Posts query={query} now={now} empty={first?.mine ? "You haven’t posted yet." : "No posts yet."} onDelete={onDelete} />
-      </div>
+      <Posts query={query} now={now} empty={empty} pinnedId={first?.pinned?.id} onDelete={onDelete} onPin={onPin} />
     </div>
   );
 }

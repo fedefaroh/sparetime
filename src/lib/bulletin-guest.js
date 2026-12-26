@@ -2,6 +2,7 @@
 // records kept in this browser. Nothing here is ever sent anywhere. No React.
 import * as core from "./bulletin-core.js";
 import { readHandle } from "./bulletin.js";
+import { FIRST_PICTURE } from "./bulletin-pictures.js";
 import { NAME_KEY, cleanName } from "./person.js";
 import { readStoredString, writeStoredString } from "./storage.js";
 
@@ -75,7 +76,7 @@ export const guestBulletin = {
     const profile = await core.whoAmI(context);
     if (profile) return profile;
     const name = cleanName(readStoredString(NAME_KEY));
-    return (await core.join(context, { handle: firstHandle(name), name, picture: "radio" })).profile;
+    return (await core.join(context, { handle: firstHandle(name), name, picture: FIRST_PICTURE })).profile;
   },
   arrive: () => core.logOn(context),
   board: (before) => core.readBoard(context, before),
@@ -89,5 +90,6 @@ export const guestBulletin = {
     return core.saveProfile(context, details);
   },
   write: (draft) => core.writePost(context, draft),
+  pin: (id) => core.pinPost(context, id),
   remove: (id) => core.deletePost(context, id),
 };

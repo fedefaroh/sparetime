@@ -33,6 +33,22 @@
     "previous_visit_at": {
       "type": "integer",
       "description": "Epoch ms of the visit before it; 0 on the first"
+    },
+    "signature": {
+      "type": "string",
+      "description": "A short line under each of their posts"
+    },
+    "station": {
+      "type": "string",
+      "description": "Id of the radio station on their page, or empty"
+    },
+    "wallpaper": {
+      "type": "string",
+      "description": "Id of the wallpaper on their page"
+    },
+    "pinned_id": {
+      "type": "string",
+      "description": "Id of the post kept at the top of their page, or empty"
     }
   },
   "required": [

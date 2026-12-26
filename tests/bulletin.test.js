@@ -1,8 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { HOURLY_POSTS, PAGE, POST_LENGTH, VISIT_GAP, cleanPost, cleanShare, dayOf, newSince, postedWhen, readHandle, readPost, seenFrom } from "../src/lib/bulletin.js";
-import { PICTURES, PICTURE_SIZE, pathOf } from "../src/lib/bulletin-pictures.js";
+import { HOURLY_POSTS, PAGE, POST_LENGTH, VISIT_GAP, cleanPost, cleanShare, PAPER_IDS, SHARED_TEXT, WALLPAPERS, cleanWallpaper, dayHeading, dayOf, newSince, postedTime, readHandle, readPost, seenFrom, startsDay } from "../src/lib/bulletin.js";
+import { BOARD, PICTURE, SCENE_IDS, TILE, TILE_IDS, drawBoard, drawPicture, drawTile } from "../src/lib/bulletin-art.js";
+import { DRAFT_KEY, EMPTY_DRAFT, parseDraft } from "../src/lib/bulletin-draft.js";
+import { PICTURE_GROUPS, PICTURE_IDS } from "../src/lib/bulletin-pictures.js";
+import { PROMPTS, promptFor } from "../src/lib/bulletin-prompts.js";
+import { RESULT_IDS, shareables } from "../src/lib/bulletin-shares.js";
+import { programEntry } from "../src/lib/machine.js";
 import * as bulletin from "../src/lib/bulletin.server.js";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -127,7 +132,7 @@ test("bulletin: posts are plain words with a limit, and share only what Sparetim
   assert.ok(readPost({ text: " \n ", share: null }).problem);
   assert.ok(readPost({ text: "x".repeat(POST_LENGTH + 1), share: null }).problem);
   assert.equal(readPost({ text: "🌙".repeat(POST_LENGTH), share: null }).problem, undefined);
-  assert.deepEqual(readPost({ text: "", share: { kind: "radio", id: "low-tide", extra: 1 } }), { text: "", share: { kind: "radio", id: "low-tide" } });
+  assert.deepEqual(readPost({ text: "", share: { kind: "radio", id: "low-tide", extra: 1 } }), { text: "", paper: "plain", share: { kind: "radio", id: "low-tide", title: "", text: "" } });
   for (const share of [null, { kind: "radio", id: "nowhere" }, { kind: "image", id: "low-tide" }]) assert.equal(cleanShare(share), null);
   const post = read("src/components/sparetime/bulletin/Post.jsx");
   assert.ok(!post.includes("dangerouslySetInnerHTML"));
@@ -135,19 +140,104 @@ test("bulletin: posts are plain words with a limit, and share only what Sparetim
 
 test("bulletin: times are said the way people say them", () => {
   const at = (d, h) => new Date(2026, 11, d, h, 5).getTime();
-  assert.equal(postedWhen(NOW - 5000, NOW), "Just now");
-  assert.match(postedWhen(at(25, 9), NOW), /^9:05\sAM$/);
-  assert.match(postedWhen(at(24, 22), NOW), /^Yesterday, 10:05\sPM$/);
+  assert.equal(postedTime(NOW - 5000, NOW), "Just now");
+  assert.match(postedTime(at(24, 22), NOW), /^10:05\sPM$/);
+  assert.deepEqual([dayHeading(at(25, 9), NOW), dayHeading(at(24, 9), NOW), dayHeading(at(21, 9), NOW), dayHeading(at(3, 9), NOW)], ["Today", "Yesterday", "Monday, December 21", "December 3"]);
+  assert.deepEqual([at(25, 9), at(25, 1), at(24, 23)].map((postedAt) => ({ postedAt })).map((_, i, all) => startsDay(all, i)), [true, false, true]);
   assert.deepEqual([dayOf(at(25, 1), NOW), dayOf(at(24, 23), NOW), dayOf(at(21, 9), NOW), dayOf(at(3, 9), NOW)], ["today", "yesterday", "Monday", "December 3"]);
   assert.equal(dayOf(new Date(2025, 11, 3).getTime(), NOW), "December 3, 2025");
 });
 
-test("bulletin: twelve different pictures, each whole", () => {
-  assert.equal(new Set(PICTURES.map(({ rows }) => rows.join(""))).size, 12);
-  for (const { id, rows, ...picture } of PICTURES) {
-    assert.ok(rows.length === PICTURE_SIZE && rows.every((row) => /^[#+.]{16}$/.test(row)), id);
-    assert.ok(picture.name && pathOf({ rows }, "#").length > 20, id);
+const PALETTE = { ink: "#1", soft: "#2", faint: "#3", paper: "#4", surface: "#5" };
+/** A canvas that insists on whole pixels in the fixed palette, and remembers what was drawn. */
+function easel() {
+  const drawn = [];
+  const ctx = {
+    fillRect: (...box) => {
+      assert.ok(box.every(Number.isInteger) && Object.values(PALETTE).includes(ctx.fillStyle), `${ctx.fillStyle} ${box}`);
+      drawn.push(`${ctx.fillStyle}${box}`);
+    },
+  };
+  return { ctx, drawn };
+}
+
+test("bulletin: every picture is a scene of its own, and none that was released has gone", () => {
+  assert.deepEqual([...PICTURE_IDS].sort(), [...SCENE_IDS].sort());
+  assert.equal(PICTURE_GROUPS.length, 4);
+  for (const id of ["radio", "moth", "lamp", "cat", "mug", "moon", "house", "umbrella", "plant", "key", "boat", "cassette"]) assert.ok(PICTURE_IDS.includes(id), id);
+  const seen = new Set();
+  for (const id of SCENE_IDS) {
+    const { ctx, drawn } = easel();
+    for (const t of [0, 58, 300]) drawPicture(ctx, PALETTE, id, t);
+    assert.ok(drawn.length > 200 && new Set(drawn.map((box) => box.slice(0, 2))).size >= 4, `${id} has depth`);
+    seen.add(drawn.join());
   }
+  assert.equal(seen.size, SCENE_IDS.length);
+  assert.ok(PICTURE === 48 && TILE === 16 && BOARD.width > 0);
+});
+
+test("bulletin: the noticeboard keeps the hour and pins up a paper for each post, and wallpapers draw", () => {
+  const at = (scene) => { const { ctx, drawn } = easel(); drawBoard(ctx, PALETTE, scene, 0); return drawn.join(); };
+  const looks = ["morning", "day", "evening", "night"].map((part) => at({ part, papers: 3 }));
+  assert.equal(new Set(looks).size, 4);
+  assert.notEqual(at({ part: "day", papers: 0 }), at({ part: "day", papers: 1 }));
+  assert.equal(at({ part: "day", papers: 10 }), at({ part: "day", papers: 99 }));
+  assert.deepEqual(WALLPAPERS.slice(1).map(({ id }) => id), TILE_IDS);
+  for (const id of TILE_IDS) drawTile(easel().ctx, PALETTE, id);
+  assert.equal(cleanWallpaper("javascript:"), "none");
+});
+
+test("bulletin: only a program that is here and has something offers it, as it really is", () => {
+  const saved = {
+    "sparetime.falcon.high-score": "1240",
+    "sparetime.hangman.stats": JSON.stringify({ wins: 1, best: 1 }),
+    "sparetime.signalroom.log": JSON.stringify({ version: 2, step: 6 }),
+    "sparetime.notes.v1": JSON.stringify({ version: 1, notes: [{ id: "a", title: "", body: `First line\n${"x".repeat(3000)}`, updatedAt: 2 }, { id: "b", title: "Gone", body: "", updatedAt: 3, deletedAt: 3 }] }),
+  };
+  const found = shareables((key) => saved[key] ?? null, ["notes", "falcon", "hangman", "chess", "radio", "calendar"]);
+  assert.deepEqual(found.map(({ id }) => id), ["notes", "falcon", "hangman", "radio"]);
+  assert.deepEqual(found[1].items.map(({ label }) => label), ["Best flight: 1,240"]);
+  assert.deepEqual(found[2].items.map(({ label }) => label), ["1 word found"]);
+  assert.equal(found[0].items.length, 1);
+  assert.equal([...found[0].items[0].share.text].length, SHARED_TEXT);
+  assert.deepEqual(shareables((key) => saved[key] ?? null, ["signal-room"])[0].items[0].label, "Solved The Missing Noon");
+  for (const { items } of found) for (const { share } of items) assert.deepEqual(cleanShare(share), share);
+  for (const id of RESULT_IDS) assert.ok(programEntry(id) && cleanShare({ kind: "result", id, title: "x" }), id);
+  assert.deepEqual(shareables(() => "{broken", ["notes", ...RESULT_IDS]), []);
+  assert.equal(cleanShare({ kind: "result", id: "settings", title: "x" }), null);
+});
+
+test("bulletin: a shared note is a copy, and paper and signature are kept", async () => {
+  const { ada, ben } = await two();
+  await bulletin.saveProfile(ada, { name: "Ada", picture: "owl", signature: "still up", station: "nowhere", wallpaper: "waves" });
+  await bulletin.writePost(ada, { text: "", paper: "night", share: { kind: "note", id: "note", title: "Rain", text: "It finds the one shoe with a hole." } }, NOW);
+  const [post] = (await bulletin.readBoard(ben)).posts;
+  assert.deepEqual([post.paper, post.share.title, post.share.text], ["night", "Rain", "It finds the one shoe with a hole."]);
+  assert.deepEqual([post.author.signature, post.author.station, post.author.wallpaper], ["still up", "", "waves"]);
+});
+
+test("bulletin: you can keep one of your own posts at the top of your page, and nobody else's", async () => {
+  const { ada, ben } = await two();
+  const { post } = await bulletin.writePost(ada, { text: "Keep me", share: null }, NOW);
+  assert.equal((await bulletin.pinPost(ben, post.id)).pinned, null);
+  await bulletin.pinPost(ada, post.id);
+  assert.equal((await bulletin.readProfile(ben, "ada")).pinned.text, "Keep me");
+  await bulletin.deletePost(ada, post.id);
+  assert.equal((await bulletin.readProfile(ben, "ada")).pinned, null);
+});
+
+test("bulletin: an unfinished post waits, whole or not at all", () => {
+  const draft = { text: "Half a tho", share: { kind: "radio", id: "hearth", title: "", text: "" }, paper: "typed" };
+  assert.deepEqual(parseDraft(JSON.stringify({ version: 1, ...draft })), draft);
+  for (const raw of [null, "{", "[]", '{"version":1,"text":7,"share":{"kind":"image"},"paper":"gold"}']) assert.deepEqual(parseDraft(raw), EMPTY_DRAFT);
+  assert.ok(read("src/hooks/useSignOut.js").includes("dropDraft()") && DRAFT_KEY);
+  assert.equal(new Set(PAPER_IDS).size, 5);
+});
+
+test("bulletin: there is a different thing to write about each day, and it lasts all day", () => {
+  assert.equal(new Set(PROMPTS).size, PROMPTS.length);
+  assert.equal(promptFor(new Date(2026, 11, 25, 1)), promptFor(new Date(2026, 11, 25, 23)));
+  assert.notEqual(promptFor(new Date(2026, 11, 25)), promptFor(new Date(2026, 11, 26)));
 });
 
 test("no effect hands React the result of scrolling, which newer browsers make a promise", () => {

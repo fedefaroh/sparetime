@@ -25,9 +25,9 @@ export default function BulletinProgram() {
   const search = useSearch({ strict: false });
   const auth = useAuth();
   const state = accountState(auth);
-  const { alone, me, visit, setMe, write, save, remove } = useBulletin(state === "guest" || state === "signed-in");
+  const { alone, me, visit, setMe, write, save, pin, remove } = useBulletin(state === "guest" || state === "signed-in");
   const now = useMinute()?.getTime() ?? Date.now();
-  const [writing, setWriting] = useState(false);
+  const [writing, setWriting] = useState(Boolean(search.write)); // another program can send something here to be shared
   const topRef = useRef(null);
   const who = typeof search.who === "string" ? search.who : null;
   const profile = me.data;
@@ -54,7 +54,7 @@ export default function BulletinProgram() {
       <button type="button" aria-current={place === id ? "page" : undefined} onClick={press} className={`st-hand st-button ${place === id ? "st-on" : ""}`}>{label}</button>
     );
     inside = (
-      <div ref={topRef} className="scroll-mt-4 space-y-4">
+      <div ref={topRef} className="scroll-mt-4 space-y-5">
         <Masthead>@{profile.handle}{lastVisit ? `. Last here ${dayOf(lastVisit, now)}.` : ". Your first visit."}</Masthead>
         <nav aria-label="Bulletin" className="flex flex-wrap gap-2">
           {tab("board", "Board", () => show(null))}
@@ -62,11 +62,11 @@ export default function BulletinProgram() {
           {tab("write", "New post", () => setWriting(true))}
         </nav>
         {place === "write" ? (
-          <Compose profile={profile} alone={alone} onWrite={write} onCancel={() => setWriting(false)} onPosted={() => show(null)} />
+          <Compose profile={profile} now={now} alone={alone} onWrite={write} onCancel={() => setWriting(false)} onPosted={() => show(null)} />
         ) : who ? (
-          <Profile key={who} handle={who} now={now} alone={alone} onDelete={remove} onSave={save} onSaved={(next) => next.handle !== who && show(next.handle)} />
+          <Profile key={who} handle={who} now={now} alone={alone} onDelete={remove} onPin={pin} onSave={save} onSaved={(next) => next.handle !== who && show(next.handle)} />
         ) : (
-          <Board alone={alone} lastVisit={lastVisit} now={now} onPerson={show} onDelete={remove} />
+          <Board alone={alone} lastVisit={lastVisit} now={now} onPerson={show} onWrite={() => setWriting(true)} onDelete={remove} onPin={pin} />
         )}
         {alone ? <p className="border-t border-[var(--st-line)] pt-3 text-sm leading-snug text-[var(--st-ink-soft)]">You’re here without an account, so your posts stay on this device and only you can see them.</p> : null}
       </div>

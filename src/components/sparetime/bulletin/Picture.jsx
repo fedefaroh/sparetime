@@ -1,19 +1,20 @@
-import { PICTURE_SIZE, findPicture, pathOf } from "@/lib/bulletin-pictures";
+import { useCallback } from "react";
+import { useArt } from "@/hooks/useArt";
+import { cleanPicture } from "@/lib/bulletin";
+import { PICTURE, drawPicture } from "@/lib/bulletin-art";
 
-/** One of the twelve profile pictures. Decorative: the person's name is always beside it. */
-export default function Picture({ id, size = 48 }) {
-  const picture = findPicture(id);
+/** A profile picture. Decorative: the person's name is always beside it. */
+export default function Picture({ id, size = 48, alive = false }) {
+  const scene = cleanPicture(id);
+  const ref = useArt(useCallback((ctx, palette, t) => drawPicture(ctx, palette, scene, t), [scene]), alive);
   return (
-    <svg
+    <canvas
+      ref={ref}
       aria-hidden="true"
-      viewBox={`-1 -1 ${PICTURE_SIZE + 2} ${PICTURE_SIZE + 2}`}
-      width={size}
-      height={size}
-      shapeRendering="crispEdges"
-      className="shrink-0 rounded-[var(--st-radius)] border border-[var(--st-border-strong)] bg-[var(--st-surface)]"
-    >
-      <path d={pathOf(picture, "+")} fill="var(--st-ink-soft)" opacity="0.55" />
-      <path d={pathOf(picture, "#")} fill="var(--st-ink)" />
-    </svg>
+      width={PICTURE}
+      height={PICTURE}
+      className="block shrink-0 rounded-[var(--st-radius)] border border-[var(--st-border-strong)]"
+      style={{ width: size, height: size, imageRendering: "pixelated" }}
+    />
   );
 }

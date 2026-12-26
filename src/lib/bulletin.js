@@ -1,5 +1,5 @@
 // Bulletin's rules, shared by its screens and its server. No React.
-import { PICTURE_IDS } from "./bulletin-pictures.js";
+import { FIRST_PICTURE, PICTURE_IDS } from "./bulletin-pictures.js";
 import { cleanName } from "./person.js";
 import { findStation } from "./radio-stations.js";
 
@@ -8,6 +8,9 @@ export const HANDLE_MAX = 20;
 export const POST_LENGTH = 300;
 export const ABOUT_LENGTH = 160;
 export const AWAY_LENGTH = 60;
+export const SIGNATURE_LENGTH = 60;
+export const SHARED_TITLE = 100;
+export const SHARED_TEXT = 1200; // a shared note, longer than a post because it was already written
 export const PAGE = 20;
 export const HOURLY_POSTS = 10;
 export const VISIT_GAP = 30 * 60_000; // ms: coming back sooner is still the same visit
@@ -34,25 +37,47 @@ const cut = (text, most) => [...text].slice(0, most).join("").trim();
 export const cleanPost = (raw) =>
   String(raw ?? "").replace(/\r\n?/g, "\n").replace(/\t/g, " ").replace(INVISIBLE, (c) => (c === "\n" || c === "\u200d" ? c : "")).replace(/[^\S\n]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 export const cleanLine = (raw, most) => cut(String(raw ?? "").replace(/\s+/g, " ").replace(INVISIBLE, (c) => (c === "\u200d" ? c : "")), most);
-export const cleanPicture = (id) => (PICTURE_IDS.includes(id) ? id : PICTURE_IDS[0]);
+export const cleanPicture = (id) => (PICTURE_IDS.includes(id) ? id : FIRST_PICTURE);
 
+// What a post is written on, and what a page is papered with. The first of each is the plain one.
+export const PAPERS = [{ id: "plain", name: "Plain" }, { id: "lined", name: "Lined" }, { id: "squared", name: "Squared" }, { id: "typed", name: "Typed" }, { id: "night", name: "Night" }];
+export const PAPER_IDS = PAPERS.map(({ id }) => id);
+export const WALLPAPERS = [{ id: "none", name: "None" }, { id: "dots", name: "Dots" }, { id: "stars", name: "Stars" }, { id: "waves", name: "Waves" }, { id: "bricks", name: "Bricks" }, { id: "leaves", name: "Leaves" }, { id: "plaid", name: "Plaid" }, { id: "diamonds", name: "Diamonds" }];
+const oneOf = (list, id) => (list.some((one) => one.id === id) ? id : list[0].id);
+export const cleanPaper = (id) => oneOf(PAPERS, id);
+export const cleanWallpaper = (id) => oneOf(WALLPAPERS, id);
+
+// The games whose results can be shared. Results live on each person's device, so they are
+// told, not proved: nothing on Bulletin ranks them.
+const GAMES = new Set(["falcon", "hangman", "chess", "tic-tac-toe", "roundhouse", "mothlight", "last-kick", "signal-room"]);
 /** What a post shares, if it is something Sparetime knows; else null. */
-export const cleanShare = (share) => (share?.kind === "radio" && findStation(share.id) ? { kind: "radio", id: share.id } : null);
+export function cleanShare(share) {
+  const { kind, id } = share ?? {};
+  const title = cleanLine(share?.title, SHARED_TITLE);
+  if (kind === "radio" && findStation(id)) return { kind, id, title: "", text: "" };
+  if (kind === "result" && GAMES.has(id) && title) return { kind, id, title, text: "" };
+  if (kind !== "note") return null;
+  const text = cut(cleanPost(share.text), SHARED_TEXT);
+  return title || text ? { kind, id: "note", title, text } : null;
+}
 
-/** { text, share } ready to keep, or { problem }. */
-export function readPost({ text, share }) {
+/** { text, share, paper } ready to keep, or { problem }. */
+export function readPost({ text, share, paper }) {
   const words = cleanPost(text);
   const shared = cleanShare(share);
   if (!words && !shared) return { problem: "Write something, or share something." };
   if (lengthOf(words) > POST_LENGTH) return { problem: `Posts can be up to ${POST_LENGTH} characters.` };
-  return { text: words, share: shared };
+  return { text: words, share: shared, paper: cleanPaper(paper) };
 }
 
-export const readDetails = ({ name, about, away, picture }) => ({
+export const readDetails = ({ name, about, away, picture, signature, station, wallpaper }) => ({
   name: cleanName(String(name ?? "").replace(INVISIBLE, " ")),
   about: cleanLine(about, ABOUT_LENGTH),
   away: cleanLine(away, AWAY_LENGTH),
   picture: cleanPicture(picture),
+  signature: cleanLine(signature, SIGNATURE_LENGTH),
+  station: findStation(station) ? station : "",
+  wallpaper: cleanWallpaper(wallpaper),
 });
 
 // ---- Times, in the reader's own day ----
@@ -68,11 +93,15 @@ export function dayOf(at, now) {
   if (days === 1) return "yesterday";
   return days < 7 ? new Date(at).toLocaleDateString("en-US", { weekday: "long" }) : date(at, now);
 }
-export function postedWhen(at, now) {
-  if (now - at < 60_000) return "Just now";
-  const day = dayOf(at, now);
-  return day === "today" ? clock(at) : `${day[0].toUpperCase()}${day.slice(1)}, ${clock(at)}`;
+const capital = (text) => `${text[0].toUpperCase()}${text.slice(1)}`;
+/** The heading over a day's posts: "Today", "Yesterday", "Friday, December 18". */
+export function dayHeading(at, now) {
+  const day = capital(dayOf(at, now));
+  return daysAgo(at, now) > 1 && daysAgo(at, now) < 7 ? `${day}, ${date(at, now)}` : day;
 }
+export const postedTime = (at, now) => (now - at < 60_000 ? "Just now" : clock(at));
+/** Whether the post at `index` is the first of its day in the list. */
+export const startsDay = (posts, index) => index === 0 || startOfDay(posts[index].postedAt) !== startOfDay(posts[index - 1].postedAt);
 
 /** How many of `posts` (newest first) are new since `lastVisit`. 0 on a first visit, when nothing is marked. */
 export const newSince = (posts, lastVisit) => (lastVisit ? posts.filter(({ postedAt, mine }) => postedAt > lastVisit && !mine).length : 0);

@@ -1,7 +1,7 @@
 // Everything Bulletin reads and writes, wherever the records are kept: online for a signed-in
 // account (bulletin.server.js) or in this browser without one (bulletin-guest.js). An
 // account's id or email is never given back.
-import { HOURLY_POSTS, PAGE, VISIT_GAP, cleanPicture, readDetails, readHandle, readPost } from "./bulletin.js";
+import { HOURLY_POSTS, PAGE, VISIT_GAP, cleanPaper, cleanPicture, cleanWallpaper, readDetails, readHandle, readPost } from "./bulletin.js";
 
 const refuse = (status, message) => Object.assign(new Error(message), { status });
 const stores = (context) => {
@@ -10,11 +10,12 @@ const stores = (context) => {
 };
 const byAge = (a, b) => (a.created_date < b.created_date ? -1 : a.created_date > b.created_date ? 1 : a.id < b.id ? -1 : 1);
 
-const showProfile = (row) => ({ handle: row.handle, name: row.name || "", picture: cleanPicture(row.picture), about: row.about || "", away: row.away || "" });
+const showProfile = (row) => ({ handle: row.handle, name: row.name || "", picture: cleanPicture(row.picture), about: row.about || "", away: row.away || "", signature: row.signature || "", station: row.station || "", wallpaper: cleanWallpaper(row.wallpaper) });
 const showPost = (row, author, accountId) => ({
   id: row.id,
   text: row.text || "",
-  share: row.share_kind ? { kind: row.share_kind, id: row.share_id } : null,
+  share: row.share_kind ? { kind: row.share_kind, id: row.share_id, title: row.share_title || "", text: row.share_text || "" } : null,
+  paper: cleanPaper(row.paper),
   postedAt: row.posted_at,
   mine: row.account_id === accountId,
   author: showProfile(author),
@@ -91,7 +92,8 @@ export async function readProfile(context, raw, before) {
   const { handle } = readHandle(raw);
   const [row] = handle ? (await stores(context).profiles.filter({ handle })).sort(byAge) : [];
   if (!row) return { profile: null, posts: [], next: null };
-  return { profile: showProfile(row), mine: row.account_id === context.user.id, ...(await page(context, { account_id: row.account_id }, before)) };
+  const [kept] = row.pinned_id && !before ? await stores(context).posts.filter({ id: row.pinned_id, account_id: row.account_id }) : [];
+  return { profile: showProfile(row), mine: row.account_id === context.user.id, pinned: kept ? showPost(kept, row, context.user.id) : null, ...(await page(context, { account_id: row.account_id }, before)) };
 }
 
 export async function saveProfile(context, details) {
@@ -103,16 +105,16 @@ export async function saveProfile(context, details) {
 
 export async function writePost(context, draft, now = Date.now()) {
   const profile = await member(context);
-  const { text, share, problem } = readPost(draft);
+  const { text, share, paper, problem } = readPost(draft);
   if (problem) return { problem };
   const { posts } = stores(context);
   const recent = await posts.filter({ account_id: context.user.id, posted_at: { $gt: now - 3_600_000 } }, "-posted_at", HOURLY_POSTS);
   const [last] = recent;
   // The same post again within a minute is a second press, not a second post.
-  const same = (row) => Math.abs(now - row.posted_at) < 60_000 && (row.text || "") === text && (row.share_id || "") === (share?.id ?? "");
+  const same = (row) => Math.abs(now - row.posted_at) < 60_000 && (row.text || "") === text && ["id", "title", "text"].every((part) => (row[`share_${part}`] || "") === (share?.[part] ?? ""));
   if (last && same(last)) return { post: showPost(last, profile, context.user.id) };
   if (recent.length >= HOURLY_POSTS) return { problem: `That’s ${HOURLY_POSTS} posts in an hour. Take a break and come back.` };
-  const row = await posts.create({ account_id: context.user.id, text, share_kind: share?.kind ?? "", share_id: share?.id ?? "", posted_at: now });
+  const row = await posts.create({ account_id: context.user.id, text, paper, share_kind: share?.kind ?? "", share_id: share?.id ?? "", share_title: share?.title ?? "", share_text: share?.text ?? "", posted_at: now });
   // Two presses can arrive together, each before the other is kept: the older record stays.
   const [first] = (await posts.filter({ account_id: context.user.id, posted_at: { $gt: now - 60_000 } }, "-posted_at", HOURLY_POSTS)).filter(same).sort(byAge);
   if (first && first.id !== row.id) {
@@ -120,6 +122,15 @@ export async function writePost(context, draft, now = Date.now()) {
     return { post: showPost(first, profile, context.user.id) };
   }
   return { post: showPost(row, profile, context.user.id) };
+}
+
+/** Keeps one of your own posts at the top of your page, or none when `id` is null. */
+export async function pinPost(context, id) {
+  const profile = await member(context);
+  const { profiles, posts } = stores(context);
+  const [row] = id ? await posts.filter({ id, account_id: context.user.id }) : [];
+  await profiles.update(profile.id, { pinned_id: row?.id ?? "" });
+  return { pinned: row?.id ?? null };
 }
 
 /** Deletes one of the session's own posts. One that is already gone counts as deleted. */

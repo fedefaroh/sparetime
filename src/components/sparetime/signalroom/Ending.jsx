@@ -1,7 +1,8 @@
 import { useState } from "react";
+import ShareToBulletin from "@/components/sparetime/ShareToBulletin";
 import PaperRows from "@/components/sparetime/signalroom/PaperRows";
 import TapeButton from "@/components/sparetime/signalroom/TapeButton";
-import { ENDING } from "@/lib/signal-case";
+import { CASE, ENDING } from "@/lib/signal-case";
 import { TAPES } from "@/lib/signal-tapes";
 
 /** The report is filed: the log put right, the whole recording, and the other side of the card. */
@@ -23,6 +24,7 @@ export default function Ending({ desk, words, headingRef, onArchive }) {
       {turned ? <TapeButton desk={desk} id="tonight" label="Listen to Studio B tonight" words={words && TAPES.tonight.words} /> : null}
       <div className="flex flex-wrap gap-2 border-t border-[var(--st-line)] pt-4">
         <button type="button" onClick={onArchive} className="st-hand st-button">Read The Third Channel</button>
+        <ShareToBulletin from="signal-room" share={{ kind: "result", id: "signal-room", title: `Solved ${CASE.title}`, text: "" }} />
       </div>
       <p className="text-sm text-[var(--st-ink-soft)]">To play the case again, open Menu and reset Signal Room.</p>
     </section>

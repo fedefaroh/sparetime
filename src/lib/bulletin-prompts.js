@@ -1,0 +1,37 @@
+// Something to write about, for anyone facing an empty page. One a day, shown only where
+// the words go, and never asked for again.
+export const PROMPTS = [
+  "What was the first thing you heard this morning?",
+  "What’s on the table in front of you?",
+  "What have you been meaning to fix?",
+  "What does your street sound like right now?",
+  "What would you tell someone up at this hour?",
+  "What did you cook last, and was it any good?",
+  "What’s a word you like the sound of?",
+  "What’s the oldest thing in the room?",
+  "What did the sky do today?",
+  "What song has been following you around?",
+  "What’s the best seat in your house?",
+  "What did you almost say today?",
+  "What’s in your pockets?",
+  "What smell takes you somewhere else?",
+  "What’s a small thing that went right?",
+  "What’s a place you miss?",
+  "What are you reading, or pretending to?",
+  "What did you do the slow way today?",
+  "What would you keep from this week?",
+  "What’s something you finally understand?",
+  "What’s outside your window?",
+  "What’s a sound you’d keep in a jar?",
+  "What did you lose and never find?",
+  "What would you do with one more hour?",
+  "Who taught you something useful?",
+  "What’s a rule you made for yourself?",
+  "What’s the last thing that made you laugh out loud?",
+  "What’s growing near you?",
+  "What did you walk past today?",
+  "What’s worth staying up for?",
+  "What’s quiet that you’re glad is quiet?",
+];
+/** The same one all day, in the reader's own day. */
+export const promptFor = (date) => PROMPTS[Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000) % PROMPTS.length];

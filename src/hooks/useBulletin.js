@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/AuthContext";
-import { deleteBulletinPost, getBoard, getBulletinProfile, getMyBulletin, logOnToBulletin, saveBulletinProfile, writeBulletinPost } from "@/lib/bulletin-fns";
+import { deleteBulletinPost, getBoard, getBulletinProfile, getMyBulletin, logOnToBulletin, pinBulletinPost, saveBulletinProfile, writeBulletinPost } from "@/lib/bulletin-fns";
 import { guestBulletin } from "@/lib/bulletin-guest";
 
 // The online board, shaped like guestBulletin so the screens don't need to know which it is.
@@ -10,7 +10,8 @@ const online = {
   arrive: () => logOnToBulletin(),
   board: (before) => getBoard({ data: { before } }),
   profile: (handle, before) => getBulletinProfile({ data: { handle, before } }),
-  save: ({ name, about, away, picture }) => saveBulletinProfile({ data: { name, about, away, picture } }),
+  save: ({ name, about, away, picture, signature, station, wallpaper }) => saveBulletinProfile({ data: { name, about, away, picture, signature, station, wallpaper } }),
+  pin: (id) => pinBulletinPost({ data: { id } }),
   write: (draft) => writeBulletinPost({ data: draft }),
   remove: (id) => deleteBulletinPost({ data: { id } }),
 };
@@ -50,6 +51,10 @@ export function useBulletin(ready) {
           refresh();
         }
         return result;
+      },
+      async pin(id) {
+        await source.pin(id);
+        await refresh();
       },
       async remove(id) {
         await source.remove(id);

@@ -49,4 +49,10 @@ export function closeSound() {
   note(392, { after: 0.05, length: 0.16, level: 0.025 });
 }
 
+/** A pin going into the board. */
+export function pinSound() {
+  note(196, { length: 0.07, level: 0.05 });
+  note(784, { after: 0.03, length: 0.12, level: 0.018 });
+}
+
 export const arrivalSound = () => PANE_NOTES.forEach((pitch, index) => note(pitch, { after: index * 0.26, length: 1.5, level: 0.045 }));
