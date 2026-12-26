@@ -3,6 +3,7 @@
 // out, even when it has stored its starting state. No React.
 import { BULLETIN_KEY, parseGuest } from "./bulletin-guest.js";
 import { DRAFT_KEY, isStarted, parseDraft } from "./bulletin-draft.js";
+import { CALENDAR_KEY, countDays, parseCalendar } from "./calendar-store.js";
 import { CHESS_KEY, outcome, parseChess } from "./chess-logic.js";
 import { CHESS_RECORDS_KEY, parseRecords as parseChessRecords } from "./chess-records.js";
 import { DICE_KEY, parseDice } from "./dice-logic.js";
@@ -46,6 +47,14 @@ const LINES = {
     const active = written.filter(isActive).length;
     const deleted = written.length - active;
     return both(active > 0 && some(active, "note", "notes"), deleted > 0 && `${deleted} in Recently Deleted`);
+  },
+  calendar(read) {
+    const raw = read(CALENDAR_KEY);
+    if (raw === null) return "";
+    const notes = parseCalendar(raw);
+    if (!notes) return UNREADABLE;
+    const days = Object.keys(countDays(notes)).length;
+    return days ? `${some(notes.length, "note", "notes")} on ${some(days, "day", "days")}` : "";
   },
   "pixel-draw"(read) {
     const raw = read(SAVED_DATA["pixel-draw"].keys[0]);

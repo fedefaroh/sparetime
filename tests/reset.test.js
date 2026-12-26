@@ -8,7 +8,7 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf
 test("reset: every game and simulation resets from its own Menu; what a person made only from Settings", () => {
   const inside = Object.keys(SAVED_DATA).filter(resetsInside);
   assert.deepEqual(inside.sort(), ["chess", "dice", "exchange", "falcon", "hangman", "last-kick", "mothlight", "roundhouse", "signal-room", "tic-tac-toe"]);
-  assert.deepEqual(Object.keys(SAVED_DATA).filter(isMade), ["notes", "pixel-draw", "pattern-maker", "bulletin"]);
+  assert.deepEqual(Object.keys(SAVED_DATA).filter(isMade), ["notes", "calendar", "pixel-draw", "pattern-maker", "bulletin"]);
   for (const id of ["settings", "calendar", "more-programs", "toString"]) assert.equal(resetsInside(id), false, id);
 });
 
