@@ -448,14 +448,14 @@
   max-width: 520px;
   max-height: 100%;
 }
-/* Settings and Calendar keep one size, so moving around inside never moves the window. */
-.st-machine[data-layout="pocket"]:not([data-keyboard="true"]) .st-machine-work > :has(.st-settings, .st-calendar) {
+/* Settings, Calendar and Clock keep one size, so moving around inside never moves the window. */
+.st-machine[data-layout="pocket"]:not([data-keyboard="true"]) .st-machine-work > :has(.st-settings, .st-calendar, .st-clock) {
   max-width: 720px;
   height: 580px;
 }
-/* On a phone Calendar takes all the room there is, so the day's notes show under the month. */
+/* On a phone Calendar and Clock take all the room there is. */
 @media (max-width: 599px) {
-  .st-machine[data-layout="pocket"]:not([data-keyboard="true"]) .st-machine-work > :has(.st-calendar) { height: 100%; }
+  .st-machine[data-layout="pocket"]:not([data-keyboard="true"]) .st-machine-work > :has(.st-calendar, .st-clock) { height: 100%; }
 }
 .st-machine-bar {
   grid-area: bar;

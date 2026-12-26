@@ -135,7 +135,7 @@ One program at a time. No hardware casing, cartridges or console imagery.
 Defined per program in `src/lib/machine.js`:
 
 - **Home**: the window, with persistent navigation.
-- **Pocket** (Calendar, Clock, Calculator, Tic-Tac-Toe, Radio, Settings): a surface up to 520px wide (Settings and Calendar 720px; Calendar takes a phone's full height) with a fine border, floating over the window from home at every size.
+- **Pocket** (Calendar, Clock, Calculator, Tic-Tac-Toe, Radio, Settings): a surface up to 520px wide (Settings, Calendar and Clock 720px; Calendar and Clock take a phone's full height) with a fine border, floating over the window from home at every size.
 - **Page** (Notes, Internet, Signal Room, App Store): spacious content up to 60rem.
 - **Stage** (Camera, Photo Booth, Pixel Draw, Pattern Maker, Mothlight, Last Kick, Video): the largest workspace; from 900 to 1279px wide the library becomes icon-only with every group open (names kept as accessible names and tooltips).
 
