@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import Post from "@/components/sparetime/bulletin/Post";
 import { POST_LENGTH, lengthOf, readPost } from "@/lib/bulletin";
-import { writeBulletinPost } from "@/lib/bulletin-fns";
 import { STATIONS } from "@/lib/radio-stations";
 
 const EMPTY = { text: "", station: "" };
 let kept = { owner: null, draft: EMPTY }; // an unfinished post, until this page closes
 
 /** Writing a post: words, something from Sparetime, or both. It is always looked over before it goes up. */
-export default function Compose({ profile, onPosted, onCancel }) {
+export default function Compose({ profile, alone, onWrite, onPosted, onCancel }) {
   const [draft, setDraft] = useState(() => (kept.owner === profile.handle ? kept.draft : EMPTY));
   const [looking, setLooking] = useState(null); // the finished post, being looked over
   const [problem, setProblem] = useState("");
@@ -37,7 +36,7 @@ export default function Compose({ profile, onPosted, onCancel }) {
     setBusy(true);
     setProblem("");
     try {
-      const result = await writeBulletinPost({ data: { text: looking.text, share: looking.share } });
+      const result = await onWrite({ text: looking.text, share: looking.share });
       if (result.post) {
         kept = { owner: null, draft: EMPTY };
         return onPosted();
@@ -56,7 +55,7 @@ export default function Compose({ profile, onPosted, onCancel }) {
     return (
       <section className="space-y-4">
         {heading("Look it over")}
-        <p className="text-[15px] leading-snug">This is how everyone on Bulletin will see it. It can be deleted later, but not changed.</p>
+        <p className="text-[15px] leading-snug">{alone ? "This is how it will look." : "This is how everyone on Bulletin will see it."} It can be deleted later, but not changed.</p>
         <div className="rounded-[var(--st-radius)] border border-[var(--st-border-strong)] px-4"><Post post={looking} now={looking.postedAt} /></div>
         {trouble}
         <div className="flex flex-wrap gap-2">
@@ -80,7 +79,7 @@ export default function Compose({ profile, onPosted, onCancel }) {
           <option value="">None</option>
           {STATIONS.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </select>
-        <p className="text-sm text-[var(--st-ink-soft)]">People can tune in right from your post.</p>
+        <p className="text-sm text-[var(--st-ink-soft)]">{alone ? "You can tune in right from the post." : "People can tune in right from your post."}</p>
       </div>
       {trouble}
       <div className="flex flex-wrap gap-2">

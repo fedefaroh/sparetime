@@ -20,11 +20,12 @@ export const SAVED_DATA = {
   "last-kick": { keys: ["sparetime.lastkick.records"] },
   "signal-room": { keys: ["sparetime.signalroom.log"] },
   exchange: { keys: ["sparetime.exchange.simulation"] },
+  bulletin: { keys: ["sparetime.bulletin.guest"] },
 };
 
 // Programs holding things a person made. They have their own ways to delete and clear, so
 // resetting the whole program is offered in Settings, not beside the work itself.
-const MADE = new Set(["notes", "pixel-draw", "pattern-maker"]);
+const MADE = new Set(["notes", "pixel-draw", "pattern-maker", "bulletin"]);
 export const isMade = (id) => MADE.has(id);
 export const resetsInside = (id) => Object.hasOwn(SAVED_DATA, id) && !isMade(id);
 

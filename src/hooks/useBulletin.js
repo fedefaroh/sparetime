@@ -1,50 +1,71 @@
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/AuthContext";
-import { deleteBulletinPost, getBoard, getBulletinProfile, getMyBulletin, logOnToBulletin } from "@/lib/bulletin-fns";
+import { deleteBulletinPost, getBoard, getBulletinProfile, getMyBulletin, logOnToBulletin, saveBulletinProfile, writeBulletinPost } from "@/lib/bulletin-fns";
+import { guestBulletin } from "@/lib/bulletin-guest";
+
+// The online board, shaped like guestBulletin so the screens don't need to know which it is.
+const online = {
+  me: async () => (await getMyBulletin()).profile,
+  arrive: () => logOnToBulletin(),
+  board: (before) => getBoard({ data: { before } }),
+  profile: (handle, before) => getBulletinProfile({ data: { handle, before } }),
+  save: ({ name, about, away, picture }) => saveBulletinProfile({ data: { name, about, away, picture } }),
+  write: (draft) => writeBulletinPost({ data: draft }),
+  remove: (id) => deleteBulletinPost({ data: { id } }),
+};
 
 // Nothing refreshes behind the reader's back: the board changes when they ask it to.
-const CALM = { staleTime: Infinity, retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false };
+const CALM = { staleTime: Infinity, retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false, networkMode: "always" };
 const nextPage = (last) => last.next ?? undefined;
 
-/** Who this account is on Bulletin, whether it has logged on since the page opened, and the ways to change that. */
-export function useBulletin() {
+/** The account's own board when signed in, else the one kept in this browser. */
+function useSource() {
   const { user } = useAuth();
-  const client = useQueryClient();
-  const account = user?.id ?? null;
-  const me = useQuery({ ...CALM, queryKey: ["bulletin", account, "me"], queryFn: async () => (await getMyBulletin()).profile, enabled: Boolean(account) });
-  const visit = useQuery({ ...CALM, queryKey: ["bulletin", account, "visit"], queryFn: () => null, enabled: false, gcTime: Infinity });
+  return { account: user?.id ?? "guest", source: user ? online : guestBulletin };
+}
 
-  const setMe = useCallback((profile) => client.setQueryData(["bulletin", account, "me"], profile), [client, account]);
-  const refresh = useCallback(
-    () => Promise.all(["board", "profile"].map((part) => client.invalidateQueries({ queryKey: ["bulletin", account, part] }))),
-    [client, account],
-  );
-  return {
-    me,
-    visit: visit.data ?? null,
-    setMe,
-    refresh,
-    /** Asks the server; `enter` then shows the board. */
-    logOn: useCallback(() => logOnToBulletin(), []),
-    enter: useCallback((result) => client.setQueryData(["bulletin", account, "visit"], result), [client, account]),
-    logOff: useCallback(() => {
-      client.setQueryData(["bulletin", account, "visit"], null);
-      for (const part of ["board", "profile"]) client.removeQueries({ queryKey: ["bulletin", account, part] });
-    }, [client, account]),
-    deletePost: useCallback(async (id) => {
-      await deleteBulletinPost({ data: { id } });
-      await refresh();
-    }, [refresh]),
-  };
+/** Who is here and since when, and everything they can do. `ready` waits until the account is known. */
+export function useBulletin(ready) {
+  const { account, source } = useSource();
+  const client = useQueryClient();
+  const key = useCallback((...part) => ["bulletin", account, ...part], [account]);
+  const me = useQuery({ ...CALM, queryKey: key("me"), queryFn: source.me, enabled: ready });
+  // A visit lasts until this page closes, so opening the window again doesn't move the line.
+  const visit = useQuery({ ...CALM, gcTime: Infinity, queryKey: key("visit"), queryFn: source.arrive, enabled: ready && Boolean(me.data) });
+  const actions = useMemo(() => {
+    const refresh = () => Promise.all(["board", "profile"].map((part) => client.invalidateQueries({ queryKey: key(part) })));
+    const setMe = (profile) => client.setQueryData(key("me"), profile);
+    return {
+      setMe,
+      async write(draft) {
+        const result = await source.write(draft);
+        if (result.post) refresh();
+        return result;
+      },
+      async save(details) {
+        const result = await source.save(details);
+        if (result.profile) {
+          setMe(result.profile);
+          refresh();
+        }
+        return result;
+      },
+      async remove(id) {
+        await source.remove(id);
+        await refresh();
+      },
+    };
+  }, [client, key, source]);
+  return { alone: account === "guest", me, visit, ...actions };
 }
 
 export function useBoard() {
-  const { user } = useAuth();
-  return useInfiniteQuery({ ...CALM, queryKey: ["bulletin", user?.id, "board"], queryFn: ({ pageParam }) => getBoard({ data: { before: pageParam } }), initialPageParam: undefined, getNextPageParam: nextPage });
+  const { account, source } = useSource();
+  return useInfiniteQuery({ ...CALM, queryKey: ["bulletin", account, "board"], queryFn: ({ pageParam }) => source.board(pageParam), initialPageParam: undefined, getNextPageParam: nextPage });
 }
 
 export function useBulletinProfile(handle) {
-  const { user } = useAuth();
-  return useInfiniteQuery({ ...CALM, queryKey: ["bulletin", user?.id, "profile", handle], queryFn: ({ pageParam }) => getBulletinProfile({ data: { handle, before: pageParam } }), initialPageParam: undefined, getNextPageParam: nextPage });
+  const { account, source } = useSource();
+  return useInfiniteQuery({ ...CALM, queryKey: ["bulletin", account, "profile", handle], queryFn: ({ pageParam }) => source.profile(handle, pageParam), initialPageParam: undefined, getNextPageParam: nextPage });
 }

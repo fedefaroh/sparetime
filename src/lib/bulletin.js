@@ -3,7 +3,6 @@ import { PICTURE_IDS } from "./bulletin-pictures.js";
 import { cleanName } from "./person.js";
 import { findStation } from "./radio-stations.js";
 
-export const BULLETIN_PLACE = "/program/bulletin";
 export const HANDLE_MIN = 3;
 export const HANDLE_MAX = 20;
 export const POST_LENGTH = 300;

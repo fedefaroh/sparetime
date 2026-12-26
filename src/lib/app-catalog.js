@@ -103,9 +103,9 @@ const ENTRIES = [
     blurb: "Leave a note, and see what others left.",
     note: "Free",
     details: [
-      "Short posts from people with a Sparetime account. Newest first, with a line where you left off, and an end.",
-      "Write something, or share a radio station that anyone can tune in to from your post.",
-      "You need an account and a handle of your own. What you post is kept online, not on this device, and everyone on Bulletin can read it.",
+      "Short posts, newest first, with a line where you left off, and an end.",
+      "Write something, or share a radio station to tune in to right from the post.",
+      "It opens without signing in. Your posts then stay on this device, and only you can see them. When you’re signed in to an account, you post online under your own handle, where others on Bulletin can read it.",
     ],
   },
   {

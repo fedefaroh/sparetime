@@ -5,13 +5,13 @@ import Posts from "@/components/sparetime/bulletin/Posts";
 import { useBulletinProfile } from "@/hooks/useBulletin";
 
 /** One person's page: their picture, names, a line about them, an away message and their posts. */
-export default function Profile({ handle, now, onSaved, onDelete }) {
+export default function Profile({ handle, now, alone, onSave, onSaved, onDelete }) {
   const query = useBulletinProfile(handle);
   const [editing, setEditing] = useState(false);
   const first = query.data?.pages[0];
   if (first && !first.profile) return <p className="py-8 text-center text-[15px]">Nobody here goes by @{handle}.</p>;
   if (editing) {
-    return <EditProfile profile={first.profile} onCancel={() => setEditing(false)} onSaved={(profile) => { onSaved(profile); setEditing(false); }} />;
+    return <EditProfile profile={first.profile} alone={alone} onSave={onSave} onCancel={() => setEditing(false)} onSaved={(profile) => { setEditing(false); onSaved(profile); }} />;
   }
   const profile = first?.profile;
   return (

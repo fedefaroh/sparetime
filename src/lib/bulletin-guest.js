@@ -1,0 +1,93 @@
+// Bulletin without an account: the same board and the same rules (bulletin-core.js), over
+// records kept in this browser. Nothing here is ever sent anywhere. No React.
+import * as core from "./bulletin-core.js";
+import { readHandle } from "./bulletin.js";
+import { NAME_KEY, cleanName } from "./person.js";
+import { readStoredString, writeStoredString } from "./storage.js";
+
+export const BULLETIN_KEY = "sparetime.bulletin.guest";
+const GUEST = "guest"; // the one account there is
+const EMPTY = { made: 0, BulletinProfile: [], BulletinPost: [] };
+const isRow = (row) => typeof row?.id === "string" && row.account_id === GUEST;
+
+/** The kept records, with anything damaged left out. */
+export function parseGuest(raw) {
+  let saved = null;
+  try {
+    saved = JSON.parse(raw);
+  } catch {
+    // Unreadable: start empty below.
+  }
+  if (saved?.version !== 1) return EMPTY;
+  const list = (rows) => (Array.isArray(rows) ? rows.filter(isRow) : []);
+  return {
+    made: Number.isInteger(saved.made) ? saved.made : 0,
+    BulletinProfile: list(saved.BulletinProfile).filter(({ handle }) => readHandle(handle).handle === handle).slice(0, 1),
+    BulletinPost: list(saved.BulletinPost).filter(({ text, posted_at }) => typeof text === "string" && Number.isFinite(posted_at)),
+  };
+}
+
+let memory = null; // what is shown when this browser keeps nothing
+const load = () => {
+  const raw = readStoredString(BULLETIN_KEY);
+  return raw === null && memory ? memory : parseGuest(raw);
+};
+const keep = (tables) => {
+  memory = writeStoredString(BULLETIN_KEY, JSON.stringify({ version: 1, ...tables })) ? null : tables;
+};
+
+const fits = (row, query) => Object.entries(query).every(([key, want]) => {
+  if (want === null || typeof want !== "object") return row[key] === want;
+  return (!want.$in || want.$in.includes(row[key])) && (want.$lt === undefined || row[key] < want.$lt) && (want.$gt === undefined || row[key] > want.$gt);
+});
+const store = (name) => ({
+  async filter(query, sort, limit = 50) {
+    const rows = load()[name].filter((row) => fits(row, query));
+    if (sort) rows.sort((a, b) => b[sort.slice(1)] - a[sort.slice(1)]); // only ever newest first
+    return rows.slice(0, limit);
+  },
+  async create(data) {
+    const tables = load();
+    const made = tables.made + 1;
+    const row = { ...data, id: `g${made}`, created_date: String(made).padStart(9, "0") };
+    keep({ ...tables, made, [name]: [...tables[name], row] });
+    return row;
+  },
+  async update(id, data) {
+    const tables = load();
+    keep({ ...tables, [name]: tables[name].map((row) => (row.id === id ? { ...row, ...data } : row)) });
+  },
+  async delete(id) {
+    const tables = load();
+    keep({ ...tables, [name]: tables[name].filter((row) => row.id !== id) });
+  },
+});
+const entities = { BulletinProfile: store("BulletinProfile"), BulletinPost: store("BulletinPost") };
+const context = { user: { id: GUEST }, getBase44: () => ({ asServiceRole: { entities } }) };
+
+/** A handle to begin with: the name from Settings if it can be one. It can be changed. */
+export function firstHandle(name) {
+  return readHandle(name.replace(/\s+/g, "_").replace(/[^A-Za-z0-9_]/g, "")).handle ?? GUEST;
+}
+
+export const guestBulletin = {
+  async me() {
+    const profile = await core.whoAmI(context);
+    if (profile) return profile;
+    const name = cleanName(readStoredString(NAME_KEY));
+    return (await core.join(context, { handle: firstHandle(name), name, picture: "radio" })).profile;
+  },
+  arrive: () => core.logOn(context),
+  board: (before) => core.readBoard(context, before),
+  profile: (handle, before) => core.readProfile(context, handle, before),
+  /** { profile } or { problem }. With nobody else here, the handle can change too. */
+  async save(details) {
+    const { handle, problem } = readHandle(details.handle);
+    if (problem) return { problem };
+    const [row] = await entities.BulletinProfile.filter({ account_id: GUEST });
+    await entities.BulletinProfile.update(row.id, { handle });
+    return core.saveProfile(context, details);
+  },
+  write: (draft) => core.writePost(context, draft),
+  remove: (id) => core.deletePost(context, id),
+};

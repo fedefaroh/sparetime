@@ -155,3 +155,42 @@ test("no effect hands React the result of scrolling, which newer browsers make a
   assert.ok(files.length > 100);
   for (const name of files) assert.ok(!/Effect\(\(\) => [^{\n]*\.scroll/.test(read(`src/${name}`)), name);
 });
+
+test("bulletin: without an account it opens as you, works the same, and keeps everything in this browser", async () => {
+  const kept = new Map([["sparetime.name", "Faroh M"]]);
+  let blocked = false;
+  const before = globalThis.window;
+  globalThis.window = { localStorage: {
+    getItem: (key) => { if (blocked) throw new Error("blocked"); return kept.get(key) ?? null; },
+    setItem: (key, value) => { if (blocked) throw new Error("blocked"); kept.set(key, value); },
+    removeItem: (key) => kept.delete(key),
+  } };
+  try {
+    const { BULLETIN_KEY, firstHandle, guestBulletin, parseGuest } = await import("../src/lib/bulletin-guest.js");
+    assert.deepEqual([firstHandle(""), firstHandle("Al"), firstHandle("José 7")], ["guest", "guest", "jos_7"]);
+    const me = await guestBulletin.me();
+    assert.deepEqual([me.handle, me.name], ["faroh_m", "Faroh M"]);
+    assert.equal((await guestBulletin.arrive()).lastVisit, 0);
+    const { post } = await guestBulletin.write({ text: "Hello", share: { kind: "radio", id: "hearth" } });
+    assert.equal(parseGuest(kept.get(BULLETIN_KEY)).BulletinPost.length, 1);
+    assert.ok((await guestBulletin.save({ ...me, handle: "no" })).problem);
+    assert.equal((await guestBulletin.save({ ...me, handle: "faroh", about: "Hi" })).profile.handle, "faroh");
+    const page = await guestBulletin.profile("faroh");
+    assert.deepEqual([page.mine, page.posts.length, page.posts[0].author.about], [true, 1, "Hi"]);
+    await guestBulletin.remove(post.id);
+    assert.equal((await guestBulletin.board()).posts.length, 0);
+    for (const raw of [null, "{", "[]", '{"version":1,"BulletinPost":[{"id":"x"}],"BulletinProfile":7}']) assert.deepEqual(parseGuest(raw).BulletinPost, []);
+    blocked = true; // a browser that keeps nothing still works until the page closes
+    await guestBulletin.me();
+    await guestBulletin.write({ text: "Kept for now", share: null });
+    assert.equal((await guestBulletin.board()).posts.length, 1);
+  } finally {
+    globalThis.window = before;
+  }
+  assert.ok(!/fetch|Fns|-fns|base44Client/.test(read("src/lib/bulletin-guest.js")));
+});
+
+test("bulletin: opening it never asks anyone to sign in or log on", () => {
+  const source = read("src/components/sparetime/programs/BulletinProgram.jsx");
+  assert.ok(!/LogOn|Guest\b|\/login|\/register|Sign in/.test(source));
+});
