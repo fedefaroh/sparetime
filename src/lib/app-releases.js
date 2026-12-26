@@ -71,8 +71,8 @@ const APPS = {
     ],
   },
   hangman: {
-    saves: "Your wins, losses and best streak",
-    releases: [release("2.0", "2026-12-26", "A trading floor, with a board, a morning paper and a bell.", "Nothing moves until you ring the bell.", "Stories in the paper are settled a few days later, and that’s what moves the prices.", "Some companies pay you for holding them.", "Your market carries on from the day it was on."), release("1.1", "2026-12-24", "Selected buttons are easy to read."), release("1.0", "2026-12-22", FIRST)],
+    saves: "The word you’re on, and the words you’ve found",
+    releases: [release("2.0", "2026-12-26", "A field, a scarecrow and some crows.", "Eight boxes of words, 192 in all, each with a clue you can ask for.", "Levels go by how hard a word is to guess, not how long it is.", "Set a word for someone else.", "The word you’re on is kept. Streaks are gone."), release("1.1", "2026-12-24", "Selected buttons are easy to read."), release("1.0", "2026-12-22", FIRST)],
   },
   bulletin: { saves: "Your pins, answers, pocket and who you follow, when you use it without an account", releases: [release("1.0", "2026-12-25", FIRST)] },
   dice: { saves: "Your number of dice and recent rolls", releases: [release("1.0", "2026-12-24", FIRST)] },
@@ -87,7 +87,7 @@ const APPS = {
   roundhouse: { saves: "Your choices and each fighter's record", releases: [release("1.0", "2026-12-24", FIRST)] },
   exchange: {
     saves: "Your simulated market",
-    releases: [release("1.1", "2026-12-24", "Selected buttons are easy to read."), release("1.0", "2026-12-22", FIRST)],
+    releases: [release("2.0", "2026-12-26", "A trading floor, with a board, a morning paper and a bell.", "Nothing moves until you ring the bell.", "Stories in the paper are settled a few days later, and that’s what moves the prices.", "Some companies pay you for holding them.", "Your market carries on from the day it was on."), release("1.1", "2026-12-24", "Selected buttons are easy to read."), release("1.0", "2026-12-22", FIRST)],
   },
   mothlight: {
     saves: "Your best flight on each night",

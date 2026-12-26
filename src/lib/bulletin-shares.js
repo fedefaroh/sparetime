@@ -5,6 +5,7 @@ import { CHESS_RECORDS_KEY, parseRecords as parseChess } from "./chess-records.j
 import { LEVEL_NAMES } from "./chess-logic.js";
 import { DICE_KEY, parseDice, total } from "./dice-logic.js";
 import { accountValue, normalizeSimulation } from "./exchange-simulation.js";
+import { HANGMAN_KEY, boxesDone, parseHangman } from "./hangman-logic.js";
 import { PAGES, LISTED } from "./internet-pages.js";
 import { CHAPTERS } from "./lastkick-chapters.js";
 import { LASTKICK_RECORDS_KEY, isDone, parseRecords as parseKicks } from "./lastkick-records.js";
@@ -37,8 +38,8 @@ const RESULTS = {
     return best > 0 ? [`Best flight: ${best.toLocaleString("en-US")}`] : [];
   },
   hangman(read) {
-    const { wins, best } = json(read("sparetime.hangman.stats")) ?? {};
-    return [Number.isSafeInteger(best) && best > 1 && `${best} words found in a row`, Number.isSafeInteger(wins) && wins > 0 && `${some(wins, "word", "words")} found`].filter(Boolean);
+    const game = parseHangman(read(HANGMAN_KEY));
+    return [...boxesDone(game).map(({ name }) => `Every word found in the box “${name}”`), game.wins > 0 && `${some(game.wins, "word", "words")} found`].filter(Boolean);
   },
   chess(read) {
     const records = parseChess(read(CHESS_RECORDS_KEY));

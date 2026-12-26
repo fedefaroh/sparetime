@@ -7,4 +7,4 @@ Site-wide problems were fixed then. These belong to one app each, for when that 
 - **Clock**: done December 26, 2026. Other places, comparing times, alarms, several timers and laps, all kept.
 - **Calendar**: done December 26, 2026. Any day can be written on, past or future.
 - **Exchange**: done. A trading floor: the board, the Valley Ledger, your book, and a bell that ends the day. Stories are in `src/lib/exchange-companies.js`.
-- **Hangman**: plain beside the newer games; no drawing until the first miss.
+- **Hangman**: done. A field with a scarecrow and crows, eight boxes of words with clues (`src/lib/hangman-words.js`), and a word set by a friend.

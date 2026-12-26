@@ -5,6 +5,8 @@ import { CLOCK_KEY } from "./clock-core.js";
 import { forgetClock } from "./clock-store.js";
 import { EXCHANGE_KEY } from "./exchange-simulation.js";
 import { forgetExchange } from "./exchange-store.js";
+import { HANGMAN_KEY } from "./hangman-logic.js";
+import { forgetHangman } from "./hangman-store.js";
 import { forgetInternet, INTERNET_KEY } from "./internet-store.js";
 import { forgetNotes, NOTES_KEY } from "./notes-store.js";
 import { forgetPattern } from "./pattern-store.js";
@@ -21,7 +23,7 @@ export const SAVED_DATA = {
   "pattern-maker": { keys: ["sparetime.patternmaker.v1"], backups: "sparetime.patternmaker.v1.backup.", forget: forgetPattern },
   "tic-tac-toe": { keys: ["sparetime.tictactoe"] },
   falcon: { keys: ["sparetime.falcon.high-score"] },
-  hangman: { keys: ["sparetime.hangman.stats"] },
+  hangman: { keys: [HANGMAN_KEY], forget: forgetHangman },
   dice: { keys: ["sparetime.dice"] },
   chess: { keys: ["sparetime.chess", "sparetime.chess.records"] },
   roundhouse: { keys: ["sparetime.roundhouse.records"] },

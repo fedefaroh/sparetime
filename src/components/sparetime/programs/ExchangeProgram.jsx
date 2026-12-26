@@ -75,7 +75,7 @@ export default function ExchangeProgram() {
             <p role="status" className="w-full text-[15px] window-mid:ml-auto window-mid:w-auto window-mid:text-right"><b className="font-semibold">Day {market.day}</b> · {money(market.cash)} to spend{note ? <span className="block text-[var(--st-ink-soft)]">{note}</span> : null}</p>
           </div>
           <nav aria-label="Exchange" className="flex flex-wrap gap-x-5 border-b border-[var(--st-line)]">
-            {VIEWS.map(([id, name]) => <button key={id} type="button" aria-current={!company && view === id ? "page" : undefined} onClick={() => (id === at ? null : show(id === "board" ? {} : { view: id }))} className="st-hand st-exchange-tab">{name}</button>)}
+            {VIEWS.map(([id, name]) => <button key={id} type="button" aria-current={!company && view === id ? "page" : undefined} onClick={() => (id === at ? null : show(id === "board" ? {} : { view: id }))} className="st-hand st-view-tab">{name}</button>)}
           </nav>
         </div>
         {saved ? null : <p role="status">This device isn’t saving, so this market lasts only until you leave.</p>}
