@@ -61,26 +61,38 @@ export const letterSound = (right) => note(right ? 659.3 : 146.8, { length: righ
 /** The word is settled: up when it was found, down when it wasn't. */
 export const wordSound = (found) => (found ? [392, 523.3, 659.3] : [293.7, 220]).forEach((pitch, index) => note(pitch, { after: index * 0.13, length: 0.6, level: 0.03 }));
 
-/** A die knocking on wood, or on another die. `hard` is 0 to 1. */
-export function knockSound(hard) {
+/** A short rush of noise through a filter: what knocks, clicks and paper are made of. */
+function rustle({ after = 0, length, pitch, sharp, level, fade = 4 }) {
   const audio = wakeSound();
   if (!audio) return;
-  const start = audio.currentTime;
-  const length = Math.round(audio.sampleRate * 0.05);
-  const grain = audio.createBuffer(1, length, audio.sampleRate);
+  const samples = Math.round(audio.sampleRate * length);
+  const grain = audio.createBuffer(1, samples, audio.sampleRate);
   const data = grain.getChannelData(0);
-  for (let i = 0; i < length; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 4;
+  for (let i = 0; i < samples; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / samples) ** fade;
   const source = audio.createBufferSource();
-  const wood = audio.createBiquadFilter();
+  const filter = audio.createBiquadFilter();
   const volume = audio.createGain();
   source.buffer = grain;
-  wood.type = "bandpass";
-  wood.frequency.value = 900 + Math.random() * 700;
-  wood.Q.value = 3;
-  volume.gain.value = 0.06 + hard * 0.22;
-  source.connect(wood).connect(volume).connect(audio.destination);
-  source.start(start);
+  filter.type = "bandpass";
+  filter.frequency.value = pitch;
+  filter.Q.value = sharp;
+  volume.gain.value = level;
+  source.connect(filter).connect(volume).connect(audio.destination);
+  source.start(audio.currentTime + after);
+}
+
+/** A die knocking on wood, or on another die. `hard` is 0 to 1. */
+export function knockSound(hard) {
+  rustle({ length: 0.05, pitch: 900 + Math.random() * 700, sharp: 3, level: 0.06 + hard * 0.22 });
   note(170 + Math.random() * 50, { length: 0.06, level: 0.012 + hard * 0.03 });
+}
+
+/** A key on the calculator going down. */
+export const keySound = () => rustle({ length: 0.022, pitch: 1500 + Math.random() * 250, sharp: 2, level: 0.07 });
+/** The paper feeding by a line, or being torn off. */
+export function paperSound(torn) {
+  if (torn) rustle({ length: 0.26, pitch: 3200, sharp: 0.8, level: 0.05, fade: 1.2 });
+  else [0, 0.045, 0.09].forEach((after) => rustle({ after, length: 0.03, pitch: 2100, sharp: 3, level: 0.06 }));
 }
 
 /** One small brass bell, struck twice, for the end of a day at the exchange. */

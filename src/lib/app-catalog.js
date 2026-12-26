@@ -186,9 +186,11 @@ const ENTRIES = [
   {
     ...fromDesktop("calculator"),
     category: "everyday",
-    blurb: "Quick sums, nothing more.",
+    blurb: "A desk calculator with a roll of paper.",
     details: [
-      "Add, subtract, multiply and divide.",
+      "Every sum prints on the paper, and it’s still there tomorrow. Write a word beside one, or tear the roll off and start again. There’s a percent key, a memory for one number, and an Undo.",
+      "Three helpers sit beside it: splitting a bill, converting kitchen measures, weights, distances and temperatures, and counting the days between two dates.",
+      "Everything is worked out on this device, and what’s on the paper stays here.",
     ],
   },
   {

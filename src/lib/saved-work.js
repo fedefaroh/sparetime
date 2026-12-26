@@ -3,10 +3,12 @@
 // out, even when it has stored its starting state. No React.
 import { BULLETIN_KEY, parseGuest } from "./bulletin-guest.js";
 import { DRAFT_KEY, isStarted, parseDraft } from "./bulletin-draft.js";
+import { CALCULATOR_KEY, parseDesk } from "./calculator-desk.js";
 import { CALENDAR_KEY, countDays, parseCalendar } from "./calendar-store.js";
 import { CHESS_KEY, outcome, parseChess } from "./chess-logic.js";
 import { CHESS_RECORDS_KEY, parseRecords as parseChessRecords } from "./chess-records.js";
 import { CLOCK_KEY, parseClock } from "./clock-core.js";
+import { GAMES_KEY, parseGames } from "./dice-games.js";
 import { DICE_KEY, parseDice } from "./dice-logic.js";
 import { normalizeSimulation } from "./exchange-simulation.js";
 import { HANGMAN_KEY, isUnderWay, parseHangman } from "./hangman-logic.js";
@@ -103,7 +105,16 @@ const LINES = {
     const game = parseHangman(read(HANGMAN_KEY));
     return both(isUnderWay(game) && "a word you’re on", game.wins + game.losses > 0 && "the words you’ve found");
   },
-  dice: (read) => (parseDice(read(DICE_KEY)).rolls.length ? "Your latest rolls" : ""),
+  calculator(read) {
+    const { tape, memory } = parseDesk(read(CALCULATOR_KEY));
+    return both(tape.length > 0 && `${some(tape.length, "sum", "sums")} on the tape`, memory !== null && "a number in memory");
+  },
+  dice(read) {
+    const { playing, records } = parseGames(read(GAMES_KEY));
+    const open = Object.values(playing).filter((game) => game && !game.over).length;
+    const results = Object.values(records).some(({ best, wins, losses }) => best !== null || wins + losses > 0);
+    return both([parseDice(read(DICE_KEY)).rolls.length > 0 && "your latest rolls", open > 0 && some(open, "game in progress", "games in progress")].filter(Boolean).join(", "), results && "your results");
+  },
   roundhouse: (read) => (anyAbove0(Object.values(parseFights(read(ROUNDHOUSE_KEY)).fighters)) ? "Your fighters’ records" : ""),
   mothlight(read) {
     const records = parseFlights(read(MOTHLIGHT_RECORDS_KEY));

@@ -139,8 +139,10 @@ export const INSIDES = {
     for (let i = 0; i < 4; i += 1) { const x = 19 + i * 28; ring(p, x, 66, 9, INK); p.line(x, 66, x + [0, 4, -4, 5][i], 66 - [5, 2, 3, -1][i], INK); p.line(x, 66, x + [5, -2, 1, -5][i], 66 + [2, -6, 6, -4][i], DIM); }
   },
   calculator(p) {
-    p.wash(0, 0, W, H, 0.8); box(p, 32, 3, 58, 78); p.rect(36, 7, 50, 14, INK); text(p, 54, 9, "1984", PAPER, 2);
-    ["7", "8", "9", "/", "4", "5", "6", "x", "1", "2", "3", "-", "0", ".", "=", "+"].forEach((c, i) => { const x = 36 + (i % 4) * 13, y = 25 + ((i / 4) | 0) * 13, on = i % 4 === 3; key(p, x, y, 11, 11, on); text(p, x + 4, y + 3, c, on ? PAPER : INK); });
+    p.wash(0, 0, W, H, 0.8); for (let x = 36; x < 86; x += 1) p.rect(x, 2 + (x % 4 < 2 ? x % 2 : 2 - (x % 2)), 1, 24, PAPER); p.rect(35, 3, 1, 23, SOFT); p.rect(86, 3, 1, 23, SOFT);
+    [["12+7", "19"], ["48/3", "16"], ["19+16", "35"]].forEach(([sum, answer], i) => { text(p, 39, 6 + i * 7, sum, MID); text(p, 83 - answer.length * 4, 6 + i * 7, answer, INK); });
+    box(p, 30, 26, 62, 57, PALE); p.rect(33, 29, 56, 12, INK); text(p, 74, 30, "35", PAPER, 2);
+    ["7", "8", "9", "x", "4", "5", "6", "-", "1", "2", "3", "+", "0", ".", "%", "="].forEach((c, i) => { const x = 34 + (i % 4) * 14, y = 44 + ((i / 4) | 0) * 9, on = i % 4 === 3; key(p, x, y, 12, 8, on); if (c === "%") { p.set(x + 4, y + 2, INK); p.line(x + 4, y + 5, x + 7, y + 2, INK); p.set(x + 7, y + 5, INK); } else text(p, x + 5, y + 2, c, on ? PAPER : INK); });
   },
 };
 

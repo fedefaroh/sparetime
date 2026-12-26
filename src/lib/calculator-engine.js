@@ -1,18 +1,22 @@
-// Calculator logic: pure state transitions plus display formatting, kept apart.
-// Handheld (sequential) calculation: each operator applies the pending one.
-
+// The machine itself: pure state transitions, plus how numbers are written. It works like a
+// desk calculator, one step at a time: each operator applies the one before it. `sum` is the
+// working so far as it will be printed, with brackets wherever that order would be misread.
 const MAX_DIGITS = 12;
 
 export const INITIAL = {
-  entry: "0", // the operand being typed, or the stored value after an operator/result
-  acc: null, // left operand once an operator is pending
+  entry: "0", // the number being entered, or the stored value after an operator or a result
+  acc: null, // the left side once an operator is waiting
   op: null, // "+" | "-" | "*" | "/"
-  typing: true, // entry is a typed operand (not a stored value)
+  typing: true, // entry is a number being entered, not a stored value
+  whole: false, // entry was put in all at once (a percent, the memory, the tape), so a digit starts a new one
+  mark: null, // how entry is printed when that isn't its value: "10%"
   evaluated: false, // entry is the result of equals
+  sum: "",
+  loose: false, // sum ends in an addition or subtraction
   error: null,
 };
 
-export const OP_LABEL = { "+": "+", "-": "-", "*": "×", "/": "÷" };
+export const OP_LABEL = { "+": "+", "-": "−", "*": "×", "/": "÷" };
 
 const OPS = {
   "+": (a, b) => a + b,
@@ -34,7 +38,18 @@ function compute(a, op, b) {
 }
 
 const failed = (error) => ({ ...INITIAL, typing: false, error });
-const cleanEntry = (e) => (e === "" || e === "-" ? "0" : e);
+const cleanEntry = (e) => (e === "" || e === "-" || e === "-0" ? "0" : e);
+/** Ready for a new number: after a result or an error everything starts again. */
+const ready = (state) => (state.error || state.evaluated ? INITIAL : state);
+const enter = (state, entry) => ({ ...state, entry, typing: true, whole: false, mark: null });
+const putIn = (state, value, mark = null) => ({ ...ready(state), entry: String(value), typing: true, whole: true, mark });
+const printed = (state) => state.mark ?? formatNumber(operand(state.entry));
+
+/** The working with one more step on the end. */
+function addStep({ sum, loose, op }, text) {
+  const close = op === "*" || op === "/";
+  return { sum: `${close && loose ? `(${sum})` : sum} ${OP_LABEL[op]} ${text}`, loose: !close };
+}
 
 export function reduce(state, action) {
   switch (action.type) {
@@ -42,46 +57,59 @@ export function reduce(state, action) {
       return INITIAL;
 
     case "digit": {
-      const s = state.error || state.evaluated ? INITIAL : state;
-      if (!s.typing) return { ...s, entry: action.digit, typing: true };
-      if (s.entry === "0") return { ...s, entry: action.digit };
+      const s = ready(state);
+      if (!s.typing || s.whole || s.entry === "0") return enter(s, action.digit);
       if (s.entry.replace(/\D/g, "").length >= MAX_DIGITS) return s;
-      return { ...s, entry: s.entry + action.digit };
+      return enter(s, s.entry + action.digit);
     }
 
     case "decimal": {
-      const s = state.error || state.evaluated ? INITIAL : state;
-      if (!s.typing) return { ...s, entry: "0.", typing: true };
-      if (s.entry.includes(".")) return s;
-      return { ...s, entry: s.entry === "-" ? "-0." : `${s.entry}.` };
+      const s = ready(state);
+      if (!s.typing || s.whole) return enter(s, "0.");
+      return s.entry.includes(".") ? s : enter(s, `${s.entry}.`);
+    }
+
+    /** A number put in all at once, from the memory or the tape. */
+    case "use":
+      return Number.isFinite(action.value) ? putIn(state, action.value) : state;
+
+    case "sign": {
+      if (state.error || operand(state.entry) === 0) return state;
+      if (state.typing && !state.whole) return enter(state, state.entry.startsWith("-") ? state.entry.slice(1) : `-${state.entry}`);
+      return putIn(state, -operand(state.entry));
+    }
+
+    /** After + or −, a percent is of the number before it: 200 + 10% is 220. */
+    case "percent": {
+      if (state.error || (state.op && !state.typing)) return state;
+      const n = operand(state.entry);
+      const of = state.op === "+" || state.op === "-" ? state.acc : 1;
+      const value = Number(((of * n) / 100).toPrecision(12));
+      return Number.isFinite(value) ? putIn(state, value, state.mark ? null : `${formatNumber(n)}%`) : state;
     }
 
     case "operator": {
       if (state.error) return state;
       if (state.op && !state.typing) return { ...state, op: action.op };
       const value = operand(state.entry);
-      if (state.op) {
-        const r = compute(state.acc, state.op, value);
-        if (r.error) return failed(r.error);
-        return { ...state, acc: r.value, entry: String(r.value), op: action.op, typing: false };
-      }
-      return { ...state, acc: value, entry: String(value), op: action.op, typing: false, evaluated: false };
+      if (!state.op) return { ...INITIAL, acc: value, entry: String(value), op: action.op, typing: false, sum: printed(state) };
+      const r = compute(state.acc, state.op, value);
+      if (r.error) return failed(r.error);
+      return { ...INITIAL, ...addStep(state, printed(state)), acc: r.value, entry: String(r.value), op: action.op, typing: false };
     }
 
     case "equals": {
-      if (state.error || !state.op || !state.typing) return state;
+      if (state.error || !state.typing || (!state.op && !state.mark)) return state;
+      if (!state.op) return { ...INITIAL, sum: state.mark, entry: state.entry, typing: false, evaluated: true };
       const r = compute(state.acc, state.op, operand(state.entry));
       if (r.error) return failed(r.error);
-      return { ...INITIAL, entry: String(r.value), typing: false, evaluated: true };
+      return { ...INITIAL, sum: addStep(state, printed(state)).sum, entry: String(r.value), typing: false, evaluated: true };
     }
 
     case "backspace": {
       if (state.error) return INITIAL;
-      if (state.typing) return { ...state, entry: cleanEntry(state.entry.slice(0, -1)) };
-      if (state.evaluated) {
-        if (state.entry.includes("e")) return INITIAL;
-        return { ...INITIAL, entry: cleanEntry(state.entry.slice(0, -1)) };
-      }
+      if (state.typing) return enter(state, state.whole ? "0" : cleanEntry(state.entry.slice(0, -1)));
+      if (state.evaluated) return state.entry.includes("e") ? INITIAL : enter(INITIAL, cleanEntry(state.entry.slice(0, -1)));
       return state;
     }
 
@@ -90,32 +118,43 @@ export function reduce(state, action) {
   }
 }
 
+/** Commas between thousands, and a real minus sign. */
+const group = (text) => {
+  const [whole, ...rest] = text.split(/(?=[.e])/);
+  return `${whole.replace(/\B(?=(\d{3})+$)/g, ",")}${rest.join("")}`.replaceAll("-", "−");
+};
+
 export function formatNumber(n) {
   if (n === 0) return "0";
   const abs = Math.abs(n);
   if (abs >= 1e12 || abs < 1e-6) {
     const [mantissa, exponent] = n.toExponential(6).split("e");
     const trimmed = mantissa.includes(".") ? mantissa.replace(/0+$/, "").replace(/\.$/, "") : mantissa;
-    return `${trimmed}e${exponent}`;
+    return group(`${trimmed}e${exponent}`);
   }
-  return String(Number(n.toPrecision(12)));
+  return group(String(Number(n.toPrecision(12))));
 }
 
 export function displayText(state) {
   if (state.error) return state.error;
-  return state.typing ? state.entry : formatNumber(Number(state.entry));
+  return state.typing && !state.whole ? group(state.entry) : formatNumber(operand(state.entry));
 }
 
 export function pendingText(state) {
-  return state.op && state.acc !== null && !state.error
-    ? `${formatNumber(state.acc)} ${OP_LABEL[state.op]}`
-    : "";
+  if (state.error) return "";
+  if (state.evaluated) return `${state.sum} =`;
+  if (state.op) return `${state.sum} ${OP_LABEL[state.op]}${state.mark ? ` ${state.mark}` : ""}`;
+  return state.mark ?? "";
 }
+
+/** The number on the display, or null when there isn't one to speak of. */
+export const valueOf = (state) => (state.error || operand(state.entry) === 0 ? null : operand(state.entry));
 
 export function keyToAction(key) {
   if (/^[0-9]$/.test(key)) return { type: "digit", digit: key };
   if (key === "." || key === ",") return { type: "decimal" };
   if (key === "+" || key === "-" || key === "*" || key === "/") return { type: "operator", op: key };
+  if (key === "%") return { type: "percent" };
   if (key === "=" || key === "Enter") return { type: "equals" };
   if (key === "Backspace") return { type: "backspace" };
   return null;
