@@ -6,6 +6,7 @@ import { DRAFT_KEY, isStarted, parseDraft } from "./bulletin-draft.js";
 import { keyOf } from "./calendar-days.js";
 import { CALENDAR_KEY, notesOn, parseCalendar } from "./calendar-store.js";
 import { CHESS_KEY, currentPosition, outcome, parseChess } from "./chess-logic.js";
+import { HANGMAN_KEY, isUnderWay, parseHangman } from "./hangman-logic.js";
 import { LASTKICK_RECORDS_KEY, isDone, parseRecords as parseKicks } from "./lastkick-records.js";
 import { CHAPTERS } from "./lastkick-chapters.js";
 import { MOTHLIGHT_RECORDS_KEY, parseRecords as parseFlights } from "./mothlight-records.js";
@@ -49,6 +50,9 @@ const waiting = {
     if (isStarted(parseDraft(read(DRAFT_KEY)))) return { line: "A pin you started is still on your desk.", action: "Finish it" };
     return hasNews(read(BULLETIN_KEY), Date.now()) && { line: "There’s something new on the board.", action: "Take a look" };
   },
+  hangman(read) {
+    return isUnderWay(parseHangman(read(HANGMAN_KEY))) && { line: "You’re halfway through a word in Hangman.", action: "Finish it" };
+  },
   "tic-tac-toe"(read) {
     const game = parseGame(read(TTT_KEY));
     return game?.moves.length > 0 && !isOver(boardOf(game)) && { line: "Your round of Tic-Tac-Toe isn’t finished.", action: "Finish it" };
@@ -57,10 +61,10 @@ const waiting = {
 
 // What suits each part of the day comes first.
 const ORDER = {
-  morning: ["calendar", "notes", "chess", "last-kick", "tic-tac-toe", "mothlight", "signal-room", "bulletin"],
-  day: ["calendar", "chess", "last-kick", "notes", "tic-tac-toe", "mothlight", "signal-room", "bulletin"],
-  evening: ["calendar", "mothlight", "last-kick", "chess", "signal-room", "tic-tac-toe", "notes", "bulletin"],
-  night: ["calendar", "signal-room", "mothlight", "notes", "chess", "tic-tac-toe", "last-kick", "bulletin"],
+  morning: ["calendar", "notes", "chess", "last-kick", "tic-tac-toe", "hangman", "mothlight", "signal-room", "bulletin"],
+  day: ["calendar", "chess", "last-kick", "notes", "tic-tac-toe", "hangman", "mothlight", "signal-room", "bulletin"],
+  evening: ["calendar", "mothlight", "last-kick", "chess", "signal-room", "tic-tac-toe", "hangman", "notes", "bulletin"],
+  night: ["calendar", "signal-room", "mothlight", "notes", "chess", "tic-tac-toe", "hangman", "last-kick", "bulletin"],
 };
 
 /**

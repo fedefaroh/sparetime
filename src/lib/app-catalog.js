@@ -39,11 +39,12 @@ const ENTRIES = [
     name: "Hangman",
     icon: "/icons/hangman.svg",
     category: "play",
-    blurb: "Find the word before the last line is drawn.",
+    blurb: "Find the word before the scarecrow is finished.",
     note: "Free",
     details: [
-      "Choose Easy, Medium or Hard, then guess one letter at a time on screen or with your keyboard.",
-      "Wins, losses and your best streak are kept on this device.",
+      "Guess a letter at a time, on screen or with your keyboard. Every letter you find brings a crow to the fence. Every miss puts up another piece of the scarecrow, and there are only six.",
+      "The words come in eight boxes, from the kitchen to the valley itself, each with a clue if you ask. You can also set a word for someone sitting next to you.",
+      "The word you’re on and the words you’ve found are kept on this device.",
     ],
   },
   {

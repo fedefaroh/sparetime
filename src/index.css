@@ -342,11 +342,26 @@
 .st-site-tag { position: relative; padding-left: 40px; border-radius: 22px var(--st-radius) var(--st-radius) 22px; }
 .st-site-tag::before { content: ""; position: absolute; left: 14px; top: calc(50% - 6px); width: 12px; height: 12px; border: 1px solid var(--st-border-strong); border-radius: 50%; background: var(--st-paper); }
 
+/* Hangman: the field, the word and the letters. */
+.st-field-art { display: block; width: 100%; aspect-ratio: 240 / 92; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); image-rendering: pixelated; }
+.st-word { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 26px; }
+.st-word-part { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 6px; font-size: clamp(1rem, calc((min(100cqw, 42rem) - 48px - var(--longest) * 6px) / var(--longest) / 1.16), 2.1rem); line-height: 1; }
+.st-letter { display: inline-flex; width: 1.15em; height: 1.45em; align-items: center; justify-content: center; border-bottom: 3px solid var(--st-ink); text-transform: uppercase; }
+.st-letter.is-missed { color: var(--st-ink-soft); }
+.st-keys { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.st-key { min-height: var(--st-touch); border: 1px solid var(--st-border-strong); border-radius: var(--st-radius); background: var(--st-surface); font-weight: 600; }
+.st-key:hover { background: var(--st-paper-deep); }
+.st-key[aria-disabled] { cursor: default; }
+.st-key.is-out { border-color: var(--st-line); background: transparent; color: var(--st-ink-soft); text-decoration: line-through; }
+[data-window-notes="true"] .st-keys { grid-template-columns: repeat(13, minmax(0, 1fr)); }
+.st-box-row { display: flex; width: 100%; min-height: var(--st-touch); align-items: center; justify-content: space-between; gap: 16px; padding: 4px 12px; border-radius: var(--st-radius); text-align: left; }
+.st-box-row:hover:not(.st-on) { background: var(--st-paper-deep); }
+
 /* Exchange: the room, the board in chalk, and the paper. */
 .st-floor { display: block; width: 100%; aspect-ratio: 240 / 72; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); image-rendering: pixelated; }
-.st-exchange-tab { min-height: var(--st-touch); border-bottom: 2px solid transparent; font-size: 16px; }
-.st-exchange-tab:hover { border-color: var(--st-line); }
-.st-exchange-tab[aria-current="page"] { border-color: var(--st-ink); font-weight: 700; }
+.st-view-tab { min-width: var(--st-touch); min-height: var(--st-touch); text-align: left; border-bottom: 2px solid transparent; font-size: 16px; }
+.st-view-tab:hover { border-color: var(--st-line); }
+.st-view-tab[aria-current="page"] { border-color: var(--st-ink); font-weight: 700; }
 .st-chalk { overflow: hidden; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius); background: var(--st-display); color: var(--st-display-text); }
 .st-chalk li + li { border-top: 1px dashed color-mix(in srgb, var(--st-display-text) 26%, transparent); }
 .st-chalk button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 16px; padding: 9px 16px; text-align: left; }

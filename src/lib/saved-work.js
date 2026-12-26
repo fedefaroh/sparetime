@@ -9,6 +9,7 @@ import { CHESS_RECORDS_KEY, parseRecords as parseChessRecords } from "./chess-re
 import { CLOCK_KEY, parseClock } from "./clock-core.js";
 import { DICE_KEY, parseDice } from "./dice-logic.js";
 import { normalizeSimulation } from "./exchange-simulation.js";
+import { HANGMAN_KEY, isUnderWay, parseHangman } from "./hangman-logic.js";
 import { INTERNET_KEY, parseInternet } from "./internet-store.js";
 import { LASTKICK_RECORDS_KEY, isDone, parseRecords as parseKicks } from "./lastkick-records.js";
 import { CHAPTERS } from "./lastkick-chapters.js";
@@ -99,8 +100,8 @@ const LINES = {
   },
   falcon: (read) => (Number.parseInt(read(SAVED_DATA.falcon.keys[0]), 10) > 0 ? "Your best flight" : ""),
   hangman(read) {
-    const stats = json(read(SAVED_DATA.hangman.keys[0]));
-    return stats?.wins > 0 || stats?.losses > 0 ? "Your rounds won and lost" : "";
+    const game = parseHangman(read(HANGMAN_KEY));
+    return both(isUnderWay(game) && "a word you’re on", game.wins + game.losses > 0 && "the words you’ve found");
   },
   dice: (read) => (parseDice(read(DICE_KEY)).rolls.length ? "Your latest rolls" : ""),
   roundhouse: (read) => (anyAbove0(Object.values(parseFights(read(ROUNDHOUSE_KEY)).fighters)) ? "Your fighters’ records" : ""),

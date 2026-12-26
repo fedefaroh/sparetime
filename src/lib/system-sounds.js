@@ -56,6 +56,11 @@ export function pinSound() {
 }
 
 export const arrivalSound = () => PANE_NOTES.forEach((pitch, index) => note(pitch, { after: index * 0.26, length: 1.5, level: 0.045 }));
+/** A letter in Hangman: a light tap when it's in the word, a low one when it isn't. */
+export const letterSound = (right) => note(right ? 659.3 : 146.8, { length: right ? 0.14 : 0.2, level: right ? 0.022 : 0.05 });
+/** The word is settled: up when it was found, down when it wasn't. */
+export const wordSound = (found) => (found ? [392, 523.3, 659.3] : [293.7, 220]).forEach((pitch, index) => note(pitch, { after: index * 0.13, length: 0.6, level: 0.03 }));
+
 /** One small brass bell, struck twice, for the end of a day at the exchange. */
 export function bellSound() {
   [880, 2217].forEach((pitch, over) => [0, 0.34].forEach((after) => note(pitch, { after, length: over ? 0.6 : 1.6, level: over ? 0.012 : 0.04 })));
