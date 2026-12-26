@@ -67,6 +67,7 @@ const APPS = {
   falcon: {
     saves: "Your best score",
     releases: [
+      release("1.2", "2026-12-26", "Wingbeats, and wind that rises with your speed, with their own off switch."),
       release("1.1", "2026-12-25", "Pause and carry on. Falcon also pauses when you leave the window.", "Space works as soon as you start.", "Falcon faces the way it flies."),
       release("1.0", "2026-12-22", FIRST),
     ],
@@ -93,7 +94,7 @@ const APPS = {
   },
   mothlight: {
     saves: "Your best flight on each night",
-    releases: [release("1.3", "2026-12-25", "Six nights to finish, with breezes, bats and swaying lanterns.", "Until morning: a flight that never ends.", "Land in the middle of a light to make it bright.", "Your best flights are kept."), release("1.2", "2026-12-24", FREE), release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)],
+    releases: [release("1.4", "2026-12-26", "Soft wings, a bell for each light, and the sounds of the night, with their own off switch."), release("1.3", "2026-12-25", "Six nights to finish, with breezes, bats and swaying lanterns.", "Until morning: a flight that never ends.", "Land in the middle of a light to make it bright.", "Your best flights are kept."), release("1.2", "2026-12-24", FREE), release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)],
   },
   "last-kick": {
     saves: "Your progress and your best results",

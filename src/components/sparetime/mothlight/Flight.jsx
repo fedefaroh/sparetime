@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import GameOverlay from "@/components/sparetime/game/GameOverlay";
+import SoundSwitch from "@/components/sparetime/game/SoundSwitch";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { useGameLoop } from "@/hooks/useGameLoop";
+import { useGameSound } from "@/hooks/useGameSound";
+import { airBed, cricketBed } from "@/lib/game-beds";
+import { bumpSound, lampSound, mothAir, nightSound } from "@/lib/game-sounds";
 import { drawRun, readPalette } from "@/lib/mothlight-draw";
 import { VIEW_H, VIEW_W, press, release, step } from "@/lib/mothlight-engine";
 import { ENDLESS, NIGHTS, findNight } from "@/lib/mothlight-nights";
@@ -30,6 +34,20 @@ export default function Flight({ run, startPaused, best, onLight, onAgain, onNex
   const endless = run.night === ENDLESS;
   const night = findNight(run.night);
   const total = night?.lights.length;
+  const rain = Boolean(night?.rain);
+
+  const [sound, setSound] = useGameSound("mothlight");
+  const air = useRef(null);
+  useEffect(() => {
+    if (!sound || !flying) return undefined;
+    const beds = { wings: airBed({ pitch: 1300, flutter: 15 }), breeze: airBed({ pitch: 760 }), night: rain ? airBed({ pitch: 2600, sharp: 0.4 }) : cricketBed() };
+    beds.night.set({ level: rain ? 0.02 : 0.022, smooth: 0.8 });
+    air.current = beds;
+    return () => {
+      air.current = null;
+      Object.values(beds).forEach((bed) => bed.stop());
+    };
+  }, [sound, flying, rain]);
 
   const draw = useCallback(() => {
     const ctx = canvasRef.current?.getContext("2d");
@@ -66,6 +84,12 @@ export default function Flight({ run, startPaused, best, onLight, onAgain, onNex
       if (ended.current) return;
       const reached = run.score;
       step(run);
+      const { wings, breeze } = mothAir(run);
+      air.current?.wings.set(wings);
+      air.current?.breeze.set(breeze);
+      if (sound && run.score !== reached) lampSound(run.score, run.bright.includes(reached));
+      if (sound && run.phase === "complete") nightSound();
+      if (sound && run.phase === "over" && run.reason !== "missed") bumpSound(true);
       if (run.score !== reached) {
         setScore(run.score);
         setBright(run.bright.length);
@@ -126,7 +150,7 @@ export default function Flight({ run, startPaused, best, onLight, onAgain, onNex
   const last = run.night === NIGHTS.at(-1).id;
 
   return (
-    <div className="mx-auto flex w-full flex-col gap-3" style={{ maxWidth: `min(100%, max(16rem, calc((100dvh - 17rem) * ${VIEW_W / VIEW_H})))` }}>
+    <div className="mx-auto flex w-full flex-col gap-3" style={{ maxWidth: `min(100%, max(16rem, calc((100dvh - 18rem) * ${VIEW_W / VIEW_H})))` }}>
       <div className="flex items-center justify-between gap-3">
         <div>
           <p className="font-display text-[1.25rem] leading-tight tabular-nums">{endless ? lightsLine(score) : `Lights ${score} / ${total}`}</p>
@@ -162,9 +186,12 @@ export default function Flight({ run, startPaused, best, onLight, onAgain, onNex
           </GameOverlay>
         ) : null}
       </div>
-      <p className="min-h-[1.5rem] text-center text-sm text-[var(--st-ink-soft)]">
-        {started ? night?.name ?? "Until morning" : "Hold to climb. Let go to come down onto the light."}
-      </p>
+      <div className="flex min-h-[var(--st-touch)] items-center justify-between gap-3">
+        <p className="text-sm text-[var(--st-ink-soft)]">
+          {started ? night?.name ?? "Until morning" : "Hold to climb. Let go to come down onto the light."}
+        </p>
+        <SoundSwitch on={sound} onChange={setSound} className="shrink-0" />
+      </div>
     </div>
   );
 }

@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import GameOverlay from "@/components/sparetime/game/GameOverlay";
+import SoundSwitch from "@/components/sparetime/game/SoundSwitch";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { useGameLoop } from "@/hooks/useGameLoop";
+import { useGameSound } from "@/hooks/useGameSound";
 import { GROUND, HEIGHT, PIPE_WIDTH, WIDTH, flap, newGame, step } from "@/lib/falcon-engine";
+import { airBed } from "@/lib/game-beds";
+import { bumpSound, gapSound, windAt, wingSound } from "@/lib/game-sounds";
 import { readStoredString, writeStoredString } from "@/lib/storage";
 
 const HIGH_SCORE_KEY = "sparetime.falcon.high-score";
@@ -63,7 +67,19 @@ export default function FalconProgram() {
   const [score, setScore] = useState(0);
   const [best, setBest] = useState(readHighScore);
   const [isBest, setIsBest] = useState(false);
+  const [sound, setSound] = useGameSound("falcon");
   const flying = phase === "playing" || phase === "waiting";
+
+  const wind = useRef(null);
+  useEffect(() => {
+    if (!sound || phase !== "playing") return undefined;
+    const air = airBed({ pitch: 380 });
+    wind.current = air;
+    return () => {
+      wind.current = null;
+      air.stop();
+    };
+  }, [sound, phase]);
 
   const draw = useCallback(() => {
     const ctx = canvasRef.current?.getContext("2d");
@@ -85,16 +101,21 @@ export default function FalconProgram() {
   const press = useCallback(() => {
     if (!flying) return;
     flap(game);
+    if (sound) wingSound();
     setPhase("playing");
-  }, [flying, game]);
+  }, [flying, game, sound]);
 
   const crashed = useRef(false);
   useGameLoop({
     running: flying,
     onStep: () => {
       if (phase !== "playing" || crashed.current) return;
+      const passed = game.score;
       crashed.current = step(game);
       setScore(game.score);
+      wind.current?.set(windAt(game));
+      if (sound && crashed.current) bumpSound();
+      else if (sound && game.score > passed) gapSound();
       if (!crashed.current) return;
       setPhase("crashed");
       if (game.score > best) {
@@ -137,7 +158,7 @@ export default function FalconProgram() {
 
   return (
     <ProgramWindow title="Falcon" onClose={closeProgram} desktopWidth="54rem">
-      <div className="mx-auto flex w-full flex-col gap-3" style={{ maxWidth: `min(30rem, max(15rem, calc((100dvh - 14.5rem) * ${WIDTH / HEIGHT})))` }}>
+      <div className="mx-auto flex w-full flex-col gap-3" style={{ maxWidth: `min(30rem, max(15rem, calc((100dvh - 17.75rem) * ${WIDTH / HEIGHT})))` }}>
         <div className="flex items-center justify-between gap-3">
           <p className="font-display text-[1.6rem] leading-none tabular-nums"><span className="sr-only">Score: </span>{score}</p>
           <p className="text-sm text-[var(--st-ink-soft)]">Best <strong className="font-medium tabular-nums text-[var(--st-ink)]">{best}</strong></p>
@@ -166,6 +187,7 @@ export default function FalconProgram() {
             </GameOverlay>
           ) : null}
         </div>
+        <div className="flex justify-center"><SoundSwitch on={sound} onChange={setSound} /></div>
       </div>
     </ProgramWindow>
   );
