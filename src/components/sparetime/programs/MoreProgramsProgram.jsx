@@ -16,8 +16,6 @@ import { isValidDestination, openedFrom } from "@/lib/program-history";
 import { currentEntryReturn, markCurrentEntry, stageReturn, takeReturn } from "@/lib/program-return";
 import { deleteSavedData, hasSavedData } from "@/lib/saved-data";
 
-const LISTED = APP_STORE_PROGRAMS.filter((program) => isProgramListed(program.id));
-
 function lockedNotice(program, installed) {
   return installed ? `${program.name} isn't open on this account yet.` : `Install ${program.name} to open it.`;
 }
@@ -43,7 +41,8 @@ export default function MoreProgramsProgram() {
   const requested = findAppStoreProgram(search.locked ?? search.app);
   const app = requested && isProgramFound(requested.id) ? requested : null;
   const view = search.view === "installed" ? "installed" : "browse";
-  const category = LISTED.some((program) => program.category === search.cat) ? search.cat : null;
+  const listed = APP_STORE_PROGRAMS.filter((program) => isProgramListed(program.id));
+  const category = listed.some((program) => program.category === search.cat) ? search.cat : null;
   const searchText = typeof search.q === "string" || typeof search.q === "number" ? String(search.q).slice(0, 60) : "";
   const [query, setQuery] = useState(searchText);
   const installedPrograms = APP_STORE_PROGRAMS.filter((program) => isProgramKept(program.id) && isInstalled(program.id));
@@ -179,7 +178,7 @@ export default function MoreProgramsProgram() {
             </p>
             {view === "browse" ? (
               <StoreBrowse
-                programs={LISTED}
+                programs={listed}
                 query={query}
                 category={category}
                 onQuery={setQuery}

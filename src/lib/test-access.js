@@ -7,6 +7,21 @@ const KEY = "sparetime.testAccess";
 export const TEST_ACCESS_ALLOWED =
   Boolean(import.meta.env?.DEV) || import.meta.env?.VITE_SPARETIME_TEST_ENV === "1";
 
+// Base44 shows its preview at an address of its own, which only people who can edit the app may open.
+// The preview is built like the live site, so the address is all that tells them apart.
+export const isPreviewAddress = (hostname) => /^preview-[a-z0-9-]+\.base44\.app$/.test(hostname);
+
+let building = TEST_ACCESS_ALLOWED;
+
+/** Whether this is whoever is building Sparetime, who also sees private programs. Never true on the live site. */
+export const isBuilding = () => building;
+
+/** Called once the page has loaded, so its first render still matches the server's. Returns isBuilding(). */
+export function checkAddress(hostname) {
+  building ||= isPreviewAddress(hostname);
+  return building;
+}
+
 export function readTestAccess() {
   try {
     if (!TEST_ACCESS_ALLOWED) {

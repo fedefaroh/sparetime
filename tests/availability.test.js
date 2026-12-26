@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { AVAILABILITY, PROGRAM_AVAILABILITY, closedNote, getProgramAvailability, isProgramFound, isProgramLaunchable, isProgramListed, requiresInstallation, stateAllows } from "../src/lib/availability.js";
+import { AVAILABILITY, PROGRAM_AVAILABILITY, closedNote, getProgramAvailability, isProgramFound, isProgramKept, isProgramLaunchable, isProgramListed, requiresInstallation, stateAllows } from "../src/lib/availability.js";
+import { checkAddress, isPreviewAddress } from "../src/lib/test-access.js";
 import { APP_STORE_PROGRAMS, isAppStoreProgram } from "../src/lib/app-catalog.js";
 import { PROGRAM_META } from "../src/lib/machine.js";
 
@@ -64,4 +65,17 @@ test("a closed program is refused by the one resolver, not only left out of list
   const resolver = read("src/hooks/useProgramResolver.js");
   assert.match(resolver, /canOpen: \(id\) => isProgramLaunchable\(id\)/);
   assert.match(resolver, /isRestricted: \(id\) => !isProgramLaunchable\(id\)/);
+});
+
+test("only Base44's own preview addresses count as a preview", () => {
+  for (const host of ["preview-sandbox--6b27376fd99197a1a9b9d0b2.base44.app", "preview--sparetime.base44.app"]) assert.ok(isPreviewAddress(host), host);
+  for (const host of ["sparetime.base44.app", "sparetime-preview.base44.app", "base44.app", "preview-x.base44.app.example.com", "a.preview-x.base44.app", "preview-xbase44.app", "preview-x.example.com", "localhost", ""]) assert.ok(!isPreviewAddress(host), host);
+});
+
+test("a preview address opens private programs, never hidden ones; the live address changes nothing", () => {
+  assert.equal(checkAddress("sparetime.base44.app"), false);
+  assert.ok(!isProgramFound("bulletin"));
+  assert.equal(checkAddress("preview--sparetime.base44.app"), true); // last: it stays on, as in a page
+  assert.ok(isProgramListed("bulletin") && isProgramFound("bulletin") && isProgramKept("bulletin") && isProgramLaunchable("bulletin"));
+  assert.ok(!isProgramFound("video"));
 });
