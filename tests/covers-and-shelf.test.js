@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { COVERS } from "../scripts/art/covers.mjs";
+import { INSIDES } from "../scripts/art/insides.mjs";
 import { ICONS } from "../scripts/art/icons.mjs";
 import { PixelBuffer } from "../scripts/art/kit.mjs";
 import { APP_STORE_PROGRAMS } from "../src/lib/app-catalog.js";
@@ -28,6 +29,18 @@ test("art: every app has a cover of its own, and every program an icon of its ow
     assert.ok(ICONS[icon.slice(7, -4)], icon);
   }
   assert.equal(new Set(icons.map((icon) => readFileSync(file(icon), "utf8"))).size, icons.length);
+});
+
+test("art: every app's page shows a drawing of that app, made like all the others", () => {
+  const seen = new Set();
+  for (const { id, inside } of APP_STORE_PROGRAMS) {
+    assert.ok(INSIDES[id], `${id} has a drawing`);
+    const bytes = readFileSync(file(inside));
+    assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [640, 480], id);
+    assert.ok(bytes.length < 12_000, `${id} stays small`);
+    seen.add(bytes.toString("base64"));
+  }
+  assert.equal(seen.size, APP_STORE_PROGRAMS.length);
 });
 
 test("art: a cover is drawn the same way every time", () => {

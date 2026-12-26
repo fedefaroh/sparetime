@@ -49,7 +49,7 @@ test("every store app has what its page needs, and sits in one store section", (
     assert.ok(program.name && program.blurb && program.note && program.details.length > 0, program.id);
     assert.ok(APP_STORE_SECTIONS.includes(program.category), program.id);
     assert.equal(program.category, programEntry(program.id).category, `${program.id} category matches the library`);
-    for (const file of [program.icon, program.screenshot]) assert.ok(existsSync(new URL(`../public${file}`, import.meta.url)), file);
+    for (const file of [program.icon, program.cover, program.inside]) assert.ok(existsSync(new URL(`../public${file}`, import.meta.url)), file);
   }
 });
 

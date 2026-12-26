@@ -1,0 +1,161 @@
+// Every app as it looks inside, kept simple: one small Sparetime window, the same for all of them,
+// in front of the app's own cover, softened. Shown on the app's page in the App Store.
+import { blur } from "../../src/lib/misted-glass.js";
+import { PixelBuffer, limb, mast, poly, ring, seeded, text } from "./kit.mjs";
+const W = 122, H = 84; // the inside of the window
+const [INK, DIM, MID, SOFT, PALE, PAPER] = [13, 84, 122, 163, 204, 247];
+
+const lines = (p, x, y, widths, gray = MID, gap = 5) => widths.forEach((w, i) => p.rect(x, y + i * gap, w, 1, gray));
+const box = (p, x, y, w, h, fill = PAPER, edge = INK) => { p.rect(x, y, w, h, edge); p.rect(x + 1, y + 1, w - 2, h - 2, fill); };
+const key = (p, x, y, w, h, on = false) => box(p, x, y, w, h, on ? INK : 232, on ? INK : SOFT);
+const middle = (p, y, words, gray, k = 1, x = W / 2) => text(p, Math.round(x - (words.length * 4 - 1) * k / 2), y, words, gray, k);
+const hill = (p, from, to, base, size, light, turn = 0) => { for (let x = from; x < to; x += 1) for (let y = Math.round(base + Math.sin(x * 0.07 + turn) * size); y < H; y += 1) p.shade(x, y, light); };
+const play = (p, x, y, s, gray) => { for (let i = 0; i < s; i += 1) p.rect(x + i, y + (i >> 1), 1, s - 2 * (i >> 1), gray); };
+const sprite = (p, x, y, rows, gray, k = 1) => rows.forEach((row, j) => [...row].forEach((c, i) => c === "#" && p.rect(x + i * k, y + j * k, k, k, gray)));
+const MOTH = ["##...##", "###.###", "#######", ".#####.", ".##.##.", ".#...#."];
+
+export const INSIDES = {
+  falcon(p) {
+    p.wash(0, 0, W, H, (x, y) => 0.06 + (y / H) * 0.16);
+    for (const [x, top, gap] of [[18, 30, 34], [62, 18, 32], [104, 38, 30]]) for (const [y, h] of [[0, top], [top + gap, H]]) { p.rect(x, y, 14, h, DIM); p.rect(x, y, 2, h, MID); }
+    for (const [x, y] of [[17, 27], [17, 64], [61, 15], [61, 50], [103, 35], [103, 68]]) p.rect(x, y, 16, 3, SOFT);
+    poly(p, [[38, 42], [46, 40], [42, 31], [51, 39], [57, 41], [52, 43], [44, 45]], PAPER); p.set(53, 41, INK);
+    middle(p, 5, "7", PAPER, 2, 48);
+  },
+  hangman(p) {
+    p.wash(0, 0, W, H, 0.97); hill(p, 0, W, 50, 3, 0.62); p.rect(0, 56, W, 28, PAPER); p.rect(0, 55, W, 1, INK);
+    for (let x = 4; x < W; x += 9) p.rect(x, 44, 2, 11, DIM); p.rect(0, 47, W, 1, DIM); p.rect(0, 51, W, 1, DIM);
+    p.rect(60, 16, 3, 39, INK); p.rect(44, 25, 35, 2, INK); poly(p, [[51, 24], [72, 24], [69, 40], [54, 40]], DIM); p.disc(61, 17, 5, PALE); ring(p, 61, 17, 5, INK); p.rect(53, 12, 17, 2, INK); p.rect(57, 6, 9, 6, INK); p.set(59, 17, INK); p.set(63, 17, INK);
+    for (const [x, y] of [[20, 40], [98, 40]]) { p.disc(x, y, 2, INK); p.rect(x + 2, y - 1, 2, 1, INK); p.line(x - 2, y + 1, x - 5, y + 3, INK); }
+    ["H", "A", "", "V", "E", "", "T"].forEach((c, i) => { const x = 20 + i * 12; p.rect(x, 71, 9, 1, INK); text(p, x + 2, 60, c, INK, 2); });
+    for (let i = 0; i < 13; i += 1) key(p, 9 + i * 8, 76, 6, 5, i % 5 === 1);
+  },
+  dice(p) {
+    p.wash(0, 0, W, H, 0.62);
+    const die = (x, y, pips) => { p.rect(x + 2, y + 2, 26, 26, DIM); box(p, x, y, 26, 26); for (const n of pips) p.disc(x + 6 + (n % 3) * 7, y + 6 + ((n / 3) | 0) * 7, 2, INK); };
+    die(13, 14, [0, 2, 4, 6, 8]); die(48, 14, [2, 4, 6]); die(83, 14, [0, 2, 3, 5, 6, 8]);
+    middle(p, 48, "14", INK, 3); key(p, 41, 69, 40, 10, true); middle(p, 72, "ROLL", PAPER);
+  },
+  chess(p) {
+    p.wash(0, 0, W, H, 0.97); const at = (x, y) => [4 + x * 9, 6 + y * 9];
+    for (let y = 0; y < 8; y += 1) for (let x = 0; x < 8; x += 1) p.rect(...at(x, y), 9, 9, (x + y) % 2 ? SOFT : 232);
+    p.rect(3, 5, 74, 1, INK); p.rect(3, 78, 74, 1, INK); p.rect(3, 5, 1, 74, INK); p.rect(76, 5, 1, 74, INK);
+    const PAWN = [".....", "..#..", ".###.", "..#..", ".###.", "#####"], ROOK = ["#.#.#", "#####", ".###.", ".###.", ".###.", "#####"], KING = ["..#..", ".###.", "#.#.#", "#####", ".###.", "#####"], HORSE = [".##..", "####.", "#.##.", "..##.", ".###.", "#####"];
+    const put = (x, y, piece, dark) => { const [a, b] = at(x, y); if (!dark) { for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) sprite(p, a + 2 + i, b + 1 + j, piece, INK); } sprite(p, a + 2, b + 1, piece, dark ? INK : PAPER); };
+    [[0, ROOK], [1, HORSE], [4, KING], [7, ROOK]].forEach(([x, piece]) => { put(x, 0, piece, true); put(x, 7, piece, false); }); for (const x of [0, 1, 2, 5, 6, 7]) { put(x, 1, PAWN, true); put(x, 6, PAWN, false); } put(3, 3, PAWN, true); put(4, 4, PAWN, false); put(5, 5, HORSE, false);
+    lines(p, 84, 10, [22, 30, 26]); key(p, 84, 28, 14, 8); key(p, 101, 28, 14, 8); lines(p, 84, 44, [30, 24, 30, 27, 30], SOFT);
+  },
+  roundhouse(p) {
+    p.wash(0, 0, W, H, (x, y) => (y > 58 ? 0.86 : 0.66)); p.rect(0, 58, W, 1, INK);
+    for (const y of [20, 31, 42]) p.rect(0, y, W, 2, PAPER);
+    for (const x of [6, 113]) p.rect(x, 14, 3, 44, INK);
+    const fighter = (x, side, gray, kick) => { const a = (n) => x + n * side; const l = (...q) => { limb(p, a(q[0]), q[1], a(q[2]), q[3], q[4] + 1, q[5] + 1, INK); limb(p, a(q[0]), q[1], a(q[2]), q[3], q[4], q[5], gray); };
+      l(0, 46, -3, 68, 2.4, 1.6); if (kick) l(1, 45, 26, 33, 2.4, 1.8); else l(1, 46, 8, 68, 2.4, 1.6); l(0, 28, 0, 45, 3.4, 3); l(1, 29, 9, 33, 1.6, 1.6); l(9, 33, 12, 26, 1.6, 2.2); p.disc(a(1), 20, 5, INK); p.disc(a(1), 20, 4, gray); };
+    fighter(41, 1, PAPER, true); fighter(80, -1, DIM, false);
+    p.rect(8, 5, 46, 5, INK); p.rect(9, 6, 38, 3, PAPER); p.rect(68, 5, 46, 5, INK); p.rect(85, 6, 28, 3, PAPER);
+  },
+  exchange(p) {
+    p.wash(0, 0, W, H, 0.97); p.rect(5, 6, 74, 48, INK);
+    for (const y of [17, 29, 41]) for (let x = 8; x < 77; x += 3) p.set(x, y, DIM);
+    const points = [40, 36, 38, 30, 33, 26, 29, 21, 24, 16, 18, 12]; points.slice(1).forEach((y, i) => { for (const d of [0, 1]) p.line(9 + i * 6, points[i] + 5 + d, 15 + i * 6, y + 5 + d, PAPER); });
+    [["+2", 20], ["-1", 14], ["+4", 22], ["+1", 17]].forEach(([n, w], i) => { p.rect(85, 8 + i * 12, w, 1, INK); p.rect(85, 11 + i * 12, w - 6, 1, SOFT); text(p, 109, 7 + i * 12, n, INK); });
+    lines(p, 5, 60, [70, 62, 34], SOFT); key(p, 84, 60, 32, 10, true); middle(p, 63, "BUY", PAPER, 1, 100);
+  },
+  bulletin(p) {
+    p.wash(0, 0, W, H, 0.36); for (let y = 2; y < H; y += 5) for (let x = (y % 2) * 2 + 1; x < W; x += 5) p.set(x, y, DIM);
+    const note = (x, y, w, h) => { p.rect(x + 2, y + 2, w, h, INK); p.rect(x, y, w, h, PAPER); p.disc(x + (w >> 1), y + 2, 1, INK); };
+    note(8, 8, 46, 32); lines(p, 13, 16, [36, 30, 34, 18]); note(66, 6, 44, 40); p.wash(71, 12, 34, 22, 0.25); p.disc(97, 18, 3, PAPER); for (let x = 71; x < 105; x += 1) { const t = Math.round(27 + Math.sin(x * 0.2) * 3); p.rect(x, t, 1, 34 - t, SOFT); } lines(p, 71, 38, [30, 20], MID, 4);
+    note(16, 48, 40, 28); lines(p, 21, 57, [30, 24, 28]); note(70, 54, 42, 23); lines(p, 75, 62, [32, 26, 14]);
+  },
+  mothlight(p) {
+    p.wash(0, 0, W, H, (x, y) => 0.05 + Math.max(0, 0.62 - Math.hypot(x - 88, y - 38) / 52));
+    p.rect(87, 0, 2, 22, INK); p.rect(80, 22, 17, 3, INK); p.rect(82, 25, 13, 22, PAPER); p.rect(82, 25, 1, 22, INK); p.rect(94, 25, 1, 22, INK); p.rect(80, 47, 17, 3, INK); p.disc(88, 37, 3, PALE);
+    sprite(p, 38, 34, MOTH, PAPER, 2); p.rect(44, 36, 2, 10, SOFT);
+    for (let i = 0; i < 9; i += 1) p.set(31 - i * 3, 46 + Math.sin(i * 0.8) * 5 + i, SOFT);
+    p.rect(0, 74, W, 10, INK); for (let x = 3; x < W; x += 7) p.rect(x, 71 - (x % 3), 1, 4 + (x % 3), INK);
+  },
+  "photo-booth"(p) {
+    p.wash(0, 0, W, H, 0.97); p.rect(6, 6, 72, 62, INK); p.wash(8, 8, 68, 58, (x) => 0.46 + Math.sin(x * 0.7) * 0.14);
+    const face = (cx, cy, k) => { poly(p, [[cx - 14 * k, cy + 26 * k], [cx - 9 * k, cy + 13 * k], [cx + 9 * k, cy + 13 * k], [cx + 14 * k, cy + 26 * k]], INK); p.disc(cx, cy, Math.round(11 * k), INK); p.disc(cx, cy + Math.round(k), Math.max(1, Math.round(9 * k)), PAPER); if (k > 0.8) { p.rect(cx - 5, cy - 1, 2, 3, INK); p.rect(cx + 4, cy - 1, 2, 3, INK); for (let x = -4; x <= 4; x += 1) p.set(cx + x, cy + 7 - Math.abs(x) / 2, INK); } };
+    face(42, 36, 1); p.rect(6, 66, 72, 2, INK); p.wash(6, 68, 72, 16, 0.97); p.disc(42, 75, 5, INK); p.disc(42, 75, 3, PAPER);
+    box(p, 88, 5, 25, 74); for (let i = 0; i < 4; i += 1) { p.wash(91, 8 + i * 17, 19, 15, 0.55); p.disc(100, 14 + i * 17, 3, PAPER); p.rect(95, 19 + i * 17, 11, 4, INK); }
+  },
+  "pattern-maker"(p) {
+    p.wash(0, 0, W, H, 0.97); const tile = ["..#..#..", ".######.", "##.##.##", ".######.", ".######.", "##.##.##", ".######.", "..#..#.."];
+    p.rect(6, 10, 49, 49, SOFT); for (let y = 0; y < 8; y += 1) for (let x = 0; x < 8; x += 1) p.rect(7 + x * 6, 11 + y * 6, 5, 5, tile[y][x] === "#" ? INK : PAPER);
+    box(p, 64, 9, 52, 66); for (let y = 0; y < 8; y += 1) for (let x = 0; x < 6; x += 1) sprite(p, 66 + x * 8, 10 + y * 8, tile, INK);
+    for (let i = 0; i < 4; i += 1) key(p, 6 + i * 13, 65, 10, 10, i === 0);
+  },
+  "last-kick"(p) {
+    p.wash(0, 0, W, H, (x, y) => (y < 30 ? 0.94 : 0.76 + (((y - 30) >> 3) % 2) * 0.1)); for (let x = 0; x < W; x += 1) { const t = Math.round(20 + Math.sin(x * 0.09) * 4); p.rect(x, t, 1, 30 - t, SOFT); } p.rect(0, 30, W, 1, INK);
+    for (let x = 34; x < 89; x += 4) p.line(x, 13, x, 42, SOFT); for (let y = 16; y < 42; y += 4) p.line(33, y, 89, y, SOFT); p.rect(32, 11, 59, 2, INK); p.rect(32, 11, 2, 33, INK); p.rect(89, 11, 2, 33, INK);
+    limb(p, 58, 28, 58, 35, 3, 2.5, INK); limb(p, 58, 27, 49, 20, 1.2, 1.2, INK); limb(p, 58, 27, 67, 20, 1.2, 1.2, INK); limb(p, 57, 36, 54, 43, 1.2, 1.2, INK); limb(p, 59, 36, 62, 43, 1.2, 1.2, INK); p.disc(58, 21, 3, INK);
+    for (let i = 1; i < 14; i += 1) { const t = i / 14; p.rect(62 + t * 20 + Math.sin(t * 3.1) * 11, 68 - t * 51, 2, 2, INK); } p.disc(62, 70, 5, INK); p.disc(62, 70, 4, PAPER); p.rect(61, 69, 3, 3, INK);
+  },
+  "signal-room"(p) {
+    p.wash(0, 0, W, H, 0.24); p.rect(8, 6, 34, 34, SOFT); p.wash(10, 8, 30, 30, (x, y) => 0.04 + y / 300); for (const [x, y] of [[14, 12], [22, 17], [34, 11], [18, 24]]) p.set(x, y, PAPER); mast(p, 28, 37, 20, SOFT); p.rect(10, 34, 30, 4, INK);
+    box(p, 50, 6, 64, 42, DIM); p.rect(54, 10, 38, 22, INK); for (let x = 0; x < 36; x += 1) { const y = 21 + Math.sin(x * 0.7) * 7 * Math.sin(x * 0.09); p.rect(55 + x, y, 1, 2, PAPER); }
+    p.disc(103, 16, 6, INK); p.line(103, 16, 106, 12, PAPER); p.disc(103, 32, 4, INK); p.line(103, 32, 101, 30, PAPER); for (let i = 0; i < 6; i += 1) p.rect(55 + i * 7, 38, 4, 5, i === 2 ? PAPER : INK);
+    p.wash(0, 52, W, 32, 0.5); p.rect(0, 51, W, 1, SOFT); poly(p, [[14, 78], [19, 57], [58, 57], [61, 78]], PAPER); lines(p, 23, 62, [30, 26, 31], DIM, 5); ring(p, 86, 68, 9, INK, 3); p.rect(80, 57, 13, 3, INK);
+  },
+  internet(p) {
+    p.wash(0, 0, W, H, 0.97); box(p, 5, 4, 112, 8, PAPER, SOFT); p.rect(9, 8, 44, 1, MID); p.rect(109, 6, 4, 4, INK);
+    p.wash(5, 16, 112, 25, 0.92); for (let i = 0; i < 4; i += 1) for (let x = 5; x < 117; x += 1) p.set(x, 21 + i * 5 + Math.sin(x * 0.06 + i) * 3, SOFT); mast(p, 94, 38, 17, INK, 3, INK); for (const [x, y] of [[22, 31], [30, 34], [40, 30], [58, 35]]) { p.rect(x, y, 5, 4, INK); p.rect(x + 1, y - 1, 3, 1, INK); } p.line(24, 36, 92, 38, MID);
+    p.rect(5, 46, 52, 3, INK); for (const x of [5, 64]) for (let i = 0; i < 4; i += 1) { p.rect(x, 55 + i * 7, [38, 30, 42, 26][(i + (x >> 5)) % 4], 1, INK); p.rect(x, 57 + i * 7, [38, 30, 42, 26][(i + (x >> 5)) % 4], 1, PALE); }
+  },
+  "pixel-draw"(p) {
+    p.wash(0, 0, W, H, 0.86); box(p, 24, 4, 74, 62); const art = [".......##...", "...#....##..", "..###...##..", ".#####.##...", "#######.....", ".#...#......", ".#.#.#......", ".#.#.#......", "############"]; art.forEach((row, y) => [...row].forEach((c, x) => p.rect(25 + x * 6, 6 + y * 6 + 3, 5, 5, c === "#" ? INK : 232)));
+    [INK, DIM, SOFT, PALE, PAPER].forEach((gray, i) => box(p, 33 + i * 12, 71, 9, 9, gray)); p.rect(32, 81, 11, 1, INK);
+    for (let t = 0; t < 15; t += 1) p.rect(90 + t, 56 - t, 3, 3, t < 3 ? INK : SOFT); 
+  },
+  "tic-tac-toe"(p) {
+    p.wash(0, 0, W, H, 0.97); "XOXXOOOXX".split("").forEach((mark, i) => { const x = 27 + (i % 3) * 24, y = 7 + ((i / 3) | 0) * 24; box(p, x, y, 21, 21, PAPER, SOFT); if (mark === "O") ring(p, x + 10, y + 10, 6, INK, 2); else for (let t = 0; t < 12; t += 1) { p.rect(x + 4 + t, y + 4 + t, 2, 2, INK); p.rect(x + 15 - t, y + 4 + t, 2, 2, INK); } });
+  },
+  radio(p) {
+    p.wash(0, 0, W, 40, (x, y) => 0.05 + y / 260); const r = seeded(3); for (let i = 0; i < 16; i += 1) p.set(r() * W, r() * 22, r() > 0.5 ? PAPER : MID); p.disc(22, 11, 5, PAPER); p.disc(24, 9, 4, 30);
+    for (let x = 0; x < W; x += 1) { const t = Math.round(32 + Math.sin(x * 0.08) * 3); p.rect(x, t, 1, 40 - t, 52); } mast(p, 90, 34, 24, SOFT); for (const n of [5, 9, 13]) for (const s of [-1, 1]) for (let a = -0.6; a <= 0.6; a += 0.1) p.set(90 + s * Math.cos(a) * n, 8 + Math.sin(a) * n, PALE);
+    p.rect(0, 40, W, 44, PAPER); p.rect(0, 40, W, 1, INK); p.rect(8, 46, 40, 3, INK); lines(p, 8, 53, [58], SOFT); box(p, 8, 60, 84, 12); for (let x = 12; x < 90; x += 4) p.rect(x, 67 - (x % 3 === 0 ? 3 : 0), 1, x % 3 === 0 ? 5 : 2, DIM); p.rect(55, 58, 2, 16, INK); p.disc(106, 66, 8, INK); play(p, 104, 62, 8, PAPER);
+  },
+  video(p) {
+    p.wash(0, 0, W, H, 0.97); for (let i = 0; i < 4; i += 1) { const x = 6 + (i % 2) * 57, y = 5 + (i >> 1) * 40; p.wash(x, y, 53, 28, (a, b) => 0.3 + b / 120); for (let a = 0; a < 53; a += 1) { const t = Math.round(20 + Math.sin(a * 0.12 + i * 2) * 4); p.rect(x + a, y + t, 1, 28 - t, DIM); } p.disc(x + 26, y + 13, 7, PAPER); play(p, x + 24, y + 9, 8, INK); p.rect(x, y + 31, 30 - i * 3, 1, INK); }
+  },
+  camera(p) {
+    p.wash(0, 0, W, 66, (x, y) => 0.6 + y / 200); p.disc(84, 22, 8, PAPER); for (const [base, size, gray, turn] of [[40, 5, SOFT, 0], [50, 4, DIM, 2]]) for (let x = 0; x < W; x += 1) { const t = Math.round(base + Math.sin(x * 0.07 + turn) * size); p.rect(x, t, 1, 66 - t, gray); } mast(p, 34, 44, 26, INK);
+    for (const [x, y, a, b] of [[10, 8, 1, 1], [111, 8, -1, 1], [10, 57, 1, -1], [111, 57, -1, -1]]) { p.rect(Math.min(x, x + a * 9), y, 10, 1, PAPER); p.rect(x, Math.min(y, y + b * 9), 1, 10, PAPER); }
+    p.rect(0, 66, W, 18, INK); p.disc(61, 75, 6, PAPER); ring(p, 61, 75, 4, INK); p.wash(8, 69, 16, 12, 0.6); p.rect(8, 76, 16, 5, DIM); p.rect(98, 74, 14, 2, SOFT);
+  },
+  notes(p) {
+    p.wash(0, 0, W, H, 0.97); p.rect(0, 0, 38, H, 232); p.rect(38, 0, 1, H, SOFT); p.rect(0, 14, 38, 15, PALE); p.rect(0, 14, 2, 15, INK); key(p, 6, 3, 26, 7);
+    for (let i = 0; i < 4; i += 1) { p.rect(6, 18 + i * 15, [24, 18, 26, 20][i], 1, INK); p.rect(6, 22 + i * 15, [16, 20, 12, 17][i], 1, SOFT); }
+    p.rect(46, 9, 44, 3, INK); lines(p, 46, 19, [64, 58, 66, 40], DIM, 6); for (let i = 0; i < 3; i += 1) { box(p, 46, 46 + i * 10, 6, 6); p.rect(56, 48 + i * 10, [34, 42, 28][i], 1, DIM); } p.line(47, 49, 48, 50, INK); p.line(48, 50, 51, 46, INK); p.line(47, 59, 48, 60, INK); p.line(48, 60, 51, 56, INK);
+  },
+  calendar(p) {
+    p.wash(0, 0, W, H, 0.97); p.rect(6, 6, 34, 3, INK); p.rect(74, 7, 3, 1, INK); p.rect(80, 7, 3, 1, INK);
+    for (let i = 0; i < 7; i += 1) p.rect(8 + i * 11, 15, 5, 1, SOFT); for (let i = 2; i < 33; i += 1) { const x = 6 + (i % 7) * 11, y = 20 + ((i / 7) | 0) * 12, n = String(i - 1); const today = n === "18"; if (today) p.rect(x - 1, y - 2, 10, 9, INK); text(p, x + (n.length > 1 ? 0 : 2), y, n, today ? PAPER : DIM); if ([4, 11, 22, 26].includes(i)) p.rect(x + 2, y + 7, 3, 1, INK); }
+    p.rect(87, 0, 1, H, SOFT); p.rect(92, 9, 22, 2, INK); for (let i = 0; i < 3; i += 1) { box(p, 92, 18 + i * 17, 25, 13, PAPER, SOFT); lines(p, 95, 22 + i * 17, [16, 11 + i * 2], DIM, 4); }
+  },
+  clock(p) {
+    p.wash(0, 0, W, H, 0.97); p.rect(8, 7, 106, 42, INK); text(p, 17, 17, "11", PAPER, 4); text(p, 65, 17, "42", PAPER, 4); for (const y of [23, 32]) p.rect(54, y, 4, 4, PAPER);
+    for (let i = 0; i < 4; i += 1) { const x = 19 + i * 28; ring(p, x, 66, 9, INK); p.line(x, 66, x + [0, 4, -4, 5][i], 66 - [5, 2, 3, -1][i], INK); p.line(x, 66, x + [5, -2, 1, -5][i], 66 + [2, -6, 6, -4][i], DIM); }
+  },
+  calculator(p) {
+    p.wash(0, 0, W, H, 0.8); box(p, 32, 3, 58, 78); p.rect(36, 7, 50, 14, INK); text(p, 54, 9, "1984", PAPER, 2);
+    ["7", "8", "9", "/", "4", "5", "6", "x", "1", "2", "3", "-", "0", ".", "=", "+"].forEach((c, i) => { const x = 36 + (i % 4) * 13, y = 25 + ((i / 4) | 0) * 13, on = i % 4 === 3; key(p, x, y, 11, 11, on); text(p, x + 4, y + 3, c, on ? PAPER : INK); });
+  },
+};
+
+/** The whole picture: the cover, softened and dimmed, with the app's window in front of it. */
+export function drawInside(id, title, drawCover) {
+  const back = new PixelBuffer(160, 120), p = new PixelBuffer(160, 120), inside = new PixelBuffer(W, H);
+  drawCover(back); INSIDES[id](inside);
+  const soft = blur(blur(back.pixels, 160, 120, 3), 160, 120, 3);
+  // Shaded by light, not by gray: find where each softened gray falls among the tones.
+  const TONES = [13, 30, 52, 84, 122, 163, 204, 232, 247];
+  const lightOf = (g) => { const i = Math.max(0, TONES.findLastIndex((t) => t <= g)); return i > 7 ? 1 : (i + (g - TONES[i]) / (TONES[i + 1] - TONES[i])) / 8; };
+  for (let y = 0; y < 120; y += 1) for (let x = 0; x < 160; x += 1) p.shade(x, y, 0.12 + lightOf(soft[y * 160 + x]) * 0.62);
+  const x0 = 18, y0 = 12;
+  p.rect(x0, y0, W + 2, H + 12, INK); p.rect(x0 + 1, y0 + 1, W, 9, PALE); p.rect(x0 + 1, y0 + 10, W, 1, INK);
+  text(p, x0 + 4, y0 + 3, title.toUpperCase(), INK); p.line(x0 + W - 6, y0 + 3, x0 + W - 2, y0 + 7, INK); p.line(x0 + W - 2, y0 + 3, x0 + W - 6, y0 + 7, INK);
+  for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) p.set(x0 + 1 + x, y0 + 11 + y, inside.pixels[y * W + x]);
+  return p;
+}
