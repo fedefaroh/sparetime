@@ -43,7 +43,7 @@ function Note({ title, text, words }) {
       <p className="flex items-center gap-2 text-sm text-[var(--st-ink-soft)]"><ProgramGlyph program={programEntry("notes")} />From Notes</p>
       {title ? <p className="mt-2 break-words text-[16px] font-semibold leading-snug"><Marked text={title} words={words} /></p> : null}
       {text ? <p className="mt-1 whitespace-pre-wrap break-words text-[15px] leading-relaxed"><Marked text={shown} words={words} /></p> : null}
-      {long ? <button type="button" aria-expanded={whole} onClick={() => setWhole(!whole)} className="st-hand mt-1 min-h-[2rem] text-sm underline underline-offset-4">{whole ? "Show less" : "Read the rest"}</button> : null}
+      {long ? <button type="button" aria-expanded={whole} onClick={() => setWhole(!whole)} className="st-hand st-tap-row mt-1 text-sm underline underline-offset-4">{whole ? "Show less" : "Read the rest"}</button> : null}
     </div>
   );
 }

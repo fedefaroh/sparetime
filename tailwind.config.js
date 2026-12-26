@@ -103,5 +103,9 @@ export default {
   		}
   	}
   },
-  plugins: [animate],
+  plugins: [
+    animate,
+    // A program's layout follows its own window, not the browser's (ProgramWindow sets these).
+    ({ addVariant }) => ["wide", "mid", "notes"].forEach((size) => addVariant(`window-${size}`, `[data-window-${size}="true"] &`)),
+  ],
 }

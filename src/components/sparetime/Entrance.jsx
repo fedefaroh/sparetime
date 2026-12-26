@@ -31,7 +31,7 @@ export default function Entrance({ onEnter, phase = "idle", head = 0, reduceMoti
     );
   }
   return (
-    <div
+    <main
       className="st-hand st-display st-entrance relative h-[100dvh] min-h-[22rem] w-full overflow-hidden select-none"
       data-reduce-motion={String(reduceMotion)}
       onClick={onEnter}
@@ -45,6 +45,6 @@ export default function Entrance({ onEnter, phase = "idle", head = 0, reduceMoti
           {returning ? "Come in" : "Press to enter"}
         </button>
       </div>
-    </div>
+    </main>
   );
 }

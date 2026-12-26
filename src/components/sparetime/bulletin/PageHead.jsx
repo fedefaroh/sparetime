@@ -38,10 +38,10 @@ export default function PageHead({ profile, counts, onList, children }) {
         {about ? <p className="break-words text-[16px] leading-relaxed">{about}</p> : null}
         {counts ? (
           <ul className="flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
-            <li className="flex min-h-[2.25rem] items-center gap-1.5"><span className="font-semibold tabular-nums">{counts.pins}</span> {counts.pins === 1 ? "Pin" : "Pins"}</li>
+            <li className="st-tap-row flex items-center gap-1.5"><span className="font-semibold tabular-nums">{counts.pins}</span> {counts.pins === 1 ? "Pin" : "Pins"}</li>
             {["following", "followers"].map((list) => (
               <li key={list}>
-                <button type="button" onClick={() => onList(list)} className="st-hand flex min-h-[2.25rem] items-center gap-1.5 underline decoration-[var(--st-line)] underline-offset-4 hover:decoration-[var(--st-ink)]"><span className="font-semibold tabular-nums">{counts[list]}</span> {list === "following" ? "Following" : counts[list] === 1 ? "Follower" : "Followers"}</button>
+                <button type="button" onClick={() => onList(list)} className="st-hand st-tap-row flex items-center gap-1.5 underline decoration-[var(--st-line)] underline-offset-4 hover:decoration-[var(--st-ink)]"><span className="font-semibold tabular-nums">{counts[list]}</span> {list === "following" ? "Following" : counts[list] === 1 ? "Follower" : "Followers"}</button>
               </li>
             ))}
           </ul>

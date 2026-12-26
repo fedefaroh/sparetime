@@ -14,9 +14,12 @@ export default function SystemHeader({ onHome, drawer }) {
       <div className="flex min-w-0 items-center gap-1">
         {drawer}
         {onHome ? (
-          <button type="button" onClick={onHome} aria-label="Sparetime, return home" className={`st-hand st-button st-button-chrome px-2 text-[15px] ${drawer ? "min-[900px]:-ml-2" : ""}`}>
-            Sparetime
-          </button>
+          // The page's first heading. The open program's title comes under it.
+          <h1 className="flex">
+            <button type="button" onClick={onHome} aria-label="Sparetime, return home" className={`st-hand st-button st-button-chrome px-2 text-[15px] ${drawer ? "min-[900px]:-ml-2" : ""}`}>
+              Sparetime
+            </button>
+          </h1>
         ) : (
           <span className="px-0 text-[15px] font-semibold">Sparetime</span>
         )}

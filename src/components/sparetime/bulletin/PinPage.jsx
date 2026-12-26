@@ -21,13 +21,13 @@ function Answer({ answer, now, care, onPerson, onRemove }) {
       <Picture id={author.picture} size={36} />
       <div className="min-w-0 flex-1">
         <p className="text-sm text-[var(--st-ink-soft)]">
-          <button type="button" onClick={() => onPerson(author.handle)} className="st-hand text-[15px] font-semibold text-[var(--st-ink)] underline decoration-[var(--st-line)] underline-offset-4 hover:decoration-[var(--st-ink)]">{author.name || `@${author.handle}`}</button> · {postedWhen(postedAt, now)}
+          <button type="button" onClick={() => onPerson(author.handle)} className="st-hand st-tap text-[15px] font-semibold text-[var(--st-ink)] underline decoration-[var(--st-line)] underline-offset-4 hover:decoration-[var(--st-ink)]">{author.name || `@${author.handle}`}</button> · {postedWhen(postedAt, now)}
         </p>
         {standing ? <p className="text-sm italic">{standing === "down" ? "This was taken down for breaking the house rules. Only you can see it now." : "This is waiting to be looked at. Only you can see it until then."}</p> : null}
         <p className="mt-0.5 whitespace-pre-wrap break-words text-[16px] leading-relaxed">{text}</p>
         {mine ? (
           state === "still"
-            ? <button type="button" onClick={() => setState("asking")} className="st-hand min-h-[2rem] text-sm text-[var(--st-ink-soft)] underline underline-offset-4">Delete</button>
+            ? <button type="button" onClick={() => setState("asking")} className="st-hand st-tap-row text-sm text-[var(--st-ink-soft)] underline underline-offset-4">Delete</button>
             : (
               <span role="group" aria-label="Delete this answer?" className="flex flex-wrap items-center gap-2 text-[15px]">
                 {state === "failed" ? "It couldn’t be deleted. Try again?" : "Delete this for good?"}
@@ -35,7 +35,7 @@ function Answer({ answer, now, care, onPerson, onRemove }) {
                 <button type="button" autoFocus disabled={state === "busy"} onClick={() => setState("still")} className="st-hand st-button st-button-quiet">Keep it</button>
               </span>
             )
-        ) : <button type="button" aria-expanded={more} aria-label={`More about this answer by ${author.name || author.handle}`} onClick={() => setMore(!more)} className="st-hand min-h-[2rem] text-sm text-[var(--st-ink-soft)] underline underline-offset-4">More</button>}
+        ) : <button type="button" aria-expanded={more} aria-label={`More about this answer by ${author.name || author.handle}`} onClick={() => setMore(!more)} className="st-hand st-tap-row text-sm text-[var(--st-ink-soft)] underline underline-offset-4">More</button>}
         {more ? <Care kind="answer" id={answer.id} person={author} care={care} onClose={() => setMore(false)} /> : null}
       </div>
     </li>

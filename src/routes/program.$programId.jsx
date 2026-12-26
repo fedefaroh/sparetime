@@ -3,6 +3,7 @@ import AccessGate from "@/components/sparetime/AccessGate";
 import Desktop from "@/components/sparetime/Desktop";
 import { ResettableProgram } from "@/components/sparetime/ProgramReset";
 import { useProgramResolver } from "@/hooks/useProgramResolver";
+import { programEntry } from "@/lib/machine";
 import { resolveProgram } from "@/lib/program-registry";
 
 export const Route = createFileRoute("/program/$programId")({
@@ -12,14 +13,19 @@ export const Route = createFileRoute("/program/$programId")({
   beforeLoad: ({ params }) => {
     if (resolveProgram(params.programId).status === "unknown") throw redirect({ to: "/desktop" });
   },
-  head: () => ({
+  head: ({ params }) => ({
     meta: [
-      { title: "Sparetime" },
+      { title: pageTitle(programEntry(params.programId)?.name) },
       { name: "description", content: "A program on the Sparetime desktop." },
     ],
   }),
   component: ProgramRoute,
 });
+
+/** "Chess · Sparetime", so tabs and history can be told apart. */
+function pageTitle(name) {
+  return !name ? "Sparetime" : name.startsWith("Sparetime") ? name : `${name} · Sparetime`;
+}
 
 function ProgramRoute() {
   const { programId } = Route.useParams();

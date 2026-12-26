@@ -175,7 +175,7 @@ export function LoginPage() {
   if (step === "access_requested") {
     return (
       <AuthLayout icon={Mail} title="Access requested" subtitle={<>We'll email <bdi className="break-words">{email}</bdi> when the app owner approves it.</>}>
-        <button type="button" onClick={backToLogin} className="block w-full text-center text-sm font-medium text-primary hover:underline">
+        <button type="button" onClick={backToLogin} className="st-tap block w-full text-center text-sm font-medium text-primary hover:underline">
           Back to sign in
         </button>
       </AuthLayout>
@@ -205,11 +205,11 @@ export function LoginPage() {
             </p>
             <p role="status">{codeResent && "We sent a new code. It can take a minute to arrive."}</p>
           </div>
-          <button type="button" onClick={backToLogin} className="block w-full text-center text-sm font-medium text-primary hover:underline">
+          <button type="button" onClick={backToLogin} className="st-tap block w-full text-center text-sm font-medium text-primary hover:underline">
             Use a different email
           </button>
           {passwordEnabled && (
-            <button type="button" onClick={() => { backToLogin(); setUsePassword(true); }} className="block w-full text-center text-sm font-medium text-primary hover:underline">
+            <button type="button" onClick={() => { backToLogin(); setUsePassword(true); }} className="st-tap block w-full text-center text-sm font-medium text-primary hover:underline">
               Sign in with a password
             </button>
           )}
@@ -243,7 +243,7 @@ export function LoginPage() {
             We'll email you a 6-digit code to sign in or create your account. No password needed.
           </p>
           {passwordEnabled && (
-            <button type="button" onClick={() => { setError(""); setUsePassword(true); }} className="block w-full text-center text-sm font-medium text-primary hover:underline">
+            <button type="button" onClick={() => { setError(""); setUsePassword(true); }} className="st-tap block w-full text-center text-sm font-medium text-primary hover:underline">
               Sign in with a password
             </button>
           )}
@@ -280,7 +280,7 @@ export function LoginPage() {
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <Label htmlFor="login-password">Password</Label>
-            <AuthLink to="/forgot-password" returnTo={returnTo} className="text-sm text-primary underline">
+            <AuthLink to="/forgot-password" returnTo={returnTo} className="st-tap text-sm text-primary underline">
               Forgot password?
             </AuthLink>
           </div>
@@ -293,7 +293,7 @@ export function LoginPage() {
           Sign in
         </SubmitButton>
         {emailCodeEnabled && (
-          <button type="button" onClick={() => { setError(""); setUsePassword(false); }} className="block w-full text-center text-sm font-medium text-primary hover:underline">
+          <button type="button" onClick={() => { setError(""); setUsePassword(false); }} className="st-tap block w-full text-center text-sm font-medium text-primary hover:underline">
             Email me a sign-in code instead
           </button>
         )}

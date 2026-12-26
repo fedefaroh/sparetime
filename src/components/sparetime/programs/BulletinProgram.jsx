@@ -167,7 +167,7 @@ export default function BulletinProgram() {
           {alone ? <p>You’re here without an account, so what you pin up stays on this device and only you can see it.</p> : null}
           <ul className="flex flex-wrap gap-x-4">
             {[["rules", "House rules"], ["privacy", "What Bulletin keeps"], ["blocks", "Blocked and hidden"]].map(([at, label]) => (
-              <li key={at}><button type="button" onClick={() => go({ at })} className="st-hand min-h-[2.25rem] underline underline-offset-4 hover:text-[var(--st-ink)]">{label}</button></li>
+              <li key={at}><button type="button" onClick={() => go({ at })} className="st-hand st-tap-row underline underline-offset-4 hover:text-[var(--st-ink)]">{label}</button></li>
             ))}
           </ul>
         </footer>
