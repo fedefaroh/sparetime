@@ -11,7 +11,7 @@ const VIEWS = [["roll", "Roll"], ...Object.entries(GAMES)];
 const never = () => () => {};
 
 /**
- * Dice: a table to throw them on, and three small games played on it. It opens ready to roll.
+ * Dice: a table to throw them on, and four small games played on it. It opens ready to roll.
  * The rules are in dice-games.js and how dice move is in dice-table.js. The server can't know
  * what is saved, so the window fills in on the device.
  */

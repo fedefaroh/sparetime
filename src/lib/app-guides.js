@@ -11,7 +11,7 @@ export const APP_GUIDES = {
     goesWith: { "tic-tac-toe": "Another quick one for two at one screen.", internet: "More of the valley the words come from." },
   },
   dice: {
-    steps: ["Hold the table to shake the dice, and let go to throw them. Or press Roll.", "Tap a die to keep it, then roll the rest.", "Choose Pig, Shut the Box or Five Dice at the top for a game."],
+    steps: ["Hold the table to shake the dice, and let go to throw them. Or press Roll.", "Tap a die to keep it, then roll the rest.", "Choose Pig, The Point, Shut the Box or Five Dice at the top for a game."],
     goesWith: { "tic-tac-toe": "Roll to see who goes first.", radio: "Something low to play to." },
   },
   chess: {

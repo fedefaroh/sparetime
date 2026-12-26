@@ -39,7 +39,7 @@ export const PROGRAM_META = [
   { id: "mothlight", category: "play", layout: "stage" },
   { id: "falcon", category: "play", layout: "stage", description: "Fly through an ever-tightening sky." },
   { id: "hangman", category: "play", layout: "page", description: "Find the word before the scarecrow is finished." },
-  { id: "dice", category: "play", layout: "page", description: "Throw some dice, or play one of three small games." },
+  { id: "dice", category: "play", layout: "page", description: "Throw some dice, or play one of four small games." },
   { id: "chess", category: "play", layout: "stage", description: "Play the computer or a friend." },
   { id: "roundhouse", category: "play", layout: "stage", description: "Six fighters, best of three rounds." },
   { id: "last-kick", category: "play", layout: "stage" },

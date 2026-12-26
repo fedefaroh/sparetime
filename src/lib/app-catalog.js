@@ -53,11 +53,11 @@ const ENTRIES = [
     name: "Dice",
     icon: "/icons/dice.svg",
     category: "play",
-    blurb: "A table to throw dice on, and three small games.",
+    blurb: "A table to throw dice on, and four small games.",
     note: "Free",
     details: [
       "Real dice on a felt table. They tumble, knock into each other and settle, and they’re fair. It opens ready to roll, for when a board game has lost its own.",
-      "Pig is about knowing when to stop. Shut the Box is a quiet one with nine tiles. Five Dice is the long one, with a card to fill. Play on your own, against the computer at Easy, Medium or Hard, or with a friend on the same screen.",
+      "Pig is about knowing when to stop. The Point is 7, 11 and point, played with fishing boats below a lighthouse. Shut the Box is a quiet one with nine tiles. Five Dice is the long one, with a card to fill. Play on your own, against the computer at Easy, Medium or Hard, or with a friend on the same screen.",
       "A game waits where you left it, and your best results are kept on this device.",
     ],
   },

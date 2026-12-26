@@ -3,6 +3,7 @@ import DiceTable from "@/components/sparetime/dice/DiceTable";
 import FiveCard from "@/components/sparetime/dice/FiveCard";
 import GameSetup from "@/components/sparetime/dice/GameSetup";
 import PigBoard from "@/components/sparetime/dice/PigBoard";
+import { PointScores, PointSea } from "@/components/sparetime/dice/PointBoard";
 import Tiles from "@/components/sparetime/dice/Tiles";
 import GameOverlay from "@/components/sparetime/game/GameOverlay";
 import { useThrow } from "@/hooks/useThrow";
@@ -10,32 +11,14 @@ import {
   GAMES, THROWS, boxNext, boxShut, boxThrow, computerMove, computersTurn, fiveKeep, fiveScore, fiveThrow, mayThrowBox, mayThrowFive, mayThrowOne, moveOn, pigKeep, pigThrow, playAgain, resultOf, startGame,
 } from "@/lib/dice-games";
 import { total } from "@/lib/dice-logic";
+import { mayBurn, maySend, mustSend, pointThrow } from "@/lib/dice-point";
+import { does, namesOf, statusOf } from "@/lib/dice-words";
 
 const COMPUTER_DELAY = 750; // ms before each thing the computer does, so it can be followed
-const BOX_DELAY = 1900; // ms to read what was left in the box
-const THROW = { pig: (game) => pigThrow(game), box: (game, count) => boxThrow(game, count), five: (game) => fiveThrow(game) };
-const MAY_THROW = { pig: (game) => !game.over, box: mayThrowBox, five: mayThrowFive };
-const diceOf = { pig: ({ die }) => (die ? [die] : null), box: ({ dice }) => dice, five: ({ dice }) => dice };
-
-export const namesOf = ({ who }) => (who === "alone" ? ["You"] : who === "friend" ? ["Player 1", "Player 2"] : ["You", "Computer"]);
-const does = (name, you, they) => (name === "You" ? `You ${you}` : `${name === "Computer" ? "The computer" : name} ${they}`);
-const turnOf = (name) => (name === "You" ? "Your turn." : name === "Computer" ? "The computer’s turn." : `${name}’s turn.`);
-
-/** Where things stand, in a sentence or two. */
-function statusOf(id, game, names) {
-  const name = names[game.turn];
-  if (id === "pig") {
-    if (game.lost) return `A one. ${does(names[names.length === 1 ? 0 : 1 - game.turn], "lose that turn’s points.", "loses that turn’s points.")} ${turnOf(name)}`;
-    return game.pot ? `${does(name, "threw", "threw")} a ${game.die}. This turn has made ${game.pot}.` : turnOf(name);
-  }
-  if (id === "box") {
-    if (game.done) return game.open.length ? `Nothing adds up to ${total(game.dice)}. ${does(name, "leave", "leaves")} ${total(game.open)}.` : `${does(name, "shut", "shut")} the box!`;
-    return game.dice ? `${does(name, "threw", "threw")} ${total(game.dice)}.${name === "Computer" ? "" : " Choose tiles that add up to it."}` : turnOf(name);
-  }
-  if (!game.dice) return turnOf(name);
-  const left = THROWS - game.thrown;
-  return `${does(name, "threw", "threw")} ${game.dice.join(", ")}. ${left ? `${left} ${left === 1 ? "throw" : "throws"} left.${name === "Computer" ? "" : " Tap a die to keep it."}` : name === "Computer" ? "" : "Choose a box."}`;
-}
+const READ_DELAY = 1900; // ms to read how a turn ended
+const THROW = { pig: (game) => pigThrow(game), box: (game, count) => boxThrow(game, count), five: (game) => fiveThrow(game), point: (game, plan) => pointThrow(game, plan) };
+const MAY_THROW = { pig: (game) => !game.over, box: mayThrowBox, five: mayThrowFive, point: (game) => !game.over };
+const diceOf = { pig: ({ die }) => (die ? [die] : null), box: ({ dice }) => dice, five: ({ dice }) => dice, point: ({ dice }) => dice };
 
 function endOf(id, game, names) {
   const { scores, winner } = resultOf(id, game);
@@ -48,7 +31,7 @@ function endOf(id, game, names) {
   return [winner === null ? "A draw" : does(names[winner], "win", "wins"), line];
 }
 
-/** One of the three games: choosing who to play, or the table with its board. */
+/** One of the games: choosing who to play, or the table with its board. */
 export default function Game({ id, all, onChange, sound }) {
   const game = all.playing[id];
   const [choosing, setChoosing] = useState(game === null);
@@ -83,6 +66,8 @@ function Play({ id, all, game, onChange, onChoose, sound }) {
   const mainRef = useRef(null);
   const again = useRef(false);
   const [chosen, setChosen] = useState([]); // tiles picked in Shut the Box
+  const [plan, setPlan] = useState({}); // what goes with the next throw at The Point
+  const [landedAt, setLandedAt] = useState(null);
   const mine = !rolling && !computer && !game.over && !(id === "box" && game.done);
   const canThrow = mine && MAY_THROW[id](game);
 
@@ -90,9 +75,10 @@ function Play({ id, all, game, onChange, onChoose, sound }) {
     if (next === game) return;
     if (thrown) start();
     setChosen([]);
+    setPlan({});
     onChange(moveOn(all, id, next));
   };
-  const throwDice = (count = 2) => (canThrow ? move(THROW[id](game, count), true) : null);
+  const throwDice = (how = id === "point" ? plan : 2) => (canThrow ? move(THROW[id](game, how), true) : null);
 
   const latest = useRef(move);
   useEffect(() => {
@@ -109,7 +95,7 @@ function Play({ id, all, game, onChange, onChoose, sound }) {
       }
       const next = computerMove(id, game);
       latest.current(next.game, next.thrown);
-    }, passing ? BOX_DELAY : COMPUTER_DELAY);
+    }, passing || (id === "point" && game.last && game.last.seat !== game.turn) ? READ_DELAY : COMPUTER_DELAY);
     return () => clearTimeout(timer);
   }, [id, game, waiting, passing]);
 
@@ -130,7 +116,7 @@ function Play({ id, all, game, onChange, onChoose, sound }) {
   const table = (
     <DiceTable
       dice={diceOf[id](game)} kept={id === "five" ? game.kept : undefined} count={id === "pig" ? 1 : id === "five" ? 5 : game.dice?.length ?? 2}
-      throws={throws} rolling={rolling} canThrow={canThrow} sound={sound} onThrow={() => throwDice()} onSettled={settled}
+      throws={throws} rolling={rolling} canThrow={canThrow} sound={sound} onThrow={() => throwDice()} onSettled={() => { settled(); setLandedAt(Date.now()); }}
       onKeep={id === "five" && mine && game.thrown < THROWS ? (index) => move(fiveKeep(game, index)) : undefined}
     >
       {over ? (
@@ -157,6 +143,31 @@ function Play({ id, all, game, onChange, onChoose, sound }) {
   );
   const change = over ? null : <div className="flex justify-center"><button type="button" onClick={onChoose} className="st-hand st-button st-button-quiet">Change game</button></div>;
 
+  if (id === "point") {
+    const send = mustSend(shown) || (maySend(shown) && plan.send);
+    return (
+      <div className="grid items-start gap-x-5 gap-y-4 window-wide:grid-cols-2 window-wide:grid-rows-[auto_1fr]">
+        <PointSea game={shown} landedAt={rolling ? null : landedAt} />
+        <div className="space-y-3 window-wide:col-start-2 window-wide:row-span-2 window-wide:row-start-1">
+          {table}
+          {status}
+          {over ? null : (
+            <div role="group" aria-label="Before you throw" className="grid grid-cols-2 gap-2">
+              <button type="button" aria-pressed={Boolean(send)} aria-disabled={off(mine && maySend(game))} onClick={() => (mine && maySend(game) ? setPlan({ ...plan, send: !plan.send }) : null)} className={`st-hand st-button whitespace-normal px-2 ${send ? "st-on" : ""}`}>
+                {mustSend(shown) ? "A boat goes out" : "Send another boat"}
+              </button>
+              <button type="button" aria-pressed={Boolean(plan.flare)} aria-disabled={off(mine && mayBurn(game))} onClick={() => (mine && mayBurn(game) ? setPlan({ ...plan, flare: !plan.flare }) : null)} className={`st-hand st-button whitespace-normal px-2 ${plan.flare ? "st-on" : ""}`}>
+                Burn a flare
+              </button>
+            </div>
+          )}
+          {buttons}
+          {change}
+        </div>
+        <PointScores game={shown} names={names} />
+      </div>
+    );
+  }
   if (id === "five") {
     return (
       <div className="grid items-start gap-5 window-wide:grid-cols-2">

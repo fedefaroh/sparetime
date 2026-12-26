@@ -1,9 +1,10 @@
-// The three games in Dice: Pig, Shut the Box and Five Dice. Every rule takes a game and gives
+// The games in Dice: Pig, The Point (dice-point.js), Shut the Box and Five Dice. Every rule takes a game and gives
 // back the next one, or the same one when the move isn't allowed. Plain JavaScript, no React.
 import { rollDie, total } from "./dice-logic.js";
+import { newPoint, pointPlan, pointThrow, readsAsPoint } from "./dice-point.js";
 
 export const GAMES_KEY = "sparetime.dice.games";
-export const GAMES = { pig: "Pig", box: "Shut the Box", five: "Five Dice" };
+export const GAMES = { pig: "Pig", point: "The Point", box: "Shut the Box", five: "Five Dice" };
 export const LEVELS = { easy: "Easy", medium: "Medium", hard: "Hard" };
 export const PIG_GOAL = 100;
 export const TILES = [1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -207,6 +208,7 @@ function keeps(hand) {
 // ---- What the computer does next, in any of them. `thrown` says the dice leave its hand.
 export function computerMove(id, game, nextByte) {
   if (id === "pig") return game.pot && pigStops(game) ? { game: pigKeep(game) } : { game: pigThrow(game, nextByte), thrown: true };
+  if (id === "point") return { game: pointThrow(game, pointPlan(game), nextByte), thrown: true };
   if (id === "box") return game.dice ? { game: boxShut(game, boxChoice(game)) } : { game: boxThrow(game, boxCount(game), nextByte), thrown: true };
   if (!game.dice) return { game: fiveThrow(game, nextByte), thrown: true };
   const kept = game.thrown < THROWS ? fiveChoice(game) : null;
@@ -215,10 +217,10 @@ export function computerMove(id, game, nextByte) {
   return kept.some((one, index) => one !== game.kept[index]) ? { game: { ...game, kept } } : { game: fiveThrow(game, nextByte), thrown: true };
 }
 
-// ---- All three, and what is remembered about them.
-const START = { pig: newPig, box: newBox, five: newFive };
+// ---- All of them, and what is remembered about them.
+const START = { pig: newPig, point: newPoint, box: newBox, five: newFive };
 const RECORD = { best: null, wins: 0, losses: 0 };
-export const emptyGames = () => ({ sound: true, playing: { pig: null, box: null, five: null }, records: { pig: RECORD, box: RECORD, five: RECORD } });
+export const emptyGames = () => ({ sound: true, playing: { pig: null, point: null, box: null, five: null }, records: { pig: RECORD, point: RECORD, box: RECORD, five: RECORD } });
 
 /** Each player's number, and who has won: 0, 1, or null for a draw. Alone there is no one to beat. */
 export function resultOf(id, game) {
@@ -244,7 +246,7 @@ export function moveOn(all, id, game) {
   const record = { ...all.records[id] };
   if (game.who === "alone") {
     const made = id === "pig" ? game.turns : scores[0];
-    const better = id === "five" ? Math.max : Math.min;
+    const better = id === "five" || id === "point" ? Math.max : Math.min;
     record.best = record.best === null ? made : better(record.best, made);
   } else if (againstComputer(game) && winner !== null) {
     record[winner === 0 ? "wins" : "losses"] += 1;
@@ -258,6 +260,7 @@ const flag = (value) => typeof value === "boolean";
 const READ = {
   pig: (g, players) => whole(g.turns, 0, 100000) && whole(g.pot, 0, 100000) && (g.die === null || whole(g.die, 1, 6)) && flag(g.lost)
     && Array.isArray(g.scores) && g.scores.length === players && g.scores.every((score) => whole(score, 0, 100000)) && g.scores.some((score) => score >= PIG_GOAL) === g.over,
+  point: readsAsPoint,
   box: (g, players) => Array.isArray(g.open) && g.open.every((tile, index) => TILES.includes(tile) && (index === 0 || tile > g.open[index - 1])) && (g.dice === null || faces(g.dice, 1, 2)) && flag(g.done)
     && Array.isArray(g.scores) && g.scores.length === players && g.scores.every((score) => score === null || whole(score, 0, 45))
     && g.done === (g.scores[g.turn] !== null) && (g.done || g.open.length > 0) && (!g.over || !g.scores.includes(null)) && (g.done || !g.dice || waysToShut(g.open, total(g.dice)).length > 0),

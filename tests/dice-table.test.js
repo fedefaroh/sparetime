@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { BOXES, BOX_IDS, GAMES, PIG_GOAL, TILES, bonusOf, boxNext, boxShut, boxThrow, cardTotal, computerMove, computersTurn, emptyGames, fiveKeep, fiveScore, fiveThrow, mayThrowFive, moveOn, newBox, newFive, newPig, parseGames, pigKeep, pigThrow, playAgain, resultOf, startGame, waysToShut } from "../src/lib/dice-games.js";
+import { FLEET, maySend, mustSend, newPoint, pointThrow, whatHappens } from "../src/lib/dice-point.js";
 import { areaOf, freeSpot, isClear, isMoving, layOut, sidesUp, slideTo, step, throwDie, traySpot } from "../src/lib/dice-table.js";
 
 const bytes = (...faces) => () => faces.shift() - 1;
@@ -21,6 +22,40 @@ test("Pig: throws add up until they're kept, and a one loses them", () => {
   const won = pigKeep({ ...game, scores: [95, 40], pot: 6 });
   assert.deepEqual([won.over, won.turn, resultOf("pig", won).winner], [true, 0, 0]);
   assert.equal(pigThrow(won), won);
+});
+
+test("The Point: the first throw brings a boat in, loses it, or says where it waits", () => {
+  const first = (a, b) => { const { scores, out, turn, fleets } = pointThrow(newPoint("friend"), {}, bytes(a, b)); return [scores, out, turn, fleets[0]]; };
+  for (const [a, b] of [[3, 4], [5, 6]]) assert.deepEqual(first(a, b), [[1, 0], [], 0, FLEET - 1], "7 or 11 comes straight in, and the same player goes on");
+  for (const [a, b] of [[1, 1], [1, 2], [6, 6]]) assert.deepEqual(first(a, b), [[0, 1], [], 0, FLEET - 1], "2, 3 or 12 is lost to the other side");
+  for (const [a, b] of [[1, 3], [2, 3], [2, 4], [3, 5], [4, 5], [4, 6]]) assert.deepEqual(first(a, b), [[0, 0], [a + b], 0, FLEET - 1]);
+});
+
+test("The Point: the number again is home, a pair doubles it, and a 7 first is fog", () => {
+  const waiting = { ...newPoint("friend"), out: [4, 8], fleets: [6, 8] };
+  assert.equal(pointThrow(waiting, {}, bytes(5, 4)).scores[0], 0, "any other number changes nothing");
+  const home = pointThrow(waiting, {}, bytes(3, 5));
+  assert.deepEqual([home.scores, home.out, home.turn], [[2, 0], [4], 0]);
+  assert.equal(pointThrow(waiting, {}, bytes(4, 4)).scores[0], 4);
+  const fog = pointThrow(waiting, {}, bytes(3, 4));
+  assert.deepEqual([fog.scores, fog.out, fog.turn, fog.fleets], [[0, 2], [], 1, [6, 8]]);
+  const warned = pointThrow(waiting, { flare: true }, bytes(3, 4));
+  assert.deepEqual([warned.scores, warned.fleets, warned.flares, warned.turn], [[0, 0], [8, 8], [2, 3], 1], "a flare turns them back safe");
+  const second = pointThrow(waiting, { send: true }, bytes(6, 1));
+  assert.deepEqual([second.scores, second.fleets[0]], [[1, 2], 5], "a boat just sent slips in on a 7 as the rest are lost");
+  assert.deepEqual(whatHappens({ out: [6], sent: true, flare: false }, [1, 5]).left, [6], "one comes home as the next takes its place");
+});
+
+test("The Point: it ends when every boat is accounted for", () => {
+  assert.equal(mustSend(newPoint("alone")), true);
+  const lastOut = { ...newPoint("friend"), fleets: [0, 0], out: [5] };
+  assert.equal(maySend(lastOut), false);
+  assert.equal(pointThrow(lastOut, {}, bytes(2, 2)).over, false);
+  assert.equal(pointThrow(lastOut, {}, bytes(2, 3)).over, true);
+  const waits = pointThrow({ ...newPoint("friend"), fleets: [0, 3], out: [5] }, {}, bytes(2, 3));
+  assert.deepEqual([waits.over, waits.turn], [false, 1], "the other player finishes theirs");
+  const alone = pointThrow({ ...newPoint("friend"), fleets: [3, 0], out: [5] }, {}, bytes(3, 4));
+  assert.deepEqual([alone.over, alone.turn], [false, 0]);
 });
 
 test("Shut the Box: only tiles that add up to the throw can be shut", () => {
@@ -67,7 +102,7 @@ test("Five Dice: three throws, kept dice stay, and a box is used once", () => {
 /** Plays a whole game with the computer in every seat. */
 function finish(id, levels, random) {
   const next = byteFrom(random);
-  let game = { pig: newPig, box: newBox, five: newFive }[id]("hard", random() < 0.5 ? 0 : 1);
+  let game = { pig: newPig, point: newPoint, box: newBox, five: newFive }[id]("hard", random() < 0.5 ? 0 : 1);
   for (let moves = 0; !game.over; moves += 1) {
     assert.ok(moves < 2000, `${id} ends`);
     const seat = { ...game, who: levels[game.turn] };
@@ -87,6 +122,8 @@ test("the computer: every level finishes every game, and harder ones are better"
     return wins / games;
   };
   assert.ok(share("pig", ["hard", "easy"], 400) > 0.55);
+  assert.ok(share("point", ["hard", "easy"], 800) > 0.53);
+  assert.ok(share("point", ["medium", "easy"], 500) > 0.5);
   assert.ok(share("box", ["hard", "easy"], 400) > 0.6);
   assert.ok(share("five", ["hard", "easy"], 24) > 0.7);
   assert.ok(share("five", ["medium", "easy"], 24) > 0.5);
