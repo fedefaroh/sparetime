@@ -9,7 +9,7 @@ const files = (dir) => readdirSync(new URL(`../${dir}`, import.meta.url), { recu
 
 test("every page names itself in its tab", () => {
   for (const name of ["login", "register", "forgot-password", "reset-password", "mfa"]) assert.match(read(`src/routes/${name}.jsx`), /title: "[^"]+ · Sparetime"/, name);
-  assert.match(read("src/routes/program.$programId.jsx"), /title: pageTitle\(programEntry\(params\.programId\)\?\.name\)/);
+  assert.match(read("src/routes/program.$programId.jsx"), /title: pageTitle\(isProgramFound\(params\.programId\) \? programEntry\(params\.programId\)\?\.name : null\)/);
 });
 
 test("every page has one main part and a first heading", () => {

@@ -114,7 +114,7 @@ test("1D routes: the program route keeps its guard and renders inside the enviro
   const route = read("src/routes/program.$programId.jsx");
   assert.match(route, /resolveProgram\(params\.programId\)\.status === "unknown"\) throw redirect\(\{ to: "\/desktop" \}\)/);
   assert.match(route, /<Desktop activeId=\{programId\}>/);
-  assert.match(route, /<AccessGate programId=\{programId\} pending=\{result\.pending\} \/>/);
+  assert.match(route, /<AccessGate programId=\{programId\} pending=\{result\.pending \|\| result\.status === "unknown"\} \/>/);
 });
 
 // ---------- Workspace and accessibility ----------

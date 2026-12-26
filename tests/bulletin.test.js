@@ -72,12 +72,15 @@ test("bulletin: a handle belongs to one person, even when two ask at once", asyn
   assert.equal((await bulletin.whoAmI(ben)).handle, "ben");
 });
 
-test("bulletin: nobody reads or writes without a handle, and an unreleased Bulletin answers nobody", async () => {
+test("bulletin: nobody reads or writes without a handle, and an unreleased Bulletin answers only the owner", async () => {
   const stranger = pretend().as("x1");
   for (const act of [() => bulletin.readBoard(stranger), () => bulletin.writePost(stranger, { text: "hi", share: null }), () => bulletin.logOn(stranger), () => bulletin.readProfile(stranger, "ada"), () => bulletin.saveProfile(stranger, {})]) await assert.rejects(act, { status: 403 });
-  assert.throws(() => bulletin.assertOpen(), { status: 404 }); // private, and this is not a development build
+  assert.throws(() => bulletin.assertOpen({ role: "user" }), { status: 404 }); // private, and this is not a development build
+  assert.throws(() => bulletin.assertOpen(), { status: 404 });
+  assert.doesNotThrow(() => bulletin.assertOpen({ role: "admin" }));
+  assert.doesNotThrow(() => bulletin.assertOpen({ role: "user" }, true));
   const fns = read("src/lib/bulletin-fns.js").split("createServerFn(").slice(1);
-  assert.ok(fns.length >= 27 && fns.every((fn) => fn.includes("bulletin.assertOpen();") && fn.includes(".middleware([requireUser])")));
+  assert.ok(fns.length >= 27 && fns.every((fn) => fn.includes("bulletin.assertOpen(context.user);") && fn.includes(".middleware([requireUser])")));
 });
 
 test("bulletin: what is sent back never holds an account id or an email", async () => {

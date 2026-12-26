@@ -8,9 +8,9 @@
 //   disabled      no          yes, says so   yes                no
 //   hidden        no          no             no                 no
 //
-// "builder" means the development preview (or a test environment), never the live site.
+// "builder" means the development preview, Base44’s preview or a test environment, never the live site.
 // This is presentation, not secrecy: every program's code still ships with Sparetime.
-import { TEST_ACCESS_ALLOWED } from "./test-access.js";
+import { isBuilding } from "./test-access.js";
 
 export const AVAILABILITY = Object.freeze({
   PUBLIC: "public",
@@ -44,7 +44,7 @@ export const PROGRAM_AVAILABILITY = Object.freeze({
   "last-kick": FREE_RELEASE,
   // Complete and free. The Third Channel article opens it without installing.
   "signal-room": Object.freeze({ ...FREE_RELEASE, opensUninstalled: true }),
-  // Being built: only the development preview has it. Its server checks this state too.
+  // Being built: only the previews have it, and online only the owner’s account does (bulletin.server.js).
   bulletin: Object.freeze({ state: PRIVATE, installable: true }),
   // Put away until it has real recordings: its six clips are placeholders. Make it public to bring
   // it back, and call its group "Listen and watch" again (machine.js).
@@ -65,7 +65,7 @@ const BUILDER = {
 };
 
 /** Whether a state allows a place or action ("store", "page", "library", "open"). An unknown state allows nothing. */
-export const stateAllows = (state, what, builder = TEST_ACCESS_ALLOWED) => (builder ? BUILDER : LIVE)[what].includes(state);
+export const stateAllows = (state, what, builder = isBuilding()) => (builder ? BUILDER : LIVE)[what].includes(state);
 const allows = (programId, what) => stateAllows(getProgramAvailability(programId).state, what);
 
 /** Put forward in the App Store. */
@@ -87,7 +87,7 @@ export function closedNote(programId) {
 /** For whoever is building Sparetime: what visitors get instead, or null when they get the same. */
 export function builderNote(programId) {
   const { state } = getProgramAvailability(programId);
-  if (state === PRIVATE) return "Private. Only this development preview shows it.";
+  if (state === PRIVATE) return "Private. Only the preview shows it.";
   if (state === PREVIEW && isProgramLaunchable(programId)) return "Preview. Visitors can see it but not open it.";
   return null;
 }

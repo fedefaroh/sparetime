@@ -1,4 +1,5 @@
-import { HeadContent, Outlet, Scripts, createRootRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { HeadContent, Outlet, Scripts, createRootRoute, useRouter } from "@tanstack/react-router";
 import { DefaultCatchBoundary } from "@/components/DefaultCatchBoundary";
 import { NotFound } from "@/components/NotFound";
 import { Toaster } from "@/components/ui/sonner";
@@ -12,6 +13,7 @@ import CursorTrail from "@/components/sparetime/CursorTrail";
 import { Base44Scripts } from "base44:document";
 import appCss from "@/index.css?url";
 import { APPEARANCE_BOOT_SCRIPT } from "@/lib/appearance";
+import { checkAddress, isBuilding } from "@/lib/test-access";
 
 export const Route = createRootRoute({
   // Per-page <title>/meta come from each route's head(); this is the shared base.
@@ -40,8 +42,17 @@ export const Route = createRootRoute({
 });
 
 function RootComponent() {
+  // In Base44's preview, private programs appear just after loading: everything is drawn again once.
+  const [building, setBuilding] = useState(isBuilding);
+  const router = useRouter();
+  useEffect(() => {
+    if (isBuilding() || !checkAddress(window.location.hostname)) return;
+    setBuilding(true);
+    router.invalidate(); // the tab's title too
+  }, [router]);
+
   return (
-    <AuthProvider>
+    <AuthProvider key={building ? "building" : "live"}>
       <OwnershipProvider>
         <InstalledProgramsProvider>
           <SparetimeProvider>
