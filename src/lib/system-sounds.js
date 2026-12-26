@@ -1,5 +1,6 @@
 // Sparetime's own few sounds: four soft notes on arriving, and a quiet pair when a
-// program opens or closes. Off in Settings means silent. Sound never blocks anything:
+// program opens or closes, and what the programs' small sounds are made of (the games' are in
+// game-sounds.js). Off in Settings means silent. Sound never blocks anything:
 // any failure is ignored. No React.
 const PANE_NOTES = [261.6, 329.6, 392, 523.3];
 let on = true;
@@ -21,7 +22,7 @@ export function wakeSound() {
   }
 }
 
-function note(pitch, { after = 0, length, level }) {
+export function note(pitch, { after = 0, length, level }) {
   const audio = wakeSound();
   if (!audio) return;
   const start = audio.currentTime + after;
@@ -62,7 +63,7 @@ export const letterSound = (right) => note(right ? 659.3 : 146.8, { length: righ
 export const wordSound = (found) => (found ? [392, 523.3, 659.3] : [293.7, 220]).forEach((pitch, index) => note(pitch, { after: index * 0.13, length: 0.6, level: 0.03 }));
 
 /** A short rush of noise through a filter: what knocks, clicks and paper are made of. */
-function rustle({ after = 0, length, pitch, sharp, level, fade = 4 }) {
+export function rustle({ after = 0, length, pitch, sharp, level, fade = 4 }) {
   const audio = wakeSound();
   if (!audio) return;
   const samples = Math.round(audio.sampleRate * length);
@@ -79,6 +80,37 @@ function rustle({ after = 0, length, pitch, sharp, level, fade = 4 }) {
   volume.gain.value = level;
   source.connect(filter).connect(volume).connect(audio.destination);
   source.start(audio.currentTime + after);
+}
+
+/**
+ * Something drawn across paper: noise that swells and fades, catching on the grain, while its
+ * pitch moves from `pitch` to `to` (and `back` again). `soft` has no grain, like an eraser.
+ */
+export function stroke({ after = 0, length, pitch, to, back = false, level, soft = false }) {
+  const audio = wakeSound();
+  if (!audio) return;
+  const samples = Math.round(audio.sampleRate * length);
+  const grain = audio.createBuffer(1, samples, audio.sampleRate);
+  const data = grain.getChannelData(0);
+  const step = Math.round(audio.sampleRate / 260); // the pencil catches about 260 times a second
+  let rough = 1;
+  for (let i = 0; i < samples; i += 1) {
+    if (!soft && i % step === 0) rough = 0.35 + Math.random() * 0.65;
+    data[i] = (Math.random() * 2 - 1) * rough * Math.sin((Math.PI * i) / samples) ** 0.6;
+  }
+  const start = audio.currentTime + after;
+  const source = audio.createBufferSource();
+  const filter = audio.createBiquadFilter();
+  const volume = audio.createGain();
+  source.buffer = grain;
+  filter.type = "bandpass";
+  filter.Q.value = 1.4;
+  filter.frequency.setValueAtTime(pitch, start);
+  filter.frequency.linearRampToValueAtTime(to, start + (back ? length / 2 : length));
+  if (back) filter.frequency.linearRampToValueAtTime(pitch, start + length);
+  volume.gain.value = level;
+  source.connect(filter).connect(volume).connect(audio.destination);
+  source.start(start);
 }
 
 /** A die knocking on wood, or on another die. `hard` is 0 to 1. */

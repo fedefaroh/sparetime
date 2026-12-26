@@ -5,14 +5,17 @@ import ChessMoves, { ChessSteps } from "@/components/sparetime/chess/ChessMoves"
 import ChessPiece, { PIECE_NAMES } from "@/components/sparetime/chess/ChessPiece";
 import ChessSetup from "@/components/sparetime/chess/ChessSetup";
 import GameOverlay from "@/components/sparetime/game/GameOverlay";
+import SoundSwitch from "@/components/sparetime/game/SoundSwitch";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import { useChessComputer } from "@/hooks/useChessComputer";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
+import { useGameSound } from "@/hooks/useGameSound";
 import { computerToMove, personSide } from "@/lib/chess-computer";
 import {
   CHESS_KEY, LEVEL_NAMES, PROMOTIONS, captures, colorOf, currentPosition, inCheck, kingSquare, legalMoves, moveNames, moveText, newGame, other, outcome, parseChess, play, resign, saveText, undo,
 } from "@/lib/chess-logic";
 import { CHESS_RECORDS_KEY, addResult, parseRecords, recordLine, recordsText } from "@/lib/chess-records";
+import { chessBackSound, chessMoment, chessSound } from "@/lib/game-sounds";
 import { readStoredString, writeStoredString } from "@/lib/storage";
 
 const RESULT_DELAY = 1000; // ms: long enough to see the last move before the panel
@@ -56,6 +59,7 @@ export default function ChessProgram() {
   const [viewing, setViewing] = useState(null); // moves played on the board shown, or null for the game as it stands
   const [resigning, setResigning] = useState(false);
   const [ending, setEnding] = useState(null); // null, "soon" while the last move shows, then "shown"
+  const [sound, setSound] = useGameSound("chess");
   const bodyRef = useRef(null);
 
   const position = currentPosition(game);
@@ -78,6 +82,8 @@ export default function ChessProgram() {
     setResigning(false);
     const ended = outcome(next) && !result;
     setEnding(ended ? "soon" : null);
+    if (sound && next.moves.length > game.moves.length) chessSound(chessMoment(next.positions, { check: inCheck(currentPosition(next)), over: Boolean(ended) }));
+    else if (sound && next.moves.length && next.moves.length < game.moves.length) chessBackSound();
     let kept = writeStoredString(CHESS_KEY, saveText(next));
     if (ended && next.opponent) {
       const counted = addResult(records, next);
@@ -233,6 +239,7 @@ export default function ChessProgram() {
           </div>
           <ChessMoves names={names} at={at} onView={view} />
           <ChessSteps last={names.length} at={at} onView={view} />
+          <SoundSwitch on={sound} onChange={setSound} className="-ml-2.5 self-start min-[900px]:order-last" />
           {saved ? null : <p role="alert" className="text-sm">This game could not be saved on this device. It stays here only while Chess is open.</p>}
         </div>
       </div>

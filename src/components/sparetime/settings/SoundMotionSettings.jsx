@@ -9,7 +9,7 @@ const MOTION = [
   { value: true, label: "Reduced", detail: "The rain stands still, and everything opens at once." },
 ];
 
-/** Settings > Sound and motion. Sound here is Sparetime's own; programs keep their own controls. */
+/** Settings > Sound and motion. Off here is off everywhere but Radio and Signal Room; the rest can also be quieted one by one. */
 export default function SoundMotionSettings() {
   const { systemSounds, setSystemSounds } = usePreferences();
   const { reduceMotion, reduceMotionIsExplicit, setReduceMotion } = useSparetime();
@@ -20,8 +20,8 @@ export default function SoundMotionSettings() {
       <fieldset className="space-y-2">
         <legend className="st-settings-legend">Sound</legend>
         <Choice
-          label="System sounds"
-          detail="A few soft notes when you arrive, open and close. Programs have their own sound controls."
+          label="Sounds"
+          detail="Soft notes when you arrive, open and close, and the small sounds in games, Calculator and Clock. Radio and Signal Room have their own controls."
           checked={systemSounds}
           onChange={(event) => setSystemSounds(event.target.checked)}
         />
