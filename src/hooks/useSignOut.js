@@ -6,7 +6,7 @@ import { authQuery } from "@/lib/AuthContext";
 export function useSignOut(path) {
   const queryClient = useQueryClient();
   return () => {
-    for (const key of ["ownership", "credit", "order"]) queryClient.removeQueries({ queryKey: [key] });
+    for (const key of ["ownership", "credit", "order", "bulletin"]) queryClient.removeQueries({ queryKey: [key] });
     queryClient.setQueryData(authQuery.queryKey, { user: null, error: null });
     base44.auth.logout(`${window.location.origin}${path}`);
   };

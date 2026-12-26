@@ -1,0 +1,65 @@
+{
+  "name": "BulletinProfile",
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "description": "The signed-in account this profile belongs to. One each. Never sent to the browser"
+    },
+    "handle": {
+      "type": "string",
+      "description": "The unique name on Bulletin, always lowercase. It can't be changed"
+    },
+    "name": {
+      "type": "string",
+      "description": "Display name. Not unique"
+    },
+    "picture": {
+      "type": "string",
+      "description": "Id of one of the pictures in src/lib/bulletin-pictures.js"
+    },
+    "about": {
+      "type": "string",
+      "description": "A short line about the person"
+    },
+    "away": {
+      "type": "string",
+      "description": "Away message, or empty"
+    },
+    "visited_at": {
+      "type": "integer",
+      "description": "Epoch ms of the latest visit"
+    },
+    "previous_visit_at": {
+      "type": "integer",
+      "description": "Epoch ms of the visit before it; 0 on the first"
+    }
+  },
+  "required": [
+    "account_id",
+    "handle",
+    "picture"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

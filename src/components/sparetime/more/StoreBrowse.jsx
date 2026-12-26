@@ -12,6 +12,7 @@ const LIST = "grid gap-x-6 grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1f
 /** The App Store's front page: search, categories, the featured app, what's new, then every app by category. */
 export default function StoreBrowse({ programs, query, category, onQuery, onCategory, isInstalled, onShow, onInstall, onOpen }) {
   const searching = query.trim() !== "";
+  const sections = APP_STORE_SECTIONS.filter((id) => programs.some((program) => program.category === id)); // none is ever shown empty
   const inCategory = category ? programs.filter((program) => program.category === category) : programs;
   const results = searchApps(inCategory, query);
   const featured = programs.find((program) => program.id === FEATURED_ID && !closedNote(program.id));
@@ -39,7 +40,7 @@ export default function StoreBrowse({ programs, query, category, onQuery, onCate
           className="block min-h-[var(--st-touch)] w-full cursor-text rounded-[var(--st-radius)] border border-[var(--st-border-strong)] bg-[var(--st-field)] px-3 text-base text-[var(--st-ink)] [&::-webkit-search-cancel-button]:grayscale"
         />
         <div role="group" aria-label="Category" className="flex flex-wrap gap-2">
-          {[null, ...APP_STORE_SECTIONS].map((id) => (
+          {[null, ...sections].map((id) => (
             <button key={id ?? "all"} type="button" aria-pressed={category === id} onClick={() => onCategory(id)} className={`st-hand st-button ${category === id ? "st-on" : ""}`}>
               {id ? CATEGORIES[id].label : "All"}
             </button>
@@ -87,7 +88,7 @@ export default function StoreBrowse({ programs, query, category, onQuery, onCate
               </section>
             </>
           )}
-          {APP_STORE_SECTIONS.filter((id) => !category || id === category).map((id) => (
+          {sections.filter((id) => !category || id === category).map((id) => (
             <section key={id} aria-labelledby={`store-${id}`}>
               <h3 id={`store-${id}`} className="st-title border-b border-[var(--st-line)] pb-2">{CATEGORIES[id].label}</h3>
               <ul className={LIST}>{programs.filter((program) => program.category === id).map((program) => row(program))}</ul>

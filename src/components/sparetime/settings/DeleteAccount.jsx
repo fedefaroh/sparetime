@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { deleteMyAccount } from "@/lib/account-fns";
 import { sameEmail } from "@/lib/account";
+import { isProgramLaunchable } from "@/lib/availability";
 
 const REFUSED = {
   owner: "This account runs Sparetime, so it can’t be deleted here.",
@@ -46,6 +47,7 @@ export default function DeleteAccount({ email, onDeleted, onKeep }) {
       <p id="delete-account-title" className="text-[17px] font-semibold">Delete this account?</p>
       <div id="delete-account-text" className="space-y-2 text-[15px] leading-snug">
         <p>You won’t be able to sign in with it again. It’s removed now and gone for good after 30 days. Records of any payments are kept.</p>
+        {isProgramLaunchable("bulletin") ? <p>Your Bulletin profile and everything you posted there are deleted too.</p> : null}
         <p>Everything saved on this device stays: your notes, games and settings don’t need an account.</p>
       </div>
       <div className="space-y-2">

@@ -1,3 +1,4 @@
+import BulletinProgram from "@/components/sparetime/programs/BulletinProgram";
 import CalculatorProgram from "@/components/sparetime/programs/CalculatorProgram";
 import FalconProgram from "@/components/sparetime/programs/FalconProgram";
 import HangmanProgram from "@/components/sparetime/programs/HangmanProgram";
@@ -28,6 +29,7 @@ import { resolveProgramIn } from "@/lib/program-resolve";
 // Available programs, by catalog id. Adding a program means one entry here plus
 // its catalog row; the desktop grid and the window frame stay untouched.
 export const PROGRAM_COMPONENTS = {
+  bulletin: BulletinProgram,
   calculator: CalculatorProgram,
   calendar: CalendarProgram,
   camera: CameraProgram,

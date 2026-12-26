@@ -1,4 +1,3 @@
-import { ACCOUNT_PLACE } from "@/lib/account";
 import { safeReturnTo } from "@/lib/authReturnTo";
 import SystemSurface from "@/components/sparetime/SystemSurface";
 
@@ -11,7 +10,7 @@ export function AuthLayout({ icon: Icon, title, subtitle, footer, children }) {
         <>
           {footer && <p className="mt-6 text-center text-[15px] text-[var(--st-ink-soft)]">{footer}</p>}
           <p className="mt-4 text-center text-[15px]">
-            <a href={back === ACCOUNT_PLACE ? back : "/desktop"} className="text-[var(--st-ink-soft)] underline hover:text-[var(--st-ink)]">
+            <a href={back === "/" ? "/desktop" : back} className="text-[var(--st-ink-soft)] underline hover:text-[var(--st-ink)]">
               Cancel and return to Sparetime
             </a>
           </p>
