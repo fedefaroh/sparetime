@@ -1,123 +1,125 @@
-// Timer and stopwatch state. It lives in this module, not in a component, so a
-// running timer survives closing the window, switching views or opening another
-// program for as long as the page is open. A full refresh resets it.
-//
-// Elapsed time is never counted by an interval: the timer keeps its target end
-// timestamp (and the paused remainder separately), the stopwatch keeps its start
-// timestamp plus accumulated time. Screens just ask "what is it now?".
+// The one clock for the whole page, saved with every change (clock-core.js holds the rules).
+// Several tabs share it: a change in one shows in the others, and only one of them rings.
 import { useSyncExternalStore } from "react";
+import { CLOCK_KEY, EMPTY, MOST, cleanLabel, clockSaveText, parseClock, quieten, settle, stopwatchNow, timerLeft } from "./clock-core.js";
 
-const INITIAL = {
-  inputs: { h: "0", m: "5", s: "0" },
-  timer: { status: "idle", durationMs: 0, endAt: null, remainingMs: 0 }, // idle|running|paused|done
-  stopwatch: { status: "idle", startedAt: null, accumulatedMs: 0 }, // idle|running|paused
-};
-
+const INITIAL = { ...EMPTY, ready: false, saved: true, sounding: false }; // sounding: this tab makes the sound
 let state = INITIAL;
 const listeners = new Set();
-
-function set(patch) {
+const set = (patch) => {
   state = { ...state, ...patch };
   listeners.forEach((listener) => listener());
-}
-
-function subscribe(listener) {
+};
+const subscribe = (listener) => {
   listeners.add(listener);
   return () => listeners.delete(listener);
-}
+};
+export const useClockStore = () => useSyncExternalStore(subscribe, () => state, () => INITIAL);
 
-export function useClockStore() {
-  return useSyncExternalStore(subscribe, () => state, () => INITIAL);
-}
-
-// ---- timer ---------------------------------------------------------------
-
-export function setTimerInput(field, value) {
-  set({ inputs: { ...state.inputs, [field]: value.replace(/\D/g, "").slice(0, 2) } });
-}
-
-// Duration from the three fields, or a message saying what is wrong.
-export function readDuration(inputs) {
-  const { h, m, s } = inputs;
-  if (h === "" || m === "" || s === "") {
-    return { error: "Fill in hours, minutes and seconds (use 0 for none)." };
+let dirty = false; // this page holds something it could not save
+const isRinging = ({ alarms, timers }) => alarms.some(({ ringing }) => ringing) || timers.some(({ ringing }) => ringing);
+function change(patch) {
+  const next = { ...state, ...patch };
+  try {
+    window.localStorage.setItem(CLOCK_KEY, clockSaveText(next));
+    dirty = false;
+  } catch {
+    dirty = true;
   }
-  const [hh, mm, ss] = [Number(h), Number(m), Number(s)];
-  if (hh > 23 || mm > 59 || ss > 59) {
-    return { error: "Hours go up to 23. Minutes and seconds go up to 59." };
+  set({ ...patch, saved: !dirty, sounding: next.sounding && isRinging(next) });
+}
+
+let bound = false;
+export function loadClock(now = Date.now()) {
+  if (state.ready) return;
+  let raw = null;
+  try {
+    raw = window.localStorage.getItem(CLOCK_KEY);
+  } catch {
+    dirty = true;
   }
-  const ms = (hh * 3600 + mm * 60 + ss) * 1000;
-  if (ms === 0) return { error: "Set a time above zero to start." };
-  return { ms };
-}
-
-// Returns an error message, or null once the timer is running.
-export function startTimer() {
-  if (state.timer.status !== "idle") return null;
-  const parsed = readDuration(state.inputs);
-  if (parsed.error) return parsed.error;
-  set({ timer: { status: "running", durationMs: parsed.ms, endAt: Date.now() + parsed.ms, remainingMs: parsed.ms } });
-  return null;
-}
-
-export function pauseTimer() {
-  const { timer } = state;
-  if (timer.status !== "running") return;
-  const remainingMs = Math.max(0, timer.endAt - Date.now());
-  set({ timer: { ...timer, status: remainingMs === 0 ? "done" : "paused", endAt: null, remainingMs } });
-}
-
-export function resumeTimer() {
-  const { timer } = state;
-  if (timer.status !== "paused") return;
-  set({ timer: { ...timer, status: "running", endAt: Date.now() + timer.remainingMs } });
-}
-
-export function resetTimer() {
-  set({ timer: INITIAL.timer });
-}
-
-// Marks a finished running timer as done (display values never wait for this).
-export function syncTimer(now) {
-  const { timer } = state;
-  if (timer.status === "running" && now >= timer.endAt) {
-    set({ timer: { ...timer, status: "done", endAt: null, remainingMs: 0 } });
-  }
-}
-
-// What the screen shows for the timer at `now`, never below zero.
-export function timerNow(timer, now) {
-  if (timer.status === "running") {
-    const remainingMs = Math.max(0, timer.endAt - now);
-    return { status: remainingMs === 0 ? "done" : "running", remainingMs };
-  }
-  return { status: timer.status, remainingMs: timer.status === "done" ? 0 : timer.remainingMs };
-}
-
-// ---- stopwatch -----------------------------------------------------------
-
-export function startStopwatch() {
-  const { stopwatch } = state;
-  if (stopwatch.status === "running") return;
-  set({ stopwatch: { ...stopwatch, status: "running", startedAt: Date.now() } });
-}
-
-export function pauseStopwatch() {
-  const { stopwatch } = state;
-  if (stopwatch.status !== "running") return;
-  set({
-    stopwatch: {
-      status: "paused",
-      startedAt: null,
-      accumulatedMs: stopwatch.accumulatedMs + (Date.now() - stopwatch.startedAt),
-    },
+  set({ ...(raw === null ? EMPTY : quieten(parseClock(raw), now)), ready: true, saved: !dirty });
+  if (bound) return;
+  bound = true;
+  window.addEventListener("storage", (event) => {
+    if (!state.ready || dirty || (event.key !== CLOCK_KEY && event.key !== null)) return;
+    const theirs = event.newValue === null ? EMPTY : parseClock(event.newValue);
+    set({ ...theirs, sounding: state.sounding && isRinging(theirs) });
   });
 }
-
-export function resetStopwatch() {
-  set({ stopwatch: INITIAL.stopwatch });
+/** Drops this page's copy after the saved one was deleted or restored. The next read starts from what is saved. */
+export function forgetClock() {
+  dirty = false;
+  set(INITIAL);
+  if (bound) loadClock();
 }
 
-export function stopwatchNow(stopwatch, now) {
-  return stopwatch.accumulatedMs + (stopwatch.status === "running" ? Math.max(0, now - stopwatch.startedAt) : 0);
+/** Marks what has come due. Whichever tab gets there first makes the sound. */
+export async function tickClock() {
+  const work = () => {
+    if (!state.ready) return;
+    if (!dirty) {
+      // Another tab may have dealt with it a moment ago.
+      try {
+        const raw = window.localStorage.getItem(CLOCK_KEY);
+        if (raw !== null && raw !== clockSaveText(state)) set(parseClock(raw));
+      } catch {
+        // Go on with what is here.
+      }
+    }
+    const { clock, rang } = settle(state, Date.now());
+    if (clock === state) return;
+    change({ alarms: clock.alarms, timers: clock.timers, sounding: state.sounding || rang });
+  };
+  if (navigator.locks) await navigator.locks.request("sparetime-clock", work).catch(work);
+  else work();
 }
+
+const newId = () => `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+const swap = (items, id, patch) => items.map((item) => (item.id === id ? { ...item, ...patch(item) } : item));
+const setTimer = (id, patch) => change({ timers: swap(state.timers, id, patch) });
+const setAlarm = (id, patch) => change({ alarms: swap(state.alarms, id, patch) });
+
+// ---- Places ----
+export const addPlace = (key) => !state.places.includes(key) && state.places.length < MOST.places && change({ places: [...state.places, key] });
+export const removePlace = (key) => change({ places: state.places.filter((one) => one !== key) });
+
+// ---- Timers ----
+export function startTimer(durationMs, name = "") {
+  if (state.timers.length >= MOST.timers) return false;
+  change({ timers: [...state.timers, { id: newId(), name: cleanLabel(name).trim(), durationMs, status: "running", endAt: Date.now() + durationMs, remainingMs: durationMs, ringing: false }] });
+  return true;
+}
+export const pauseTimer = (id) => setTimer(id, (timer) => (timer.status === "running" ? { status: "paused", remainingMs: timerLeft(timer, Date.now()), endAt: null } : {}));
+export const resumeTimer = (id) => setTimer(id, (timer) => (timer.status === "paused" ? { status: "running", endAt: Date.now() + timer.remainingMs } : {}));
+export const restartTimer = (id) => setTimer(id, ({ durationMs }) => ({ status: "running", endAt: Date.now() + durationMs, remainingMs: durationMs, ringing: false }));
+export const addMinute = (id) =>
+  setTimer(id, (timer) => {
+    const left = timerLeft(timer, Date.now()) + 60_000;
+    return timer.status === "paused" ? { remainingMs: left } : { status: "running", endAt: Date.now() + left, remainingMs: left, ringing: false };
+  });
+export const removeTimer = (id) => change({ timers: state.timers.filter((timer) => timer.id !== id) });
+
+// ---- Alarms ----
+export function saveAlarm(id, { time, name, days }) {
+  const alarm = { time, name: cleanLabel(name).trim(), days, on: true, since: Date.now(), again: null, ringing: null, missed: null };
+  if (id) return setAlarm(id, () => alarm);
+  return state.alarms.length < MOST.alarms && change({ alarms: [...state.alarms, { id: newId(), ...alarm }] });
+}
+export const switchAlarm = (id, on) => setAlarm(id, () => ({ on, since: Date.now(), again: null, missed: null }));
+export const removeAlarm = (id) => change({ alarms: state.alarms.filter((alarm) => alarm.id !== id) });
+
+// ---- Ringing ----
+export const stopRinging = (kind, id) => (kind === "alarm" ? setAlarm(id, () => ({ ringing: null })) : setTimer(id, () => ({ ringing: false })));
+export const ringAgain = (id) => setAlarm(id, () => ({ ringing: null, again: Date.now() + 10 * 60_000 }));
+
+// ---- Stopwatch ----
+const setWatch = (patch) => change({ stopwatch: { ...state.stopwatch, ...patch } });
+export const startStopwatch = () => state.stopwatch.status !== "running" && setWatch({ status: "running", startedAt: Date.now() });
+export const pauseStopwatch = () => state.stopwatch.status === "running" && setWatch({ status: "paused", startedAt: null, accumulatedMs: stopwatchNow(state.stopwatch, Date.now()) });
+export const resetStopwatch = () => change({ stopwatch: EMPTY.stopwatch });
+export const addLap = () => state.stopwatch.status === "running" && state.stopwatch.laps.length < MOST.laps && setWatch({ laps: [...state.stopwatch.laps, stopwatchNow(state.stopwatch, Date.now())] });
+
+// ---- How it is shown and heard ----
+export const setHour24 = (hour24) => change({ hour24 });
+export const setClockSound = (sound) => change({ sound });

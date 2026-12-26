@@ -174,10 +174,11 @@ const ENTRIES = [
   {
     ...fromDesktop("clock"),
     category: "everyday",
-    blurb: "The time, a stopwatch and a timer.",
+    blurb: "The time here and anywhere, with alarms and timers.",
     details: [
-      "Switch between the time, a timer and a stopwatch. The timer and stopwatch keep going while you use other apps.",
-      "Reloading the page resets them.",
+      "Keep the time of other cities beside your own, and see whether it is day or night there. Try another time to see what it would be in each of them.",
+      "Set alarms, run several timers at once, and time something with laps. They carry on while you use other apps, and after a refresh.",
+      "Alarms and timers ring only while Sparetime is open in a tab and this device is awake.",
     ],
   },
   {

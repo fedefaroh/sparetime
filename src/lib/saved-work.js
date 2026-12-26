@@ -6,6 +6,7 @@ import { DRAFT_KEY, isStarted, parseDraft } from "./bulletin-draft.js";
 import { CALENDAR_KEY, countDays, parseCalendar } from "./calendar-store.js";
 import { CHESS_KEY, outcome, parseChess } from "./chess-logic.js";
 import { CHESS_RECORDS_KEY, parseRecords as parseChessRecords } from "./chess-records.js";
+import { CLOCK_KEY, parseClock } from "./clock-core.js";
 import { DICE_KEY, parseDice } from "./dice-logic.js";
 import { normalizeSimulation } from "./exchange-simulation.js";
 import { LASTKICK_RECORDS_KEY, isDone, parseRecords as parseKicks } from "./lastkick-records.js";
@@ -55,6 +56,16 @@ const LINES = {
     if (!notes) return UNREADABLE;
     const days = Object.keys(countDays(notes)).length;
     return days ? `${some(notes.length, "note", "notes")} on ${some(days, "day", "days")}` : "";
+  },
+  clock(read) {
+    const { places, alarms, timers, stopwatch } = parseClock(read(CLOCK_KEY));
+    const parts = [
+      places.length && some(places.length, "place", "places"),
+      alarms.length && some(alarms.length, "alarm", "alarms"),
+      timers.length && some(timers.length, "timer", "timers"),
+      stopwatch.status !== "idle" && "your stopwatch",
+    ].filter(Boolean);
+    return both(parts.slice(0, -1).join(", "), parts.at(-1));
   },
   "pixel-draw"(read) {
     const raw = read(SAVED_DATA["pixel-draw"].keys[0]);

@@ -71,20 +71,20 @@ export default function Desktop({ activeId = null, children }) {
 
   // Every tile opens through the central resolver; the program route shows the
   // program or its locked state. The guard turns repeated input into one navigation.
-  const openProgram = (program) => {
+  const openProgram = (program, search = {}) => {
     if (program.id === activeId || resolve(program.id).status === "unknown") return;
     return activate(async () => {
       openSound();
       if (activeId) {
         // Switch: replace this entry and keep its origin, so Back still lands home.
         const state = switchedState(router.state.location.state, program.id, isRegisteredProgram);
-        await navigate({ to: "/program/$programId", params: { programId: program.id }, replace: true, state });
+        await navigate({ to: "/program/$programId", search, params: { programId: program.id }, replace: true, state });
         return;
       }
       rememberOpen(program.id, 0);
       const origin = { kind: "desktop", focus: program.id, scrollY: 0 };
       markCurrentEntry({ focus: origin.focus, scrollY: origin.scrollY });
-      await navigate({ to: "/program/$programId", params: { programId: program.id }, state: openedFrom(origin) });
+      await navigate({ to: "/program/$programId", search, params: { programId: program.id }, state: openedFrom(origin) });
     });
   };
 
@@ -112,7 +112,7 @@ export default function Desktop({ activeId = null, children }) {
         />
       }
       workspace={workspace}
-      bar={<SystemBar hint={hint} hideRadio={activeId === "radio"} />}
+      bar={<SystemBar hint={hint} hideRadio={activeId === "radio"} onOpenClock={activeId === "clock" ? undefined : () => openProgram(programEntry("clock"), { view: "timers" })} />}
       library={
         <ProgramLibrary
           programs={programs}

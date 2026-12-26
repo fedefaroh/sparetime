@@ -56,3 +56,38 @@ export function pinSound() {
 }
 
 export const arrivalSound = () => PANE_NOTES.forEach((pitch, index) => note(pitch, { after: index * 0.26, length: 1.5, level: 0.045 }));
+
+/**
+ * Clock ringing: three soft bells, a rest, and again, a little fuller each time, for up to a
+ * minute. All of it is set out ahead, so a page in the background keeps time. Returns what
+ * stops it.
+ */
+export function ringSound() {
+  const audio = wakeSound();
+  if (!audio) return () => {};
+  const out = audio.createGain();
+  out.connect(audio.destination);
+  const tones = [];
+  for (let round = 0; round < 20; round += 1) {
+    const level = Math.min(0.16, 0.05 + round * 0.02);
+    [659.3, 784, 523.3].forEach((pitch, index) => {
+      [1, 2.76].forEach((partial, over) => {
+        const start = audio.currentTime + 0.05 + round * 3 + index * 0.42;
+        const tone = audio.createOscillator();
+        const volume = audio.createGain();
+        tone.frequency.value = pitch * partial;
+        volume.gain.setValueAtTime(0, start);
+        volume.gain.linearRampToValueAtTime(over ? level / 6 : level, start + 0.01);
+        volume.gain.exponentialRampToValueAtTime(0.0001, start + (over ? 0.5 : 1.5));
+        tone.connect(volume).connect(out);
+        tone.start(start);
+        tone.stop(start + 1.6);
+        tones.push(tone);
+      });
+    });
+  }
+  return () => {
+    out.gain.setTargetAtTime(0, audio.currentTime, 0.04);
+    tones.forEach((tone) => tone.stop(audio.currentTime + 0.3));
+  };
+}

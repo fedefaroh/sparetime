@@ -24,7 +24,14 @@ const APPS = {
       release("1.0", "2026-12-20", FIRST),
     ],
   },
-  clock: { saves: null, releases: [release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
+  clock: {
+    saves: "Your places, alarms, timers and stopwatch",
+    releases: [
+      release("2.0", "2026-12-26", "The time in more than 300 cities, beside your own.", "Alarms, several timers at once, and laps on the stopwatch.", "Everything carries on after a refresh.", "A new clock face."),
+      release("1.1", "2026-12-22", LOOK),
+      release("1.0", "2026-12-20", FIRST),
+    ],
+  },
   calculator: { saves: null, releases: [release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
   internet: { saves: null, releases: [release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
   camera: {

@@ -7,6 +7,7 @@ import { OwnershipProvider } from "@/components/sparetime/OwnershipProvider";
 import { InstalledProgramsProvider } from "@/components/sparetime/InstalledProgramsProvider";
 import { SparetimeProvider } from "@/components/sparetime/SparetimeProvider";
 import { PreferencesProvider } from "@/components/sparetime/PreferencesProvider";
+import ClockWatch from "@/components/sparetime/clock/ClockWatch";
 import CursorTrail from "@/components/sparetime/CursorTrail";
 import { Base44Scripts } from "base44:document";
 import appCss from "@/index.css?url";
@@ -46,6 +47,7 @@ function RootComponent() {
           <SparetimeProvider>
             <PreferencesProvider>
               <Outlet />
+              <ClockWatch />
               <CursorTrail />
               <Toaster />
             </PreferencesProvider>
