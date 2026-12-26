@@ -118,7 +118,7 @@ test("1E appearance: game artwork and drawings never follow the appearance", () 
 test("1E order: default order is the approved Phase 1D order", () => {
   assert.equal(PROGRAM_ORDER_KEY, "sparetime.program-order");
   assert.deepEqual(DEFAULT_ORDER, APPROVED);
-  assert.deepEqual(ids(orderPrograms(libraryPrograms({ owned: ALL_PAID, testAccess: true, installed: new Set([...ALL_PAID, "falcon", "hangman", "dice", "chess", "roundhouse", "exchange", "bulletin"]) }), null)), APPROVED.filter((id) => id !== "bulletin")); // private: not on the live site
+  assert.deepEqual(ids(orderPrograms(libraryPrograms({ owned: ALL_PAID, testAccess: true, installed: new Set([...ALL_PAID, "falcon", "hangman", "dice", "chess", "roundhouse", "exchange", "bulletin"]) }), null)), APPROVED.filter((id) => id !== "bulletin" && id !== "video")); // private, and put away
 });
 
 test("1E order: stored values are validated (duplicates, unknown, malformed)", () => {
@@ -137,7 +137,7 @@ test("1E order: a custom order arranges visible programs; missing ones follow in
 test("1E order: access decides visibility; order can never reveal a program", () => {
   const order = ["mothlight", "signal-room", "notes"];
   const guest = ids(orderPrograms(libraryPrograms(), order));
-  assert.equal(guest.length, 12);
+  assert.equal(guest.length, 11);
   assert.ok(!guest.includes("mothlight") && !guest.includes("signal-room"));
   assert.equal(guest[0], "notes");
 });

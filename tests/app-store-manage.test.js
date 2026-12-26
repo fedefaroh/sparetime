@@ -26,7 +26,7 @@ beforeEach(() => {
 });
 
 test("built-ins show until uninstalled; the App Store and Settings always stay", () => {
-  assert.equal(ids(libraryPrograms()).length, 12);
+  assert.equal(ids(libraryPrograms()).length, 11);
   assert.deepEqual(ids(libraryPrograms({ removed: new Set(["notes", "radio"]) })).filter((id) => id === "notes" || id === "radio"), []);
   assert.deepEqual(ids(libraryPrograms({ installed: new Set(), removed: BUILT_IN_ID_SET })), ["more-programs", "settings"]);
   for (const id of ["more-programs", "settings"]) assert.ok(!APP_STORE_ID_SET.has(id), id);

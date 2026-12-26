@@ -15,7 +15,7 @@ export const CATEGORIES = {
   everyday: { label: "Everyday" },
   make: { label: "Make" },
   play: { label: "Play" },
-  listen: { label: "Listen and watch" },
+  listen: { label: "Listen" },
   together: { label: "Together" },
   system: { label: "System" },
 };

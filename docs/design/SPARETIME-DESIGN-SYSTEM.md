@@ -86,7 +86,7 @@ Color is allowed only where it carries meaning: user content (drawings, patterns
 One environment (`Machine.jsx`, driven by `Desktop.jsx`) for `/desktop` and every `/program/{id}`:
 
 1. **System Header**: Sparetime (returns home through the existing close action when a program is open), date and time; on small screens the Programs button.
-2. **Program Library**: icon + name rows in five groups (Everyday, Make, Play, Listen and watch, System). A person's own order (`useLibraryPrograms`) arranges programs inside their group. Groups fold under their heading, which shows how many are inside; the open program's row always stays. Play starts folded. System (App Store, Settings) stays at the bottom and never folds. The open program is the selected row (`aria-current="page"`); selecting it does nothing. No empty slots, no category colors.
+2. **Program Library**: icon + name rows in six groups (Everyday, Make, Play, Listen, Together, System). A person's own order (`useLibraryPrograms`) arranges programs inside their group. Groups fold under their heading, which shows how many are inside; the open program's row always stays. Play starts folded. System (App Store, Settings) stays at the bottom and never folds. The open program is the selected row (`aria-current="page"`); selecting it does nothing. No empty slots, no category colors.
 3. **Workspace**: the one `main` landmark. Home shows the window (below), the wordmark, and one quiet line. With a program open it shows the program window: neutral 44px title bar, Menu / Settings / Close, a body that scrolls inside itself.
 4. **Status Bar**: Radio while in use; the program under the pointer or, at rest, whether this browser keeps your work.
 

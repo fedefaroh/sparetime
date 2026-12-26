@@ -39,13 +39,15 @@ test("the App Store and Settings are always public: every closed program leads t
   for (const id of ["more-programs", "settings"]) assert.equal(getProgramAvailability(id).state, AVAILABILITY.PUBLIC);
 });
 
-test("every App Store app is public but Bulletin, which like the internal test window is not on the live site", () => {
+test("every App Store app is public but Video, which is put away, and Bulletin, which like the internal test window is not on the live site", () => {
   assert.ok(!isProgramFound("bulletin") && !isProgramListed("bulletin") && !isProgramLaunchable("bulletin"));
-  for (const { id } of APP_STORE_PROGRAMS.filter((program) => program.id !== "bulletin")) {
+  for (const { id } of APP_STORE_PROGRAMS.filter((program) => program.id !== "bulletin" && program.id !== "video")) {
     assert.ok(isProgramListed(id) && isProgramLaunchable(id), id);
     assert.equal(closedNote(id), null, id);
   }
   assert.equal(isProgramFound("window-test"), false);
+  assert.equal(getProgramAvailability("video").state, AVAILABILITY.HIDDEN);
+  for (const builder of [false, true]) for (const what of ["store", "page", "library", "open"]) assert.ok(!stateAllows("hidden", what, builder), what);
 });
 
 test("built-in programs need no installing; the other store apps do", () => {
