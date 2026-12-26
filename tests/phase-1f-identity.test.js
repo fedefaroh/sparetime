@@ -119,7 +119,7 @@ test("1F library: order, access filtering and identifiers are unchanged", () => 
   assert.deepEqual(ids(orderPrograms(libraryPrograms(), custom)).slice(0, 3), ["settings", "radio", "notes"]);
   const guest = ids(orderPrograms(libraryPrograms(), ["mothlight", "notes"]));
   assert.ok(!guest.includes("mothlight"), "order never reveals a program");
-  assert.equal(ids(libraryPrograms({ owned: ALL_PAID, testAccess: true })).length, 17);
+  assert.equal(ids(libraryPrograms({ owned: ALL_PAID, testAccess: true })).length, 16);
   assert.equal(PROGRAM_ORDER_KEY, "sparetime.program-order");
 });
 

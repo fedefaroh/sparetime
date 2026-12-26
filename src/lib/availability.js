@@ -19,7 +19,7 @@ export const AVAILABILITY = Object.freeze({
   DISABLED: "disabled",
   HIDDEN: "hidden",
 });
-const { PUBLIC, PREVIEW, PRIVATE, DISABLED } = AVAILABILITY;
+const { PUBLIC, PREVIEW, PRIVATE, DISABLED, HIDDEN } = AVAILABILITY;
 
 const DEFAULT = Object.freeze({ state: PUBLIC, installable: false });
 const INSTALLABLE = Object.freeze({ state: PUBLIC, installable: true });
@@ -46,6 +46,9 @@ export const PROGRAM_AVAILABILITY = Object.freeze({
   "signal-room": Object.freeze({ ...FREE_RELEASE, opensUninstalled: true }),
   // Being built: only the development preview has it. Its server checks this state too.
   bulletin: Object.freeze({ state: PRIVATE, installable: true }),
+  // Put away until it has real recordings: its six clips are placeholders. Make it public to bring
+  // it back, and call its group "Listen and watch" again (machine.js).
+  video: Object.freeze({ state: HIDDEN, installable: false }),
   "window-test": Object.freeze({ state: PRIVATE, installable: false }),
 });
 

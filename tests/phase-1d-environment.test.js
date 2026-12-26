@@ -22,7 +22,7 @@ test("1D library: default order with every program visible", () => {
     "notes", "calendar", "clock", "calculator", "internet",
     "camera", "pixel-draw", "photo-booth", "pattern-maker",
     "tic-tac-toe", "mothlight", "last-kick", "signal-room",
-    "radio", "video",
+    "radio",
     "more-programs", "settings",
   ]);
 });
@@ -43,10 +43,10 @@ test("1D library: every program has a valid layout and category, and is register
 
 test("1D library: paid programs follow the existing rule (owned, or test access for test programs)", () => {
   const guest = ids(libraryPrograms());
-  assert.equal(guest.length, 12);
+  assert.equal(guest.length, 11);
   for (const id of ALL_PAID) assert.ok(!guest.includes(id), id);
   const testing = ids(libraryPrograms({ testAccess: true }));
-  assert.equal(testing.length, 16);
+  assert.equal(testing.length, 15);
   assert.ok(!testing.includes("signal-room"));
   assert.ok(ids(libraryPrograms({ owned: new Set(["signal-room"]) })).includes("signal-room"));
 });
