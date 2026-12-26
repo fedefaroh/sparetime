@@ -53,6 +53,14 @@
     "joined_at": {
       "type": "integer",
       "description": "Epoch ms when they joined"
+    },
+    "paused_until": {
+      "type": "integer",
+      "description": "Epoch ms until which they can read but not write; -1 for good, which also hides everything of theirs"
+    },
+    "agreed_at": {
+      "type": "integer",
+      "description": "Epoch ms when they agreed to the house rules"
     }
   },
   "required": [

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { HOURLY_POSTS, PAGE, POST_LENGTH, VISIT_GAP, cleanPost, cleanShare, PAPER_IDS, SHARED_TEXT, markWords, nearestFirst, WALLPAPERS, cleanWallpaper, dayHeading, dayOf, newSince, postedTime, readHandle, readPost, seenFrom, startsDay } from "../src/lib/bulletin.js";
+import { ENOUGH_REPORTS, FOR_GOOD, HOURLY_POSTS, PAGE, POST_LENGTH, VISIT_GAP, cleanPost, cleanShare, PAPER_IDS, SHARED_TEXT, markWords, nearestFirst, WALLPAPERS, cleanWallpaper, dayHeading, dayOf, newSince, postedTime, readHandle, readPost, seenFrom, startsDay } from "../src/lib/bulletin.js";
 import { BOARD, DARK_TILES, PICTURE, SCENE_IDS, TILE, TILE_IDS, drawBoard, drawExchange, drawPicture, drawTile } from "../src/lib/bulletin-art.js";
 import { DRAFT_KEY, EMPTY_DRAFT, parseDraft } from "../src/lib/bulletin-draft.js";
 import { PICTURE_GROUPS, PICTURE_IDS } from "../src/lib/bulletin-pictures.js";
@@ -9,6 +9,7 @@ import { COMMANDS, readLine } from "../src/lib/bulletin-line.js";
 import { RESIDENTS, RESIDENT_HANDLES, findResident, isOn, isResidentPin, residentPins, residentProfile } from "../src/lib/bulletin-residents.js";
 import { withResidents } from "../src/lib/bulletin-world.js";
 import { findStation } from "../src/lib/radio-stations.js";
+import { PRIVACY, REASONS, RULES } from "../src/lib/bulletin-rules.js";
 import { PROMPTS, promptFor } from "../src/lib/bulletin-prompts.js";
 import { RESULT_IDS, shareables, unpacked } from "../src/lib/bulletin-shares.js";
 import { programEntry } from "../src/lib/machine.js";
@@ -20,7 +21,7 @@ const HOUR = 3_600_000;
 
 /** A pretend Base44 that keeps records in memory. `as(id)` is one signed-in account's view of it. */
 function pretend() {
-  const tables = { BulletinProfile: [], BulletinPost: [], BulletinAnswer: [], BulletinFollow: [], BulletinPocket: [] };
+  const tables = { BulletinProfile: [], BulletinPost: [], BulletinAnswer: [], BulletinFollow: [], BulletinPocket: [], BulletinBlock: [], BulletinReport: [] };
   let made = 0;
   const fits = (row, query) => Object.entries(query).every(([key, want]) => {
     if (want === null || typeof want !== "object") return row[key] === want;
@@ -44,13 +45,13 @@ function pretend() {
     count: async (query) => tables[name].filter((row) => fits(row, query)).length,
   });
   const entities = Object.fromEntries(Object.keys(tables).map((name) => [name, store(name)]));
-  return { tables, as: (id) => ({ user: { id, email: `${id}@example.com` }, getBase44: () => ({ asServiceRole: { entities } }) }) };
+  return { tables, as: (id, role = "user") => ({ user: { id, role, email: `${id}@example.com` }, getBase44: () => ({ asServiceRole: { entities } }) }) };
 }
 async function two() {
   const world = pretend();
   const [ada, ben] = [world.as("a1"), world.as("b1")];
-  await bulletin.join(ada, { handle: "ada", name: "Ada", picture: "moth" });
-  await bulletin.join(ben, { handle: "ben", name: "Ben", picture: "key" });
+  await bulletin.join(ada, { agreed: true, handle: "ada", name: "Ada", picture: "moth" });
+  await bulletin.join(ben, { agreed: true, handle: "ben", name: "Ben", picture: "key" });
   return { ...world, ada, ben };
 }
 
@@ -62,10 +63,10 @@ test("bulletin: a handle is one form of a name, and nobody can pass for Sparetim
 test("bulletin: a handle belongs to one person, even when two ask at once", async () => {
   const { ada, ben, as, tables } = await two();
   assert.ok((await bulletin.handleIsFree(as("c1"), "ADA")).problem);
-  assert.ok((await bulletin.join(as("c1"), { handle: "Ada", name: "Not Ada", picture: "moth" })).problem);
-  assert.equal((await bulletin.join(ada, { handle: "other", name: "", picture: "moth" })).profile.handle, "ada", "one profile each");
+  assert.ok((await bulletin.join(as("c1"), { agreed: true, handle: "Ada", name: "Not Ada", picture: "moth" })).problem);
+  assert.equal((await bulletin.join(ada, { agreed: true, handle: "other", name: "", picture: "moth" })).profile.handle, "ada", "one profile each");
   assert.equal(tables.BulletinProfile.length, 2);
-  const results = await Promise.all(["c1", "d1"].map((id) => bulletin.join(as(id), { handle: "same", name: "", picture: "moth" })));
+  const results = await Promise.all(["c1", "d1"].map((id) => bulletin.join(as(id), { agreed: true, handle: "same", name: "", picture: "moth" })));
   assert.equal(results.filter(({ profile }) => profile).length, 1);
   assert.equal(tables.BulletinProfile.filter(({ handle }) => handle === "same").length, 1);
   assert.equal((await bulletin.whoAmI(ben)).handle, "ben");
@@ -76,7 +77,7 @@ test("bulletin: nobody reads or writes without a handle, and an unreleased Bulle
   for (const act of [() => bulletin.readBoard(stranger), () => bulletin.writePost(stranger, { text: "hi", share: null }), () => bulletin.logOn(stranger), () => bulletin.readProfile(stranger, "ada"), () => bulletin.saveProfile(stranger, {})]) await assert.rejects(act, { status: 403 });
   assert.throws(() => bulletin.assertOpen(), { status: 404 }); // private, and this is not a development build
   const fns = read("src/lib/bulletin-fns.js").split("createServerFn(").slice(1);
-  assert.ok(fns.length >= 21 && fns.every((fn) => fn.includes("bulletin.assertOpen();") && fn.includes(".middleware([requireUser])")));
+  assert.ok(fns.length >= 27 && fns.every((fn) => fn.includes("bulletin.assertOpen();") && fn.includes(".middleware([requireUser])")));
 });
 
 test("bulletin: what is sent back never holds an account id or an email", async () => {
@@ -320,7 +321,7 @@ test("bulletin: following is one cord each, counted on both pages, and only for 
 
 test("bulletin: the following board is only the people followed, and yourself", async () => {
   const { ada, ben, as } = await two();
-  await bulletin.join(as("c1"), { handle: "cleo", name: "", picture: "fox" });
+  await bulletin.join(as("c1"), { agreed: true, handle: "cleo", name: "", picture: "fox" });
   for (const [who, text] of [[ada, "from ada"], [ben, "from ben"], [as("c1"), "from cleo"]]) await bulletin.writePost(who, { text, share: null }, NOW);
   await bulletin.follow(ada, "ben", true, NOW);
   assert.deepEqual((await bulletin.readBoard(ada, undefined, true)).posts.map(({ text }) => text).sort(), ["from ada", "from ben"]);
@@ -474,4 +475,138 @@ test("bulletin: a drawing goes up as it was made, an article only if anyone can 
   for (const items of Object.values(found)) for (const { share } of items) assert.deepEqual(cleanShare(share), share);
   assert.equal(shareables((key) => (key === "sparetime.pixeldraw.v1" ? "0".repeat(1024) : null), ["pixel-draw"]).length, 0);
   for (const share of [{ kind: "drawing", id: "pixel-draw", text: "https://example.com/x.png" }, { kind: "drawing", id: "camera", text: "f".repeat(256) }, { kind: "drawing", id: "pixel-draw", text: "0".repeat(256) }, { kind: "article", id: "third-channel" }, { kind: "article", id: "constructor" }]) assert.equal(cleanShare(share), null);
+});
+
+/** Ada, Ben and Cleo, and the owner, who has a page of their own. */
+async function village() {
+  const world = await two();
+  const [cleo, owner] = [world.as("c1"), world.as("o1", "admin")];
+  await bulletin.join(cleo, { agreed: true, handle: "cleo", name: "Cleo", picture: "fox" });
+  await bulletin.join(owner, { agreed: true, handle: "keeper", name: "Keeper", picture: "owl" });
+  return { ...world, cleo, owner };
+}
+const texts = async (who) => (await bulletin.readBoard(who)).posts.map(({ text }) => text);
+
+test("safety: nobody joins without agreeing to the rules, and the pages say something in every part", async () => {
+  const someone = pretend().as("x1");
+  for (const agreed of [undefined, false, "yes"]) assert.ok((await bulletin.join(someone, { handle: "someone", name: "", picture: "fox", agreed })).problem);
+  assert.equal(await bulletin.whoAmI(someone), null);
+  for (const [name, words] of [...RULES, ...PRIVACY]) assert.ok(name && words.length > 40, name);
+});
+
+test("safety: a block works both ways, everywhere, and undoing it brings everything back but the follow", async () => {
+  const { ada, ben, cleo } = await village();
+  const { post } = await bulletin.writePost(ben, { text: "from ben", share: null }, NOW);
+  const { post: hers } = await bulletin.writePost(ada, { text: "from ada", share: null }, NOW + 1);
+  const { post: third } = await bulletin.writePost(cleo, { text: "from cleo", share: null }, NOW + 2);
+  await bulletin.answerPin(ben, third.id, "ben says", NOW + 3);
+  await bulletin.follow(ada, "ben", true, NOW);
+  await bulletin.follow(ben, "ada", true, NOW);
+  await bulletin.block(ada, "ben", true, NOW);
+  await bulletin.block(ada, "ben", true, NOW);
+  for (const [who, other, pin] of [[ada, "ben", post.id], [ben, "ada", hers.id]]) {
+    assert.ok(!(await texts(who)).includes(`from ${other}`));
+    assert.equal((await bulletin.readProfile(who, other)).profile, null);
+    assert.equal((await bulletin.readPin(who, pin)).pin, null);
+    assert.ok((await bulletin.answerPin(who, pin, "hello?")).problem);
+    assert.ok((await bulletin.follow(who, other, true)).problem);
+    assert.ok(!(await bulletin.readPeople(who)).some(({ handle }) => handle === other));
+    assert.deepEqual(await bulletin.find(who, other), { people: [], pins: [] });
+    assert.deepEqual(await bulletin.readFollows(who), []);
+  }
+  assert.deepEqual([(await bulletin.readPin(ada, third.id)).answers.length, (await bulletin.readBoard(ada)).posts[0].answers, (await bulletin.readPin(cleo, third.id)).answers.length], [0, 0, 1]);
+  assert.deepEqual(await bulletin.readBlocks(ada), ["ben"]);
+  assert.deepEqual(await bulletin.readBlocks(ben), [], "nobody is told");
+  await bulletin.block(ada, "ben", false);
+  assert.ok((await texts(ada)).includes("from ben") && (await texts(ben)).includes("from ada"));
+});
+
+test("safety: a hidden resident is gone from everywhere, and only for that reader", async () => {
+  const { ada, ben } = await village();
+  await bulletin.block(ada, "oda", true, NOW);
+  const now = NOW + 6 * DAY;
+  const worldFor = (who) => withResidents({ ...worldOf(who, NOW, now), board: (b, f) => bulletin.readBoard(who, b, f), profile: (h, b) => bulletin.readProfile(who, h, b), connections: (h) => bulletin.readConnections(who, h), people: () => bulletin.readPeople(who), find: (w) => bulletin.find(who, w), pin: (id) => bulletin.readPin(who, id), counts: (ids) => bulletin.countAnswers(who, ids) }, NOW, () => now, () => bulletin.readBlocks(who));
+  const [hers, his] = [worldFor(ada), worldFor(ben)];
+  const all = JSON.stringify([await hers.board(), await hers.people(), await hers.find("moth"), await hers.connections("marlow")]);
+  assert.ok(!all.includes('"oda"'));
+  assert.equal((await hers.profile("oda")).profile, null);
+  assert.ok(JSON.stringify(await his.board()).includes('"oda"'));
+});
+
+test("safety: a report is counted once each, and enough different people hold a pin back until it is looked at", async () => {
+  const { ada, ben, cleo, owner, as, tables } = await village();
+  const { post } = await bulletin.writePost(ben, { text: "Something awful", share: null }, NOW);
+  const about = { kind: "pin", id: post.id, reason: "unkind", note: "" };
+  assert.ok((await bulletin.report(ben, about)).problem, "not your own");
+  assert.ok((await bulletin.report(ada, { ...about, reason: "because" })).problem);
+  assert.ok((await bulletin.report(ada, { ...about, kind: "constructor" })).problem);
+  for (let i = 0; i < 4; i++) await bulletin.report(ada, about, NOW);
+  assert.equal(tables.BulletinReport.length, 1);
+  await bulletin.report(cleo, about, NOW);
+  assert.ok((await texts(ada)).includes("Something awful"), "two aren't enough");
+  await bulletin.join(as("d1"), { agreed: true, handle: "dora", name: "", picture: "fox" });
+  await bulletin.report(as("d1"), about, NOW);
+  assert.equal(ENOUGH_REPORTS, 3);
+  assert.ok(!(await texts(ada)).includes("Something awful"));
+  assert.equal((await bulletin.readBoard(ben)).posts[0].standing, "held", "its writer is told");
+  await bulletin.settle(owner, { kind: "pin", id: post.id, down: false }, NOW);
+  assert.ok((await texts(ada)).includes("Something awful"));
+  await bulletin.report(ada, about, NOW + 1);
+  assert.ok((await texts(cleo)).includes("Something awful"), "reports already decided don't count again");
+});
+
+test("safety: the desk is the owner's alone, shows what they need, and never who said so", async () => {
+  const { ada, ben, cleo, owner } = await village();
+  const { post } = await bulletin.writePost(ben, { text: "Buy my watches", share: null }, NOW);
+  await bulletin.report(ada, { kind: "pin", id: post.id, reason: "selling", note: "Third one today" }, NOW);
+  await bulletin.report(cleo, { kind: "page", id: "ben", reason: "pretending", note: "" }, NOW + 1);
+  for (const act of [() => bulletin.readDesk(ada), () => bulletin.settle(ada, { kind: "pin", id: post.id, down: true }), () => bulletin.pause(ada, "ben", 7)]) await assert.rejects(act, { status: 403 });
+  const desk = await bulletin.readDesk(owner, NOW);
+  assert.equal(desk.cases.length, 2);
+  const sent = JSON.stringify(desk);
+  assert.ok(sent.includes("Third one today") && sent.includes("Buy my watches"));
+  assert.ok(!/"ada"|"cleo"|a1|c1|b1|account_id|about_id/.test(sent), "not who reported it, nor any account");
+  await bulletin.settle(owner, { kind: "pin", id: post.id, down: true }, NOW);
+  assert.ok(!(await texts(ada)).includes("Buy my watches"));
+  assert.equal((await bulletin.readBoard(ben)).posts[0].standing, "down");
+  assert.equal((await bulletin.readProfile(ada, "ben")).counts.pins, 0, "nor is it counted");
+  await bulletin.saveProfile(ben, { name: "The Real Mayor", about: "Mayor", picture: "key" });
+  await bulletin.settle(owner, { kind: "page", id: "ben", down: true }, NOW);
+  assert.deepEqual((({ handle, name, about, picture }) => ({ handle, name, about, picture }))((await bulletin.readProfile(ada, "ben")).profile), { handle: "ben", name: "", about: "", picture: "key" });
+  assert.equal((await bulletin.readDesk(owner, NOW)).cases.length, 0);
+});
+
+test("safety: taking a reported pin down first doesn't hide who wrote it", async () => {
+  const { ada, ben, owner } = await village();
+  const { post } = await bulletin.writePost(ben, { text: "Something awful", share: null }, NOW);
+  await bulletin.report(ada, { kind: "pin", id: post.id, reason: "unkind", note: "" }, NOW);
+  await bulletin.deletePost(ben, post.id);
+  const [one] = (await bulletin.readDesk(owner, NOW)).cases;
+  assert.deepEqual([one.gone, one.person.handle, one.said, one.about], [true, "ben", "Something awful", undefined]);
+  await bulletin.settle(owner, { kind: "pin", id: post.id, down: true }, NOW);
+  assert.equal((await bulletin.readDesk(owner, NOW)).cases.length, 0);
+});
+
+test("safety: someone paused can read but not write, and for good means nothing of theirs is up", async () => {
+  const { ada, ben, owner } = await village();
+  const { post } = await bulletin.writePost(ada, { text: "hello", share: null }, NOW);
+  await bulletin.writePost(ben, { text: "from ben", share: null }, NOW);
+  await bulletin.pause(owner, "ben", 7, NOW);
+  assert.equal((await bulletin.logOn(ben, NOW)).pausedUntil, NOW + 7 * DAY, "a moment, so each reader sees their own date");
+  assert.ok((await bulletin.writePost(ben, { text: "again", share: null }, NOW + 1)).problem && (await bulletin.answerPin(ben, post.id, "hi", NOW + 1)).problem);
+  assert.ok((await texts(ben)).includes("hello") && (await texts(ada)).includes("from ben"));
+  assert.ok((await bulletin.writePost(ben, { text: "back", share: null }, NOW + 8 * DAY)).post, "it ends by itself");
+  await bulletin.pause(owner, "ben", FOR_GOOD, NOW);
+  assert.deepEqual(await texts(ada), ["hello"]);
+  assert.equal((await bulletin.readProfile(ada, "ben")).profile, null);
+  assert.deepEqual((await bulletin.readDesk(owner, NOW)).paused.map(({ handle, until }) => [handle, until]), [["ben", FOR_GOOD]]);
+  assert.ok((await bulletin.join(ada, { agreed: true, handle: "ben", name: "", picture: "fox" })).profile.handle === "ada");
+  assert.ok((await bulletin.pause(owner, "keeper", 7)).problem, "not yourself");
+  await bulletin.pause(owner, "ben", 0, NOW);
+  assert.ok((await texts(ada)).includes("from ben"));
+});
+
+test("safety: every reason can be sent, and the menu is on pins, answers and pages", () => {
+  assert.ok(REASONS.length >= 6 && REASONS.some(({ id }) => id === "danger"));
+  for (const file of ["Post", "PinPage", "Profile"]) assert.match(read(`src/components/sparetime/bulletin/${file}.jsx`), /<Care kind="(pin|answer|page)"/, file);
 });

@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import Care from "@/components/sparetime/bulletin/Care";
 import Picture from "@/components/sparetime/bulletin/Picture";
 import Post from "@/components/sparetime/bulletin/Post";
 import Trouble from "@/components/sparetime/bulletin/Trouble";
@@ -7,9 +8,10 @@ import { POST_LENGTH, lengthOf, postedWhen } from "@/lib/bulletin";
 import { pinSound } from "@/lib/system-sounds";
 
 /** One answer, hung from the pin above it. */
-function Answer({ answer, now, onPerson, onRemove }) {
+function Answer({ answer, now, care, onPerson, onRemove }) {
   const [state, setState] = useState("still"); // "still" | "asking" | "busy" | "failed"
-  const { author, text, postedAt, mine } = answer;
+  const [more, setMore] = useState(false);
+  const { author, text, postedAt, mine, standing } = answer;
   const remove = async () => {
     setState("busy");
     await onRemove(answer.id).catch(() => setState("failed"));
@@ -21,6 +23,7 @@ function Answer({ answer, now, onPerson, onRemove }) {
         <p className="text-sm text-[var(--st-ink-soft)]">
           <button type="button" onClick={() => onPerson(author.handle)} className="st-hand text-[15px] font-semibold text-[var(--st-ink)] underline decoration-[var(--st-line)] underline-offset-4 hover:decoration-[var(--st-ink)]">{author.name || `@${author.handle}`}</button> · {postedWhen(postedAt, now)}
         </p>
+        {standing ? <p className="text-sm italic">{standing === "down" ? "This was taken down for breaking the house rules. Only you can see it now." : "This is waiting to be looked at. Only you can see it until then."}</p> : null}
         <p className="mt-0.5 whitespace-pre-wrap break-words text-[16px] leading-relaxed">{text}</p>
         {mine ? (
           state === "still"
@@ -32,14 +35,15 @@ function Answer({ answer, now, onPerson, onRemove }) {
                 <button type="button" autoFocus disabled={state === "busy"} onClick={() => setState("still")} className="st-hand st-button st-button-quiet">Keep it</button>
               </span>
             )
-        ) : null}
+        ) : <button type="button" aria-expanded={more} aria-label={`More about this answer by ${author.name || author.handle}`} onClick={() => setMore(!more)} className="st-hand min-h-[2rem] text-sm text-[var(--st-ink-soft)] underline underline-offset-4">More</button>}
+        {more ? <Care kind="answer" id={answer.id} person={author} care={care} onClose={() => setMore(false)} /> : null}
       </div>
     </li>
   );
 }
 
 /** One pin with everything said under it, and room to answer. */
-export default function PinPage({ joinedAt, id, now, onPerson, onAnswer, onRemoveAnswer, onDelete, onKeep, pocket, onPocket }) {
+export default function PinPage({ joinedAt, id, now, onPerson, onAnswer, onRemoveAnswer, onDelete, onKeep, pocket, onPocket, care }) {
   const query = usePin(joinedAt, id);
   const [text, setText] = useState("");
   const [problem, setProblem] = useState("");
@@ -70,10 +74,10 @@ export default function PinPage({ joinedAt, id, now, onPerson, onAnswer, onRemov
   };
   return (
     <div className="space-y-5">
-      <Post post={pin} now={now} dated onPerson={onPerson} onDelete={onDelete} onKeep={onKeep} pocket={pocket} onPocket={onPocket} />
+      <Post post={pin} now={now} dated onPerson={onPerson} onDelete={onDelete} onKeep={onKeep} pocket={pocket} onPocket={onPocket} care={care} />
       {answers.length ? (
         <ul aria-label="Answers" className="space-y-5 border-l border-[var(--st-border-strong)] pl-4">
-          {answers.map((answer) => <Answer key={answer.id} answer={answer} now={now} onPerson={onPerson} onRemove={onRemoveAnswer} />)}
+          {answers.map((answer) => <Answer key={answer.id} answer={answer} now={now} care={care} onPerson={onPerson} onRemove={onRemoveAnswer} />)}
         </ul>
       ) : <p className="text-[15px] text-[var(--st-ink-soft)]">Nobody has answered yet.</p>}
       <form onSubmit={send} className="space-y-2 border-t border-[var(--st-line)] pt-4">

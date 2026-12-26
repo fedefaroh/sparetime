@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import Field from "@/components/sparetime/bulletin/Field";
+import { HouseRules } from "@/components/sparetime/bulletin/Rules";
 import Masthead from "@/components/sparetime/bulletin/Masthead";
 import PictureChoice from "@/components/sparetime/bulletin/PictureChoice";
 import { usePreferences } from "@/components/sparetime/PreferencesProvider";
 import { HANDLE_MAX, HANDLE_MIN, readHandle } from "@/lib/bulletin";
 import { checkHandle, joinBulletin } from "@/lib/bulletin-fns";
 import { FIRST_PICTURE } from "@/lib/bulletin-pictures";
+import { YOUNGEST } from "@/lib/bulletin-rules";
 import { NAME_LENGTH } from "@/lib/person";
 
 const PAUSE = 600; // ms
@@ -17,6 +19,9 @@ export default function Join({ onJoined }) {
   const [name, setName] = useState(null); // null until typed: the name from Settings shows
   const [picture, setPicture] = useState(FIRST_PICTURE);
   const [answer, setAnswer] = useState({}); // what was said about the handle: { problem } or { free }
+  const [agreed, setAgreed] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -41,9 +46,10 @@ export default function Join({ onJoined }) {
     setBusy(true);
     setFailed(false);
     try {
-      const result = await joinBulletin({ data: { handle, name: name ?? homeName, picture } });
+      const result = await joinBulletin({ data: { handle, name: name ?? homeName, picture, agreed } });
       if (result.profile) return onJoined(result.profile);
-      setAnswer({ problem: result.problem });
+      if (agreed) setAnswer({ problem: result.problem });
+      else setProblem(result.problem);
     } catch {
       setFailed(true);
     }
@@ -81,8 +87,17 @@ export default function Join({ onJoined }) {
         onChange={(event) => setName(event.target.value)}
       />
       <PictureChoice chosen={picture} onChoose={setPicture} />
+      <div className="space-y-3 border-t border-[var(--st-line)] pt-4">
+        <label className="st-hand flex items-start gap-3 text-[16px] leading-snug">
+          <input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--st-ink)]" />
+          I’m {YOUNGEST} or older, and I’ll keep the house rules.
+        </label>
+        <button type="button" aria-expanded={reading} onClick={() => setReading(!reading)} className="st-hand st-button">{reading ? "Fold the house rules away" : "Read the house rules"}</button>
+        {reading ? <HouseRules /> : null}
+      </div>
+      {problem ? <p role="alert" className="text-[15px]">{problem}</p> : null}
       {failed ? <p role="alert" className="text-[15px]">That didn’t go through. Try again in a moment.</p> : null}
-      <button type="submit" disabled={busy || !handle.trim()} className="st-hand st-button st-button-primary w-full">{busy ? "Setting up…" : "Join Bulletin"}</button>
+      <button type="submit" disabled={busy || !handle.trim() || !agreed} className="st-hand st-button st-button-primary w-full">{busy ? "Setting up…" : "Join Bulletin"}</button>
     </form>
   );
 }

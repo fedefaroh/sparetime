@@ -48,6 +48,7 @@ export default function EditProfile({ profile, alone, onSave, onSaved, onCancel 
           <p id="profile-station-note" className="text-sm text-[var(--st-ink-soft)]">Something to listen to while on your page. It only plays when asked.</p>
         </div>
       </div>
+      {!alone && problem ? <p role="alert" className="text-[15px]">{problem}</p> : null}
       {state === "failed" ? <p role="alert" className="text-[15px]">That wasn’t saved. Try again in a moment.</p> : null}
       <div className="flex flex-wrap gap-2 border-t border-[var(--st-line)] pt-4">
         <button type="submit" disabled={state === "busy"} className="st-hand st-button st-button-primary">{state === "busy" ? "Saving…" : "Save your page"}</button>

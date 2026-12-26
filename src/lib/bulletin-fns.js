@@ -24,7 +24,7 @@ export const checkHandle = createServerFn({ method: "POST" })
 
 export const joinBulletin = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ handle: words(60), ...details }))
+  .validator(z.object({ handle: words(60), agreed: z.boolean(), ...details }))
   .handler(({ data, context }) => {
     bulletin.assertOpen();
     return bulletin.join(context, data);
@@ -168,4 +168,50 @@ export const putInPocket = createServerFn({ method: "POST" })
   .handler(({ data, context }) => {
     bulletin.assertOpen();
     return bulletin.pocketPin(context, data.id, data.on);
+  });
+
+export const getBlocks = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(({ context }) => {
+    bulletin.assertOpen();
+    return bulletin.readBlocks(context);
+  });
+
+export const blockOnBulletin = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ handle: words(60), on: z.boolean() }))
+  .handler(({ data, context }) => {
+    bulletin.assertOpen();
+    return bulletin.block(context, data.handle, data.on);
+  });
+
+export const reportOnBulletin = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ kind: words(20), id: words(60), reason: words(20), note: words(2000) }))
+  .handler(({ data, context }) => {
+    bulletin.assertOpen();
+    return bulletin.report(context, data);
+  });
+
+export const getDesk = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(({ context }) => {
+    bulletin.assertOpen();
+    return bulletin.readDesk(context);
+  });
+
+export const settleOnBulletin = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ kind: words(20), id: words(60), down: z.boolean() }))
+  .handler(({ data, context }) => {
+    bulletin.assertOpen();
+    return bulletin.settle(context, data);
+  });
+
+export const pauseOnBulletin = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ handle: words(60), days: z.number().int().min(-1).max(365) }))
+  .handler(({ data, context }) => {
+    bulletin.assertOpen();
+    return bulletin.pause(context, data.handle, data.days);
   });

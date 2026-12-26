@@ -1,17 +1,20 @@
 // Everything Bulletin reads and writes, wherever the records are kept: online for a signed-in
 // account (bulletin.server.js) or in this browser without one (bulletin-guest.js). An
 // account's id or email is never given back.
-import { FIND_WITHIN, HOURLY_ANSWERS, HOURLY_POSTS, MOST_FOLLOWS, MOST_POCKET, PAGE, VISIT_GAP, asHandle, cleanPaper, cleanPicture, cleanWallpaper, matches, matchesPerson, readAnswer, readDetails, readHandle, readPost, wordsOf } from "./bulletin.js";
+import { DAILY_REPORTS, ENOUGH_REPORTS, FIND_WITHIN, FOR_GOOD, HOURLY_ANSWERS, HOURLY_POSTS, MOST_FOLLOWS, MOST_BLOCKS, MOST_POCKET, NOTE_LENGTH, PAGE, VISIT_GAP, asHandle, cleanLine, cleanPaper, cleanPicture, cleanWallpaper, matches, matchesPerson, readAnswer, readDetails, readHandle, readPost, wordsOf } from "./bulletin.js";
+import { YOUNGEST, isReason } from "./bulletin-rules.js";
 import { findResident, isResidentPin } from "./bulletin-residents.js";
 
 const refuse = (status, message) => Object.assign(new Error(message), { status });
 const stores = (context) => {
-  const { BulletinProfile, BulletinPost, BulletinAnswer, BulletinFollow, BulletinPocket } = context.getBase44().asServiceRole.entities;
-  return { profiles: BulletinProfile, posts: BulletinPost, answers: BulletinAnswer, follows: BulletinFollow, pocket: BulletinPocket };
+  const { BulletinProfile, BulletinPost, BulletinAnswer, BulletinFollow, BulletinPocket, BulletinBlock, BulletinReport } = context.getBase44().asServiceRole.entities;
+  return { profiles: BulletinProfile, posts: BulletinPost, answers: BulletinAnswer, follows: BulletinFollow, pocket: BulletinPocket, blocks: BulletinBlock, reports: BulletinReport };
 };
 const byAge = (a, b) => (a.created_date < b.created_date ? -1 : a.created_date > b.created_date ? 1 : a.id < b.id ? -1 : 1);
 
 const showProfile = (row) => ({ handle: row.handle, name: row.name || "", picture: cleanPicture(row.picture), about: row.about || "", away: row.away || "", signature: row.signature || "", station: row.station || "", wallpaper: cleanWallpaper(row.wallpaper) });
+/** What its own writer is told about a pin or answer nobody else can see. */
+const standing = (row) => (row.removed_at ? { standing: "down" } : row.held_at ? { standing: "held" } : {});
 const showPost = (row, author, accountId) => ({
   id: row.id,
   text: row.text || "",
@@ -20,6 +23,7 @@ const showPost = (row, author, accountId) => ({
   postedAt: row.posted_at,
   mine: row.account_id === accountId,
   author: showProfile(author),
+  ...standing(row),
 });
 
 const profileOf = async (context, accountId = context.user.id) => (await stores(context).profiles.filter({ account_id: accountId })).sort(byAge)[0] ?? null;
@@ -28,6 +32,22 @@ async function member(context) {
   if (!profile) throw refuse(403, "Choose a handle first.");
   return profile;
 }
+
+const isGone = (profile) => profile?.paused_until === FOR_GOOD;
+/** Why this person can't write just now, or null. They can always read. */
+function pauseOf(profile, now = Date.now()) {
+  if (isGone(profile)) return "Your account can read Bulletin, but it can no longer write here.";
+  return profile.paused_until > now ? "Your account is paused for now, so you can read but not write." : null;
+}
+/** The accounts this one doesn't see, and that don't see it: a block works both ways. */
+async function unseenBy(context) {
+  const { blocks } = stores(context);
+  const me = context.user.id;
+  const [mine, theirs] = await Promise.all([blocks.filter({ account_id: me }, "-blocked_at", MOST_BLOCKS), blocks.filter({ blocked_id: me }, "-blocked_at", 1000)]);
+  return new Set([...mine.map((row) => row.blocked_id), ...theirs.map((row) => row.account_id)].filter(Boolean));
+}
+/** Whether a pin or answer is up for this reader. Its writer always sees their own. */
+const isUp = (row, me) => row.account_id === me || !(row.removed_at || row.held_at);
 
 /** This account's own profile, or null before a handle is chosen. */
 export async function whoAmI(context) {
@@ -43,13 +63,14 @@ export async function handleIsFree(context, raw) {
 }
 
 /** Makes the profile. Storage has no unique fields, so if two people ask at once the older record keeps the handle. */
-export async function join(context, { handle: raw, ...details }) {
+export async function join(context, { handle: raw, agreed, ...details }) {
   const already = await profileOf(context);
   if (already) return { profile: showProfile(already) };
+  if (agreed !== true) return { problem: `Read the house rules first, and join if you’re ${YOUNGEST} or older.` };
   const { handle, problem } = await handleIsFree(context, raw);
   if (problem) return { problem };
   const { profiles } = stores(context);
-  const made = await profiles.create({ ...readDetails(details), account_id: context.user.id, handle, joined_at: Date.now(), visited_at: 0, previous_visit_at: 0 });
+  const made = await profiles.create({ ...readDetails(details), account_id: context.user.id, handle, joined_at: Date.now(), agreed_at: Date.now(), visited_at: 0, previous_visit_at: 0 });
   const [holder] = (await profiles.filter({ handle })).sort(byAge);
   if (holder && holder.id !== made.id) {
     await profiles.delete(made.id);
@@ -68,22 +89,26 @@ export async function logOn(context, now = Date.now()) {
   const lastVisit = (again ? profile.previous_visit_at : profile.visited_at) || 0;
   const changes = { ...(profile.joined_at ? {} : { joined_at: joinedAt }), ...(again ? {} : { visited_at: now, previous_visit_at: lastVisit }) };
   if (Object.keys(changes).length) await stores(context).profiles.update(profile.id, changes);
-  return { profile: showProfile(profile), lastVisit, joinedAt };
+  return { profile: showProfile(profile), lastVisit, joinedAt, pausedUntil: pauseOf(profile, now) ? profile.paused_until : 0, owner: context.user.role === "admin" };
 }
 
-/** The profiles of these accounts, by account. */
+/** The profiles of these accounts, by account, without anyone blocked either way or gone for good. */
 async function authorsOf(context, rows) {
+  const me = context.user.id;
   const ids = [...new Set(rows.map((row) => row.account_id))];
-  const people = ids.length ? await stores(context).profiles.filter({ account_id: { $in: ids } }, undefined, ids.length) : [];
-  return new Map(people.map((row) => [row.account_id, row]));
+  if (!ids.length) return new Map();
+  const [people, unseen] = await Promise.all([stores(context).profiles.filter({ account_id: { $in: ids } }, undefined, ids.length), unseenBy(context)]);
+  return new Map(people.filter((row) => row.account_id === me || (!unseen.has(row.account_id) && !isGone(row))).map((row) => [row.account_id, row]));
 }
-/** { pin id: how many answers } for pins that have any. */
+/** { pin id: how many answers this reader would see } for pins that have any. */
 export async function countAnswers(context, ids) {
-  const rows = ids.length ? await stores(context).answers.filter({ pin_id: { $in: ids } }, "-posted_at", 1000) : [];
-  return rows.reduce((counts, { pin_id: id }) => ({ ...counts, [id]: (counts[id] ?? 0) + 1 }), {});
+  const rows = ids.length ? (await stores(context).answers.filter({ pin_id: { $in: ids } }, "-posted_at", 1000)).filter((row) => isUp(row, context.user.id)) : [];
+  const authors = await authorsOf(context, rows);
+  return rows.filter((row) => authors.has(row.account_id)).reduce((counts, { pin_id: id }) => ({ ...counts, [id]: (counts[id] ?? 0) + 1 }), {});
 }
-/** Rows as they are shown, with their answers counted. A pin whose writer has gone is left out. */
-async function showAll(context, rows) {
+/** Rows as they are shown, with their answers counted, without any that are down or whose writer this reader doesn't see. */
+async function showAll(context, all) {
+  const rows = all.filter((row) => isUp(row, context.user.id));
   const [authors, counts] = await Promise.all([authorsOf(context, rows), countAnswers(context, rows.map(({ id }) => id))]);
   return rows.filter((row) => authors.has(row.account_id)).map((row) => ({ ...showPost(row, authors.get(row.account_id), context.user.id), answers: counts[row.id] ?? 0 }));
 }
@@ -111,7 +136,13 @@ export async function readBoard(context, before, following = false) {
   return page(context, { account_id: { $in: [context.user.id, ...people.map((row) => row.account_id)] } }, before);
 }
 
-const holderOf = async (context, handle) => (handle ? (await stores(context).profiles.filter({ handle })).sort(byAge)[0] : null) ?? null;
+const recordOf = async (context, handle) => (handle ? (await stores(context).profiles.filter({ handle })).sort(byAge)[0] : null) ?? null;
+/** Whoever has this handle, if this reader may see them. */
+async function holderOf(context, handle) {
+  const row = await recordOf(context, handle);
+  if (!row || row.account_id === context.user.id) return row;
+  return isGone(row) || (await unseenBy(context)).has(row.account_id) ? null : row;
+}
 
 export async function readProfile(context, raw, before) {
   await member(context);
@@ -120,7 +151,8 @@ export async function readProfile(context, raw, before) {
   const { posts, follows } = stores(context);
   const [kept, pins, following, followers, shown] = await Promise.all([
     row.pinned_id && !before ? posts.filter({ id: row.pinned_id, account_id: row.account_id }) : [],
-    posts.count({ account_id: row.account_id }),
+    // Pins nobody else can see aren't counted.
+    Promise.all([{}, { removed_at: { $gt: 0 } }, { held_at: { $gt: 0 } }].map((which) => posts.count({ account_id: row.account_id, ...which }))).then(([all, down, held]) => all - down - held),
     follows.count({ account_id: row.account_id }),
     follows.count({ handle: row.handle }),
     page(context, { account_id: row.account_id }, before),
@@ -155,7 +187,8 @@ export async function readConnections(context, raw) {
   const [out, back] = await Promise.all([row ? follows.filter({ account_id: row.account_id }, "-followed_at", MOST_FOLLOWS) : [], follows.filter({ handle }, "-followed_at", MOST_FOLLOWS)]);
   const handles = out.map((one) => one.handle);
   const [people, authors] = await Promise.all([handles.length ? profiles.filter({ handle: { $in: handles } }, undefined, handles.length) : [], authorsOf(context, back)]);
-  const byHandle = new Map(people.map((one) => [one.handle, showProfile(one)]));
+  const unseen = await unseenBy(context);
+  const byHandle = new Map(people.filter((one) => !unseen.has(one.account_id) && !isGone(one)).map((one) => [one.handle, showProfile(one)]));
   return {
     following: handles.map((one) => byHandle.get(one) ?? (findResident(one) ? { handle: one } : null)).filter(Boolean),
     followers: back.filter((one) => authors.has(one.account_id)).map((one) => showProfile(authors.get(one.account_id))),
@@ -165,7 +198,8 @@ export async function readConnections(context, raw) {
 /** The people who joined most recently, without the one asking. */
 export async function readPeople(context) {
   const me = await member(context);
-  return (await stores(context).profiles.filter({}, "-joined_at", 60)).filter(({ id }) => id !== me.id).map(showProfile);
+  const [rows, unseen] = await Promise.all([stores(context).profiles.filter({}, "-joined_at", 60), unseenBy(context)]);
+  return rows.filter((row) => row.id !== me.id && !unseen.has(row.account_id) && !isGone(row)).map(showProfile);
 }
 
 /** { people, pins }: who goes by these words, and the newest pins with all of them in. */
@@ -174,8 +208,8 @@ export async function find(context, raw) {
   const words = wordsOf(raw);
   if (!words.length) return { people: [], pins: [] };
   const { posts, profiles } = stores(context);
-  const [rows, everyone] = await Promise.all([posts.filter({}, "-posted_at", FIND_WITHIN), profiles.filter({}, "-joined_at", FIND_WITHIN)]);
-  return { people: everyone.map(showProfile).filter((person) => matchesPerson(person, words)), pins: (await showAll(context, rows)).filter((post) => matches(post, words)) };
+  const [rows, everyone, unseen] = await Promise.all([posts.filter({}, "-posted_at", FIND_WITHIN), profiles.filter({}, "-joined_at", FIND_WITHIN), unseenBy(context)]);
+  return { people: everyone.filter((row) => !unseen.has(row.account_id) && !isGone(row)).map(showProfile).filter((person) => matchesPerson(person, words)), pins: (await showAll(context, rows)).filter((post) => matches(post, words)) };
 }
 
 const pocketRows = (context) => stores(context).pocket.filter({ account_id: context.user.id }, "-kept_at", MOST_POCKET);
@@ -202,7 +236,7 @@ export async function pocketPin(context, id, on, now = Date.now()) {
   return { kept: true };
 }
 
-const showAnswer = (row, author, accountId) => ({ id: row.id, text: row.text, postedAt: row.posted_at, mine: row.account_id === accountId, author: showProfile(author) });
+const showAnswer = (row, author, accountId) => ({ id: row.id, text: row.text, postedAt: row.posted_at, mine: row.account_id === accountId, author: showProfile(author), ...standing(row) });
 
 /** One pin, or null, and its answers from the first to the last. */
 export async function readPin(context, id) {
@@ -210,16 +244,16 @@ export async function readPin(context, id) {
   const { posts, answers } = stores(context);
   const [rows, said] = await Promise.all([isResidentPin(id) ? [] : posts.filter({ id }), answers.filter({ pin_id: id }, "-posted_at", 300)]);
   const [[pin = null], authors] = await Promise.all([showAll(context, rows), authorsOf(context, said)]);
-  return { pin, answers: said.filter((row) => authors.has(row.account_id)).map((row) => showAnswer(row, authors.get(row.account_id), context.user.id)).reverse() };
+  return { pin, answers: said.filter((row) => authors.has(row.account_id) && isUp(row, context.user.id)).map((row) => showAnswer(row, authors.get(row.account_id), context.user.id)).reverse() };
 }
 
 /** Answers a pin. */
 export async function answerPin(context, id, raw, now = Date.now()) {
   const profile = await member(context);
-  const { text, problem } = readAnswer(raw);
+  const { text, problem = pauseOf(profile, now) } = readAnswer(raw);
   if (problem) return { problem };
   const { posts, answers } = stores(context);
-  if (!isResidentPin(id) && !(await posts.filter({ id })).length) return { problem: "That pin has been taken down." };
+  if (!isResidentPin(id) && !(await showAll(context, await posts.filter({ id }))).length) return { problem: "That pin has been taken down." };
   const recent = await answers.filter({ account_id: context.user.id, posted_at: { $gt: now - 3_600_000 } }, "-posted_at", HOURLY_ANSWERS);
   const again = recent.find((row) => row.pin_id === id && row.text === text && now - row.posted_at < 60_000);
   if (again) return { answer: showAnswer(again, profile, context.user.id) };
@@ -237,6 +271,8 @@ export async function deleteAnswer(context, id) {
 
 export async function saveProfile(context, details) {
   const profile = await member(context);
+  const pause = pauseOf(profile);
+  if (pause) return { problem: pause };
   const next = readDetails(details);
   await stores(context).profiles.update(profile.id, next);
   return { profile: showProfile({ ...profile, ...next }) };
@@ -244,7 +280,7 @@ export async function saveProfile(context, details) {
 
 export async function writePost(context, draft, now = Date.now()) {
   const profile = await member(context);
-  const { text, share, paper, problem } = readPost(draft);
+  const { text, share, paper, problem = pauseOf(profile, now) } = readPost(draft);
   if (problem) return { problem };
   const { posts } = stores(context);
   const recent = await posts.filter({ account_id: context.user.id, posted_at: { $gt: now - 3_600_000 } }, "-posted_at", HOURLY_POSTS);
@@ -281,4 +317,108 @@ export async function deletePost(context, id) {
     await answers.deleteMany({ pin_id: row.id });
   }
   return { deleted: true };
+}
+
+// ---- Looking after one another ----
+
+/** Blocks a person, both ways and without telling them, or hides a resident. `on` false undoes it. */
+export async function block(context, raw, on, now = Date.now()) {
+  const me = await member(context);
+  const handle = asHandle(raw);
+  const { blocks, follows } = stores(context);
+  const mine = await blocks.filter({ account_id: context.user.id, handle });
+  if (!on) {
+    for (const row of mine) await blocks.delete(row.id);
+    return { blocked: false };
+  }
+  if (handle === me.handle) return { problem: "That’s you." };
+  if (mine.length) return { blocked: true };
+  const resident = findResident(handle);
+  const them = resident ? null : await recordOf(context, handle);
+  if (!resident && !them) return { problem: "They aren’t here any more." };
+  if ((await blocks.filter({ account_id: context.user.id }, "-blocked_at", MOST_BLOCKS)).length >= MOST_BLOCKS) return { problem: `That’s ${MOST_BLOCKS} people. Unblock someone first.` };
+  await blocks.create({ account_id: context.user.id, blocked_id: them?.account_id ?? "", handle, blocked_at: now });
+  await follows.deleteMany({ account_id: context.user.id, handle });
+  if (them) await follows.deleteMany({ account_id: them.account_id, handle: me.handle });
+  return { blocked: true };
+}
+/** The handles this account has blocked or hidden, latest first. */
+export async function readBlocks(context) {
+  await member(context);
+  return (await stores(context).blocks.filter({ account_id: context.user.id }, "-blocked_at", MOST_BLOCKS)).map(({ handle }) => handle);
+}
+
+const KINDS = { pin: "posts", answer: "answers" };
+/** The record a report is about, whoever is asking: { row, about, said } or null. */
+async function targetOf(context, kind, id) {
+  if (kind === "page") {
+    const row = await recordOf(context, asHandle(id));
+    return row && { row, about: row.account_id, said: [row.name, row.about, row.signature, row.away].filter(Boolean).join(" / ") };
+  }
+  if (!Object.hasOwn(KINDS, kind)) return null;
+  const [row] = await stores(context)[KINDS[kind]].filter({ id });
+  return row ? { row, about: row.account_id, said: [row.text, row.share_title, row.share_kind === "note" ? row.share_text : ""].filter(Boolean).join(" / ") } : null;
+}
+
+/** Reports a pin, an answer or a page. Once each; enough different people hold a pin or answer back until the owner looks. */
+export async function report(context, { kind, id, reason, note }, now = Date.now()) {
+  await member(context);
+  if (!isReason(reason)) return { problem: "Choose what’s wrong." };
+  const target = await targetOf(context, kind, id);
+  if (!target) return { problem: "That’s already gone." };
+  if (target.about === context.user.id) return { problem: "That’s yours. You can take it down." };
+  const { reports } = stores(context);
+  const about = { kind, target_id: kind === "page" ? target.row.handle : id };
+  const open = (await reports.filter(about, "-reported_at", 200)).filter((row) => !row.closed_at);
+  if (open.some((row) => row.account_id === context.user.id)) return { reported: true };
+  if ((await reports.count({ account_id: context.user.id, reported_at: { $gt: now - 86_400_000 } })) >= DAILY_REPORTS) return { problem: "That’s a lot of reports for one day. They’re being looked at." };
+  await reports.create({ ...about, account_id: context.user.id, about_id: target.about, reason, note: cleanLine(note, NOTE_LENGTH), said: cleanLine(target.said, 1500), reported_at: now, closed_at: 0, outcome: "" });
+  if (kind !== "page" && !target.row.held_at && open.length + 1 >= ENOUGH_REPORTS) await stores(context)[KINDS[kind]].update(target.row.id, { held_at: now });
+  return { reported: true };
+}
+
+// ---- The owner's desk ----
+function assertOwner(context) {
+  if (context.user.role !== "admin") throw refuse(403, "Forbidden");
+}
+
+/** What has been reported and not decided, the most reported first, and who is paused. Who reported is never included. */
+export async function readDesk(context, now = Date.now()) {
+  assertOwner(context);
+  const { reports, profiles } = stores(context);
+  const [all, waiting, gone] = await Promise.all([reports.filter({ closed_at: 0 }, "-reported_at", 500), profiles.filter({ paused_until: { $gt: now } }, "-paused_until", 200), profiles.filter({ paused_until: FOR_GOOD }, undefined, 200)]);
+  const cases = new Map();
+  for (const row of all) {
+    const key = `${row.kind} ${row.target_id}`;
+    if (!cases.has(key)) cases.set(key, { kind: row.kind, id: row.target_id, said: row.said, about: row.about_id, lastAt: row.reported_at, reports: [] });
+    cases.get(key).reports.push({ reason: row.reason, note: row.note || "" });
+  }
+  const shown = await Promise.all([...cases.values()].map(async ({ about, ...one }) => {
+    const target = await targetOf(context, one.kind, one.id);
+    const [writer] = await profiles.filter({ account_id: about });
+    if (!writer) return { ...one, person: null, pin: null };
+    return { ...one, person: showProfile(writer), pausedUntil: writer.paused_until || 0, own: writer.account_id === context.user.id, gone: !target, held: Boolean(target?.row.held_at), pin: target && one.kind === "pin" ? { ...showPost(target.row, writer, ""), answers: 0 } : null };
+  }));
+  return { cases: shown.sort((a, b) => b.reports.length - a.reports.length || b.lastAt - a.lastAt), paused: [...gone, ...waiting].map((row) => ({ ...showProfile(row), until: row.paused_until })) };
+}
+
+/** Decides about a pin, an answer or a page: take it `down` or leave it, and close its reports. A page taken down is left with its handle and picture. */
+export async function settle(context, { kind, id, down }, now = Date.now()) {
+  assertOwner(context);
+  const target = await targetOf(context, kind, id);
+  const { profiles, reports } = stores(context);
+  if (target && kind === "page" && down) await profiles.update(target.row.id, { name: "", about: "", away: "", signature: "" });
+  if (target && kind !== "page") await stores(context)[KINDS[kind]].update(target.row.id, { held_at: 0, removed_at: down ? now : 0 });
+  for (const row of await reports.filter({ kind, target_id: kind === "page" ? asHandle(id) : id, closed_at: 0 }, undefined, 500)) await reports.update(row.id, { closed_at: now, outcome: down ? "down" : "fine" });
+  return { settled: true };
+}
+
+/** Pauses someone for `days`, for good with FOR_GOOD, or lets them back with 0. */
+export async function pause(context, raw, days, now = Date.now()) {
+  assertOwner(context);
+  const row = await recordOf(context, asHandle(raw));
+  if (!row) return { problem: "They aren’t here any more." };
+  if (row.account_id === context.user.id) return { problem: "That’s you." };
+  await stores(context).profiles.update(row.id, { paused_until: days === FOR_GOOD ? FOR_GOOD : days > 0 ? now + days * 86_400_000 : 0 });
+  return { paused: days !== 0 };
 }
