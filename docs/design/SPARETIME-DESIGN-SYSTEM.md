@@ -103,7 +103,7 @@ One environment (`Machine.jsx`, driven by `Desktop.jsx`) for `/desktop` and ever
 
 **Sound** (`system-sounds.js`): four soft notes on arriving and a quiet pair on opening or closing a program. Nothing else in the system makes a sound. Settings turns them off, and everything below with them.
 
-**Game sounds** (`game-sounds.js`, `game-quiet.js`, `SoundSwitch.jsx`): short, quiet, and made from what is happening: wood for Chess, pencil for Tic-Tac-Toe. No music, no fanfare, nothing that asks for another go. Everything heard is on the screen too. Each game has its own switch, remembered on the device.
+**Game sounds** (`game-sounds.js`, `game-beds.js`, `game-quiet.js`, `SoundSwitch.jsx`): short, quiet, and made from what is happening: wood for Chess, pencil for Tic-Tac-Toe, wings and wind for Falcon, wings, bells and crickets for Mothlight. A sound that keeps going stops the moment the game pauses. No music, no fanfare, nothing that asks for another go. Everything heard is on the screen too. Each game has its own switch, remembered on the device.
 
 **Settings** (`SettingsProgram.jsx`, `settings/`): the control room, in six sections: You, Appearance, Sound and motion, Programs, Your work, About. The list stays beside the open section where there is room (560px of window) and takes turns with it where there is not, each row saying how things stand now. The window keeps one size. The open section is in the address (`?section=`), so a refresh and coming back from a program land on it. Every change applies and saves at once. A new setting belongs in one of these sections.
 
