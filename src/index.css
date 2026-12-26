@@ -62,7 +62,7 @@
     --st-row-h: 34px;
     --st-touch: 44px;
     --st-workspace-pad: 24px;
-    --st-nav-w: clamp(212px, 16vw, 236px);
+    --st-nav-w: clamp(220px, 16vw, 236px);
     --st-icon: 2.5rem;
     --st-icon-sm: 2rem;
     --st-control: 2.75rem;
@@ -113,6 +113,7 @@
     --st-pressed: #d5d5d5;
     --st-selected: #d5d5d5;
     --st-selected-text: #171717;
+    --st-selected-soft: #575757; /* soft text on a selected surface */
     --st-focus: #171717;
     --st-primary: #171717;
     --st-primary-hover: #383838;
@@ -144,7 +145,7 @@
     --st-backdrop: #1c1c1c;
     --st-ink: #f7f7f7;
     --st-ink-soft: #b3b3b3;
-    --st-ink-faint: #8f8f8f;
+    --st-ink-faint: #979797;
     --st-disabled: #666666;
     --st-display-text: #f7f7f7;
     --st-display-soft: #a3a3a3;
@@ -156,6 +157,7 @@
     --st-pressed: #383838;
     --st-selected: #383838;
     --st-selected-text: #f7f7f7;
+    --st-selected-soft: #b3b3b3;
     --st-focus: #f7f7f7;
     --st-primary: #e5e5e5;
     --st-primary-hover: #f7f7f7;
@@ -696,6 +698,17 @@
 .st-button-primary:disabled { background-color: var(--st-primary); }
 @media (pointer: coarse) {
   .st-button-chrome, .st-button-quiet { min-height: 2.5rem; }
+  .st-menu-item { min-height: var(--st-touch); }
+}
+
+/* A control that reads as plain words. The space around it takes the press too,
+   without moving anything; a finger gets the full 44px. */
+.st-tap { padding-block: 3px; margin-block: -3px; }
+.st-tap-row { min-height: 2rem; }
+@media (pointer: coarse) {
+  .st-tap { padding-block: 11px; margin-block: -11px; }
+  .st-tap { min-width: 2.25rem; }
+  .st-tap-row { min-height: var(--st-touch); min-width: 2.25rem; }
 }
 
 /* Floating panels (program Menu and Settings). */
@@ -825,6 +838,7 @@
   background-color: var(--st-selected);
   color: var(--st-selected-text);
   font-weight: 600;
+  --st-ink-soft: var(--st-selected-soft);
 }
 
 /* Pocket frames get a fine border (after the shared frame rule). */
@@ -843,8 +857,9 @@
 /* Stage sizing targets, always capped by the actual Workspace. */
 .st-pixel-stage { width: min(100%, calc(100dvh - 11rem)); }
 [data-window-wide="true"] .st-pixel-stage { width: min(72%, calc(100dvh - 11rem)); }
-.st-pattern-stage { width: 100%; max-width: min(100%, calc((100dvh - 20rem) * 2 + 1rem)); }
-.st-pattern-stage > section { max-width: max(12rem, calc(100dvh - 20rem)); }
+/* Never narrower than its controls need: a phone on its side scrolls instead. */
+.st-pattern-stage { width: 100%; max-width: min(100%, max(34rem, calc((100dvh - 20rem) * 2 + 1rem))); }
+.st-pattern-stage > section { max-width: max(16.5rem, calc(100dvh - 20rem)); }
 [data-window-wide="true"] .st-kick-stage { max-width: min(75%, calc((100dvh - 11rem) * 1.1)); }
 
 /* Program interiors share the same controls: small corners, rounded fields. */
@@ -854,6 +869,8 @@
 }
 .st-window-body :is(video, img[class*="border"], canvas[class*="border"]) { border-radius: var(--st-radius-sm); }
 .st-window-body :disabled { color: var(--st-disabled); }
+/* Locked, but it says how to open it, so it has to be readable. */
+.st-window-body .st-locked:disabled { border-style: dashed; color: var(--st-ink-soft); opacity: 1; }
 
 /* Scrollbars: rounded thumb on the surface. Pointer devices only. */
 @media (pointer: fine) {
@@ -989,38 +1006,8 @@
   }
 }
 
-/* Program interiors reflow against the actual available window width. */
-[data-window-wide="true"] .window-wide\:col-span-1 { grid-column:span 1 / span 1; }
-[data-window-wide="true"] .window-wide\:flex-col { flex-direction:column; }
-[data-window-wide="true"] .window-wide\:flex-row { flex-direction:row; }
-[data-window-wide="true"] .window-wide\:grid-cols-1 { grid-template-columns:repeat(1,minmax(0,1fr)); }
-[data-window-wide="true"] .window-wide\:grid-cols-2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
-[data-window-wide="true"] .window-wide\:grid-rows-\[auto_1fr\] { grid-template-rows:auto 1fr; }
-[data-window-wide="true"] .window-wide\:row-span-2 { grid-row:span 2 / span 2; }
-[data-window-wide="true"] .window-wide\:items-center { align-items:center; }
-[data-window-wide="true"] .window-wide\:items-start { align-items:flex-start; }
-[data-window-wide="true"] .window-wide\:justify-center { justify-content:center; }
-[data-window-wide="true"] .window-wide\:min-w-\[8rem\] { min-width:8rem; }
-[data-window-wide="true"] .window-wide\:mt-0 { margin-top:0; }
-[data-window-wide="true"] .window-wide\:order-1 { order:1; }
-[data-window-wide="true"] .window-wide\:order-2 { order:2; }
-[data-window-wide="true"] .window-wide\:space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.75rem; }
-[data-window-wide="true"] .window-wide\:text-left { text-align:left; }
-[data-window-wide="true"] .window-wide\:w-40 { width:10rem; }
-[data-window-wide="true"] .window-wide\:w-48 { width:12rem; }
-[data-window-wide="true"] .window-wide\:w-60 { width:15rem; }
-[data-window-wide="true"] .window-wide\:w-\[min\(60cqw\,60dvh\,22rem\)\] { width:min(60dvh,22rem); }
-[data-window-wide="true"] .window-wide\:w-auto { width:auto; }
-[data-window-notes="true"] .window-notes\:border-\[var\(--st-line\)\] { border-color:var(--st-line); }
-[data-window-notes="true"] .window-notes\:border-r { border-right-width:1px; }
-[data-window-notes="true"] .window-notes\:flex { display:flex; }
-[data-window-notes="true"] .window-notes\:flex-none { flex:none; }
-[data-window-notes="true"] .window-notes\:hidden { display:none; }
-[data-window-notes="true"] .window-notes\:shrink-0 { flex-shrink:0; }
-[data-window-notes="true"] .window-notes\:w-56 { width:14rem; }
-[data-window-mid="true"] .window-mid\:grid-cols-2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
-[data-window-mid="true"] .window-mid\:grid-cols-3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
-[data-window-mid="true"] .window-mid\:items-start { align-items:flex-start; }
+/* Program interiors reflow against the window's own width: the window-wide:, window-mid: and
+   window-notes: variants, defined in tailwind.config.js and set by ProgramWindow. */
 
 /* ------------------------------------------------------------------ */
 /* Bulletin: a post is a slip of paper, held up by one pin.             */
@@ -1113,6 +1100,7 @@
   --st-pressed: #dcd4c2;
   --st-selected: #dcd4c2;
   --st-selected-text: #1b1915;
+  --st-selected-soft: #5b5344;
   --st-primary: #1b1915;
   --st-primary-hover: #3a352b;
   --st-on-primary: #fbf8f0;
@@ -1138,6 +1126,7 @@
   --st-pressed: #3a342a;
   --st-selected: #3a342a;
   --st-selected-text: #f4efe2;
+  --st-selected-soft: #c4b9a0;
   --st-primary: #efe8d6;
   --st-primary-hover: #fbf8f0;
   --st-on-primary: #16140f;

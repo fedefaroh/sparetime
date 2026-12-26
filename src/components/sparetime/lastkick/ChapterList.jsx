@@ -12,7 +12,7 @@ export default function ChapterList({ records, onChoose }) {
           type="button"
           disabled={Boolean(before)}
           onClick={() => onChoose(id)}
-          className={`st-hand st-button h-full w-full flex-col items-start justify-start gap-1 whitespace-normal px-4 py-3 text-left ${next?.id === id ? "st-on" : ""}`}
+          className={`st-hand st-button h-full w-full flex-col items-start justify-start gap-1 whitespace-normal px-4 py-3 text-left ${before ? "st-locked" : next?.id === id ? "st-on" : ""}`}
         >
           <span className="text-[1rem] font-semibold">{name}</span>
           <span className="text-sm font-normal">{before ? `Finish ${before.name.toLowerCase()} to open` : about}</span>

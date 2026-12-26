@@ -20,8 +20,8 @@ export default function AppearanceSettings() {
           return (
             <label
               key={option.id}
-              className={`st-hand flex flex-col gap-2 rounded-[var(--st-radius)] border p-2 hover:bg-[var(--st-hover)] ${
-                checked ? "border-[var(--st-ink)] bg-[var(--st-selected)]" : "border-[var(--st-line)]"
+              className={`st-hand flex flex-col gap-2 rounded-[var(--st-radius)] border p-2 ${
+                checked ? "st-on" : "border-[var(--st-line)] hover:bg-[var(--st-hover)]"
               }`}
             >
               <AppearancePreview kind={option.id} />
@@ -35,9 +35,9 @@ export default function AppearanceSettings() {
                   className="h-4 w-4 shrink-0 accent-[var(--st-ink)]"
                 />
                 <span className="text-sm font-semibold">{option.label}</span>
-                {checked ? <span className="ml-auto text-xs text-[var(--st-ink-soft)]">Selected</span> : null}
+                {checked ? <span className="ml-auto text-xs font-normal text-[var(--st-ink-soft)]">Selected</span> : null}
               </span>
-              <span className="text-xs leading-snug text-[var(--st-ink-soft)]">{option.detail}</span>
+              <span className="text-xs font-normal leading-snug text-[var(--st-ink-soft)]">{option.detail}</span>
             </label>
           );
         })}

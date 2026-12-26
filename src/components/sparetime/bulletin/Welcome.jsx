@@ -30,7 +30,7 @@ export default function Welcome({ settled, following, pinned, onPage, onPeople, 
           </li>
         ))}
       </ul>
-      <button type="button" onClick={putAway} className="st-hand min-h-[2rem] self-start text-sm text-[var(--st-ink-soft)] underline underline-offset-4">Put this away</button>
+      <button type="button" onClick={putAway} className="st-hand st-tap-row self-start text-sm text-[var(--st-ink-soft)] underline underline-offset-4">Put this away</button>
     </section>
   );
 }

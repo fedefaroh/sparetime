@@ -16,7 +16,7 @@ export default function NightList({ records, onChoose }) {
           const before = lockedBy(records, id);
           return (
             <li key={id}>
-              <button type="button" disabled={Boolean(before)} onClick={() => onChoose(id)} className="st-hand st-button h-full w-full flex-col items-start justify-start gap-1 whitespace-normal px-4 py-3 text-left">
+              <button type="button" disabled={Boolean(before)} onClick={() => onChoose(id)} className="st-hand st-button st-locked h-full w-full flex-col items-start justify-start gap-1 whitespace-normal px-4 py-3 text-left">
                 <span className="text-[1rem] font-semibold">{name}</span>
                 <span className="text-sm font-normal">{about}</span>
                 <span className="text-sm font-normal text-[var(--st-ink-soft)]">{before ? `Finish ${before.name} to open` : recordLine(records, id)}</span>

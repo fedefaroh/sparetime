@@ -5,7 +5,7 @@ import Picture from "@/components/sparetime/bulletin/Picture";
 import ShareCard from "@/components/sparetime/bulletin/ShareCard";
 import { postedTime, postedWhen } from "@/lib/bulletin";
 
-const QUIET = "st-hand min-h-[2rem] text-sm text-[var(--st-ink-soft)] underline underline-offset-4 hover:text-[var(--st-ink)]";
+const QUIET = "st-hand st-tap-row text-sm text-[var(--st-ink-soft)] underline underline-offset-4 hover:text-[var(--st-ink)]";
 
 /** One pin, on the paper it was written on. Anyone can open it to answer; your own can be kept at the top of your page, or taken down. */
 export default function Post({ post, now, kept = false, dated = false, words, pocket, care, onPerson, onOpen, onDelete, onKeep, onPocket }) {
@@ -31,9 +31,9 @@ export default function Post({ post, now, kept = false, dated = false, words, po
         <Picture id={author.picture} size={48} />
         <div className="min-w-0 flex-1 leading-snug">
           {onPerson
-            ? <button type="button" onClick={() => onPerson(author.handle)} className="st-hand block max-w-full truncate text-left text-[16px] font-semibold underline decoration-[var(--st-line)] underline-offset-4 hover:decoration-[var(--st-ink)]">{name}</button>
+            ? <button type="button" onClick={() => onPerson(author.handle)} className="st-hand st-tap block max-w-full truncate text-left text-[16px] font-semibold underline decoration-[var(--st-line)] underline-offset-4 hover:decoration-[var(--st-ink)]">{name}</button>
             : <p className="truncate text-[16px] font-semibold">{name}</p>}
-          <p className="truncate text-sm text-[var(--st-ink-soft)]">{author.name ? `@${author.handle} · ` : ""}{author.resident ? "Resident · " : ""}<time dateTime={new Date(postedAt).toISOString()}>{dated ? postedWhen(postedAt, now) : postedTime(postedAt, now)}</time></p>
+          <p className="break-words text-sm text-[var(--st-ink-soft)]">{author.name ? `@${author.handle} · ` : ""}{author.resident ? "Resident · " : ""}<time dateTime={new Date(postedAt).toISOString()}>{dated ? postedWhen(postedAt, now) : postedTime(postedAt, now)}</time></p>
         </div>
       </header>
       {standing ? <p className="border border-dashed border-[var(--st-border-strong)] p-3 text-[15px] leading-snug">{standing === "down" ? "This was taken down for breaking the house rules. Only you can see it now." : "Some people reported this, so it’s waiting to be looked at. Only you can see it until then."}</p> : null}

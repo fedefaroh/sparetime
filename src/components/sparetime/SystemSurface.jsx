@@ -7,7 +7,7 @@ import PixelWindowMark from "@/components/sparetime/PixelWindowMark";
  */
 export default function SystemSurface({ label = "Sparetime", children, below }) {
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--st-app)] px-3 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] text-[var(--st-ink)]">
+    <main className="flex min-h-[100dvh] items-center justify-center bg-[var(--st-app)] px-3 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] text-[var(--st-ink)]">
       <div className="w-full max-w-[480px]">
         <div className="st-system-surface">
           <div className="st-program-titlebar">
@@ -20,6 +20,6 @@ export default function SystemSurface({ label = "Sparetime", children, below }) 
         </div>
         {below}
       </div>
-    </div>
+    </main>
   );
 }

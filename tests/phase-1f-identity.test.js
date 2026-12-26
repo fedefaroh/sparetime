@@ -183,7 +183,9 @@ test("1F workspace: Home, Pocket, Page and Stage classifications are preserved",
 test("1F content: drawings, patterns, photos and strips keep their own colors", () => {
   assert.match(read("src/lib/photo-strip.js"), /ctx\.fillStyle = "#ffffff";/);
   assert.match(read("src/lib/photo-strip.js"), /ctx\.strokeStyle = "#000000";/);
-  assert.match(read("src/lib/camera-image.js"), /ctx\.fillStyle = "#000000";/);
+  // Camera writes black or white straight into the pixels.
+  assert.match(read("src/lib/camera-image.js"), /\? 255 : 0;\s*data\[i\] = value;/);
+  assert.ok(!/var\(--st/.test(read("src/lib/camera-image.js")));
   for (const file of ["pixeldraw/PixelCanvas.jsx", "pattern/TileEditor.jsx", "pattern/PatternPreview.jsx"]) {
     assert.match(read(`src/components/sparetime/${file}`), /bg-white/, `${file} canvas stays white`);
   }

@@ -229,7 +229,7 @@ export default function ProgramWindow({
                           closePanel();
                           item.onSelect();
                         }}
-                        className="st-hand block w-full rounded-[6px] px-3 py-2 text-left text-[15px] hover:bg-[var(--st-hover)] active:bg-[var(--st-pressed)]"
+                        className="st-hand st-menu-item block w-full rounded-[6px] px-3 py-2 text-left text-[15px] hover:bg-[var(--st-hover)] active:bg-[var(--st-pressed)]"
                       >
                         {item.label}
                       </button>

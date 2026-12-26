@@ -161,6 +161,10 @@ Programs may keep their own character inside the shared frame: game artwork, cre
 - No program with a disconnected interface language.
 - No clipped text, inaccessible controls or text below 13px in the environment.
 - Content unchanged.
+- One outline on every page: Sparetime (`h1`), the program's title (`h2`), then its parts (`h3`). One `main`. The tab says "Chess · Sparetime".
+- Everything works by keyboard, with a visible outline. Nothing answers only to a mouse.
+- With a finger, controls are 44px tall (title bar and quiet buttons 40px). A name or link that reads as plain words uses `st-tap`; a row of them uses `st-tap-row`.
+- Soft text on a selected surface uses `--st-selected-soft`; `st-on` does it by itself. A locked choice that says how to open it uses `st-locked`, so it can be read.
 - Check at 1920×1080, 1440×900, 1280×720, 1024×768, 768×1024, 390×844, 360×640 and phone landscape, in Light and Dark.
 
 ## 15. Prohibited patterns
