@@ -1,0 +1,93 @@
+// What each app's page says about using it, and which other apps it goes well with.
+// Steps are what a person does, in order, using the words on the app's own buttons.
+// A reason in goesWith is written for the page it sits on: why open that one as well.
+export const APP_GUIDES = {
+  falcon: {
+    steps: ["Tap, click or press Space to flap.", "Slip through each gap. They narrow as your score climbs.", "Press Pause whenever you like."],
+    goesWith: { mothlight: "A slower flight, after dark.", "last-kick": "Another one that takes a few minutes." },
+  },
+  hangman: {
+    steps: ["Choose a box of words.", "Guess a letter, on screen or with your keyboard.", "Stuck? Ask for the clue. It costs one piece of the scarecrow."],
+    goesWith: { "tic-tac-toe": "Another quick one for two at one screen.", internet: "More of the valley the words come from." },
+  },
+  dice: {
+    steps: ["Choose how many dice, from one to six.", "Press Roll.", "Look back at your last ten rolls below."],
+    goesWith: { notes: "Somewhere to keep the score.", "tic-tac-toe": "Roll to see who goes first." },
+  },
+  chess: {
+    steps: ["Choose the computer or a friend.", "Choose a piece to see everywhere it can go, then choose where it goes.", "Press Undo to take a move back."],
+    goesWith: { radio: "Something quiet to think to.", "tic-tac-toe": "For when a whole game is too long." },
+  },
+  roundhouse: {
+    steps: ["Pick a fighter, and who you’re up against.", "Move with the arrow keys and hold Down to block. A strikes, S throws, and D is your special. On a phone, use the buttons under the ring.", "Strikes beat throws, throws beat blocks, and blocks beat strikes. Win two rounds."],
+    goesWith: { "last-kick": "Another test of timing.", chess: "A slower fight for two." },
+  },
+  exchange: {
+    steps: ["Read the morning paper and decide who to believe.", "Choose a company, then buy or sell.", "Ring the bell when you’re ready for tomorrow."],
+    goesWith: { notes: "Write down who turned out to be right.", radio: "Company for a long day on the floor." },
+  },
+  bulletin: {
+    steps: ["Read down from the newest pin to the line where you left off.", "Write a pin on the paper you like.", "Make a page of your own when you feel like it."],
+    goesWith: { radio: "Share the station you’re listening to.", notes: "Work something out before you pin it up." },
+  },
+  mothlight: {
+    steps: ["Hold to climb, with a finger, the mouse or Space.", "Let go to come down onto the next light.", "Land in the middle to make it bright."],
+    goesWith: { falcon: "A faster flight, with no end to reach.", radio: "A night station to fly to." },
+  },
+  "last-kick": {
+    steps: ["Aim at the goal, with the arrow keys if you like.", "Hold to charge the kick, on screen or with Space.", "Let go to kick."],
+    goesWith: { roundhouse: "Another test of timing.", falcon: "Another one that takes a few minutes." },
+  },
+  "signal-room": {
+    steps: ["Switch on the receiver and find the signal.", "Clear the tape, then work out where it came from and when.", "File your report. Ask for a hint whenever you’re stuck."],
+    goesWith: { internet: "Alder Street has a site of its own, and it kept the letters.", radio: "Hear what the valley’s stations sound like now." },
+  },
+  "photo-booth": {
+    steps: ["Press Enable camera, and allow it if your browser asks.", "Press Start strip and hold a pose for each of the four photos.", "Press Save strip to keep it."],
+    goesWith: { camera: "One photo at a time, with a self-timer.", "pixel-draw": "Draw yourself instead." },
+  },
+  "pattern-maker": {
+    steps: ["Draw on the tile, one square at a time.", "Choose Repeat, Mirror or Rotate, and watch the pattern change.", "Press Export PNG to keep a copy."],
+    goesWith: { "pixel-draw": "The same idea, with room for a whole picture.", radio: "Something quiet to make things to." },
+  },
+  notes: {
+    steps: ["Press New note.", "Give it a title and write. It saves as you type.", "Press Export to keep a copy as a file."],
+    goesWith: { calendar: "For words that belong to a day.", radio: "Rain and a piano to write to." },
+  },
+  calendar: {
+    steps: ["Choose a day.", "Write on it. It saves as you type.", "Look for a small square to see which days have something on them."],
+    goesWith: { notes: "For words that don’t belong to a day.", clock: "For things that have to ring." },
+  },
+  clock: {
+    steps: ["Add a city to see its time beside yours.", "Set an alarm or start a timer.", "Leave Sparetime open so it can ring."],
+    goesWith: { calendar: "For days, where this is for hours.", radio: "It has a sleep timer of its own." },
+  },
+  calculator: {
+    steps: ["Press the keys, or type.", "Press = or Enter for the answer."],
+    goesWith: { notes: "Somewhere to keep the answer.", exchange: "For working out what you can afford." },
+  },
+  internet: {
+    steps: ["Start at the directory and choose a place.", "Follow the links, or type an address or a word to look for.", "Keep the pages you want to find again."],
+    goesWith: { "signal-room": "The story behind Alder Street’s missing noon.", radio: "Leave a station on while you wander." },
+  },
+  camera: {
+    steps: ["Press Enable camera, and allow it if your browser asks.", "Choose a self-timer if you want one, then press Take photo.", "Press Save photo to keep it, or Retake."],
+    goesWith: { "photo-booth": "Four photos in one strip.", "pixel-draw": "Make a picture without a camera." },
+  },
+  "pixel-draw": {
+    steps: ["Choose Pencil or Eraser.", "Draw on the grid. Undo takes back a mistake.", "Press Export PNG to keep a copy."],
+    goesWith: { "pattern-maker": "Turn a small drawing into a whole pattern.", radio: "Something quiet to draw to." },
+  },
+  "tic-tac-toe": {
+    steps: ["Choose the computer or a friend.", "Take turns choosing a square.", "Get three in a row before they do."],
+    goesWith: { chess: "For when you have longer.", hangman: "Set a word for the person beside you." },
+  },
+  radio: {
+    steps: ["Choose a station, or turn the dial.", "Close the window and it keeps playing.", "Set the sleep timer if you’re drifting off."],
+    goesWith: { notes: "Something to do while it plays.", "pixel-draw": "Something to do with your hands." },
+  },
+  video: {
+    steps: ["Pick a clip from the shelf.", "Press play."],
+    goesWith: { radio: "It waits while a clip plays, then carries on." },
+  },
+};

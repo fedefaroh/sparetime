@@ -11,7 +11,7 @@ export function searchApps(programs, query) {
   for (const program of programs) {
     const name = words(program.name);
     const byName = name.replaceAll(" ", "").includes(joined) || terms.every((term) => name.includes(term));
-    const text = words([program.name, program.category, program.blurb, ...program.details].join(" "));
+    const text = words([program.name, program.category, program.blurb, ...program.details, ...program.steps].join(" "));
     // Longer text matches from the start of a word, so "art" doesn't find "start".
     if (byName) scored.push([0, program]);
     else if (terms.every((term) => ` ${text}`.includes(` ${term}`))) scored.push([1, program]);
