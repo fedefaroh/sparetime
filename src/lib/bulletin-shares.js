@@ -3,6 +3,9 @@
 import { SHARED_TEXT, SHARED_TITLE, lengthOf } from "./bulletin.js";
 import { CHESS_RECORDS_KEY, parseRecords as parseChess } from "./chess-records.js";
 import { LEVEL_NAMES } from "./chess-logic.js";
+import { DICE_KEY, parseDice, total } from "./dice-logic.js";
+import { accountValue, normalizeSimulation } from "./exchange-simulation.js";
+import { PAGES, SEARCH_IDS } from "./internet-pages.js";
 import { CHAPTERS } from "./lastkick-chapters.js";
 import { LASTKICK_RECORDS_KEY, isDone, parseRecords as parseKicks } from "./lastkick-records.js";
 import { NIGHTS } from "./mothlight-nights.js";
@@ -12,6 +15,9 @@ import { STATIONS } from "./radio-stations.js";
 import { FIGHTERS } from "./roundhouse-engine.js";
 import { ROUNDHOUSE_KEY, parseRecords as parseFights } from "./roundhouse-records.js";
 import { CASE, SOLVED } from "./signal-case.js";
+import { patternPixels } from "./pattern-math.js";
+import { parsePattern } from "./pattern-store.js";
+import { isDrawing } from "./pixel-draw-store.js";
 import { SIGNAL_LOG_KEY, parseLog } from "./signal-log.js";
 import { LEVELS as TTT_LEVELS, TTT_KEY, parseGame } from "./ttt-logic.js";
 
@@ -54,6 +60,15 @@ const RESULTS = {
     const records = parseKicks(read(LASTKICK_RECORDS_KEY));
     return CHAPTERS.filter(({ id }) => isDone(records, id)).reverse().map(({ name }) => `Finished ${name}`);
   },
+  dice(read) {
+    return parseDice(read(DICE_KEY)).rolls.slice(0, 5).map((roll) => `Rolled ${roll.join(", ")}${roll.length > 1 ? `. That’s ${total(roll)}` : ""}`);
+  },
+  exchange(read) {
+    const market = json(read("sparetime.exchange.simulation"));
+    if (!market) return [];
+    const state = normalizeSimulation(market);
+    return state.day > 1 ? [`Day ${state.day}, worth $${Math.round(accountValue(state)).toLocaleString("en-US")}`] : [];
+  },
   "signal-room": (read) => (parseLog(read(SIGNAL_LOG_KEY)).step === SOLVED ? [`Solved ${CASE.title}`] : []),
 };
 export const RESULT_IDS = Object.keys(RESULTS);
@@ -68,12 +83,29 @@ function notes(read) {
   });
 }
 
+/** 1,024 cells as 256 hex digits. */
+const packed = (cells) => Array.from({ length: 256 }, (_, i) => Number.parseInt([0, 1, 2, 3].map((k) => cells[i * 4 + k]).join(""), 2).toString(16)).join("");
+/** Back to 1,024 cells of 0 or 1. */
+export const unpacked = (text) => [...text].flatMap((digit) => [...Number.parseInt(digit, 16).toString(2).padStart(4, "0")].map(Number));
+const MADE = {
+  "pixel-draw"(read) {
+    const cells = read("sparetime.pixeldraw.v1");
+    return isDrawing(cells ?? "") && cells.includes("1") ? [{ label: "Your drawing", cells }] : [];
+  },
+  "pattern-maker"(read) {
+    const pattern = parsePattern(read("sparetime.patternmaker.v1"));
+    return pattern?.cells.includes("1") ? [{ label: "Your pattern", cells: patternPixels([...pattern.cells].map(Number), pattern.mode) }] : [];
+  },
+};
+
 /** [{ id, items: [{ label, share }] }] for each of the `programs` that has something to share. */
 export function shareables(read, programs) {
   return programs.flatMap((id) => {
     let items = [];
     if (id === "radio") items = STATIONS.map((station) => ({ label: station.name, share: { kind: "radio", id: station.id, title: "", text: "" } }));
     else if (id === "notes") items = notes(read);
+    else if (id === "internet") items = SEARCH_IDS.map((page) => ({ label: PAGES[page].title, share: { kind: "article", id: page, title: "", text: "" } }));
+    else if (Object.hasOwn(MADE, id)) items = MADE[id](read).map(({ label, cells }) => ({ label, share: { kind: "drawing", id, title: "", text: packed(cells) } }));
     else if (Object.hasOwn(RESULTS, id)) items = RESULTS[id](read).map((line) => ({ label: line, share: { kind: "result", id, title: line, text: "" } }));
     return items.length ? [{ id, items }] : [];
   });

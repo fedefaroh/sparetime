@@ -30,9 +30,9 @@ export default function EditProfile({ profile, alone, onSave, onSaved, onCancel 
   };
   return (
     <form onSubmit={save} className="space-y-6">
-      <PageHead profile={next} />
+      <Wallpaper id={next.wallpaper} className={next.wallpaper === "none" ? "" : "st-papered"}><PageHead profile={next} /></Wallpaper>
       <PictureChoice chosen={next.picture} onChoose={(picture) => set({ picture })} />
-      <Swatches label="Wallpaper" name="bulletin-wallpaper" options={WALLPAPERS} chosen={next.wallpaper} onChoose={(wallpaper) => set({ wallpaper })} sample={(id) => <Wallpaper id={id} className="h-10 rounded-[2px] border border-[var(--st-line)]" />} />
+      <Swatches label="Wallpaper" note="It covers your whole page, behind everything." name="bulletin-wallpaper" options={WALLPAPERS} chosen={next.wallpaper} onChoose={(wallpaper) => set({ wallpaper })} sample={(id) => <Wallpaper id={id} className="h-12 rounded-[2px] border border-[var(--st-line)] bg-[var(--st-surface-2)]" />} />
       <div className="space-y-5 border-t border-[var(--st-line)] pt-5">
         <Field id="profile-name" label="Display name" maxLength={NAME_LENGTH} autoComplete="off" {...field("name")} note={alone ? undefined : `Your handle stays @${profile.handle}.`} />
         {alone ? <Field id="profile-handle" label="Handle" maxLength={HANDLE_MAX + 1} autoComplete="off" autoCapitalize="none" spellCheck={false} {...field("handle")} problem={problem} note="Letters, numbers and underscores." /> : null}

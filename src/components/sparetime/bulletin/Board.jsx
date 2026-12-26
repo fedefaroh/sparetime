@@ -1,10 +1,11 @@
 import Noticeboard from "@/components/sparetime/bulletin/Noticeboard";
 import Posts from "@/components/sparetime/bulletin/Posts";
 import { useBoard } from "@/hooks/useBulletin";
+import Welcome from "@/components/sparetime/bulletin/Welcome";
 import { dayOf, newSince } from "@/lib/bulletin";
 
 /** The board itself: how it looks from here at this hour, what is new, and every pin, from everyone or those you follow. */
-export default function Board({ joinedAt, following, lastVisit, now, onFollowing, onWrite, onPeople, ...actions }) {
+export default function Board({ joinedAt, following, lastVisit, now, settled, followsAny, onFollowing, onWrite, onPeople, onPage, ...actions }) {
   const query = useBoard(joinedAt, following);
   const posts = query.data?.pages.flatMap((page) => page.posts) ?? [];
   const fresh = newSince(posts, lastVisit);
@@ -34,6 +35,7 @@ export default function Board({ joinedAt, following, lastVisit, now, onFollowing
         </div>
         <p role="status" className="text-[15px]">{news()}</p>
       </div>
+      {following || !query.data ? null : <Welcome settled={settled} following={followsAny} pinned={posts.some(({ mine }) => mine)} onPage={onPage} onPeople={onPeople} onWrite={onWrite} />}
       <Posts query={query} lastVisit={lastVisit} now={now} empty={empty} {...actions} />
     </section>
   );

@@ -1,5 +1,8 @@
 import Slips from "@/components/sparetime/bulletin/Slips";
 import Trouble from "@/components/sparetime/bulletin/Trouble";
+import { dayPart } from "@/lib/day-part";
+
+const GOODBYE = { morning: "Have a good morning.", day: "The day’s still yours.", evening: "Enjoy your evening.", night: "Good night." };
 
 /** A long list of pins, a page at a time, newest first, to an end. */
 export default function Posts({ query, empty, keptId = null, ...rest }) {
@@ -13,7 +16,7 @@ export default function Posts({ query, empty, keptId = null, ...rest }) {
       <div className="py-3 text-center">
         {query.hasNextPage ? (
           <button type="button" disabled={query.isFetchingNextPage} onClick={() => query.fetchNextPage()} className="st-hand st-button">{query.isFetchingNextPage ? "Reading…" : "Older pins"}</button>
-        ) : <p className="text-[15px] text-[var(--st-ink-soft)]">That’s everything.</p>}
+        ) : <p><span className="st-datestamp">That’s everything. {GOODBYE[dayPart(new Date(rest.now))]}</span></p>}
         {query.isFetchNextPageError ? <p role="alert" className="mt-2 text-sm">Those didn’t load. Try again.</p> : null}
       </div>
     </div>

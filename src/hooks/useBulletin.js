@@ -17,6 +17,8 @@ const online = {
   connections: (handle) => fns.getConnections({ data: { handle } }),
   people: () => fns.getBulletinPeople(),
   find: (words) => fns.findOnBulletin({ data: { words } }),
+  pocket: () => fns.getPocket(),
+  putInPocket: (id, on) => fns.putInPocket({ data: { id, on } }),
   pin: (id) => fns.getBulletinPin({ data: { id } }),
   counts: (ids) => fns.getAnswerCounts({ data: { ids } }),
   answer: (id, text) => fns.answerOnBulletin({ data: { id, text } }),
@@ -45,6 +47,7 @@ export function useBulletin(ready) {
   // A visit lasts until this page closes, so opening the window again doesn't move the line.
   const visit = useQuery({ ...CALM, gcTime: Infinity, queryKey: key("visit"), queryFn: source.arrive, enabled: ready && Boolean(me.data) });
   const follows = useQuery({ ...CALM, queryKey: key("follows"), queryFn: source.follows, enabled: ready && Boolean(visit.data) });
+  const pocket = useQuery({ ...CALM, queryKey: key("pocket"), queryFn: async () => (await source.pocket()).ids, enabled: ready && Boolean(visit.data) });
   const actions = useMemo(() => {
     const refresh = () => client.invalidateQueries({ queryKey: key("read") });
     const setMe = (profile) => client.setQueryData(key("me"), profile);
@@ -68,6 +71,12 @@ export function useBulletin(ready) {
         }
         return result;
       },
+      async putInPocket(id, on) {
+        const result = await source.putInPocket(id, on);
+        if (result.problem) throw new Error(result.problem);
+        await client.invalidateQueries({ queryKey: key("pocket") });
+        client.invalidateQueries({ queryKey: key("read", "pocket") });
+      },
       async save(details) {
         const result = await source.save(details);
         if (result.profile) {
@@ -78,7 +87,7 @@ export function useBulletin(ready) {
       },
     };
   }, [client, key, source]);
-  return { alone: account === "guest", me, visit, follows: useMemo(() => new Set(follows.data?.map(({ handle }) => handle)), [follows.data]), ...actions };
+  return { alone: account === "guest", me, visit, follows: useMemo(() => new Set(follows.data?.map(({ handle }) => handle)), [follows.data]), pocket: useMemo(() => new Set(pocket.data), [pocket.data]), ...actions };
 }
 
 /** Reading the world as it is for someone who came at `joinedAt`. Everything read is kept until something changes it. */
@@ -106,6 +115,10 @@ export function usePeople(joinedAt) {
 export function useFind(joinedAt, words) {
   const { world, key } = useWorld(joinedAt);
   return useQuery({ ...CALM, queryKey: key("find", words), queryFn: () => world.find(words) });
+}
+export function usePocket(joinedAt) {
+  const { world, key } = useWorld(joinedAt);
+  return useQuery({ ...CALM, queryKey: key("pocket"), queryFn: world.pocket });
 }
 export function usePin(joinedAt, id) {
   const { world, key } = useWorld(joinedAt);

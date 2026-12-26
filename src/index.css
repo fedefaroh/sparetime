@@ -1097,3 +1097,70 @@
 .st-line-input { color: var(--st-display-text); outline: none; }
 .st-line-input::placeholder { color: var(--st-display-soft); opacity: 1; }
 .st-display:has(.st-line-input:focus-visible) { outline: 2px solid var(--st-ink); outline-offset: 2px; }
+
+/* Bulletin keeps its own warm paper, day and night: a place inside Sparetime. */
+.st-window-body:has(.st-bulletin) {
+  --st-app: #f1ece0;
+  --st-surface: #fbf8f0;
+  --st-surface-2: #e8e2d3;
+  --st-field: #fbf8f0;
+  --st-ink: #1b1915;
+  --st-ink-soft: #5f594c;
+  --st-disabled: #9a927f;
+  --st-line: #dcd4c2;
+  --st-border-strong: #a0967f;
+  --st-hover: #e8e2d3;
+  --st-pressed: #dcd4c2;
+  --st-selected: #dcd4c2;
+  --st-selected-text: #1b1915;
+  --st-primary: #1b1915;
+  --st-primary-hover: #3a352b;
+  --st-on-primary: #fbf8f0;
+  --st-focus: #1b1915;
+  --st-display: #1b1915;
+  --st-display-text: #f6f1e4;
+  --st-display-soft: #b3aa97;
+  --st-scroll-thumb: #c9c0ac;
+  background-color: var(--st-app);
+  color: var(--st-ink);
+}
+:root[data-appearance="dark"] .st-window-body:has(.st-bulletin) {
+  --st-app: #16140f;
+  --st-surface: #211e18;
+  --st-surface-2: #2b2720;
+  --st-field: #1b1813;
+  --st-ink: #f4efe2;
+  --st-ink-soft: #b9b09c;
+  --st-disabled: #756d5d;
+  --st-line: #3a342a;
+  --st-border-strong: #665d4b;
+  --st-hover: #2b2720;
+  --st-pressed: #3a342a;
+  --st-selected: #3a342a;
+  --st-selected-text: #f4efe2;
+  --st-primary: #efe8d6;
+  --st-primary-hover: #fbf8f0;
+  --st-on-primary: #16140f;
+  --st-focus: #f4efe2;
+  --st-display: #0c0b08;
+  --st-display-text: #f6f1e4;
+  --st-display-soft: #b3aa97;
+  --st-scroll-thumb: #4a4334;
+}
+.st-papered {
+  padding: 1rem;
+  border: 1px solid var(--st-border-strong);
+  border-radius: var(--st-radius);
+}
+.st-datestamp {
+  display: inline-block;
+  padding: 0.125rem 0.625rem;
+  border: 1px solid var(--st-line);
+  border-radius: 2px;
+  background-color: var(--st-surface);
+  font-size: 15px;
+  font-weight: 600;
+}
+.st-found { background-color: var(--st-ink); color: var(--st-surface); padding: 0 0.125rem; }
+@media (min-width: 640px) { .st-papered { padding: 1.5rem; } }
+

@@ -1,5 +1,4 @@
 import Picture from "@/components/sparetime/bulletin/Picture";
-import Wallpaper from "@/components/sparetime/bulletin/Wallpaper";
 import { pauseRadio, playRadio, selectStation, useRadio } from "@/lib/playback";
 import { findStation } from "@/lib/radio-stations";
 
@@ -22,18 +21,23 @@ function PageStation({ id }) {
   );
 }
 
-/** The top of someone's page: wallpaper, picture, names, a few words, and the station they chose. */
+/** The card at the top of someone's page: picture, names, who they know, a few words, and the station they chose. */
 export default function PageHead({ profile, counts, onList, children }) {
-  const { name, handle, about, away, signature, picture, wallpaper, station, resident } = profile;
+  const { name, handle, about, away, signature, picture, station, resident } = profile;
   return (
-    <section aria-label="Profile" className="overflow-hidden rounded-[var(--st-radius)] border border-[var(--st-border-strong)] bg-[var(--st-surface)]">
-      <Wallpaper id={wallpaper} className="h-20 border-b border-[var(--st-border-strong)]" />
-      <div className="-mt-12 px-4 pb-4">
-        <Picture id={picture} size={96} alive />
-        <h3 className="mt-3 break-words font-display text-[1.5rem] leading-tight">{name || `@${handle}`}</h3>
-        <p className="break-words text-[15px] text-[var(--st-ink-soft)]">@{handle}{resident ? " · Resident" : ""}</p>
+    <section aria-label="Profile" className="rounded-[var(--st-radius)] border border-[var(--st-border-strong)] bg-[var(--st-surface)]">
+      <div className="space-y-4 p-4">
+        <div className="flex items-start gap-4">
+          <Picture id={picture} size={120} alive />
+          <div className="min-w-0 flex-1 pt-1">
+            <h3 className="break-words font-display text-[1.5rem] leading-tight">{name || `@${handle}`}</h3>
+            <p className="mt-1 break-words text-[15px] text-[var(--st-ink-soft)]">@{handle}{resident ? " · Resident" : ""}</p>
+            {signature ? <p className="mt-2 break-words text-[15px] italic leading-snug text-[var(--st-ink-soft)]">{signature}</p> : null}
+          </div>
+        </div>
+        {about ? <p className="break-words text-[16px] leading-relaxed">{about}</p> : null}
         {counts ? (
-          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
+          <ul className="flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
             <li className="flex min-h-[2.25rem] items-center gap-1.5"><span className="font-semibold tabular-nums">{counts.pins}</span> {counts.pins === 1 ? "Pin" : "Pins"}</li>
             {["following", "followers"].map((list) => (
               <li key={list}>
@@ -42,9 +46,7 @@ export default function PageHead({ profile, counts, onList, children }) {
             ))}
           </ul>
         ) : null}
-        {about ? <p className="mt-3 break-words text-[16px] leading-relaxed">{about}</p> : null}
-        {signature ? <p className="mt-2 break-words text-[15px] italic text-[var(--st-ink-soft)]">{signature}</p> : null}
-        {children ? <div className="mt-4">{children}</div> : null}
+        {children ? <div className="flex flex-wrap gap-2">{children}</div> : null}
       </div>
       {away ? <p className="break-words border-t border-[var(--st-line)] px-4 py-2 text-[15px]"><span className="font-semibold">Away:</span> {away}</p> : null}
       {station ? <PageStation id={station} /> : null}

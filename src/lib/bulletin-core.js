@@ -1,13 +1,13 @@
 // Everything Bulletin reads and writes, wherever the records are kept: online for a signed-in
 // account (bulletin.server.js) or in this browser without one (bulletin-guest.js). An
 // account's id or email is never given back.
-import { FIND_WITHIN, HOURLY_ANSWERS, HOURLY_POSTS, MOST_FOLLOWS, PAGE, VISIT_GAP, asHandle, cleanPaper, cleanPicture, cleanWallpaper, matches, readAnswer, readDetails, readHandle, readPost, wordsOf } from "./bulletin.js";
+import { FIND_WITHIN, HOURLY_ANSWERS, HOURLY_POSTS, MOST_FOLLOWS, MOST_POCKET, PAGE, VISIT_GAP, asHandle, cleanPaper, cleanPicture, cleanWallpaper, matches, matchesPerson, readAnswer, readDetails, readHandle, readPost, wordsOf } from "./bulletin.js";
 import { findResident, isResidentPin } from "./bulletin-residents.js";
 
 const refuse = (status, message) => Object.assign(new Error(message), { status });
 const stores = (context) => {
-  const { BulletinProfile, BulletinPost, BulletinAnswer, BulletinFollow } = context.getBase44().asServiceRole.entities;
-  return { profiles: BulletinProfile, posts: BulletinPost, answers: BulletinAnswer, follows: BulletinFollow };
+  const { BulletinProfile, BulletinPost, BulletinAnswer, BulletinFollow, BulletinPocket } = context.getBase44().asServiceRole.entities;
+  return { profiles: BulletinProfile, posts: BulletinPost, answers: BulletinAnswer, follows: BulletinFollow, pocket: BulletinPocket };
 };
 const byAge = (a, b) => (a.created_date < b.created_date ? -1 : a.created_date > b.created_date ? 1 : a.id < b.id ? -1 : 1);
 
@@ -168,13 +168,38 @@ export async function readPeople(context) {
   return (await stores(context).profiles.filter({}, "-joined_at", 60)).filter(({ id }) => id !== me.id).map(showProfile);
 }
 
-/** The newest pins with all of these words in them. */
+/** { people, pins }: who goes by these words, and the newest pins with all of them in. */
 export async function find(context, raw) {
   await member(context);
   const words = wordsOf(raw);
-  if (!words.length) return [];
-  const rows = await stores(context).posts.filter({}, "-posted_at", FIND_WITHIN);
-  return (await showAll(context, rows)).filter((post) => matches(post, words));
+  if (!words.length) return { people: [], pins: [] };
+  const { posts, profiles } = stores(context);
+  const [rows, everyone] = await Promise.all([posts.filter({}, "-posted_at", FIND_WITHIN), profiles.filter({}, "-joined_at", FIND_WITHIN)]);
+  return { people: everyone.map(showProfile).filter((person) => matchesPerson(person, words)), pins: (await showAll(context, rows)).filter((post) => matches(post, words)) };
+}
+
+const pocketRows = (context) => stores(context).pocket.filter({ account_id: context.user.id }, "-kept_at", MOST_POCKET);
+/** What is in this account's own pocket: { ids } latest first, and the `pins` among them that are records. */
+export async function readPocket(context) {
+  await member(context);
+  const ids = (await pocketRows(context)).map(({ pin_id: id }) => id);
+  const rows = ids.length ? await stores(context).posts.filter({ id: { $in: ids } }, undefined, ids.length) : [];
+  return { ids, pins: await showAll(context, rows) };
+}
+/** Puts a pin in the pocket, or takes it out. */
+export async function pocketPin(context, id, on, now = Date.now()) {
+  await member(context);
+  const { pocket, posts } = stores(context);
+  const kept = await pocket.filter({ account_id: context.user.id, pin_id: id });
+  if (!on) {
+    for (const row of kept) await pocket.delete(row.id);
+    return { kept: false };
+  }
+  if (kept.length) return { kept: true };
+  if (!isResidentPin(id) && !(await posts.filter({ id })).length) return { problem: "That pin has been taken down." };
+  if ((await pocketRows(context)).length >= MOST_POCKET) return { problem: `Your pocket holds ${MOST_POCKET}. Take something out first.` };
+  await pocket.create({ account_id: context.user.id, pin_id: id, kept_at: now });
+  return { kept: true };
 }
 
 const showAnswer = (row, author, accountId) => ({ id: row.id, text: row.text, postedAt: row.posted_at, mine: row.account_id === accountId, author: showProfile(author) });

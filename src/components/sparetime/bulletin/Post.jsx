@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Marked from "@/components/sparetime/bulletin/Marked";
 import Picture from "@/components/sparetime/bulletin/Picture";
 import ShareCard from "@/components/sparetime/bulletin/ShareCard";
 import { postedTime, postedWhen } from "@/lib/bulletin";
@@ -6,7 +7,7 @@ import { postedTime, postedWhen } from "@/lib/bulletin";
 const QUIET = "st-hand min-h-[2rem] text-sm text-[var(--st-ink-soft)] underline underline-offset-4 hover:text-[var(--st-ink)]";
 
 /** One pin, on the paper it was written on. Anyone can open it to answer; your own can be kept at the top of your page, or taken down. */
-export default function Post({ post, now, kept = false, dated = false, onPerson, onOpen, onDelete, onKeep }) {
+export default function Post({ post, now, kept = false, dated = false, words, pocket, onPerson, onOpen, onDelete, onKeep, onPocket }) {
   const [asking, setAsking] = useState(false);
   const [state, setState] = useState("still"); // "still" | "busy" | "failed"
   const { author, text, share, paper, postedAt, mine, answers = 0 } = post;
@@ -33,10 +34,10 @@ export default function Post({ post, now, kept = false, dated = false, onPerson,
           <p className="truncate text-sm text-[var(--st-ink-soft)]">{author.name ? `@${author.handle} · ` : ""}{author.resident ? "Resident · " : ""}<time dateTime={new Date(postedAt).toISOString()}>{dated ? postedWhen(postedAt, now) : postedTime(postedAt, now)}</time></p>
         </div>
       </header>
-      {text ? <p className="st-slip-words">{text}</p> : null}
-      {share ? <ShareCard share={share} /> : null}
+      {text ? <p className="st-slip-words"><Marked text={text} words={words} /></p> : null}
+      {share ? <ShareCard share={share} words={words} /> : null}
       {author.signature ? <p className="st-slip-signature">{author.signature}</p> : null}
-      {onOpen || (mine && onDelete) ? (
+      {onOpen || onPocket || (mine && onDelete) ? (
         <footer className="flex flex-wrap items-center gap-x-4 gap-y-1">
           {asking ? (
             <div role="group" aria-label="Take down this pin?" className="flex flex-wrap items-center gap-2 text-[15px]">
@@ -47,6 +48,7 @@ export default function Post({ post, now, kept = false, dated = false, onPerson,
           ) : (
             <>
               {onOpen ? <button type="button" onClick={() => onOpen(post.id)} className={QUIET}>{answers ? `${answers} ${answers === 1 ? "answer" : "answers"}` : "Answer"}</button> : null}
+              {onPocket ? <button type="button" aria-pressed={pocket?.has(post.id)} disabled={state === "busy"} onClick={() => attempt(() => onPocket(post.id, !pocket?.has(post.id)))} className={QUIET}>{pocket?.has(post.id) ? "In your pocket" : "Pocket"}</button> : null}
               {mine && onKeep ? <button type="button" disabled={state === "busy"} onClick={() => attempt(() => onKeep(kept ? null : post.id))} className={QUIET}>{kept ? "Take off the top" : "Keep at the top"}</button> : null}
               {mine && onDelete ? <button type="button" onClick={() => { setAsking(true); setState("still"); }} className={QUIET}>Take down</button> : null}
               {state === "failed" ? <span role="alert" className="text-sm">That didn’t work. Try again.</span> : null}

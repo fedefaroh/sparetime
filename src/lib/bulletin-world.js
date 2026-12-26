@@ -1,7 +1,7 @@
 // Puts the residents (bulletin-residents.js) in among whatever board is being read, online or
 // kept in this browser. They live here, in front of the records: the server only knows their
 // handles. No React.
-import { matches, wordsOf } from "./bulletin.js";
+import { matches, matchesPerson, nearestFirst, wordsOf } from "./bulletin.js";
 import { RESIDENTS, findResident, isOn, residentPins, residentProfile } from "./bulletin-residents.js";
 
 const newest = (a, b) => b.postedAt - a.postedAt;
@@ -58,9 +58,17 @@ export function withResidents(source, joinedAt, clock = Date.now) {
     },
     async find(raw) {
       const words = wordsOf(raw);
-      if (!words.length) return [];
+      if (!words.length) return { people: [], pins: [] };
       const [found, near] = await Promise.all([source.find(raw), counted(pins().filter((pin) => matches(pin, words)))]);
-      return [...found, ...near].sort(newest);
+      const residents = RESIDENTS.map(({ handle }) => show(handle)).filter((person) => matchesPerson(person, words));
+      return { people: nearestFirst([...residents, ...found.people], words), pins: [...found.pins, ...near].sort(newest) };
+    },
+    /** The pins in the reader's pocket, the last one put in first. */
+    async pocket() {
+      const { ids, pins: records } = await source.pocket();
+      const near = await counted(pins().filter(({ id }) => ids.includes(id)));
+      const all = new Map([...records, ...near].map((pin) => [pin.id, pin]));
+      return ids.map((id) => all.get(id)).filter(Boolean);
     },
     async pin(id) {
       const { pin, answers } = await source.pin(id);

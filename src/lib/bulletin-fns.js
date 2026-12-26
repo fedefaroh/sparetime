@@ -154,3 +154,18 @@ export const deleteBulletinAnswer = createServerFn({ method: "POST" })
     bulletin.assertOpen();
     return bulletin.deleteAnswer(context, data.id);
   });
+
+export const getPocket = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(({ context }) => {
+    bulletin.assertOpen();
+    return bulletin.readPocket(context);
+  });
+
+export const putInPocket = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ id: words(60), on: z.boolean() }))
+  .handler(({ data, context }) => {
+    bulletin.assertOpen();
+    return bulletin.pocketPin(context, data.id, data.on);
+  });

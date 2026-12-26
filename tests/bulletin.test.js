@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { HOURLY_POSTS, PAGE, POST_LENGTH, VISIT_GAP, cleanPost, cleanShare, PAPER_IDS, SHARED_TEXT, WALLPAPERS, cleanWallpaper, dayHeading, dayOf, newSince, postedTime, readHandle, readPost, seenFrom, startsDay } from "../src/lib/bulletin.js";
-import { BOARD, PICTURE, SCENE_IDS, TILE, TILE_IDS, drawBoard, drawExchange, drawPicture, drawTile } from "../src/lib/bulletin-art.js";
+import { HOURLY_POSTS, PAGE, POST_LENGTH, VISIT_GAP, cleanPost, cleanShare, PAPER_IDS, SHARED_TEXT, markWords, nearestFirst, WALLPAPERS, cleanWallpaper, dayHeading, dayOf, newSince, postedTime, readHandle, readPost, seenFrom, startsDay } from "../src/lib/bulletin.js";
+import { BOARD, DARK_TILES, PICTURE, SCENE_IDS, TILE, TILE_IDS, drawBoard, drawExchange, drawPicture, drawTile } from "../src/lib/bulletin-art.js";
 import { DRAFT_KEY, EMPTY_DRAFT, parseDraft } from "../src/lib/bulletin-draft.js";
 import { PICTURE_GROUPS, PICTURE_IDS } from "../src/lib/bulletin-pictures.js";
 import { COMMANDS, readLine } from "../src/lib/bulletin-line.js";
@@ -10,7 +10,7 @@ import { RESIDENTS, RESIDENT_HANDLES, findResident, isOn, isResidentPin, residen
 import { withResidents } from "../src/lib/bulletin-world.js";
 import { findStation } from "../src/lib/radio-stations.js";
 import { PROMPTS, promptFor } from "../src/lib/bulletin-prompts.js";
-import { RESULT_IDS, shareables } from "../src/lib/bulletin-shares.js";
+import { RESULT_IDS, shareables, unpacked } from "../src/lib/bulletin-shares.js";
 import { programEntry } from "../src/lib/machine.js";
 import * as bulletin from "../src/lib/bulletin.server.js";
 
@@ -20,7 +20,7 @@ const HOUR = 3_600_000;
 
 /** A pretend Base44 that keeps records in memory. `as(id)` is one signed-in account's view of it. */
 function pretend() {
-  const tables = { BulletinProfile: [], BulletinPost: [], BulletinAnswer: [], BulletinFollow: [] };
+  const tables = { BulletinProfile: [], BulletinPost: [], BulletinAnswer: [], BulletinFollow: [], BulletinPocket: [] };
   let made = 0;
   const fits = (row, query) => Object.entries(query).every(([key, want]) => {
     if (want === null || typeof want !== "object") return row[key] === want;
@@ -76,7 +76,7 @@ test("bulletin: nobody reads or writes without a handle, and an unreleased Bulle
   for (const act of [() => bulletin.readBoard(stranger), () => bulletin.writePost(stranger, { text: "hi", share: null }), () => bulletin.logOn(stranger), () => bulletin.readProfile(stranger, "ada"), () => bulletin.saveProfile(stranger, {})]) await assert.rejects(act, { status: 403 });
   assert.throws(() => bulletin.assertOpen(), { status: 404 }); // private, and this is not a development build
   const fns = read("src/lib/bulletin-fns.js").split("createServerFn(").slice(1);
-  assert.ok(fns.length >= 19 && fns.every((fn) => fn.includes("bulletin.assertOpen();") && fn.includes(".middleware([requireUser])")));
+  assert.ok(fns.length >= 21 && fns.every((fn) => fn.includes("bulletin.assertOpen();") && fn.includes(".middleware([requireUser])")));
 });
 
 test("bulletin: what is sent back never holds an account id or an email", async () => {
@@ -169,7 +169,8 @@ function easel() {
 
 test("bulletin: every picture is a scene of its own, and none that was released has gone", () => {
   assert.deepEqual([...PICTURE_IDS].sort(), [...SCENE_IDS].sort());
-  assert.equal(PICTURE_GROUPS.length, 4);
+  assert.equal(PICTURE_IDS.length, 36);
+  assert.ok(PICTURE_GROUPS.every(({ pictures }) => pictures.length === 6));
   for (const id of ["radio", "moth", "lamp", "cat", "mug", "moon", "house", "umbrella", "plant", "key", "boat", "cassette"]) assert.ok(PICTURE_IDS.includes(id), id);
   const seen = new Set();
   for (const id of SCENE_IDS) {
@@ -179,7 +180,7 @@ test("bulletin: every picture is a scene of its own, and none that was released 
     seen.add(drawn.join());
   }
   assert.equal(seen.size, SCENE_IDS.length);
-  assert.ok(PICTURE === 48 && TILE === 16 && BOARD.width > 0);
+  assert.ok(PICTURE === 48 && TILE === 32 && BOARD.width > 0);
 });
 
 test("bulletin: the noticeboard keeps the hour and pins up a paper for each post, and wallpapers draw", () => {
@@ -189,7 +190,9 @@ test("bulletin: the noticeboard keeps the hour and pins up a paper for each post
   assert.notEqual(at({ part: "day", papers: 0 }), at({ part: "day", papers: 1 }));
   assert.equal(at({ part: "day", papers: 10 }), at({ part: "day", papers: 99 }));
   assert.deepEqual(WALLPAPERS.slice(1).map(({ id }) => id), TILE_IDS);
-  for (const id of TILE_IDS) drawTile(easel().ctx, PALETTE, id);
+  assert.ok(DARK_TILES.length >= 9 && DARK_TILES.every((id) => TILE_IDS.includes(id)));
+  const tiles = TILE_IDS.map((id) => { const { ctx, drawn } = easel(); drawTile(ctx, PALETTE, id); assert.equal(drawn[0], `${DARK_TILES.includes(id) ? PALETTE.ink : PALETTE.paper}0,0,32,32`, id); return drawn.join(); });
+  assert.equal(new Set(tiles).size, TILE_IDS.length);
   assert.equal(cleanWallpaper("javascript:"), "none");
 });
 
@@ -339,12 +342,16 @@ test("bulletin: answers hang from their pin, only yours can be deleted, and they
   assert.equal(tables.BulletinAnswer.length, 0);
 });
 
-test("bulletin: find needs every word, and looks in what was shared and who shared it", async () => {
+test("bulletin: a search finds people by name, and pins by what they say or share", async () => {
   const { ada, ben } = await two();
   await bulletin.writePost(ada, { text: "Rain on the roof", share: null }, NOW);
   await bulletin.writePost(ben, { text: "", share: { kind: "radio", id: "rain-window" } }, NOW + 1);
-  const texts = async (words) => (await bulletin.find(ada, words)).length;
-  assert.deepEqual([await texts("rain"), await texts("RAIN roof"), await texts("ben"), await texts("snow"), await texts("  ")], [2, 1, 1, 0, 0]);
+  const found = async (words) => { const { people, pins } = await bulletin.find(ada, words); return [people.length, pins.length]; };
+  assert.deepEqual(await found("rain"), [0, 2]);
+  assert.deepEqual(await found("RAIN roof"), [0, 1]);
+  assert.deepEqual(await found("@Ben"), [1, 0]); // a name is found among people, not in every pin they wrote
+  assert.deepEqual([await found("snow"), await found("  ")], [[0, 0], [0, 0]]);
+  assert.ok(!/account_id|a1|b1/.test(JSON.stringify(await bulletin.find(ada, "ben"))));
 });
 
 test("residents: whole people with somewhere to go, whose handles nobody else can have", () => {
@@ -391,7 +398,9 @@ test("residents: they are in among everyone, on every page of the board, and no 
   const { pin, answers } = await world.pin(target.id);
   assert.equal(pin.answers, answers.length);
   assert.equal(answers.at(-1).author.handle, "ben");
-  assert.ok((await world.find("piano key")).length >= 2);
+  assert.ok((await world.find("piano key")).pins.length >= 2);
+  assert.deepEqual((await world.find("n")).people.length > 2, true);
+  assert.deepEqual((await world.find("ottoline")).people.map(({ handle }) => handle), ["wren_lane"]);
 });
 
 test("residents: they follow you back in their own time, and only you see it", async () => {
@@ -411,8 +420,9 @@ test("the line: every command it lists works, names can be said any way, and any
   assert.deepEqual(read("go ottoline"), { act: "go", handle: "wren_lane" });
   assert.deepEqual(read("> FOLLOW @Oda "), { act: "follow", handle: "oda" });
   assert.deepEqual(read("follow somebody_else"), { act: "follow", handle: "somebody_else" });
-  assert.deepEqual(read("ines"), { act: "go", handle: "ines_light" });
-  assert.deepEqual(read("the night desk"), { act: "go", handle: "nightdesk" });
+  assert.deepEqual(read("ines"), { act: "find", words: "ines" });
+  assert.deepEqual(read("@ines_light"), { act: "go", handle: "ines_light" });
+  assert.deepEqual(read("@ines"), { act: "find", words: "@ines" });
   assert.deepEqual(read("wet shoes"), { act: "find", words: "wet shoes" });
   assert.deepEqual(read("who left the light on"), { act: "find", words: "who left the light on" });
   assert.deepEqual(read("new It is late"), { act: "new", text: "It is late" });
@@ -426,4 +436,42 @@ test("the exchange: a lamp for whoever is here, and a cord for whoever you follo
   const none = RESIDENT_HANDLES.map(() => ({ on: false, tied: false }));
   const looks = [none, none.map((one, i) => ({ ...one, on: i === 2 })), none.map((one, i) => ({ ...one, tied: i === 2 })), none.map(() => ({ on: true, tied: true }))].map(at);
   assert.equal(new Set(looks).size, 4);
+});
+
+test("bulletin: what was looked for is marked, whatever is typed, and the nearest names come first", () => {
+  assert.deepEqual(markWords("Rain on Rainy St.", ["rain"]).filter(({ hit }) => hit).map(({ text }) => text), ["Rain", "Rain"]);
+  assert.equal(markWords("a.b (c) [d] $1", [".", "(", "[", "$1"]).map(({ text }) => text).join(""), "a.b (c) [d] $1");
+  assert.deepEqual(nearestFirst([{ handle: "karin", name: "" }, { handle: "x", name: "Mary Rin" }, { handle: "rina", name: "" }], ["rin"]).map(({ handle }) => handle), ["x", "rina", "karin"]);
+});
+
+test("bulletin: a pocket is only yours, holds each pin once, and lets go of pins that are gone", async () => {
+  const { ada, ben } = await two();
+  const { post } = await bulletin.writePost(ada, { text: "Worth keeping", share: null }, NOW);
+  await bulletin.pocketPin(ben, post.id, true, NOW);
+  await bulletin.pocketPin(ben, post.id, true, NOW + 1);
+  const resident = residentPins(NOW, NOW)[0].id;
+  await bulletin.pocketPin(ben, resident, true, NOW + 2);
+  assert.ok((await bulletin.pocketPin(ben, "gone", true)).problem);
+  const mine = { ...worldOf(ben, NOW, NOW) };
+  const pocket = () => withResidents({ ...mine, pocket: () => bulletin.readPocket(ben), counts: (ids) => bulletin.countAnswers(ben, ids) }, NOW, () => NOW).pocket();
+  assert.deepEqual((await pocket()).map(({ id }) => id), [resident, post.id]);
+  assert.deepEqual((await bulletin.readPocket(ada)).ids, []);
+  assert.ok(!JSON.stringify(await bulletin.readProfile(ada, "ben")).includes("pocket"));
+  await bulletin.deletePost(ada, post.id);
+  assert.deepEqual((await pocket()).map(({ id }) => id), [resident]);
+  await bulletin.pocketPin(ben, resident, false);
+  assert.equal((await pocket()).length, 0);
+});
+
+test("bulletin: a drawing goes up as it was made, an article only if anyone can come across it, and never an image", () => {
+  const cells = Array.from({ length: 1024 }, (_, i) => (i % 5 === 0 ? "1" : "0")).join("");
+  const read = (key) => ({ "sparetime.pixeldraw.v1": cells, "sparetime.patternmaker.v1": JSON.stringify({ v: 1, mode: "mirror", cells: "10".repeat(32) }), "sparetime.dice": JSON.stringify({ version: 1, count: 2, rolls: [[4, 6], [2]] }) })[key] ?? null;
+  const found = Object.fromEntries(shareables(read, ["pixel-draw", "pattern-maker", "dice", "internet", "exchange"]).map(({ id, items }) => [id, items]));
+  assert.equal(unpacked(found["pixel-draw"][0].share.text).join(""), cells);
+  assert.equal(found["pattern-maker"].length, 1);
+  assert.deepEqual(found.dice.map(({ label }) => label), ["Rolled 4, 6. That’s 10", "Rolled 2"]);
+  assert.equal(found.exchange, undefined);
+  for (const items of Object.values(found)) for (const { share } of items) assert.deepEqual(cleanShare(share), share);
+  assert.equal(shareables((key) => (key === "sparetime.pixeldraw.v1" ? "0".repeat(1024) : null), ["pixel-draw"]).length, 0);
+  for (const share of [{ kind: "drawing", id: "pixel-draw", text: "https://example.com/x.png" }, { kind: "drawing", id: "camera", text: "f".repeat(256) }, { kind: "drawing", id: "pixel-draw", text: "0".repeat(256) }, { kind: "article", id: "third-channel" }, { kind: "article", id: "constructor" }]) assert.equal(cleanShare(share), null);
 });

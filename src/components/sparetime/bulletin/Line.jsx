@@ -1,9 +1,14 @@
 import { useEffect, useRef, useState } from "react";
+import { Search } from "lucide-react";
 import { COMMANDS, readLine } from "@/lib/bulletin-line";
 
-/** The line: type to Bulletin and it does it. "/" reaches it from anywhere in the window. `onLine` returns what to say back; `spot` is where the reader is. */
-export default function Line({ people, spot, onLine }) {
-  const [text, setText] = useState("");
+/**
+ * The search, and more: anything typed is looked for among people and pins, and it takes a few
+ * commands too. "/" reaches it from anywhere in the window. `onLine` returns what to say back;
+ * `spot` is where the reader is, and `words` what is being looked for there.
+ */
+export default function Line({ people, spot, words = "", onLine }) {
+  const [text, setText] = useState(words);
   const [said, setSaid] = useState("");
   const [help, setHelp] = useState(false);
   const inputRef = useRef(null);
@@ -13,7 +18,8 @@ export default function Line({ people, spot, onLine }) {
   useEffect(() => {
     setHelp(false);
     setSaid("");
-  }, [spot]);
+    setText(words);
+  }, [spot, words]);
   useEffect(() => {
     const reach = (event) => {
       if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey || event.target.closest?.("input, textarea, select, [contenteditable]")) return;
@@ -27,10 +33,10 @@ export default function Line({ people, spot, onLine }) {
   const send = async (event) => {
     event.preventDefault();
     const asked = readLine(text, people);
-    if (!asked) return;
+    if (!asked) return inputRef.current?.focus();
     past.current.lines = [...past.current.lines.filter((line) => line !== text), text].slice(-20);
     past.current.at = past.current.lines.length;
-    setText("");
+    if (asked.act !== "find") setText("");
     setHelp(asked.act === "help");
     setSaid(asked.act === "help" ? "" : asked.act === "say" ? asked.text : (await onLine(asked)) ?? "");
   };
@@ -42,9 +48,9 @@ export default function Line({ people, spot, onLine }) {
   };
 
   return (
-    <div className="st-display rounded-[var(--st-radius)] px-3 py-1">
-      <form onSubmit={send} className="flex items-center gap-2">
-        <label htmlFor="bulletin-line" className="font-mono text-[16px]"><span aria-hidden="true">&gt;</span><span className="sr-only">The line. Type a command, a name, or words to find.</span></label>
+    <div role="search" className="st-display rounded-[var(--st-radius)] px-3 py-1.5">
+      <form onSubmit={send} className="flex items-center gap-2.5">
+        <label htmlFor="bulletin-line"><Search aria-hidden="true" className="h-5 w-5" /><span className="sr-only">Search people and pins</span></label>
         <input
           id="bulletin-line"
           ref={inputRef}
@@ -54,8 +60,8 @@ export default function Line({ people, spot, onLine }) {
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
-          enterKeyHint="go"
-          placeholder="find rain, go ines, or help"
+          enterKeyHint="search"
+          placeholder="Search people and pins"
           aria-describedby="bulletin-said"
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
@@ -69,20 +75,25 @@ export default function Line({ people, spot, onLine }) {
               setHelp(false);
             }
           }}
-          className="st-line-input min-h-[2.75rem] min-w-0 flex-1 bg-transparent font-mono text-[16px]"
+          className="st-line-input min-h-[2.75rem] min-w-0 flex-1 bg-transparent text-[17px]"
         />
-        {text ? <button type="submit" className="st-hand st-button st-button-display">Go</button> : null}
+        {text ? <button type="submit" className="st-hand st-button st-button-display">Search</button> : (
+          <button type="button" aria-expanded={help} aria-label="What else you can type" onClick={() => setHelp(!help)} className="st-hand st-button st-button-display w-11 px-0">?</button>
+        )}
       </form>
-      <p id="bulletin-said" role="status" className="pb-2 font-mono text-[14px] leading-snug empty:hidden">{said}</p>
+      <p id="bulletin-said" role="status" className="pb-2 text-[15px] leading-snug empty:hidden">{said}</p>
       {help ? (
-        <dl className="space-y-1.5 border-t border-[var(--st-display-soft)] py-3 font-mono text-[14px] leading-snug">
-          {COMMANDS.map(({ say, does }) => (
-            <div key={say} className="flex gap-3">
-              <dt className="w-28 shrink-0 font-semibold">{say}</dt>
-              <dd className="min-w-0 text-[var(--st-display-soft)]">{does}</dd>
-            </div>
-          ))}
-        </dl>
+        <div className="space-y-2 border-t border-[var(--st-display-soft)] py-3 text-[15px] leading-snug">
+          <p>If you like to type, this does more than search:</p>
+          <dl className="space-y-1.5">
+            {COMMANDS.map(({ say, does }) => (
+              <div key={say} className="flex gap-3">
+                <dt className="w-28 shrink-0 font-mono text-[14px] font-semibold">{say}</dt>
+                <dd className="min-w-0 text-[var(--st-display-soft)]">{does}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       ) : null}
     </div>
   );

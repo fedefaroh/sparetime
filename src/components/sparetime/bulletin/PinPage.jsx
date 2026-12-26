@@ -39,7 +39,7 @@ function Answer({ answer, now, onPerson, onRemove }) {
 }
 
 /** One pin with everything said under it, and room to answer. */
-export default function PinPage({ joinedAt, id, now, onPerson, onAnswer, onRemoveAnswer, onDelete, onKeep }) {
+export default function PinPage({ joinedAt, id, now, onPerson, onAnswer, onRemoveAnswer, onDelete, onKeep, pocket, onPocket }) {
   const query = usePin(joinedAt, id);
   const [text, setText] = useState("");
   const [problem, setProblem] = useState("");
@@ -70,7 +70,7 @@ export default function PinPage({ joinedAt, id, now, onPerson, onAnswer, onRemov
   };
   return (
     <div className="space-y-5">
-      <Post post={pin} now={now} dated onPerson={onPerson} onDelete={onDelete} onKeep={onKeep} />
+      <Post post={pin} now={now} dated onPerson={onPerson} onDelete={onDelete} onKeep={onKeep} pocket={pocket} onPocket={onPocket} />
       {answers.length ? (
         <ul aria-label="Answers" className="space-y-5 border-l border-[var(--st-border-strong)] pl-4">
           {answers.map((answer) => <Answer key={answer.id} answer={answer} now={now} onPerson={onPerson} onRemove={onRemoveAnswer} />)}

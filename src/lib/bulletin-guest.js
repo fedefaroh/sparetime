@@ -9,7 +9,7 @@ import { readStoredString, writeStoredString } from "./storage.js";
 
 export const BULLETIN_KEY = "sparetime.bulletin.guest";
 const GUEST = "guest"; // the one account there is
-const EMPTY = { made: 0, BulletinProfile: [], BulletinPost: [], BulletinAnswer: [], BulletinFollow: [] };
+const EMPTY = { made: 0, BulletinProfile: [], BulletinPost: [], BulletinAnswer: [], BulletinFollow: [], BulletinPocket: [] };
 const isRow = (row) => typeof row?.id === "string" && row.account_id === GUEST;
 
 /** The kept records, with anything damaged left out. */
@@ -28,6 +28,7 @@ export function parseGuest(raw) {
     BulletinPost: list(saved.BulletinPost).filter(({ text, posted_at }) => typeof text === "string" && Number.isFinite(posted_at)),
     BulletinAnswer: list(saved.BulletinAnswer).filter(({ text, pin_id, posted_at }) => typeof text === "string" && typeof pin_id === "string" && Number.isFinite(posted_at)),
     BulletinFollow: list(saved.BulletinFollow).filter(({ handle, followed_at }) => handle && asHandle(handle) === handle && Number.isFinite(followed_at)),
+    BulletinPocket: list(saved.BulletinPocket).filter(({ pin_id, kept_at }) => typeof pin_id === "string" && Number.isFinite(kept_at)),
   };
 }
 
@@ -78,7 +79,7 @@ const store = (name) => ({
   },
   count: async (query) => load()[name].filter((row) => fits(row, query)).length,
 });
-const entities = { BulletinProfile: store("BulletinProfile"), BulletinPost: store("BulletinPost"), BulletinAnswer: store("BulletinAnswer"), BulletinFollow: store("BulletinFollow") };
+const entities = { BulletinProfile: store("BulletinProfile"), BulletinPost: store("BulletinPost"), BulletinAnswer: store("BulletinAnswer"), BulletinFollow: store("BulletinFollow"), BulletinPocket: store("BulletinPocket") };
 const context = { user: { id: GUEST }, getBase44: () => ({ asServiceRole: { entities } }) };
 
 /** A handle to begin with: the name from Settings if it can be one. It can be changed. */
@@ -100,6 +101,8 @@ export const guestBulletin = {
   connections: (handle) => core.readConnections(context, handle),
   people: () => core.readPeople(context),
   find: (words) => core.find(context, words),
+  pocket: () => core.readPocket(context),
+  putInPocket: (id, on) => core.pocketPin(context, id, on),
   pin: (id) => core.readPin(context, id),
   counts: (ids) => core.countAnswers(context, ids),
   answer: (id, text) => core.answerPin(context, id, text),

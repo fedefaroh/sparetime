@@ -1,5 +1,6 @@
 // Bulletin's rules, shared by its screens and its server. No React.
 import { FIRST_PICTURE, PICTURE_IDS } from "./bulletin-pictures.js";
+import { PAGES, SEARCH_IDS } from "./internet-pages.js";
 import { cleanName } from "./person.js";
 import { RESIDENT_HANDLES } from "./bulletin-residents.js";
 import { findStation } from "./radio-stations.js";
@@ -16,7 +17,8 @@ export const PAGE = 20;
 export const HOURLY_POSTS = 10;
 export const HOURLY_ANSWERS = 30;
 export const MOST_FOLLOWS = 300;
-export const FIND_WITHIN = 300; // the newest pins that are looked through
+export const FIND_WITHIN = 500; // the newest pins, and people, that are looked through
+export const MOST_POCKET = 200;
 export const VISIT_GAP = 30 * 60_000; // ms: coming back sooner is still the same visit
 
 // Names that could pass for Sparetime itself or someone who runs it.
@@ -52,20 +54,30 @@ export const cleanPicture = (id) => (PICTURE_IDS.includes(id) ? id : FIRST_PICTU
 // What a post is written on, and what a page is papered with. The first of each is the plain one.
 export const PAPERS = [{ id: "plain", name: "Plain" }, { id: "lined", name: "Lined" }, { id: "squared", name: "Squared" }, { id: "typed", name: "Typed" }, { id: "night", name: "Night" }];
 export const PAPER_IDS = PAPERS.map(({ id }) => id);
-export const WALLPAPERS = [{ id: "none", name: "None" }, { id: "dots", name: "Dots" }, { id: "stars", name: "Stars" }, { id: "waves", name: "Waves" }, { id: "bricks", name: "Bricks" }, { id: "leaves", name: "Leaves" }, { id: "plaid", name: "Plaid" }, { id: "diamonds", name: "Diamonds" }];
+export const WALLPAPERS = [
+  ["none", "None"], ["dots", "Dots"], ["stars", "Stars"], ["waves", "Waves"], ["bricks", "Bricks"], ["leaves", "Leaves"], ["plaid", "Plaid"], ["diamonds", "Diamonds"], ["roses", "Roses"], ["teacups", "Teacups"], ["letters", "Letters"], ["clouds", "Clouds"],
+  ["midnight", "Midnight"], ["rainfall", "Rain"], ["rooftops", "Rooftops"], ["piano", "Piano"], ["mothwing", "Moths"], ["cords", "Cords"], ["tide", "Night tide"], ["tartan", "Tartan"], ["static", "Static"],
+].map(([id, name]) => ({ id, name }));
 const oneOf = (list, id) => (list.some((one) => one.id === id) ? id : list[0].id);
 export const cleanPaper = (id) => oneOf(PAPERS, id);
 export const cleanWallpaper = (id) => oneOf(WALLPAPERS, id);
 
 // The games whose results can be shared. Results live on each person's device, so they are
 // told, not proved: nothing on Bulletin ranks them.
-const GAMES = new Set(["falcon", "hangman", "chess", "tic-tac-toe", "roundhouse", "mothlight", "last-kick", "signal-room"]);
+const GAMES = new Set(["falcon", "hangman", "chess", "tic-tac-toe", "roundhouse", "mothlight", "last-kick", "signal-room", "dice", "exchange"]);
+// Things made here: 32 by 32, one bit each, as 256 hex digits. Never an image from outside.
+const MADE = new Set(["pixel-draw", "pattern-maker"]);
+const isMade = (text) => /^[0-9a-f]{256}$/.test(text ?? "") && /[^0]/.test(text);
+/** Whether an article can be shared: only those anyone can come across for themselves. */
+const isArticle = (id) => SEARCH_IDS.includes(id);
 /** What a post shares, if it is something Sparetime knows; else null. */
 export function cleanShare(share) {
   const { kind, id } = share ?? {};
   const title = cleanLine(share?.title, SHARED_TITLE);
   if (kind === "radio" && findStation(id)) return { kind, id, title: "", text: "" };
   if (kind === "result" && GAMES.has(id) && title) return { kind, id, title, text: "" };
+  if (kind === "drawing" && MADE.has(id) && isMade(share.text)) return { kind, id, title: "", text: share.text };
+  if (kind === "article" && isArticle(id)) return { kind, id, title: "", text: "" };
   if (kind !== "note") return null;
   const text = cut(cleanPost(share.text), SHARED_TEXT);
   return title || text ? { kind, id: "note", title, text } : null;
@@ -87,12 +99,23 @@ export function readAnswer(raw) {
   return lengthOf(text) > POST_LENGTH ? { problem: `Up to ${POST_LENGTH} characters.` } : { text };
 }
 
-/** Whether every one of `words` is somewhere in a pin or the name on it. */
-export function matches({ text, share, author }, words) {
-  const all = [text, share?.title, share?.text, author.name, `@${author.handle}`, share?.kind === "radio" ? findStation(share.id)?.name : ""].join(" ").toLowerCase();
+/** Whether every one of `words` is somewhere in someone's handle or name. */
+export const matchesPerson = ({ handle, name }, words) => words.every((word) => `${handle} ${name}`.toLowerCase().includes(word));
+/** People found, the nearest first: a handle or name that begins with what was asked, then the rest. */
+export const nearestFirst = (people, words) => people.map((person, at) => ({ person, at, near: [person.handle, ...person.name.toLowerCase().split(" ")].some((part) => part.startsWith(words[0])) ? 0 : 1 })).sort((a, b) => a.near - b.near || a.at - b.at).map(({ person }) => person);
+
+/** Whether every one of `words` is somewhere in a pin or what it shares. Who wrote it is a matter for matchesPerson. */
+export function matches({ text, share }, words) {
+  const all = [text, share?.title, share?.kind === "note" ? share.text : "", share?.kind === "article" ? PAGES[share.id]?.title : "", share?.kind === "radio" ? findStation(share.id)?.name : ""].join(" ").toLowerCase();
   return words.every((word) => all.includes(word));
 }
-export const wordsOf = (raw) => cleanLine(raw, 100).toLowerCase().split(" ").filter(Boolean);
+export const wordsOf = (raw) => cleanLine(raw, 100).toLowerCase().split(" ").map((word) => word.replace(/^@/, "")).filter(Boolean);
+/** `text` cut into { text, hit } pieces, for marking what was looked for. */
+export function markWords(text, words) {
+  if (!words.length) return [{ text, hit: false }];
+  const safe = words.map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return text.split(new RegExp(`(${safe.join("|")})`, "gi")).filter(Boolean).map((part) => ({ text: part, hit: words.includes(part.toLowerCase()) }));
+}
 
 export const readDetails = ({ name, about, away, picture, signature, station, wallpaper }) => ({
   name: cleanName(String(name ?? "").replace(INVISIBLE, " ")),

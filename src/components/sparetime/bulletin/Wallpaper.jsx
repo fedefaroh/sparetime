@@ -14,14 +14,14 @@ function tileUrl(id) {
   return made.get(id);
 }
 
-/** Something papered with one of the wallpapers; plain for "none". */
+/** Papers what is inside it with one of the wallpapers. With "none" it is only a box. */
 export default function Wallpaper({ id, className = "", children }) {
   const [image, setImage] = useState(undefined);
   useEffect(() => {
     setImage(id === "none" ? undefined : tileUrl(id));
   }, [id]);
   return (
-    <div className={`bg-[var(--st-surface-2)] ${className}`} style={{ backgroundImage: image, backgroundSize: TILE * 2, imageRendering: "pixelated" }}>
+    <div className={className} style={{ backgroundImage: image, backgroundSize: TILE * 2, imageRendering: "pixelated" }}>
       {children}
     </div>
   );

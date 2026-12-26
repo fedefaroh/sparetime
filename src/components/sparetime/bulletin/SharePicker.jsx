@@ -47,7 +47,7 @@ export default function SharePicker({ onChoose, onCancel }) {
             </li>
           ))}
       </ul>
-      {open ? null : <p className="text-sm leading-snug text-[var(--st-ink-soft)]">Notes you’ve written, games you’ve done well at and the radio are here. A shared note is a copy: changing the note later never changes your pin.</p>}
+      {open ? null : <p className="text-sm leading-snug text-[var(--st-ink-soft)]">Whatever you’ve written, drawn, played or found is here, from the apps you have. A shared note is a copy: changing the note later never changes your pin.</p>}
     </section>
   );
 }

@@ -9,6 +9,7 @@ import Line from "@/components/sparetime/bulletin/Line";
 import Masthead from "@/components/sparetime/bulletin/Masthead";
 import People from "@/components/sparetime/bulletin/People";
 import PinPage from "@/components/sparetime/bulletin/PinPage";
+import Pocket from "@/components/sparetime/bulletin/Pocket";
 import Profile from "@/components/sparetime/bulletin/Profile";
 import Trouble from "@/components/sparetime/bulletin/Trouble";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
@@ -20,6 +21,9 @@ import { accountState } from "@/lib/account";
 import { dayOf } from "@/lib/bulletin";
 import { keepDraft, readDraft } from "@/lib/bulletin-draft";
 import { RESIDENTS, isOn } from "@/lib/bulletin-residents";
+import { FIRST_PICTURE } from "@/lib/bulletin-pictures";
+import { dayPart } from "@/lib/day-part";
+import { greeting } from "@/lib/person";
 import { pauseRadio, playRadio, selectStation } from "@/lib/playback";
 
 const text = (value) => (typeof value === "string" || typeof value === "number" ? String(value) : null);
@@ -29,9 +33,9 @@ function placeOf(search) {
   const list = ["following", "followers"].includes(search.list) ? search.list : null;
   if (search.write) return { at: "write" };
   if (text(search.pin)) return { at: "pin", id: text(search.pin) };
-  if (text(search.find)) return { at: "find", words: text(search.find) };
+  if (text(search.find)) return { at: "find", words: text(search.find), section: ["people", "pins"].includes(search.in) ? search.in : null, oldest: search.order === "oldest" };
   if (who) return list ? { at: "list", who, list } : { at: "page", who };
-  return { at: ["people", "following"].includes(search.view) ? search.view : "board" };
+  return { at: ["people", "following", "pocket"].includes(search.view) ? search.view : "board" };
 }
 
 /**
@@ -46,13 +50,13 @@ export default function BulletinProgram() {
   const auth = useAuth();
   const state = accountState(auth);
   const bulletin = useBulletin(state === "guest" || state === "signed-in");
-  const { alone, me, visit, follows, setMe, write, save, keep, remove, follow, answer, removeAnswer } = bulletin;
+  const { alone, me, visit, follows, pocket, putInPocket, setMe, write, save, keep, remove, follow, answer, removeAnswer } = bulletin;
   const now = useMinute()?.getTime() ?? Date.now();
   const bodyRef = useRef(null);
   const [trail, setTrail] = useState([]); // the places behind this one, and how far down each was
   const returnTo = useRef(0);
   const profile = me.data;
-  const spot = JSON.stringify(place);
+  const spot = JSON.stringify(place.at === "find" ? { at: "find", words: place.words } : place); // choosing a section isn't going anywhere
 
   // Going on starts at the top; going back finds the same spot.
   useEffect(() => {
@@ -64,7 +68,7 @@ export default function BulletinProgram() {
   }, [spot]);
 
   const travel = (search) => navigate({ to: "/program/$programId", params: { programId: "bulletin" }, search, replace: true, state: true });
-  const searchOf = ({ at, who, list, id, words }) => ({ board: {}, following: { view: "following" }, people: { view: "people" }, write: { write: 1 }, page: { who }, list: { who, list }, pin: { pin: id }, find: { find: words } })[at];
+  const searchOf = ({ at, who, list, id, words, section, oldest }) => ({ board: {}, following: { view: "following" }, people: { view: "people" }, pocket: { view: "pocket" }, write: { write: 1 }, page: { who }, list: { who, list }, pin: { pin: id }, find: { find: words, ...(section ? { in: section } : {}), ...(oldest ? { order: "oldest" } : {}) } })[at];
   /** To one of the main places, leaving nothing behind. */
   const turn = (next) => {
     setTrail([]);
@@ -73,6 +77,7 @@ export default function BulletinProgram() {
   /** Further in, with a way back. */
   const go = (next) => {
     if (JSON.stringify(next) === spot) return;
+    if (next.at === "find" && place.at === "find") return travel(searchOf(next)); // one search after another is one place
     setTrail((behind) => [...behind, { place, top: bodyRef.current?.scrollTop ?? 0 }].slice(-30));
     travel(searchOf(next));
   };
@@ -88,6 +93,7 @@ export default function BulletinProgram() {
     if (act === "go") return void go({ at: "page", who: handle });
     if (act === "me") return void turn({ at: "page", who: profile.handle });
     if (act === "find") return void go({ at: "find", words });
+    if (act === "pocket") return void go({ at: "pocket" });
     if (act === "tune") {
       selectStation(station.id);
       playRadio();
@@ -122,21 +128,22 @@ export default function BulletinProgram() {
       <button type="button" aria-current={current ? "page" : undefined} onClick={() => turn(next)} className={`st-hand st-button ${current ? "st-on" : ""}`}>{label}</button>
     );
     const onPerson = (handle) => go({ at: "page", who: handle });
-    const pins = { onPerson, onOpen: (id) => go({ at: "pin", id }), onDelete: remove, onKeep: keep };
+    const pins = { pocket, onPocket: putInPocket, onPerson, onOpen: (id) => go({ at: "pin", id }), onDelete: remove, onKeep: keep };
     const places = {
-      board: () => <Board key={place.at} joinedAt={joinedAt} following={place.at === "following"} lastVisit={lastVisit} now={now} onFollowing={(on) => turn({ at: on ? "following" : "board" })} onWrite={() => turn({ at: "write" })} onPeople={() => turn({ at: "people" })} {...pins} />,
+      board: () => <Board key={place.at} joinedAt={joinedAt} following={place.at === "following"} lastVisit={lastVisit} now={now} settled={profile.picture !== FIRST_PICTURE || Boolean(profile.about) || profile.wallpaper !== "none"} followsAny={follows.size > 0} onPage={() => turn({ at: "page", who: profile.handle })} onFollowing={(on) => turn({ at: on ? "following" : "board" })} onWrite={() => turn({ at: "write" })} onPeople={() => turn({ at: "people" })} {...pins} />,
       people: () => <People joinedAt={joinedAt} alone={alone} follows={follows} onPerson={onPerson} onFollow={follow} />,
       write: () => <Compose profile={profile} now={now} alone={alone} onWrite={write} onCancel={() => turn({ at: "board" })} onPosted={() => turn({ at: "board" })} />,
-      page: () => <Profile key={place.who} joinedAt={joinedAt} handle={place.who} now={now} alone={alone} follows={follows} onFollow={follow} onList={(list) => go({ at: "list", who: place.who, list })} onSave={save} onSaved={(next) => next.handle !== place.who && turn({ at: "page", who: next.handle })} {...pins} />,
+      page: () => <Profile key={place.who} joinedAt={joinedAt} handle={place.who} now={now} alone={alone} follows={follows} onFollow={follow} onList={(list) => go({ at: "list", who: place.who, list })} onPocketed={() => go({ at: "pocket" })} onSave={save} onSaved={(next) => next.handle !== place.who && turn({ at: "page", who: next.handle })} {...pins} />,
       list: () => <Connections joinedAt={joinedAt} handle={place.who} list={place.list} me={profile} follows={follows} onPerson={onPerson} onFollow={follow} onList={(list) => travel(searchOf({ ...place, list }))} />,
-      pin: () => <PinPage key={place.id} joinedAt={joinedAt} id={place.id} now={now} onPerson={onPerson} onAnswer={answer} onRemoveAnswer={removeAnswer} onDelete={async (id) => { await remove(id); back(); }} onKeep={keep} />,
-      find: () => <Found joinedAt={joinedAt} words={place.words} now={now} {...pins} />,
+      pin: () => <PinPage key={place.id} joinedAt={joinedAt} id={place.id} now={now} onPerson={onPerson} onAnswer={answer} onRemoveAnswer={removeAnswer} onDelete={async (id) => { await remove(id); back(); }} onKeep={keep} pocket={pocket} onPocket={putInPocket} />,
+      find: () => <Found joinedAt={joinedAt} words={place.words} section={place.section} oldest={place.oldest} now={now} me={profile} follows={follows} onFollow={follow} onSection={(section) => travel(searchOf({ ...place, section }))} onOldest={(oldest) => travel(searchOf({ ...place, section: "pins", oldest }))} {...pins} />,
+      pocket: () => <Pocket joinedAt={joinedAt} now={now} {...pins} />,
     };
-    const deep = ["pin", "find", "list"].includes(place.at) || (place.at === "page" && !onPage);
+    const deep = ["pin", "find", "list", "pocket"].includes(place.at) || (place.at === "page" && !onPage);
     inside = (
-      <div className="space-y-5">
-        <Masthead>@{profile.handle} · {here} on the line{lastVisit ? ` · Last here ${dayOf(lastVisit, now)}` : " · Your first visit"}</Masthead>
-        <Line people={RESIDENTS} spot={spot} onLine={onLine} />
+      <div className="space-y-6">
+        <Masthead greeting={greeting(dayPart(new Date(now)), profile.name)}>{here} on the line. {lastVisit ? `You were last here ${dayOf(lastVisit, now)}.` : "It’s good to have you."}</Masthead>
+        <Line people={RESIDENTS} spot={spot} words={place.at === "find" ? place.words : ""} onLine={onLine} />
         <nav aria-label="Bulletin" className="flex flex-wrap gap-2">
           {tab("Board", place.at === "board" || place.at === "following", { at: "board" })}
           {tab("People", place.at === "people", { at: "people" })}
@@ -152,7 +159,7 @@ export default function BulletinProgram() {
 
   return (
     <ProgramWindow title="Bulletin" onClose={closeProgram} bodyRef={bodyRef}>
-      <div className="mx-auto w-full max-w-[40rem]">{inside}</div>
+      <div className="st-bulletin mx-auto w-full max-w-[42rem]">{inside}</div>
     </ProgramWindow>
   );
 }

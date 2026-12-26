@@ -4,11 +4,12 @@ import { asHandle } from "./bulletin.js";
 import { STATIONS } from "./radio-stations.js";
 
 export const COMMANDS = [
-  { say: "find rain", does: "Every pin with that word in it" },
+  { say: "rain", does: "Anything you type: people who go by it, and pins that say it" },
   { say: "go ines", does: "Someone’s page" },
   { say: "follow oda", does: "Patch a cord through to someone. unfollow takes it out" },
   { say: "who", does: "Who is on the line right now" },
   { say: "new", does: "Start a pin, with or without its first words" },
+  { say: "pocket", does: "The pins you’ve kept for yourself" },
   { say: "tune hearth", does: "Put a station on. stop turns it off" },
   { say: "board", does: "Everyone’s pins. following shows only theirs, me is your page" },
 ];
@@ -26,7 +27,7 @@ const person = (people, words) => near(people, words, ({ handle, name }) => [han
 
 /**
  * What a typed line asks for: { act, ... }. `people` are those who can be named by name.
- * A line that is no command is a person if it names one, else words to find.
+ * A line that is no command is what to look for: people, and pins. "@ines_light" goes straight there.
  */
 export function readLine(raw, people) {
   const line = String(raw ?? "").trim().replace(/^[/>]+\s*/, "");
@@ -43,6 +44,7 @@ export function readLine(raw, people) {
     case "following": if (!rest) return { act: "following" }; break;
     case "who": case "people": case "exchange": if (!rest) return { act: "people" }; break;
     case "me": case "mine": if (!rest) return { act: "me" }; break;
+    case "pocket": if (!rest) return { act: "pocket" }; break;
     case "stop": case "hush": if (!rest) return { act: "stop" }; break;
     case "new": case "write": case "pin": return { act: "new", text: rest };
     case "go": case "see": case "page": return who("go");
@@ -55,6 +57,6 @@ export function readLine(raw, people) {
     }
     default:
   }
-  const named = line.startsWith("@") ? asHandle(line) : near(people, line, ({ handle, name }) => [handle, name || handle])?.handle;
-  return named ? { act: "go", handle: named } : { act: "find", words: line };
+  const exact = line.startsWith("@") && people.find(({ handle }) => handle === asHandle(line));
+  return exact ? { act: "go", handle: exact.handle } : { act: "find", words: line };
 }

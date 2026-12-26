@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useHydrated, useNavigate } from "@tanstack/react-router";
+import { useHydrated, useNavigate, useSearch } from "@tanstack/react-router";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import ArticlePage from "@/components/sparetime/internet/ArticlePage";
 import SearchHome from "@/components/sparetime/internet/SearchHome";
@@ -33,7 +33,8 @@ export default function InternetProgram() {
     readSnapshot(peekReturn("internet") ?? (hydrated ? currentEntryReturn() : null)),
   );
   const positions = useRef(restored?.positions ?? {});
-  const [stack, setStack] = useState(restored?.stack ?? []); // [] is the search page
+  const { page: asked } = useSearch({ strict: false }); // an article someone shared
+  const [stack, setStack] = useState(restored?.stack ?? (typeof asked === "string" && Object.hasOwn(PAGES, asked) ? [asked] : [])); // [] is the search page
   const [moved, setMoved] = useState(Boolean(restored));
   const [query, setQuery] = useState(restored?.query ?? "");
   // Pages whose text has already come in; a restored page counts as seen.
