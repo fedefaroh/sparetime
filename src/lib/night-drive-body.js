@@ -70,10 +70,19 @@ export function drawBody(p, id, eye, pose) {
   const paint = body.paint * (0.35 + light);
   const tone = (base) => ([, up, back]) => 0.03 + base * (0.5 + Math.max(0, up) * 0.75 + Math.max(0, -back) * 0.3);
   solid(extrude(body.lower, half, half - 0.02), [0, 0.6, 0], tone(paint));
-  // The wheels nearest this side stand in front of the paint.
+  // The side that's turned to you: its arches, its door, and the wheels standing in front of the paint.
   const facing = sin * carZ - cos * carX;
   const near = Math.sign(facing);
-  if (Math.abs(facing) > half) for (const [right, forward, turn] of wheels) if (Math.sign(right) === near) wheel(right, forward, turn, 0.28 + light * 0.4);
+  const seenSide = Math.abs(facing) > half;
+  const beside = (points, value, out = half) => flat(points.map(([forward, up]) => [near * (out + 0.005), up, forward]), value);
+  if (seenSide) {
+    for (const forward of body.axles) beside(Array.from({ length: 9 }, (_, i) => [forward + Math.cos((i / 8) * Math.PI) * (tyre + 0.1), tyre + Math.sin((i / 8) * Math.PI) * (tyre + 0.1)]), 0.02);
+    beside([[-1.6, 0.3], [1.6, 0.3], [1.6, 0.37], [-1.6, 0.37]], 0.03);
+    for (const [from, to] of [[0.62, 0.66], [-0.42, -0.38]]) beside([[from, 0.38], [to, 0.38], [to, 0.88], [from, 0.88]], paint * 0.35);
+    beside([[-0.34, 0.76], [-0.16, 0.76], [-0.16, 0.8], [-0.34, 0.8]], paint * 1.8 + 0.1);
+    beside([[-1.6, 0.84], [1.2, 0.84], [1.2, 0.87], [-1.6, 0.87]], paint * 1.5 + 0.05);
+  }
+  if (seenSide) for (const [right, forward, turn] of wheels) if (Math.sign(right) === near) wheel(right, forward, turn, 0.28 + light * 0.4);
   const cabin = extrude(body.cabin, foot, roof);
   solid(cabin, [0, 1.1, -0.4], tone(paint * 0.95));
   // Glass: each side of the cabin again, drawn in from its edges.
@@ -84,10 +93,30 @@ export function drawBody(p, id, eye, pose) {
   const glass = cabin.filter((face, i) => i < 2 || Math.min(...face.map(([, up]) => up)) < 1 && Math.max(...face.map(([, up]) => up)) > 1.3);
   solid(glass.map(inside), [0, 1.1, -0.4], () => (x, y) => 0.045 + light * 0.1 + ((x + y) % 9 < 2 ? 0.05 : 0));
 
+  if (seenSide) {
+    const wall = (up) => foot + ((roof - foot) * (up - 0.9)) / 0.52;
+    const pillar = (from, to) => flat([[near * (wall(0.94) + 0.01), 0.94, from], [near * (wall(0.94) + 0.01), 0.94, to], [near * (wall(1.36) + 0.01), 1.36, to], [near * (wall(1.36) + 0.01), 1.36, from]], paint * 0.8 + 0.03);
+    pillar(-0.45, -0.33);
+  }
+  // Mirrors, and an aerial that leans back.
+  for (const side of [-1, 1]) flat([[side * 0.78, 0.93, 0.52], [side * 0.95, 0.93, 0.5], [side * 0.95, 1.05, 0.5], [side * 0.78, 1.05, 0.52]], paint * 0.9 + 0.05);
+  const [wireFoot, wireTop] = [seen(place([0.4, 1.41, -0.1])), seen(place([0.42, 1.95, -0.5]))];
+  p.line(...wireFoot, ...wireTop, 0.16 + light * 0.2);
+
   if (Math.cos(yaw) * carZ + Math.sin(yaw) * carX < 0.6) return;
+  // Whoever's driving, against the light of the dials, and the wiper on the back window.
+  const [headX, headY] = seen(place([-0.27, 1.12, -1.3]));
+  const metre = eye.reach / carZ;
+  p.glow(headX, headY + 0.06 * metre, 0.36 * metre, 0.16);
+  p.disc(headX, headY, 0.115 * metre, 0.012);
+  p.shape([[-0.13, 0.2], [0.13, 0.2], [0.1, 0.1], [-0.1, 0.1]].map(([dx, dy]) => [headX + dx * metre, headY + dy * metre]), 0.012);
+  p.line(...seen(place([0.02, 0.95, -1.6])), ...seen(place([0.3, 1.16, -1.46])), 0.02);
   const panel = (left, right, low, high, value) => flat([[left, low, REAR], [right, low, REAR], [right, high, REAR], [left, high, REAR]], value);
   panel(-half + 0.02, half - 0.02, 0.32, 0.44, 0.06);
   panel(-half + 0.06, half - 0.06, 0.85, 0.9, paint * 1.5 + 0.06);
+  panel(-half + 0.02, half - 0.02, 0.43, 0.45, 0.2 + light * 0.5);
+  panel(-0.1, 0.1, 0.74, 0.79, 0.04);
+  if (pose.reversing) panel(0.28, 0.36, 0.6, 0.78, 1.2);
   panel(-0.25, 0.25, 0.5, 0.64, 0.5 + light * 0.4);
   panel(-0.19, 0.19, 0.55, 0.59, 0.05);
   for (const side of [-1, 1]) {

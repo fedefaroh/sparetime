@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CARS, createDrive, milesAnHour, speedOf, step } from "../src/lib/night-drive.js";
-import { HALF_ROAD, ROADS, SEG, VERGE, along, slopeAt } from "../src/lib/night-drive-roads.js";
+import { HALF_ROAD, ROADS, SEG, VERGE, along, nameAt, slopeAt } from "../src/lib/night-drive-roads.js";
 import { createCamera, drawDrive, follow } from "../src/lib/night-drive-draw.js";
+import { KINDS, drawPlace } from "../src/lib/night-drive-places.js";
 import { dashParts } from "../src/lib/night-drive-dash.js";
 import { Light } from "../src/lib/night-drive-light.js";
 import { addTime, drivesText, keepDrive, keptDrive, parseDrives, timeText } from "../src/lib/night-drive-saved.js";
@@ -49,6 +50,33 @@ test("the hill road goes once round and meets itself", () => {
     assert.ok(Math.abs(HILL.bend[i]) * (HALF_ROAD + VERGE) < 0.6, `folds over itself at ${i * SEG}`);
   }
   assert.ok(HILL.boards.some((side) => side === 1) && HILL.boards.some((side) => side === -1));
+});
+
+test("every part of the road has a name, and what stands by it stands clear", () => {
+  assert.equal(nameAt(HILL, 0), "The last houses");
+  assert.equal(nameAt(HILL, 900), "The second hairpin");
+  assert.equal(nameAt(HILL, HILL.length * 2 + 2900), "The bridge");
+  assert.equal(nameAt(HILL, -5), "The last houses");
+  HILL.names.forEach(([from], i) => assert.ok(from < HILL.length && (!i || from > HILL.names[i - 1][0])));
+  for (const { kind, out } of Object.values(HILL.landmarks).flat()) {
+    assert.ok(KINDS.includes(kind), kind);
+    assert.ok(Math.abs(out) > HALF_ROAD + VERGE, `${kind} is off the road`);
+  }
+  // Nothing is built on a bank or over a drop.
+  for (const [i, things] of Object.entries(HILL.landmarks)) for (const { kind, out } of things) assert.ok(Math.abs(HILL.land[out > 0 ? 1 : 0][i]) < 0.6, `${kind} at ${i * SEG}`);
+});
+
+test("every landmark draws, near and far", () => {
+  for (const kind of KINDS) for (const scale of [0.8, 6, 40]) {
+    const picture = new Light(120, 90);
+    drawPlace(picture, kind, [60, 80, scale], 0.3, 90, 0.8, -1);
+    assert.ok(picture.level.every(Number.isFinite) && (scale < 2 || picture.level.some((value) => value > 0)), kind);
+  }
+});
+
+test("the sky turns smoothly with the road, even in a hairpin", () => {
+  const facing = (at) => HILL.heading[Math.floor(at / SEG)] + HILL.bend[Math.floor(at / SEG)] * (at % SEG);
+  for (let at = 680; at < 970; at += 0.25) assert.ok(Math.abs(facing(at + 0.25) - facing(at)) < 0.025, `${at}`);
 });
 
 test("nothing moves until the car does, and then the clock runs", () => {

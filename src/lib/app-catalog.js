@@ -134,7 +134,7 @@ const ENTRIES = [
     blurb: "One small car, the hill road, and the rain.",
     note: "Free",
     details: [
-      "A road out of the last houses, up round two hairpins, through a wood and home past the farm walls. It’s night and it’s raining, and all you can see is what your headlights fall on.",
+      "A road out of the last houses, up round two hairpins, through a wood and home past the farm walls. On one side the hill, on the other the drop, with a chapel, a river and some standing stones to know it by. It’s night and it’s raining, and you see what your headlights fall on.",
       "The car slides if you ask too much of it, and comes back if you let it. Brake before the bend, not in it. Hit a wall hard and you lose a headlight, until you’re back at the houses.",
       "See it from behind or from inside, with Radio on the dashboard. Your best time round is kept on this device.",
     ],

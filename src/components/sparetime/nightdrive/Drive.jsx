@@ -11,7 +11,7 @@ import { KNOCK, step } from "@/lib/night-drive";
 import { dashParts } from "@/lib/night-drive-dash";
 import { createCamera, drawDrive, follow } from "@/lib/night-drive-draw";
 import { Light } from "@/lib/night-drive-light";
-import { findRoad } from "@/lib/night-drive-roads";
+import { findRoad, nameAt } from "@/lib/night-drive-roads";
 import { timeText } from "@/lib/night-drive-saved";
 import { recallRadio, selectStation, toggleRadio, useRadio } from "@/lib/playback";
 import { STATIONS, stationIndex } from "@/lib/radio-stations";
@@ -34,6 +34,7 @@ export default function Drive({ drive, startPaused, inside, best, onView, onLap,
   const [camera] = useState(createCamera);
   const [clock, setClock] = useState(drive.time);
   const [moved, setMoved] = useState(drive.moved);
+  const [where, setWhere] = useState(() => nameAt(findRoad(drive.road), drive.at));
   const [news, setNews] = useState(null); // { text }, for a moment
   const driving = state === "driving";
   const road = findRoad(drive.road);
@@ -128,7 +129,10 @@ export default function Drive({ drive, startPaused, inside, best, onView, onLap,
         lampBreakSound();
         setNews({ text: `${lampLine(drive.lamps)} It’ll be mended at the last houses.` });
       }
-      if (drive.ticks % 6 === 0) setClock(drive.time);
+      if (drive.ticks % 6 === 0) {
+        setClock(drive.time);
+        setWhere(nameAt(road, drive.at));
+      }
     },
     onDraw: draw,
     onAway: pause,
@@ -149,7 +153,7 @@ export default function Drive({ drive, startPaused, inside, best, onView, onLap,
           <p className="text-sm tabular-nums text-[var(--st-ink-soft)]">{best === null ? road.name : `Best ${timeText(best)}`}</p>
         </div>
         <div className="flex gap-2">
-          <button type="button" onClick={onView} className="st-hand st-button">{inside ? "See it from behind" : "See it from inside"}</button>
+          <button type="button" onClick={onView} className="st-hand st-button">{inside ? "From behind" : "From inside"}</button>
           <button type="button" disabled={!driving} onClick={pause} className="st-hand st-button">Pause</button>
         </div>
       </div>
@@ -173,7 +177,7 @@ export default function Drive({ drive, startPaused, inside, best, onView, onLap,
         {driving ? null : <GameOverlay title="Paused" actions={[{ label: "Carry on", onClick: resume }, { label: "Start again", onClick: onAgain }]} />}
       </div>
       <p role="status" className="min-h-[1.5rem] text-center text-sm text-[var(--st-ink-soft)]">
-        {news ? <span className="text-[var(--st-ink)]">{news.text}</span> : moved ? road.about : (
+        {news ? <span className="text-[var(--st-ink)]">{news.text}</span> : moved ? where : (
           <>
             <span className="st-with-keys">Up to go, Down to brake, Left and Right to steer. Space is the handbrake.</span>
             <span className="st-with-thumbs">Your left thumb steers, from wherever you put it. The right side brakes. The car goes by itself.</span>

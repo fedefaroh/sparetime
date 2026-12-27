@@ -5,24 +5,29 @@ import { milesAnHour } from "./night-drive.js";
 export function dashParts(width, height) {
   const small = width < 250;
   const tight = width < 176; // the narrowest phones: the wheel moves over for the radio
+  // A phone held upright has the height for the radio to sit above the wheel, not beside it.
+  const lift = small && height > 190 ? 40 : 0;
   const box = small ? { width: 78, height: 30 } : { width: 96, height: 28 };
-  const radio = { ...box, x: width - box.width - (small ? 6 : Math.round(width * 0.08)), y: height - box.height - 9, next: small ? 24 : 22 };
+  const radio = { ...box, x: width - box.width - (small ? 6 : Math.round(width * 0.08)), y: height - box.height - 9 - lift, next: small ? 24 : 22 };
   return {
-    wheel: { x: tight ? 22 : small ? 46 : Math.round(width * 0.23), y: height + 10, radius: tight ? 34 : small ? 40 : 46 },
+    lift,
+    wheel: lift ? { x: Math.round(width * 0.36), y: height + 8, radius: 38 } : { x: tight ? 22 : small ? 46 : Math.round(width * 0.23), y: height + 10, radius: tight ? 34 : small ? 40 : 46 },
     dials: small ? [] : [Math.round(width * 0.23) + 68, Math.round(width * 0.23) + 104].filter((x) => x < radio.x - 20),
     radio,
   };
 }
 
-export function drawDash(p, drive, { radio, still }) {
+export function drawDash(p, drive, { radio, still, passing = 0 }) {
   const { width, height } = p;
-  const { wheel, dials, radio: box } = dashParts(width, height);
+  const { wheel, dials, lift, radio: box } = dashParts(width, height);
   const body = 0.045;
-  const top = height - 47;
+  const edge = height - lift; // where the dashboard would end if the radio weren't above the wheel
+  const top = edge - 47;
   p.shape([[0, 0], [width * 0.045, 0], [0, height * 0.4]], body * 0.7);
   p.shape([[width, 0], [width * 0.955, 0], [width, height * 0.4]], body * 0.7);
   p.rect(width / 2 - 26, 2, 52, 15, 0.02);
   p.rect(width / 2 - 24, 4, 48, 11, 0.1);
+  drawMirror(p, width / 2, 4, drive);
 
   // Drops gather, and the wipers take them away.
   const sweep = still ? 0 : (drive.ticks % 96) / 96;
@@ -41,7 +46,18 @@ export function drawDash(p, drive, { radio, still }) {
     p.line(foot + 1, top, x + 1, Math.min(top, y), 0.13);
   }
 
-  p.shape([[0, height - 41], [width * 0.13, height - 49], [width * 0.45, height - 54], [width * 0.82, height - 50], [width, height - 43], [width, height], [0, height]], (x, y) => body + (y < height - 45 ? 0.05 : 0));
+  // The bonnet, with whatever light there is lying along it.
+  if (height > 150) {
+    p.shape([[width * 0.03, top + 4], [width * 0.1, top - 4], [width * 0.3, top - 8], [width * 0.62, top - 8], [width * 0.88, top - 4], [width * 0.97, top + 4]], 0.07 + passing * 0.12);
+    p.line(width * 0.3, top - 8, width * 0.62, top - 8, 0.3 + passing * 0.4);
+    p.line(width * 0.1, top - 4, width * 0.3, top - 8, 0.2 + passing * 0.3);
+    p.line(width * 0.62, top - 8, width * 0.88, top - 4, 0.2 + passing * 0.3);
+  }
+
+  p.shape([[0, edge - 41], [width * 0.13, edge - 49], [width * 0.45, edge - 54], [width * 0.82, edge - 50], [width, edge - 43], [width, height], [0, height]], (x, y) => body + passing * 0.05 + (y < edge - 45 ? 0.05 : 0));
+  // Air vents at either end, and the seam along the front.
+  if (!lift) for (const x of [4, width - 18]) for (let k = 0; k < 4; k += 1) p.rect(x, edge - 34 + k * 3, 14, 1, 0.13);
+  p.line(0, edge - (lift ? 4 : 12), width, edge - (lift ? 4 : 12), 0.02);
 
   const miles = milesAnHour(drive);
   dials.forEach((x, index) => {
@@ -57,14 +73,30 @@ export function drawDash(p, drive, { radio, still }) {
     p.disc(x, y, 2, 0.8);
     p.text(x - 5, y + 9, index ? "RPM" : "MPH", 0.6);
   });
+  // The gear between the dials, and a warning when a lamp is out.
+  if (dials.length === 2) p.text((dials[0] + dials[1]) / 2 - 1, height - 43, drive.ahead < -0.3 ? "R" : String(drive.gear + 1), 0.9);
+  if (dials.length && drive.lamps.includes(false)) p.text((dials[0] + dials.at(-1)) / 2 - 7, height - 7, "LAMP", 1);
   if (!dials.length) {
     const words = String(miles);
-    p.text(box.x + box.width - words.length * 8 + 1, box.y - 13, words, 0.02, 2);
-    p.text(box.x + box.width - words.length * 8, box.y - 14, words, 1, 2);
+    const size = lift ? 3 : 2;
+    const [x, y] = [box.x + box.width - words.length * size * 4, lift ? height - 24 : box.y - 14];
+    p.text(x + 1, y + 1, words, 0.02, size);
+    p.text(x, y, words, 1, size);
   }
 
   if (radio) drawRadio(p, box, radio);
   drawWheel(p, wheel, drive.steer * 0.95 + drive.wheel * 0.5);
+}
+
+/** What's behind you: the road going away, and red on it when you brake. */
+function drawMirror(p, middle, y, drive) {
+  const [red, foot] = [drive.braking && drive.moved ? 0.3 : 0.07, y + 11];
+  for (let j = 4; j < 11; j += 1) p.rect(middle - 2 - (j - 4) * 2.6, y + j, 4 + (j - 4) * 5.2, 1, 0.06 + red * (j / 10));
+  for (let k = 0; k < 4; k += 1) {
+    const near = 1 - ((((drive.at + k * 9) % 36) + 36) % 36) / 36;
+    const out = 3 + near ** 3 * 21;
+    for (const side of [-1, 1]) if (out < 23) p.rect(middle + side * out, foot - 7 + near ** 3 * 4, 1, 1 + near ** 3 * 2, 0.35 + near * 0.3);
+  }
 }
 
 function drawRadio(p, { x, y, width, height, next }, { on, name, dial }) {
