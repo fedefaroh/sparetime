@@ -144,3 +144,11 @@ export function fightSound(events) {
     }
   }
 }
+
+/** Windowsill: a can tipped over the soil, a seed pushed in, scissors, and a pot turned on the stone. */
+export function sillSound(what) {
+  if (what === "water") for (let n = 0; n < 9; n += 1) rustle({ after: n * 0.075, length: 0.07, pitch: 900 + (n % 3) * 260, sharp: 2.4, level: 0.09, fade: 3 });
+  else if (what === "sow") rustle({ length: 0.09, pitch: 380, sharp: 1.2, level: 0.2, fade: 4 });
+  else if (what === "pick") [0, 0.07].forEach((after) => rustle({ after, length: 0.025, pitch: 2600, sharp: 3, level: 0.14, fade: 6 }));
+  else if (what === "turn") stroke({ length: 0.3, pitch: 420, to: 360, level: 0.1, soft: true });
+}

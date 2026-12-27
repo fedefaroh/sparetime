@@ -1,6 +1,7 @@
 // Every app's App Store cover: a scene somewhere in the valley outside Sparetime's
 // window, 160 by 120. The Alder Street mast is somewhere in each one.
 import { pip } from "./deck.mjs";
+import { drawPlant, drawPot } from "../../src/lib/windowsill-draw.js";
 import { PixelBuffer, limb, mast, poly, ring, seeded, text } from "./kit.mjs";
 const W = 160, H = 120;
 const land = (p, f, light, haze = 0.2) => { for (let x = 0; x < W; x++) { const t = f(x); for (let y = Math.round(t); y < H; y++) p.shade(x, y, light + ((y - t) / H) * haze); } };
@@ -173,6 +174,27 @@ export const COVERS = {
     // the ones still to go up
     lay(face, [16, 95], [30, 99], [5, 112]); pip(p, 3, 15, 102); lay(back, [133, 95], [147, 99], [122, 112]);
     land(p, (x) => 116 + Math.sin(x * 0.09) * 1.5, 0.05, 0); for (let x = 0; x < W; x += 2) p.line(x, 117, x + (r() - 0.5) * 3, 111 + r() * 4, 13);
+  },
+  windowsill(p) {
+    // from the street at night: one lit window, somebody watering, and a vine that has got out and is coming down the wall
+    const r = seeded(29); p.wash(0, 0, W, H, (x, y) => 0.13 + Math.max(0, 0.2 - Math.hypot(x - 80, y - 55) / 520));
+    for (let y = 0, j = 0; y < H; y += 5, j++) for (let x = -(j % 2) * 6; x < W; x += 12) { p.rect(x, y, 12, 1, 13); p.rect(x, y, 1, 5, 13); if (r() > 0.8) p.wash(x + 1, y + 1, 11, 4, 0.08 + r() * 0.24); }
+    // the window and the room
+    p.rect(22, 0, 117, 98, 13); p.rect(24, 0, 113, 97, 204); p.rect(26, 0, 109, 97, 13); p.wash(27, 0, 107, 97, (x, y) => 0.97 - Math.hypot(x - 58, y - 22) / 210);
+    p.rect(74, 0, 2, 13, 13); poly(p, [[69, 12], [81, 12], [90, 22], [60, 22]], 13); p.rect(61, 22, 29, 1, 122); p.disc(75, 24, 3, 247);
+    p.rect(30, 30, 17, 1, 122); for (const [x, h, g] of [[31, 9, 84], [34, 11, 122], [37, 8, 163], [39, 10, 84], [43, 9, 122]]) p.rect(x, 30 - h, 2, h, g);
+    // whoever lives here, and the can
+    poly(p, [[106, 98], [104, 72], [110, 60], [119, 56], [130, 58], [134, 66], [134, 98]], 13); p.disc(119, 44, 9, 13); p.disc(127, 38, 5, 13); p.rect(116, 50, 8, 9, 13); p.disc(116, 45, 6, 84); p.set(112, 45, 13); p.line(110, 48, 113, 49, 13); for (let x = 111; x < 126; x++) p.rect(x, 36 + Math.abs(x - 118) * 0.4, 1, 6, 13);
+    limb(p, 111, 65, 98, 58, 4, 3, 13); limb(p, 111, 65, 98, 58, 2.6, 1.8, 84); poly(p, [[88, 50], [100, 50], [101, 62], [87, 62]], 13); poly(p, [[89, 51], [99, 51], [100, 61], [88, 61]], 163); p.line(88, 57, 78, 49, 13); p.line(88, 58, 78, 50, 204); p.line(88, 59, 78, 51, 13); p.line(77, 47, 76, 52, 13); for (let a = 0; a < 3.2; a += 0.1) p.set(95 + Math.cos(a) * 5, 50 - Math.sin(a) * 5, 13);
+    for (let i = 0; i < 26; i++) { const t = r(); p.set(76 - t * 5 + (r() - 0.5) * 4, 52 + t * 22, i % 3 ? 122 : 13); }
+    // the sill and what is on it
+    p.rect(14, 97, 133, 8, 13); p.wash(15, 98, 131, 5, (x, y) => 0.86 - y * 0.08); p.rect(15, 98, 131, 1, 247);
+    drawPlant(p, "sunflower", 42, 76, 1, 0.3); drawPlant(p, "geranium", 71, 76, 0.84, -0.4); drawPot(p, 2, 42, 76); drawPot(p, 1, 71, 76); drawPot(p, 0, 102, 76);
+    // the vine
+    let [x, y] = [97, 77]; for (let i = 0; i < 74; i++) { const t = i / 74; x += t < 0.42 ? 1.42 : Math.sin(i * 0.35) * 0.8 - 0.35; y += t < 0.2 ? -0.35 : t < 0.42 ? 0.7 : 0.85; p.rect(x - 1, y, 3, 2, 13); p.set(x, y, 163); if (i % 6 === 3) { const s = i % 12 === 3 ? -1 : 1; p.disc(Math.round(x + s * 4), Math.round(y), 3, 13); p.disc(Math.round(x + s * 4), Math.round(y), 2, i % 4 === 3 ? 122 : 163); p.set(x + s * 4, y, 204); } if ([28, 47, 66].includes(i)) { p.disc(Math.round(x + 7), Math.round(y - 1), 6, 13); p.disc(Math.round(x + 7), Math.round(y - 1), 5, 247); for (let a = 0; a < 5; a++) p.line(x + 7, y - 1, x + 7 + Math.cos(a * 1.257) * 4, y - 1 + Math.sin(a * 1.257) * 4, 204); p.set(x + 7, y - 1, 13); } }
+    // the light on the wall under it, and a cat who has noticed
+    for (let j = 105; j < H; j++) for (let i = 20 - (j - 105); i < 118; i++) if ((i + j * 3) % 4 === 0) p.set(i, j, 84);
+    p.rect(0, 116, W, 4, 13); for (const [a, b, c] of [[30, 110, 4], [33, 107, 3]]) p.disc(a, b, c, 13); p.rect(27, 110, 9, 7, 13); p.disc(33, 104, 3, 13); p.set(31, 100, 13); p.set(35, 100, 13); p.rect(31, 101, 1, 2, 13); p.rect(35, 101, 1, 2, 13); p.set(32, 103, 247); p.set(35, 103, 247); for (let a = 0; a < 8; a++) p.set(26 - a, 115 - Math.round(Math.sin(a * 0.45) * 3), 13);
   },
   "music-box"(p) {
     // the paper comes out of the box, over the table and away up the valley, and its holes go up as stars

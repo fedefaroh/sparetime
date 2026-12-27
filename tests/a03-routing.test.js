@@ -18,9 +18,9 @@ const entries = [...block.matchAll(/^\s*"?([a-z0-9-]+)"?:\s*(\w+),\s*$/gm)].map(
 const registryIds = entries.map(([id]) => id);
 const desktopCatalog = [...RESERVED_PROGRAMS, MORE_PROGRAMS, SETTINGS_PROGRAM, ...TEST_ACCESS_PROGRAMS, TEST_PROGRAM];
 
-test("registry has 29 programs with unique ids", () => {
-  assert.equal(entries.length, 29);
-  assert.equal(new Set(registryIds).size, 29);
+test("registry has 30 programs with unique ids", () => {
+  assert.equal(entries.length, 30);
+  assert.equal(new Set(registryIds).size, 30);
 });
 test("every registry entry maps to an existing program component file", () => {
   for (const [id, name] of entries) {

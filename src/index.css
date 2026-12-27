@@ -381,7 +381,16 @@
 .st-cards .st-card:focus-visible, .st-card-slot:focus-visible { outline: 3px solid var(--st-focus, var(--st-ink)); outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) { .st-cards .st-card { transition: none; } }
 [data-reduce-motion="true"] .st-cards .st-card { transition: none; }
-.st-cards-app [aria-disabled="true"].st-button, .st-lamplight [aria-disabled="true"].st-button, .st-night-post [aria-disabled="true"].st-button, .st-music-box [aria-disabled="true"].st-button { opacity: 0.45; cursor: default; }
+.st-cards-app [aria-disabled="true"].st-button, .st-lamplight [aria-disabled="true"].st-button, .st-night-post [aria-disabled="true"].st-button, .st-music-box [aria-disabled="true"].st-button, .st-windowsill [aria-disabled="true"].st-button { opacity: 0.45; cursor: default; }
+
+/* Windowsill: the sill is one picture, with a button over each pot. */
+.st-sill { position: relative; overflow: hidden; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); }
+.st-sill canvas { display: block; width: 100%; aspect-ratio: 240 / 136; image-rendering: pixelated; }
+.st-sill-pot { position: absolute; inset-block: 0; width: 19.17%; }
+.st-sill-pot:focus-visible { outline: 3px solid #f3f3f3; outline-offset: -4px; box-shadow: inset 0 0 0 5px #171717; }
+.st-seed, .st-page { display: flex; width: 100%; align-items: center; gap: 0.75rem; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius); background: var(--st-surface); padding: 0.5rem; text-align: left; }
+.st-seed:hover { background: var(--st-paper-deep); }
+.st-sprig { flex: none; width: 60px; height: 84px; border-radius: 2px; background: #f3f3f3; image-rendering: pixelated; }
 
 /* Music Box: the comb, the paper and the crank. The box keeps its own grays in light and dark. A step of paper is 28 pixels wide. */
 .st-music { display: flex; overflow: hidden; border: 6px solid #2b2b2b; border-radius: var(--st-radius); background: #2b2b2b; }

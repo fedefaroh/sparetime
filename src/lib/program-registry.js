@@ -17,6 +17,7 @@ const ClockProgram = lazyProgram(() => import("@/components/sparetime/programs/C
 const InternetProgram = lazyProgram(() => import("@/components/sparetime/programs/InternetProgram"));
 const LamplightProgram = lazyProgram(() => import("@/components/sparetime/programs/LamplightProgram"));
 const NightPostProgram = lazyProgram(() => import("@/components/sparetime/programs/NightPostProgram"));
+const WindowsillProgram = lazyProgram(() => import("@/components/sparetime/programs/WindowsillProgram"));
 const MusicBoxProgram = lazyProgram(() => import("@/components/sparetime/programs/MusicBoxProgram"));
 const MoreProgramsProgram = lazyProgram(() => import("@/components/sparetime/programs/MoreProgramsProgram"));
 const MothlightProgram = lazyProgram(() => import("@/components/sparetime/programs/MothlightProgram"));
@@ -51,6 +52,7 @@ export const PROGRAM_COMPONENTS = {
   lamplight: LamplightProgram,
   "night-post": NightPostProgram,
   "music-box": MusicBoxProgram,
+  windowsill: WindowsillProgram,
   "last-kick": LastKickProgram,
   "more-programs": MoreProgramsProgram,
   mothlight: MothlightProgram,

@@ -4,6 +4,7 @@ import { blur } from "../../src/lib/misted-glass.js";
 import { CARD_W, drawCard } from "./deck.mjs";
 import { LAMP, lookAt, openHouse, solve } from "../../src/lib/lamplight.js";
 import { HOUSES } from "../../src/lib/lamplight-houses.js";
+import { drawPlant, drawPot } from "../../src/lib/windowsill-draw.js";
 import { PixelBuffer, limb, mast, poly, ring, seeded, text } from "./kit.mjs";
 const W = 122, H = 84; // the inside of the window
 const [INK, DIM, MID, SOFT, PALE, PAPER] = [13, 84, 122, 163, 204, 247];
@@ -45,6 +46,12 @@ export const INSIDES = {
     const put = (x, y, suit, rank) => { if (suit < 0) { box(p, x, y, 14, 20, DIM); p.rect(x + 2, y + 2, 10, 16, SOFT); p.rect(x + 3, y + 3, 8, 14, DIM); return; } const card = drawCard(suit, rank); box(p, x, y, 14, 20); for (let j = 0; j < 7; j += 1) for (let i = 0; i < 7; i += 1) if (card.pixels[(5 + j) * CARD_W + 14 + i + (rank === 10 ? 1 : 0)] === INK) { p.set(x + 3 + i, y + 3 + j, INK); p.set(x + 3 + i, y + 11 + j, y > 50 || rank > 6 ? INK : PAPER); } };
     put(4, 4, -1); put(21, 4, 1, 9); for (const [i, suit] of [[0, 0], [1, 1], [2, 2]]) put(55 + i * 17, 4, suit, 2); p.rect(106, 4, 14, 20, SOFT); p.rect(107, 5, 12, 18, DIM);
     [[0, [[0, 7]]], [1, [[1, 8], [2, 7]]], [2, [[2, 10]]], [2, [[3, 9], [0, 8], [1, 7]]], [3, [[1, 11]]], [3, [[0, 9], [3, 8]]], [4, [[2, 12]]]].forEach(([down, up], i) => { let y = 30; for (let k = 0; k < down; k += 1) { put(4 + i * 17, y, -1); y += 4; } for (const [suit, rank] of up) { put(4 + i * 17, y, suit, rank); y += 10; } });
+  },
+  windowsill(p) {
+    // three pots at the window: one in flower, one on its way, one just begun
+    p.wash(0, 0, W, H, 0.97); p.rect(6, 5, 110, 56, INK); p.wash(7, 6, 108, 54, (x, y) => 0.88 - y / 400); hill(p, 7, 115, 42, 3, 0.6, 1); p.rect(7, 60, 108, 24, PAPER); p.rect(6, 60, 110, 1, INK); p.rect(41, 6, 3, 54, PAPER); p.rect(40, 6, 1, 54, INK); p.rect(44, 6, 1, 54, INK); p.rect(78, 6, 3, 54, PAPER); p.rect(77, 6, 1, 54, INK); p.rect(81, 6, 1, 54, INK);
+    for (const [kind, x, along, pot] of [["cress", 24, 0.8, 4], ["geranium", 61, 0.8, 1], ["cactus", 98, 1, 2]]) { drawPlant(p, kind, x, 38, along, 0.2); drawPot(p, pot, x, 38); }
+    key(p, 38, 65, 46, 14, true); text(p, 51, 69, "WATER", PAPER);
   },
   "music-box"(p) {
     // a strip going under the comb, and the crank that pulls it
