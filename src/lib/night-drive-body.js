@@ -1,3 +1,4 @@
+import { fineArches, fineGlass, fineLens, fineRoof, fineRound, fineSide, fineWheel } from "./night-drive-close.js";
 import { drawFittings, upAt } from "./night-drive-fittings.js";
 
 // The cars themselves, as solid shapes that can be turned any way and seen from anywhere.
@@ -67,7 +68,7 @@ function ahead(lower, from) {
   return [[from, lower[0][1]], [from, low + ((high - low) * (from - a)) / (b - a)], ...lower.slice(lower.indexOf(top[after]))];
 }
 
-/** Draws one of the six by its id, or a car from the Garage. `eye`: { middle, horizon, reach, up }. `pose`: { x, z, ground, yaw, roll, pitch, steer, light, braking, reversing, lamps, dark, tick }. `dark` leaves its lamps off. `over` draws only the bonnet, seen from that many metres behind the middle. */
+/** Draws one of the six by its id, or a car from the Garage. `eye`: { middle, horizon, reach, up }. `pose`: { x, z, ground, yaw, roll, pitch, steer, light, braking, reversing, lamps, dark, tick }. `dark` leaves its lamps off. `fine` draws it in more detail, for standing close, `empty` leaves nobody in it, and `soft` leaves its shadow to whoever's drawing the floor. `over` draws only the bonnet, seen from that many metres behind the middle. */
 export function drawBody(p, car, eye, pose) {
   const whole = bodyOf(car);
   const body = pose.over === undefined ? whole : { ...whole, lower: ahead(whole.lower, 0.16 - pose.over) };
@@ -116,9 +117,13 @@ export function drawBody(p, car, eye, pose) {
   const sill = lower[0][1];
   const badge = (sill + belt) / 2 + 0.02;
   const disc = body.fitted ? 0.27 : 0.23; // the round patch the number is painted on
-  if (pose.over === undefined) flat([[-half - 0.1, 0, rear - 0.04], [half + 0.1, 0, rear - 0.04], [half + 0.12, 0, nose + 0.12], [-half - 0.12, 0, nose + 0.12]], 0.03, true);
+  if (pose.over === undefined && !pose.soft) flat([[-half - 0.1, 0, rear - 0.04], [half + 0.1, 0, rear - 0.04], [half + 0.12, 0, nose + 0.12], [-half - 0.12, 0, nose + 0.12]], 0.03, true);
   const { tread = 0.09, rim } = body;
   const wheel = (right, forward, turn, tone) => {
+    if (pose.fine) {
+      fineWheel({ flat, seen, place, p, body }, right, forward, turn, tone);
+      return;
+    }
     const [ts, tc] = [Math.sin(turn), Math.cos(turn)];
     const round = (inset, size) => Array.from({ length: 10 }, (_, i) => {
       const angle = (i / 10) * Math.PI * 2;
@@ -183,6 +188,7 @@ export function drawBody(p, car, eye, pose) {
     return;
   }
   // The side that's turned to you: its arches, its door, and the wheels standing in front of the paint.
+  if (seenSide && pose.fine) fineSide({ beside, body, sill, rear, nose, paint });
   if (seenSide && body.panel && body.panel !== "same") {
     const [low, high, lit] = [sill + 0.06, sill + (belt - sill) * 0.56, 0.35 + light];
     const run = [[rear + 0.05, low], [nose - 0.08, low], [nose - 0.1, high], [rear + 0.05, high]];
@@ -195,6 +201,7 @@ export function drawBody(p, car, eye, pose) {
   }
   if (seenSide) {
     for (const forward of body.axles) beside(Array.from({ length: 9 }, (_, i) => [forward + Math.cos((i / 8) * Math.PI) * (tyre + 0.1), tyre + Math.sin((i / 8) * Math.PI) * (tyre + 0.1)]), 0.02);
+    if (pose.fine) fineArches({ beside, body, paint });
     beside([[rear + 0.12, sill], [nose - 0.1, sill], [nose - 0.1, sill + 0.07], [rear + 0.12, sill + 0.07]], 0.03);
     for (const at of body.doors) beside([[at - 0.02, sill + 0.08], [at + 0.02, sill + 0.08], [at + 0.02, belt - 0.02], [at - 0.02, belt - 0.02]], paint * 0.35);
     const handle = body.doors[1];
@@ -221,7 +228,11 @@ export function drawBody(p, car, eye, pose) {
   solid(drawn.map((face) => drawnIn(face)), [0, (belt + top) / 2, inside], () => pane);
   const wall = (up) => foot + ((roof - foot) * (up - belt)) / (top - belt);
   const onCabin = (points, value) => flat(points.map(([forward, up]) => [near * (wall(up) + 0.01), up, forward]), value);
-  if (seenSide) for (const window of body.glass) onCabin(window, pane);
+  if (seenSide) for (const window of body.glass) {
+    if (pose.fine) fineGlass({ onCabin, light, paint, body }, window);
+    else onCabin(window, pane);
+  }
+  if (seenSide && pose.fine) fineRoof({ onCabin, body, top, light, paint });
   if (seenSide && body.sign) {
     onCabin([[-1.72, 1.24], [-0.3, 1.24], [-0.3, 1.78], [-1.72, 1.78]], 0.04 + paint * 0.2);
     const [from, to] = [-1.72, -0.3].map((forward) => seen(place([near * (wall(1.5) + 0.01), 1.5, forward])));
@@ -271,7 +282,9 @@ export function drawBody(p, car, eye, pose) {
       front(-0.25, 0.25, sill + 0.02, sill + 0.13, 0.5 + light * 0.4);
       const lens = (right, high, round, on) => {
         const [x, y] = seen(place([right, high, nose + 0.01]));
+        if (pose.fine && square) fineLens({ front, light }, right, high, round);
         if (square) front(right - round * 1.3, right + round * 1.3, high - round * 0.8, high + round * 0.8, on ? 1.4 : 0.35);
+        else if (pose.fine) fineRound({ flat, nose, light }, right, high, round, on);
         else p.disc(x, y, round * metre, on ? 1.4 : 0.35);
         if (on) p.glow(x, y, metre * 0.7, 0.38);
       };
@@ -300,10 +313,12 @@ export function drawBody(p, car, eye, pose) {
         const [seatX, seatY] = seen(place([seat, belt + 0.17, glassAt + 0.5]));
         p.rect(seatX - 0.12 * metre, seatY - 0.1 * metre, 0.24 * metre, 0.27 * metre, 0.035);
       }
-      const [headX, headY] = seen(place([-0.27, belt + 0.22, glassAt + 0.32]));
-      p.glow(headX, headY + 0.06 * metre, 0.36 * metre, 0.16);
-      p.disc(headX, headY, 0.115 * metre, 0.012);
-      p.shape([[-0.13, 0.2], [0.13, 0.2], [0.1, 0.1], [-0.1, 0.1]].map(([dx, dy]) => [headX + dx * metre, headY + dy * metre]), 0.012);
+      if (!pose.empty) {
+        const [headX, headY] = seen(place([-0.27, belt + 0.22, glassAt + 0.32]));
+        p.glow(headX, headY + 0.06 * metre, 0.36 * metre, 0.16);
+        p.disc(headX, headY, 0.115 * metre, 0.012);
+        p.shape([[-0.13, 0.2], [0.13, 0.2], [0.1, 0.1], [-0.1, 0.1]].map(([dx, dy]) => [headX + dx * metre, headY + dy * metre]), 0.012);
+      }
       p.line(...seen(place([0.02, belt + 0.05, glassAt + 0.02])), ...seen(place([0.3, belt + 0.26, glassAt + 0.16])), 0.02);
     }
     const { low, high, out, wide } = body.back;

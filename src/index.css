@@ -1609,8 +1609,67 @@ button.st-score-row:hover { background: var(--st-hover); }
 }
 @media (min-width: 640px) { .st-night-row-cars { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .st-night-parked { height: clamp(8rem, 24dvh, 12rem); } }
-.st-night-workshop { height: min(clamp(11rem, 38dvh, 23rem), 66vw); }
-.st-night-workshop canvas { touch-action: pan-y; }
+/* The Garage: the picture takes the room there is, and what's under it always starts in the same place. */
+.st-night-garage { container-type: inline-size; width: 100%; max-width: 68rem; margin-inline: auto; }
+.st-night-garage-in { display: flex; min-height: calc(100dvh - 11rem); flex-direction: column; gap: 0.625rem; }
+.st-night-garage-top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.75rem; }
+.st-night-garage-top button:nth-child(2) { gap: 0.375rem; }
+.st-night-narrow { display: none; }
+.st-night-workshop { position: relative; display: grid; min-height: 11rem; flex: 1 1 0; place-items: center; overflow: hidden; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); background: #0d0d0d; }
+.st-night-workshop > canvas { position: absolute; image-rendering: pixelated; }
+.st-night-workshop canvas:focus-visible { outline: 2px solid #f3f3f3; outline-offset: -4px; }
+.st-night-workshop > .st-night-print { inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.st-night-turn { position: absolute; bottom: 0.5rem; }
+.st-night-tag { position: absolute; z-index: 1; padding: 0.125rem 0.5rem; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius); background: var(--st-surface); font-size: 14px; font-weight: 600; pointer-events: none; }
+.st-night-status { min-height: 1.5rem; font-size: 15px; font-variant-numeric: tabular-nums; text-align: center; }
+.st-night-foot { display: flex; min-height: 12.5rem; flex-direction: column; gap: 0.625rem; }
+.st-night-foot-low { min-height: 9.25rem; }
+.st-night-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+.st-night-which-line { min-height: 2.75rem; justify-content: flex-start; gap: 0 1.5rem; }
+.st-night-steps { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.st-night-many { display: flex; }
+.st-night-many .st-button:not(:first-child):not(:last-child) { margin-left: -1px; border-radius: 0; }
+.st-night-many .st-on { position: relative; z-index: 1; }
+.st-night-which { display: flex; gap: 1.125rem; }
+.st-night-which button { flex: none; min-height: 2.75rem; border-bottom: 2px solid transparent; font-size: 15px; color: var(--st-ink-soft); }
+.st-night-which button:hover, .st-night-which button[aria-pressed="true"] { color: var(--st-ink); }
+.st-night-which button[aria-pressed="true"] { border-color: var(--st-ink); font-weight: 600; }
+.st-night-tiles { display: grid; grid-template-columns: repeat(max(var(--n, 6), 6), minmax(0, 1fr)); gap: 0.5rem; }
+.st-night-prints { --n: 8; }
+.st-night-tile { display: flex; min-width: 0; flex-direction: column; justify-content: flex-start; overflow: hidden; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius); background: var(--st-surface); font-size: 14px; line-height: 1.25; text-align: center; }
+.st-night-tile:hover { background: var(--st-hover); }
+.st-night-tile[aria-pressed="true"] { border-color: var(--st-ink); outline: 1px solid var(--st-ink); outline-offset: -2px; background: var(--st-selected); font-weight: 600; }
+.st-night-tile:focus-visible { outline: 3px solid var(--st-ink); outline-offset: 1px; }
+.st-night-tile > canvas { display: block; width: 100%; aspect-ratio: 118 / 62; object-fit: cover; image-rendering: pixelated; }
+.st-night-prints .st-night-tile > * { width: 100%; aspect-ratio: 16 / 9; background: #0d0d0d; object-fit: contain; image-rendering: auto; }
+.st-night-tile > span { display: block; overflow: hidden; padding: 0.3125rem 0.1875rem 0.375rem; text-overflow: ellipsis; white-space: nowrap; }
+.st-night-places .st-night-tile > span { white-space: normal; }
+.st-night-tile i { display: block; font-size: 13px; font-style: normal; font-weight: 400; color: var(--st-ink-soft); }
+.st-night-lights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.st-night-slide { display: flex; align-items: center; gap: 0.5rem; font-size: 15px; }
+.st-night-slide input { width: 7.5rem; height: 2.75rem; accent-color: var(--st-ink); }
+@container (max-width: 47.5rem) {
+  .st-night-narrow { display: inline; }
+  .st-night-wide { display: none; }
+  .st-night-garage-top { gap: 0.375rem; }
+  .st-night-garage-top:has(> h2.st-night-wide) { display: flex; justify-content: space-between; }
+  .st-night-garage-top .st-button { padding-inline: 0.625rem; }
+  .st-night-many { display: grid; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.375rem; }
+  .st-night-foot-low > .st-night-line:first-child .st-night-many { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .st-night-many.st-night-switch .st-button:nth-child(n) { margin: 0; padding-inline: 0.25rem; border-radius: var(--st-radius); }
+  .st-night-line > .st-night-steps { width: 100%; }
+  .st-night-line > .st-night-steps:has(> :nth-child(4)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .st-night-steps .st-button { flex: 1; padding-inline: 0.375rem; }
+  .st-night-which { overflow-x: auto; gap: 0.875rem; }
+  .st-night-tiles { display: flex; overflow-x: auto; margin: -3px; padding: 3px; }
+  .st-night-tile { flex: 0 0 7rem; }
+  .st-night-lights { grid-template-columns: minmax(0, 1fr); }
+  .st-night-slide { width: 100%; justify-content: space-between; }
+  .st-night-slide input { width: 60%; }
+  .st-night-status { display: grid; min-height: 2.75rem; place-items: center; font-size: 14px; }
+  .st-night-workshop { min-height: 13rem; }
+  .st-night-turn { top: 0.5rem; bottom: auto; }
+}
 .st-night-drive canvas:focus-visible { box-shadow: inset 0 0 0 2px #f3f3f3; }
 .st-dash-key { position: absolute; border-radius: 2px; }
 .st-dash-key:hover { background: rgb(255 255 255 / 0.08); }

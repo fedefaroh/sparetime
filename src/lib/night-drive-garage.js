@@ -252,6 +252,22 @@ export function tryOut(car) {
   return { sixty, top, stops: Math.round(stops) };
 }
 
+/** What a change did, measured by trying both out: "0.6 seconds quicker to 60, 20 kilos lighter." Nothing when it drives the same. */
+export function changeWords(before, after) {
+  const [a, b] = [tryOut(before), tryOut(after)];
+  const words = [];
+  if (a.sixty !== null && b.sixty !== null && Math.abs(a.sixty - b.sixty) >= 0.1) words.push(`${Math.abs(a.sixty - b.sixty).toFixed(1)} seconds ${b.sixty < a.sixty ? "quicker" : "slower"} to 60`);
+  if (Math.abs(a.top - b.top) >= 1) words.push(`${Math.abs(a.top - b.top)} mph ${b.top > a.top ? "faster" : "slower"} at most`);
+  if (Math.abs(a.stops - b.stops) >= 1) words.push(`stops ${Math.abs(a.stops - b.stops)} m ${b.stops < a.stops ? "shorter" : "longer"}`);
+  if (Math.abs(before.weight - after.weight) >= 10) words.push(`${Math.round(Math.abs(after.weight - before.weight) / 5) * 5} kilos ${after.weight > before.weight ? "heavier" : "lighter"}`);
+  const gripped = after.grip - before.grip;
+  if (Math.abs(gripped) > 0.03) words.push(gripped > 0 ? "holds the bends better" : "holds the bends less");
+  if (Math.abs(after.sure - before.sure) > 0.05) words.push(after.sure > before.sure ? "surer on snow" : "less sure on snow");
+  if (Math.abs(after.beam - before.beam) + Math.abs(after.spread - before.spread) + Math.abs(after.row - before.row) > 0.05) words.push("lights the road differently");
+  if (after.guard !== before.guard) words.push(after.guard > before.guard ? "lamps harder to break" : "lamps easier to break");
+  return words.length ? `${words[0][0].toUpperCase()}${words.slice(0, 3).join(", ").slice(1)}.` : "";
+}
+
 // The cars you've made.
 const NAMES = ["Heron", "Lantern", "Kettle", "Comet", "Thistle", "Otter", "Biscuit", "Anvil", "Plum", "Tinker", "Lark", "Bramble"].map((name) => `The ${name}`);
 export const tidyCarName = (name) => String(name ?? "").replace(/\s+/g, " ").trim().slice(0, LONGEST_CAR_NAME).trim();

@@ -13,8 +13,9 @@ import { paceRound } from "../src/lib/night-drive-pace.js";
 import { addTime, drivesText, parseDrives } from "../src/lib/night-drive-saved.js";
 import { parsePlayers } from "../src/lib/night-drive-friends.js";
 import { drawWorkshop, partAt } from "../src/lib/night-drive-workshop.js";
+import { drawPart } from "../src/lib/night-drive-parts.js";
 import { garageText, parseGarage } from "../src/lib/night-drive-bench.js";
-import { BENCH, LONGEST_CAR_NAME, LOOKS, MOST_CARS, anyPlan, buildCar, carWords, nameFor, parsePlan, partOf, tidyCarName, tidyPlate, tryOut } from "../src/lib/night-drive-garage.js";
+import { BENCH, LONGEST_CAR_NAME, LOOKS, MOST_CARS, anyPlan, buildCar, carWords, changeWords, nameFor, parsePlan, partOf, tidyCarName, tidyPlate, tryOut } from "../src/lib/night-drive-garage.js";
 
 const addCar = (cars, plan = {}) => [...cars, { id: cars.length + 1, name: nameFor(cars), plan: parsePlan(plan) }];
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -105,15 +106,41 @@ test("it draws in the Garage from every side, parked, from the side, and from be
   });
 });
 
-test("pressing a wheel, the bonnet or the roof goes to that part of the bench", () => {
-  const picture = { width: 330, height: 150, turn: Math.PI / 2 };
-  const found = new Set();
-  for (let y = 0; y < 150; y += 3) for (let x = 0; x < 330; x += 3) found.add(partAt(build(), picture, x, y));
-  assert.deepEqual([...found].map(String).sort(), ["body", "engine", "lights", "null", "paint", "wheels"]);
-  const loaded = new Set();
-  for (let y = 0; y < 150; y += 3) for (let x = 0; x < 330; x += 3) loaded.add(partAt(build({ top: "tent" }), picture, x, y));
-  assert.ok(loaded.has("extras") && !loaded.has("body"));
-  assert.equal(partAt(build(), picture, 2, 2), null);
+test("pressing a part of the car goes to that part", () => {
+  const found = (plan, turn) => {
+    const parts = new Set();
+    for (let y = 0; y < 150; y += 3) for (let x = 0; x < 330; x += 3) parts.add(String(partAt(build(plan), { width: 330, height: 150, turn }, x, y)));
+    return parts;
+  };
+  const [side, face, tail] = [Math.PI / 2, 2.6, 0.5].map((turn) => found({}, turn));
+  for (const part of ["tyres", "shade", "shape", "null"]) assert.ok(side.has(part), part);
+  for (const part of ["lights", "engine", "bumper", "tyres"]) assert.ok(face.has(part), part);
+  for (const part of ["tails", "pipes", "behind"]) assert.ok(tail.has(part), part);
+  assert.ok(!face.has("tails") && !tail.has("bumper"), "nothing through the car");
+  assert.ok(found({ top: "tent" }, Math.PI / 2).has("top"));
+  for (const part of [...side, ...face, ...tail]) assert.ok(part === "null" || PARTS.includes(part), part);
+  assert.equal(partAt(build(), { width: 330, height: 150, turn: Math.PI / 2 }, 2, 2), null);
+});
+
+test("fitting something says what it did, and only what the engine measures", () => {
+  assert.match(changeWords(build(), build({ engine: "enormous" })), /quicker to 60/);
+  assert.match(changeWords(build(), build({ tyres: "chains" })), /snow|kilos|60/);
+  for (const part of LOOKS) assert.equal(changeWords(build(), build({ [part]: partOf(part).options.at(-1)[0] })), "", part);
+  for (const part of PARTS.filter((one) => !LOOKS.includes(one))) for (const [id] of partOf(part).options) {
+    if (id !== parsePlan(null)[part]) assert.match(changeWords(build(), build({ [part]: id })), /^[A-Z0-9].+\.$/, `${part} ${id}`);
+  }
+});
+
+test("every part has a picture of its own to choose it from", () => {
+  for (const part of PARTS) {
+    const seen = partOf(part).options.map(([id]) => {
+      const p = new Light(118, 66);
+      drawPart(p, build({ [part]: id }), part);
+      assert.ok(p.level.every(Number.isFinite), `${part} ${id}`);
+      return p.tones().join("");
+    });
+    assert.equal(new Set(seen).size, seen.length, part);
+  }
 });
 
 test("built cars are only for Just Drive", () => {

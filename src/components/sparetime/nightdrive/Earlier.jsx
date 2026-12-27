@@ -1,6 +1,14 @@
 /** "on Saturday, December 27, at 8:30 AM" */
 export const whenText = (at) => `on ${new Date(at).toLocaleString(undefined, { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }).replace(" at ", ", at ")}`;
 
+/** "Today, 8:30 AM", "Yesterday" or "December 12" */
+export function dayText(at) {
+  const day = new Date(at);
+  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 864e5);
+  if (days === 0) return `Today, ${day.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+  return days === 1 ? "Yesterday" : day.toLocaleDateString(undefined, { month: "long", day: "numeric" });
+}
+
 /** How a car or a road was before you last saved it, to go back to. `picture` draws a version from its plan. */
 export default function Earlier({ name, versions, picture, onChoose }) {
   return (

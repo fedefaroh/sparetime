@@ -93,17 +93,35 @@ export class Light {
     }));
   }
 
-  /** Puts it on a canvas the same size. */
-  show(context) {
-    this.image ??= context.createImageData(this.width, this.height);
-    const out = new Uint32Array(this.image.data.buffer);
+  /** Which of the grays each pixel ends up. */
+  tones() {
+    this.toned ??= new Uint8Array(this.level.length);
     for (let y = 0, i = 0; y < this.height; y += 1) {
       for (let x = 0; x < this.width; x += 1, i += 1) {
         const level = Math.max(0, Math.min(0.999, this.level[i])) * (TONES.length - 1);
         const step = Math.floor(level);
-        out[i] = GRAY[step + (level - step > WEAVE[(y & 3) * 4 + (x & 3)] ? 1 : 0)];
+        this.toned[i] = step + (level - step > WEAVE[(y & 3) * 4 + (x & 3)] ? 1 : 0);
       }
     }
+    return this.toned;
+  }
+
+  /** Puts it on a canvas the same size. */
+  show(context) {
+    this.image ??= context.createImageData(this.width, this.height);
+    const out = new Uint32Array(this.image.data.buffer);
+    const tones = this.tones();
+    for (let i = 0; i < out.length; i += 1) out[i] = GRAY[tones[i]];
     context.putImageData(this.image, 0, 0);
   }
+}
+
+export const MOST_TONES = TONES.length;
+/** How bright one of the grays is, from 0 to 1. */
+export const toneLevel = (tone) => tone / (TONES.length - 1);
+/** A picture kept as its grays, put on a canvas the same size. */
+export function showTones(context, { width, height, tones }) {
+  const image = context.createImageData(width, height);
+  new Uint32Array(image.data.buffer).forEach((_, i, out) => { out[i] = GRAY[tones[i]]; });
+  context.putImageData(image, 0, 0);
 }

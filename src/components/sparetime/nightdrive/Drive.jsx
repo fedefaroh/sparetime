@@ -16,7 +16,6 @@ import { dashParts } from "@/lib/night-drive-dash";
 import { endText, leftOf, leftText, newsText, nextText } from "@/lib/night-drive-jobs";
 import { createCamera, drawDrive, follow, dashGrain } from "@/lib/night-drive-draw";
 import { Light } from "@/lib/night-drive-light";
-import { savePicture } from "@/lib/night-drive-photo";
 import { findRoad, homeOf, nameAt } from "@/lib/night-drive-roads";
 import { VIEWS, gapText, gapTo, nextOf, timeText } from "@/lib/night-drive-saved";
 import { TIMES, airOf, easeAir, hourOf, lightningAt, skyName, timeAt } from "@/lib/night-drive-sky";
@@ -215,10 +214,6 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
     onAway: pause,
   });
 
-  const photo = () => {
-    savePicture({ drive, camera, view, others: othersOf(trip), radio: dash, width: width / height, name: `night-drive-${road.made ? road.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") : drive.road}.png` })
-      .then(() => setNews({ text: "Saved as a picture." }), () => setNews({ text: "That picture couldn’t be saved." }));
-  };
   const changeSky = (part) => {
     if (part.time) {
       trip.hour = hourOf(part.time);
@@ -244,7 +239,6 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
         </div>
         <div className={`flex justify-end gap-2 ${timed ? "shrink-0" : "flex-wrap"}`}>
           {timed ? null : <button type="button" aria-expanded={Boolean(changing)} aria-controls={changing ? "night-tray" : undefined} onClick={() => setChanging(changing ? null : "sky")} className={`st-hand st-button ${changing ? "st-on" : ""}`}>Sky</button>}
-          {timed ? null : <button type="button" onClick={photo} className="st-hand st-button">Photo</button>}
           <button type="button" onClick={onView} className="st-hand st-button">{VIEWS.find(([id]) => id === nextOf(VIEWS, view))[1]}</button>
           <button type="button" disabled={!driving} onClick={pause} className="st-hand st-button">Pause</button>
         </div>

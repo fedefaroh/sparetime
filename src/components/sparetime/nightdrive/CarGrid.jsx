@@ -56,31 +56,3 @@ export function CarBars({ car }) {
     </dl>
   );
 }
-
-/** What it's like, in words and next to the others. */
-export function CarAbout({ car, children }) {
-  return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      <div aria-live="polite">
-        <h2 className="font-display text-[1.25rem] leading-tight">{car.name}</h2>
-        <p className="mt-1 text-[15px] text-[var(--st-ink-soft)]">{car.kind}</p>
-        {car.about ? <p className="mt-2 text-[15px]">{car.about}</p> : null}
-        {children}
-      </div>
-      <dl className="grid grid-cols-[auto_1fr] content-start items-center gap-x-4 gap-y-1.5 text-[15px]">
-        {MEASURES.map((measure) => {
-          const { name } = measure;
-          const marks = marksOf(car, measure);
-          return (
-            <div key={name} className="contents">
-              <dt className="text-[var(--st-ink-soft)]">{name}</dt>
-              <dd aria-label={`${marks} of ${MARKS}`} className="flex gap-1">
-                <Marks count={marks} size="h-2.5 w-5" />
-              </dd>
-            </div>
-          );
-        })}
-      </dl>
-    </div>
-  );
-}

@@ -15,6 +15,7 @@ import { MUSIC_BOX_KEY, parseBox } from "./music-box-saved.js";
 import { NIGHT_DRIVE_ATTEMPTS_KEY, parseAttempts } from "./night-drive-attempts.js";
 import { NIGHT_DRIVE_BENCH_KEY, parseGarage, onBench, parseBench } from "./night-drive-bench.js";
 import { NIGHT_DRIVE_GARAGE_KEY } from "./night-drive-garage.js";
+import { NIGHT_DRIVE_PRINTS_KEY, parsePrints } from "./night-drive-prints.js";
 import { NIGHT_DRIVE_NIGHTS_KEY, parseNights } from "./night-drive-nights.js";
 import { NIGHT_DRIVE_ROADS_KEY, NIGHT_DRIVE_TABLE_KEY, parseRoads, roads } from "./night-drive-table.js";
 import { NIGHT_DRIVE_KEY, hasTime, parseDrives } from "./night-drive-saved.js";
@@ -133,9 +134,10 @@ const LINES = {
     const built = onBench(parseBench(read(NIGHT_DRIVE_BENCH_KEY)), parseGarage(read(NIGHT_DRIVE_GARAGE_KEY))).length;
     const times = hasTime(parseDrives(read(NIGHT_DRIVE_KEY))) ? "your best times" : parseAttempts(read(NIGHT_DRIVE_ATTEMPTS_KEY)).length > 0 && "your times";
     const kept = parseNights(read(NIGHT_DRIVE_NIGHTS_KEY)).length;
+    const prints = parsePrints(read(NIGHT_DRIVE_PRINTS_KEY)).length;
     const made = roads.all(roads.parse(read(NIGHT_DRIVE_TABLE_KEY)), parseRoads(read(NIGHT_DRIVE_ROADS_KEY))).length;
     const jobs = jobsDone(parseShift(read(NIGHT_DRIVE_SHIFT_KEY)));
-    const mine = [jobs > 0 && `${some(jobs, "job", "jobs")} done`, made > 0 && `${some(made, "road", "roads")} you made`, built > 0 && `${some(built, "car", "cars")} you built`, kept > 0 && `${some(kept, "night", "nights")} you kept`].filter(Boolean);
+    const mine = [jobs > 0 && `${some(jobs, "job", "jobs")} done`, made > 0 && `${some(made, "road", "roads")} you made`, built > 0 && `${some(built, "car", "cars")} you built`, prints > 0 && some(prints, "photograph", "photographs"), kept > 0 && `${some(kept, "night", "nights")} you kept`].filter(Boolean);
     const all = [times, ...mine].filter(Boolean);
     return all.length > 2 ? both(all.slice(0, -1).join(", "), all.at(-1)) : both(...all);
   },

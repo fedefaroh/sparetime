@@ -17,6 +17,7 @@ import { NIGHT_DRIVE_GARAGE_KEY, buildCar } from "@/lib/night-drive-garage";
 import { carFor, findJob, jobAfter } from "@/lib/night-drive-jobs";
 import { NIGHT_DRIVE_LEFT_KEY, NIGHT_DRIVE_NIGHTS_KEY, carryOn, leftText, nightsText, parseLeft, parseNights } from "@/lib/night-drive-nights";
 import { canDrive } from "@/lib/night-drive-maker";
+import { NIGHT_DRIVE_PRINTS_KEY, parsePrints, printsText } from "@/lib/night-drive-prints";
 import { findRoad } from "@/lib/night-drive-roads";
 import {
   SHOWN, VIEWS, NIGHT_DRIVE_KEY, NIGHT_DRIVE_MATCH_KEY, drivesText, hasTime, keepDrive, keptDrive, matchText, nextOf, parseDrives, parseMatch,
@@ -35,6 +36,7 @@ const readNights = () => parseNights(readStoredString(NIGHT_DRIVE_NIGHTS_KEY));
 const readLeft = () => parseLeft(readStoredString(NIGHT_DRIVE_LEFT_KEY));
 const readAttempts = () => parseAttempts(readStoredString(NIGHT_DRIVE_ATTEMPTS_KEY));
 const readShift = () => parseShift(readStoredString(NIGHT_DRIVE_SHIFT_KEY));
+const readPrints = () => parsePrints(readStoredString(NIGHT_DRIVE_PRINTS_KEY));
 const readMatch = () => parseMatch(readStoredString(NIGHT_DRIVE_MATCH_KEY));
 /** A finished go with friends. The trip changes as it's driven, so ask only once it's over. */
 const goOf = ({ time, splits, recorder }) => ({ time, splits, notes: recorder.notes });
@@ -59,6 +61,7 @@ export default function NightDriveProgram() {
 
   const [nights, setNights] = useState(readNights);
   const [left, setLeft] = useState(readLeft);
+  const [prints, setPrints] = useState(readPrints); // photographs, kept in the Garage
   const latest = useRef(drives);
   useEffect(() => {
     latest.current = drives;
@@ -100,18 +103,20 @@ export default function NightDriveProgram() {
     return next;
   };
   const front = () => setAt({ screen: "front" });
-  /** Changes the saved cars, and makes `id` the one Just Drive takes out. Returns them. */
+  /** Changes the saved cars, and makes `id` the one Just Drive takes out. False when the browser wouldn't keep them. */
   const saveGarage = (change, id) => {
     const next = change(readGarage());
     setGarage(next);
-    writeStoredString(NIGHT_DRIVE_GARAGE_KEY, garageText(next));
+    const kept = writeStoredString(NIGHT_DRIVE_GARAGE_KEY, garageText(next));
     choose({ built: next.some((car) => car.id === id) ? id : null });
-    return next;
+    if (!kept) setUnkept(true);
+    return kept;
   };
   const saveBench = (next) => {
     setBench(next);
     const saved = readGarage();
-    writeStoredString(NIGHT_DRIVE_BENCH_KEY, benchText(next, saved));
+    const kept = writeStoredString(NIGHT_DRIVE_BENCH_KEY, benchText(next, saved));
+    setUnkept(!kept);
     // A saved car on the bench is the one to take out.
     if (next.on !== bench.on && saved.some(({ id }) => id === next.on)) choose({ built: next.on });
   };
@@ -133,6 +138,15 @@ export default function NightDriveProgram() {
     const next = change(readNights());
     setNights(next);
     writeStoredString(NIGHT_DRIVE_NIGHTS_KEY, nightsText(next));
+  };
+  /** Changes the photographs. False when the browser wouldn't keep them, and then they're only here until it's closed. */
+  const [loose, setLoose] = useState(false);
+  const savePrints = (change) => {
+    const next = change(loose ? prints : readPrints());
+    setPrints(next);
+    const kept = writeStoredString(NIGHT_DRIVE_PRINTS_KEY, printsText(next));
+    setLoose(!kept);
+    return kept;
   };
   /** The Garage as it was left, or with this car on the bench. */
   const openGarage = (id = null, back = null) => {
@@ -271,11 +285,14 @@ export default function NightDriveProgram() {
         <Garage
           cars={garage}
           bench={bench}
+          prints={prints}
+          unkept={unkept}
           back={at.back}
           time={drives.time}
           weather={drives.weather}
           onBench={saveBench}
           onSave={saveGarage}
+          onPrints={savePrints}
           onBack={() => setUp("free", "car")}
           onDrive={(car, tried) => setOffAlone(car, tried)}
         />

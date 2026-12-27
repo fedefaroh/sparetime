@@ -78,13 +78,14 @@ export function follow(camera, drive, still) {
 
 /** Draws one frame into `p`. `view` is "behind", "bonnet" or "inside". `others` are [{ car, at, across, facing, faint, name }].
  * `call` is where the job goes next, as lampsAt gives it: its work lamps, and a flag on the climb.
+ * `stand` is for a photograph, with a camera of its own: { yaw, back, up, reach, low, aside } is where it stands and how it looks, { turn, lamps } the car, { light, lampX } what's been set up to light it, and `under` draws its shadow.
  * `room` under 1 stands further back, for a picture of it. `shown` is what's written over the picture: "all" (the speed and the climb), "speed" or "nothing". */
 export function drawDrive(p, drive, camera, look) {
   drawAll(p, drive, camera, look);
   const left = lightLeft(drive); // it's dark for a moment as you turn round
   if (left < 1) for (let i = 0; i < p.level.length; i += 1) p.level[i] *= left;
 }
-function drawAll(p, drive, camera, { view = "behind", still = false, radio = null, others = [], shown = "all", room = 1, call = null } = {}) {
+function drawAll(p, drive, camera, { view = "behind", still = false, radio = null, others = [], shown = "all", room = 1, call = null, stand = null } = {}) {
   const [inside, over] = [view === "inside", view === "bonnet"];
   const riding = inside || over; // the camera goes with the car, not after it
   const { width, height, level } = p;
@@ -98,22 +99,23 @@ function drawAll(p, drive, camera, { view = "behind", still = false, radio = nul
   // How many times finer than 320 by 180 the picture is. Everything measured in pixels grows with it.
   const g = Math.max(1, Math.sqrt((width * height) / 57600));
   const wide = g * Math.min(1.25, Math.sqrt(width / g / 320), (height / g / 180) * 1.05);
-  const reach = (riding ? 186 : 174 - (still ? 0 : Math.min(26, speed * 0.5))) * wide * room;
+  const reach = stand ? stand.reach * Math.min(width / 320, height / 180) : (riding ? 186 : 174 - (still ? 0 : Math.min(26, speed * 0.5))) * wide * room;
   const jolt = g * camera.shake * (speck(drive.ticks) - 0.5);
   // Held upright, a phone would show mostly bonnet, so it looks up a little.
   const share = riding ? 0.385 + (over ? clamp((height / width - 1) * 0.25, 0, 0.14) : 0) : fresh ? 0.4 : 0.35;
-  const horizon = height * share + clamp(camera.slope * reach * 0.8, -26 * g, 26 * g) + (riding ? camera.pitch * reach : 0) + jolt;
-  const yaw = riding ? drive.facing : camera.yaw;
+  let horizon = height * share + clamp(camera.slope * reach * 0.8, -26 * g, 26 * g) + (riding ? camera.pitch * reach : 0) + jolt;
+  const yaw = stand ? stand.yaw : riding ? drive.facing : camera.yaw;
   const seat = over ? seatOver(drive.car) : null;
   const behind = fresh ? 6.6 + clamp((car.tall - 1.46) * 1.6, 0, 1.2) : BACK;
-  const back = inside ? 0 : over ? seat.back : behind;
+  const back = stand ? stand.back : inside ? 0 : over ? seat.back : behind;
   // Behind the car, the way the camera looks, and never on the far side of a wall.
   const from = drive.at - back * Math.cos(yaw);
   const widest = (which) => (road.wide ? along(road, road.wide[which], from) : 0);
-  const across = inside ? drive.across - 0.3 : over ? drive.across - back * Math.sin(yaw) : clamp(camera.across - behind * Math.sin(yaw), 0.4 - EDGE - widest(0), EDGE - 0.4 + widest(1));
+  const across = stand ? drive.across - back * Math.sin(yaw) : inside ? drive.across - 0.3 : over ? drive.across - back * Math.sin(yaw) : clamp(camera.across - behind * Math.sin(yaw), 0.4 - EDGE - widest(0), EDGE - 0.4 + widest(1));
   const base = along(road, road.height, from);
-  const up = Math.max(base, riding ? 0 : along(road, road.height, drive.at) - 0.3) + (inside ? car.eye : over ? seat.up : fresh ? 2.3 + clamp((car.tall - 1.46) * 0.75, 0, 0.6) : 3.15 + clamp((car.tall - 1.46) * 1.7, 0, 1.2));
-  const eye = { middle: width / 2, horizon, reach, up, g };
+  const up = stand ? along(road, road.height, drive.at) + stand.up : Math.max(base, riding ? 0 : along(road, road.height, drive.at) - 0.3) + (inside ? car.eye : over ? seat.up : fresh ? 2.3 + clamp((car.tall - 1.46) * 0.75, 0, 0.6) : 3.15 + clamp((car.tall - 1.46) * 1.7, 0, 1.2));
+  if (stand) horizon = height * stand.low - (stand.up * reach) / back;
+  const eye = { middle: width * (0.5 + (stand?.aside ?? 0)), horizon, reach, up, g };
   const dark = air.dark + air.eyes; // what you make out with no lamp at all
   const start = ((from % road.length) + road.length) % road.length;
   const first = Math.floor(start / SEG);
@@ -283,6 +285,7 @@ function drawAll(p, drive, camera, { view = "behind", still = false, radio = nul
           let shown = tone * (dark + light * (1 - air.snow * 0.5)) + painted * (0.14 + light * 0.5);
           // Street lamps lean out over the road, and light most of the way across it.
           shown += tone * 0.95 * (under[0] * Math.exp(-(((m + 3.2) / 4.4) ** 2)) + under[1] * Math.exp(-(((m - 3.2) / 4.4) ** 2)));
+          if (stand) shown += tone * stand.light * Math.exp(-((((column - eye.middle) / metre - stand.lampX) ** 2) / 9 + ((far - back + 0.3) ** 2) / 14));
           level[at] = mix(shown, air.haze + light * (air.clear < 90 ? 0.22 : 0.05), fog);
         }
       }
@@ -324,7 +327,7 @@ function drawAll(p, drive, camera, { view = "behind", still = false, radio = nul
   if (!still && air.snow > 0.05) drawSnow(p, eye, speed, tick, air.snow);
   // What falls on the car itself from the lamps it passes under.
   const passing = Math.min(1, along(road, road.lamplit[0], drive.at) + along(road, road.lamplit[1], drive.at));
-  const light = 0.44 + Math.min(0.5, air.dark * 0.6) + passing * 0.4;
+  const light = stand ? 0.12 + Math.min(0.32, air.dark * 0.6) + passing * 0.12 + stand.light * 0.36 : 0.44 + Math.min(0.5, air.dark * 0.6) + passing * 0.4;
   if (inside) {
     drawInside(p, drive, { radio, still, passing, air });
     return; // it has dials of its own
@@ -336,8 +339,10 @@ function drawAll(p, drive, camera, { view = "behind", still = false, radio = nul
   } else {
     const ground = along(road, road.height, drive.at);
     const pose = { x: carX, z: carZ, ground, yaw: carAngle, roll: camera.roll, pitch: camera.pitch, steer: drive.wheel, light, braking: drive.braking && drive.moved, reversing: drive.ahead < -0.3, tick: still ? null : drive.ticks };
-
-    drawSpray(p, eye, pose, drive, tick, air);
+    if (stand) {
+      Object.assign(pose, { yaw: stand.turn, roll: 0, pitch: 0, steer: 0.2, lamps: stand.lamps, fine: true, empty: true, soft: true });
+      stand.under(p, eye, pose);
+    } else drawSpray(p, eye, pose, drive, tick, air);
     drawBody(p, drive.car, eye, pose);
     for (const near of cars) if (!beyond.includes(near)) near.draw();
     if (air.wet > 0.3) drawShine(p, eye, pose, tick, Math.min(1.2, air.wet));
