@@ -1,22 +1,65 @@
 // The things you'd know a road by: a chapel, a phone box, a lighthouse, a hangar, the mast, the sheep. Each stands on [x, y] at `s` pixels to a metre. No React.
 import { drawSprite, plant } from "./night-drive-scenery.js";
 
+const speck = (x, y = 0) => {
+  const h = Math.imul((x | 0) * 374761393 + (y | 0) * 668265263, 1274126177);
+  return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+};
+/** A wall of rough stone from [x, y], lit from the left. Close to, you can see each one. */
+const stonework = (x, y, s, tone) => (cx, cy) => {
+  if (s < 6) return tone;
+  const [u, v] = [(cx - x) / s, (y - cy) / s];
+  const row = Math.floor(v / 0.34);
+  const block = u / 0.62 + (row % 2) * 0.5 + 40;
+  return tone * (v / 0.34 - row < 0.14 || block - Math.floor(block) < 0.09 ? 0.66 : 0.82 + speck(Math.floor(block), row) * 0.4);
+};
+const tiles = (y, s, tone) => (cx, cy) => (s < 5 ? tone : tone * ((((y - cy) / s) % 0.32) < 0.09 ? 0.6 : 0.85 + speck((cx / s) * 3, (cy - y) / s / 0.32) * 0.35));
+const planks = (x, s, tone) => (cx) => (s < 5 ? tone : tone * ((((cx - x) / s + 40) % 0.42) < 0.07 ? 0.55 : 0.85 + speck(((cx - x) / s + 40) / 0.42, 7) * 0.3));
+/** A window with four panes and somebody up. */
+const lit = (p, x, y, w, h, s, floor, tone = 0.95) => {
+  p.rect(x - 0.09 * s, y - 0.09 * s, w + 0.18 * s, h + 0.18 * s, 0.4, floor);
+  p.rect(x, y, w, h, tone, floor);
+  if (s < 5) return;
+  p.rect(x + w / 2 - 0.03 * s, y, Math.max(1, 0.06 * s), h, 0.2, floor);
+  p.rect(x, y + h * 0.45, w, Math.max(1, 0.06 * s), 0.2, floor);
+};
+/** A stone that has stood in the rain for four thousand years: lit along one side, cracked, with lichen on it. */
+const weathered = (x, y, s, tone) => (cx, cy) => {
+  const [u, v] = [(cx - x) / s, (y - cy) / s];
+  const side = u < -0.45 ? 1.9 : u < 0.2 ? 1.25 : 0.75;
+  if (s < 6) return tone * side;
+  const crack = Math.abs(u - 0.15 - Math.sin(v * 2.3) * 0.16) < 0.03 ? 0.5 : 1;
+  return tone * side * crack * (0.86 + speck(u * 18 + 90, v * 18) * 0.28) * (1 + 0.22 * Math.sin(u * 5 + Math.sin(v * 3) * 2) * Math.sin(v * 4.1));
+};
+/** Whatever grows round it. */
+const grown = (p, kind, n, x, y, tall, tone, floor) => drawSprite(p, plant(kind, n), x, y, tall, Math.min(1, tone * 1.7), 0, 0, floor, n % 2 === 1);
+
 const DRAWN = {
   chapel(p, x, y, s, tone, floor) {
-    const roof = tone * 0.5;
-    p.shape([[x - 1 * s, y - 3.4 * s], [x + 4 * s, y - 6.6 * s], [x + 9 * s, y - 3.4 * s]], roof, floor);
-    p.rect(x - 0.6 * s, y - 3.4 * s, 9.2 * s, 3.4 * s, tone, floor);
-    for (const at of [2.6, 4.7, 6.8]) {
-      p.rect(x + at * s, y - 2.6 * s, 0.7 * s, 1.5 * s, 0.86, floor);
-      p.disc(x + (at + 0.35) * s, Math.min(floor - 1, y - 2.6 * s), 0.35 * s, 0.86);
-      p.rect(x + (at + 0.3) * s, y - 2.9 * s, Math.max(1, 0.08 * s), 1.8 * s, 0.1, floor);
+    grown(p, "conifer", 3, x - 6.4 * s, y, 7 * s, tone * 0.7, floor);
+    const roof = tiles(y, s, tone * 0.45);
+    p.shape([[x - 1 * s, y - 3.6 * s], [x + 0.4 * s, y - 7 * s], [x + 9 * s, y - 7 * s], [x + 10.2 * s, y - 3.6 * s]], roof, floor);
+    p.rect(x - 0.6 * s, y - 3.7 * s, 10.2 * s, 3.7 * s, stonework(x, y, s, tone), floor);
+    p.glow(x + 5 * s, y - 2 * s, Math.min(80, 5 * s), 0.12, floor);
+    for (const at of [1.6, 4, 6.4, 8.4]) {
+      // Pointed windows, with the light through coloured glass.
+      const [wx, top] = [x + at * s, y - 2.9 * s];
+      p.shape([[wx - 0.5 * s, y - 0.9 * s], [wx - 0.5 * s, top + 0.3 * s], [wx, top - 0.45 * s], [wx + 0.5 * s, top + 0.3 * s], [wx + 0.5 * s, y - 0.9 * s]], tone * 1.5, floor);
+      p.shape([[wx - 0.36 * s, y - s], [wx - 0.36 * s, top + 0.35 * s], [wx, top - 0.22 * s], [wx + 0.36 * s, top + 0.35 * s], [wx + 0.36 * s, y - s]], (cx, cy) => (s > 5 && (Math.abs(cx - wx) < 0.05 * s || (((y - cy) / s) % 0.5) < 0.07) ? 0.15 : 0.72 + speck(((cx - x) / s) * 3.5, ((y - cy) / s) * 2) * 0.28), floor);
     }
-    p.rect(x - 3 * s, y - 7.4 * s, 2.9 * s, 7.4 * s, tone * 1.15, floor);
-    p.shape([[x - 3.2 * s, y - 7.4 * s], [x - 1.55 * s, y - 11 * s], [x + 0.1 * s, y - 7.4 * s]], roof, floor);
-    p.rect(x - 1.6 * s, y - 12 * s, Math.max(1, 0.12 * s), 1.2 * s, tone, floor);
-    p.rect(x - 1.9 * s, y - 11.7 * s, Math.max(1, 0.7 * s), Math.max(1, 0.12 * s), tone, floor);
-    p.rect(x - 1.95 * s, y - 6.5 * s, 0.8 * s, 1.1 * s, 0.03, floor);
-    p.rect(x - 2.1 * s, y - 2.2 * s, 1.1 * s, 2.2 * s, 0.03, floor);
+    p.rect(x - 3.6 * s, y - 8.4 * s, 3.4 * s, 8.4 * s, stonework(x, y, s, tone * 1.2), floor);
+    p.shape([[x - 3.9 * s, y - 8.4 * s], [x - 1.9 * s, y - 14 * s], [x + 0.1 * s, y - 8.4 * s]], roof, floor);
+    p.rect(x - 1.96 * s, y - 15.4 * s, Math.max(1, 0.13 * s), 1.5 * s, tone, floor);
+    p.rect(x - 2.3 * s, y - 15 * s, Math.max(1, 0.8 * s), Math.max(1, 0.13 * s), tone, floor);
+    p.rect(x - 2.5 * s, y - 7.6 * s, 1.2 * s, 1.5 * s, 0.04, floor);
+    p.shape([[x - 2.7 * s, y], [x - 2.7 * s, y - 2 * s], [x - 1.9 * s, y - 2.8 * s], [x - 1.1 * s, y - 2 * s], [x - 1.1 * s, y]], planks(x, s, 0.1 + tone * 0.2), floor);
+    p.glow(x - 1.9 * s, y - 3.2 * s, Math.min(50, 1.8 * s), 0.4, floor);
+    p.rect(x - 2 * s, y - 3.3 * s, Math.max(1, 0.2 * s), Math.max(1, 0.26 * s), 1, floor);
+    for (const [at, high] of [[-7.4, 0.9], [-5, 1.1], [2.6, 0.8], [5.2, 1.05], [7.6, 0.85], [11.6, 1]]) {
+      p.rect(x + at * s, y + 0.5 * s - high * s, 0.6 * s, high * s, tone * 1.35, floor);
+      p.disc(x + (at + 0.3) * s, Math.min(floor - 1, y + 0.5 * s - high * s), 0.3 * s, tone * 1.35);
+    }
+    grown(p, "broadleaf", 5, x + 13 * s, y, 7.5 * s, tone * 0.8, floor);
   },
   phone(p, x, y, s, tone, floor) {
     p.glow(x, y - 1.4 * s, Math.min(46, 2.6 * s), 0.34, floor);
@@ -36,15 +79,140 @@ const DRAWN = {
     for (const post of [-1.7, 1.6]) p.rect(x + post * s, y - 2.2 * s, Math.max(1, 0.12 * s), 2.2 * s, 0.05, floor);
   },
   barn(p, x, y, s, tone, floor) {
-    p.shape([[x - 5 * s, y - 3.6 * s], [x - 3.8 * s, y - 5.8 * s], [x, y - 7 * s], [x + 3.8 * s, y - 5.8 * s], [x + 5 * s, y - 3.6 * s]], tone * 0.6, floor);
-    p.rect(x - 4.6 * s, y - 3.6 * s, 9.2 * s, 3.6 * s, tone, floor);
-    if (s > 3) for (let plank = -4; plank < 5; plank += 1) p.rect(x + plank * s, y - 3.6 * s, 1, 3.6 * s, tone * 0.72, floor);
-    p.rect(x - 1.5 * s, y - 3 * s, 3 * s, 3 * s, 0.04, floor);
-    p.rect(x + 0.7 * s, y - 3 * s, 0.35 * s, 3 * s, 0.9, floor);
-    p.rect(x - 0.5 * s, y - 5.4 * s, s, s, 0.04, floor);
+    // Boards on a stone foot, a tiled roof with a bend in it, and the doors left open a little.
+    p.shape([[x - 5.6 * s, y - 3.7 * s], [x - 4.3 * s, y - 6 * s], [x, y - 7.6 * s], [x + 4.3 * s, y - 6 * s], [x + 5.6 * s, y - 3.7 * s]], tiles(y, s, tone * 0.62), floor);
+    p.shape([[x - 4.7 * s, y - 3.7 * s], [x - 3.7 * s, y - 5.7 * s], [x, y - 7.1 * s], [x + 3.7 * s, y - 5.7 * s], [x + 4.7 * s, y - 3.7 * s]], planks(x, s, tone * 0.9), floor);
+    p.rect(x - 4.7 * s, y - 3.7 * s, 9.4 * s, 3.7 * s, planks(x, s, tone), floor);
+    p.rect(x - 4.7 * s, y - 0.8 * s, 9.4 * s, 0.8 * s, stonework(x, y, s, tone * 1.1), floor);
+    p.glow(x, y - 1.6 * s, Math.min(60, 3.4 * s), 0.22, floor);
+    p.rect(x - 1.7 * s, y - 3.2 * s, 3.4 * s, 3.2 * s, (cx, cy) => 0.62 + 0.3 * Math.exp(-(((cx - x) / s) ** 2) - ((y - cy) / s - 2.4) ** 2) - (cy > y - 1.1 * s && speck(((cx - x) / s) * 4, ((y - cy) / s) * 4) > 0.4 ? 0.34 : 0), floor);
+    for (const side of [-1, 1]) {
+      const from = side < 0 ? x - 2.9 * s : x + 0.9 * s;
+      p.rect(from, y - 3.2 * s, 2 * s, 3.2 * s, planks(x, s, tone * 0.7), floor);
+      for (let k = 0; k < 12; k += 1) p.rect(from + (k / 12) * 1.9 * s, y - (3 - (k / 12) * 2.7) * s, Math.max(1, 0.18 * s), Math.max(1, 0.24 * s), tone * 1.4, floor);
+      p.rect(from, y - 3.2 * s, 2 * s, Math.max(1, 0.12 * s), tone * 1.4, floor);
+    }
+    p.rect(x - 0.6 * s, y - 5.7 * s, 1.2 * s, 1.1 * s, 0.05, floor);
+    p.rect(x - 0.05 * s, y - 6.4 * s, Math.max(1, 0.1 * s), 0.8 * s, tone * 1.4, floor);
+    grown(p, "bush", 4, x - 6 * s, y, 1.8 * s, tone, floor);
   },
-  stone(p, x, y, s, tone, floor) {
-    p.shape([[x - 0.75 * s, y], [x - 0.62 * s, y - 2.3 * s], [x - 0.1 * s, y - 3 * s], [x + 0.5 * s, y - 2.6 * s], [x + 0.72 * s, y]], (at) => tone * (at < x ? 1.35 : 0.8), floor);
+  farmhouse(p, x, y, s, tone, floor) {
+    grown(p, "broadleaf", 2, x - 7.6 * s, y, 8.4 * s, tone * 0.75, floor);
+    for (const at of [-4, 3]) {
+      p.rect(x + at * s, y - 8.6 * s, 1.1 * s, 2.4 * s, stonework(x, y, s, tone * 0.8), floor);
+      p.rect(x + (at - 0.1) * s, y - 8.7 * s, 1.3 * s, Math.max(1, 0.2 * s), tone * 1.3, floor);
+    }
+    p.shape([[x - 5.6 * s, y - 4.8 * s], [x - 4.4 * s, y - 7.5 * s], [x + 4.4 * s, y - 7.5 * s], [x + 5.6 * s, y - 4.8 * s]], tiles(y, s, tone * 0.5), floor);
+    p.rect(x - 5 * s, y - 4.9 * s, 10 * s, 4.9 * s, stonework(x, y, s, tone * 1.1), floor);
+    for (const [at, up, on] of [[-3.9, 4.3, 0], [-0.6, 4.3, 1], [2.7, 4.3, 0], [-3.9, 2.2, 1], [2.7, 2.2, 1]]) lit(p, x + at * s, y - up * s, 1.2 * s, 1.2 * s, s, floor, on ? 0.95 : 0.07);
+    p.rect(x - 0.75 * s, y - 2.4 * s, 1.5 * s, 2.4 * s, tone * 1.6, floor);
+    p.rect(x - 0.58 * s, y - 2.25 * s, 1.16 * s, 2.25 * s, planks(x, s, 0.08 + tone * 0.25), floor);
+    p.glow(x, y - 2.7 * s, Math.min(60, 2.6 * s), 0.4, floor);
+    p.rect(x - 0.12 * s, y - 2.85 * s, Math.max(1, 0.24 * s), Math.max(1, 0.28 * s), 1, floor);
+    for (const at of [-3.3, 3.3]) grown(p, "flowers", 1, x + at * s, y, 0.8 * s, tone * 1.3, floor);
+    grown(p, "bush", 6, x + 6.6 * s, y, 2.3 * s, tone, floor);
+  },
+  gate(p, x, y, s, tone, floor) {
+    const wood = Math.min(0.9, tone * 1.7);
+    for (const at of [-1.9, 1.75]) p.rect(x + at * s, y - 1.45 * s, Math.max(1, 0.2 * s), 1.45 * s, wood, floor);
+    for (const up of [0.3, 0.6, 0.88, 1.16]) p.rect(x - 1.75 * s, y - up * s, 3.5 * s, Math.max(1, 0.1 * s), wood * 0.85, floor);
+    for (let k = 0; k < 14; k += 1) p.rect(x + (-1.7 + k * 0.25) * s, y - (0.3 + k * 0.066) * s, Math.max(1, 0.26 * s), Math.max(1, 0.1 * s), wood * 0.7, floor);
+    // Two churns left out for the morning.
+    for (const at of [2.4, 2.95]) {
+      p.rect(x + at * s, y - 0.72 * s, 0.42 * s, 0.72 * s, (cx) => tone * (cx < x + (at + 0.16) * s ? 2 : 1.1), floor);
+      p.rect(x + (at + 0.09) * s, y - 0.92 * s, 0.24 * s, 0.22 * s, tone * 1.7, floor);
+    }
+  },
+  bales(p, x, y, s, tone, floor) {
+    for (const [at, up] of [[-1.3, 0.75], [0.35, 0.75], [2.1, 0.75], [-0.45, 2.05]]) {
+      const [cx, cy] = [x + at * s, y - up * s];
+      if (cy > floor) continue;
+      p.disc(cx, cy, 0.78 * s, tone * 1.15);
+      for (const [r, dim] of [[0.62, 1.6], [0.46, 1.05], [0.3, 1.6], [0.13, 0.9]]) if (s > 4) p.disc(cx, cy, r * s, tone * dim);
+    }
+  },
+  tractor(p, x, y, s, tone, floor) {
+    p.rect(x - 0.5 * s, y - 1.6 * s, 2.3 * s, 0.75 * s, tone * 1.5, floor);
+    p.rect(x + 1.2 * s, y - 2.4 * s, Math.max(1, 0.12 * s), 0.85 * s, tone, floor);
+    p.rect(x - 1.5 * s, y - 2.7 * s, 1.3 * s, Math.max(1, 0.14 * s), tone * 1.5, floor);
+    for (const at of [-1.45, -0.35]) p.rect(x + at * s, y - 2.7 * s, Math.max(1, 0.1 * s), 1.7 * s, tone * 1.2, floor);
+    p.rect(x - 1.5 * s, y - 1.5 * s, 1.2 * s, 0.5 * s, tone * 1.1, floor);
+    for (const [at, r] of [[-1, 0.95], [1.5, 0.55]]) if (y - r * s < floor) {
+      p.disc(x + at * s, y - r * s, r * s, 0.04);
+      p.disc(x + at * s, y - r * s, r * 0.55 * s, tone * 1.3);
+      p.disc(x + at * s, y - r * s, r * 0.2 * s, 0.05);
+    }
+  },
+  deer(p, x, y, s, tone, floor, eyes, turn) {
+    // Standing quite still, looking at you.
+    if (s < 1.6) return;
+    const coat = Math.min(0.9, tone * 1.35);
+    for (const at of [-0.55, -0.42, 0.34, 0.47]) p.rect(x + at * s, y - 0.85 * s, Math.max(1, 0.07 * s), 0.85 * s, coat * 0.6, floor);
+    p.shape([[x - 0.66 * s, y - 1.2 * s], [x - 0.5 * s, y - 1.36 * s], [x + 0.55 * s, y - 1.32 * s], [x + 0.62 * s, y - 1 * s], [x + 0.4 * s, y - 0.78 * s], [x - 0.5 * s, y - 0.78 * s]], (cx, cy) => coat * (cy > y - 0.9 * s ? 1.4 : 0.9 + (s > 8 && speck(((cx - x) / s) * 9, ((y - cy) / s) * 9) > 0.8 ? 0.5 : 0)), floor);
+    const head = x + turn * 0.74 * s;
+    p.shape([[x + turn * 0.4 * s, y - 1.25 * s], [x + turn * 0.62 * s, y - 1 * s], [head + turn * 0.1 * s, y - 1.75 * s], [head - turn * 0.14 * s, y - 1.75 * s]], coat, floor);
+    p.rect(head - 0.13 * s, y - 1.98 * s, 0.28 * s, 0.4 * s, coat * 1.15, floor);
+    for (const ear of [-0.3, 0.17]) p.rect(head + ear * s, y - 2.02 * s, Math.max(1, 0.15 * s), Math.max(1, 0.1 * s), coat, floor);
+    for (const side of [-1, 1]) for (const [out, up, wide, tall] of [[0.1, 2.3, 0.05, 0.34], [0.2, 2.5, 0.05, 0.3], [0.28, 2.36, 0.12, 0.05], [0.06, 2.62, 0.05, 0.22]]) p.rect(head + side * out * s, y - up * s, Math.max(1, wide * s), Math.max(1, tall * s), coat * 1.3, floor);
+    p.rect(head - 0.03 * s, y - 1.66 * s, Math.max(1, 0.09 * s), Math.max(1, 0.07 * s), 0.03, floor);
+    if (eyes > 0.15) for (const eye of [-0.09, 0.08]) p.rect(head + eye * s, y - 1.86 * s, Math.max(1, 0.06 * s), Math.max(1, 0.06 * s), Math.min(1, eyes * 1.5), floor);
+  },
+  slab(p, x, y, size, tone, floor) {
+    const s = size * 1.5;
+    p.shape([[x - 1.1 * s, y], [x - 1.2 * s, y - 1.3 * s], [x - 0.3 * s, y - 2.1 * s], [x + 0.95 * s, y - 1.7 * s], [x + 1.25 * s, y]], weathered(x, y, s, tone), floor);
+    grown(p, "grass", 1, x - 0.9 * s, y, 0.6 * s, tone, floor);
+  },
+  lintel(p, x, y, size, tone, floor) {
+    const s = size * 1.5;
+    for (const [at, wide] of [[-2.3, 1.3], [1.1, 1.2]]) p.shape([[x + at * s, y], [x + (at + 0.1) * s, y - 3.9 * s], [x + (at + wide) * s, y - 3.9 * s], [x + (at + wide + 0.15) * s, y]], weathered(x + (at + 0.6) * s, y, s, tone), floor);
+    p.shape([[x - 2.7 * s, y - 3.8 * s], [x - 2.6 * s, y - 4.8 * s], [x + 2.6 * s, y - 4.9 * s], [x + 2.8 * s, y - 3.8 * s]], weathered(x - 1 * s, y, s, tone * 1.15), floor);
+    grown(p, "grass", 2, x + 2 * s, y, 0.7 * s, tone, floor);
+  },
+  cairn(p, x, y, s, tone, floor) {
+    for (let row = 0; row < 7; row += 1) {
+      const wide = 1.7 - row * 0.22;
+      for (let k = 0; k < 5; k += 1) p.rect(x + (-wide + (k / 5) * wide * 2 + (row % 2) * 0.12) * s, y - (row + 1) * 0.42 * s, (wide * 2) / 5.4 * s, 0.38 * s, tone * (1 + speck(k, row) * 0.7) * (k < 2 ? 1.2 : 0.8), floor);
+    }
+  },
+  lookout(p, x, y, s, tone, floor) {
+    // Somewhere to sit and look at it all: a bench, a telescope that takes a coin, and a lamp.
+    const wood = Math.min(0.9, tone * 1.6);
+    for (const up of [0.5, 0.82, 1.04]) p.rect(x - 1.3 * s, y - up * s, 2.2 * s, Math.max(1, 0.13 * s), wood, floor);
+    for (const at of [-1.2, 0.7]) p.rect(x + at * s, y - 1.05 * s, Math.max(1, 0.12 * s), 1.05 * s, tone * 0.6, floor);
+    p.rect(x + 1.7 * s, y - 1.3 * s, Math.max(1, 0.16 * s), 1.3 * s, tone, floor);
+    p.shape([[x + 1.35 * s, y - 1.35 * s], [x + 1.4 * s, y - 1.68 * s], [x + 2.4 * s, y - 1.85 * s], [x + 2.4 * s, y - 1.45 * s]], tone * 1.7, floor);
+    DRAWN.lantern(p, x - 2.2 * s, y, s * 0.8, tone, floor);
+  },
+  lantern(p, x, y, s, tone, floor) {
+    p.rect(x - 0.06 * s, y - 3.1 * s, Math.max(1, 0.12 * s), 3.1 * s, 0.08 + tone * 0.4, floor);
+    p.glow(x, y - 3.5 * s, Math.min(110, 3.2 * s), 0.55, floor);
+    p.shape([[x - 0.27 * s, y - 3.8 * s], [x + 0.27 * s, y - 3.8 * s], [x + 0.17 * s, y - 3.1 * s], [x - 0.17 * s, y - 3.1 * s]], 1.05, floor);
+    p.shape([[x - 0.36 * s, y - 3.78 * s], [x, y - 4.15 * s], [x + 0.36 * s, y - 3.78 * s]], 0.12 + tone * 0.3, floor);
+    if (s > 9) p.rect(x - 0.02 * s, y - 3.8 * s, Math.max(1, 0.05 * s), 0.7 * s, 0.1, floor);
+  },
+  watermill(p, x, y, s, tone, floor, eyes, turn, tick) {
+    grown(p, "broadleaf", 7, x + 7.5 * s, y, 9 * s, tone * 0.75, floor);
+    p.shape([[x - 4.2 * s, y - 6 * s], [x, y - 9.4 * s], [x + 4.2 * s, y - 6 * s]], tiles(y, s, tone * 0.5), floor);
+    p.rect(x - 3.7 * s, y - 6.1 * s, 7.4 * s, 6.1 * s, stonework(x, y, s, tone * 1.05), floor);
+    p.shape([[x - 3.7 * s, y - 6 * s], [x, y - 8.9 * s], [x + 3.7 * s, y - 6 * s]], planks(x, s, tone * 0.85), floor);
+    for (const [at, up] of [[-0.6, 7.6], [0.2, 5], [2, 5], [2, 2.4]]) lit(p, x + at * s, y - up * s, 1.1 * s, 1.2 * s, s, floor);
+    p.rect(x - 0.3 * s, y - 2.4 * s, 1.3 * s, 2.4 * s, planks(x, s, 0.1 + tone * 0.2), floor);
+    // The wheel goes round all night.
+    const [wx, wy, r] = [x - 4.3 * s, y - 2.1 * s, 2.6 * s];
+    if (wy + r < floor + 3 * s) for (let k = 0; k < 12; k += 1) {
+      const [a, b] = [((k + tick * 0.012) * Math.PI) / 6, ((k + 1 + tick * 0.012) * Math.PI) / 6];
+      const at = (angle, share) => [wx + Math.cos(angle) * r * share, wy + Math.sin(angle) * r * share];
+      const line = (from, to, bright) => { if (Math.max(from[1], to[1]) < floor) for (let t = 0; t < Math.max(1, 0.14 * s); t += 1) p.line(from[0] + t, from[1], to[0] + t, to[1], bright); };
+      line(at(a, 1), at(b, 1), tone * 1.7);
+      line(at(a, 0.8), at(b, 0.8), tone * 1.2);
+      line(at(a, 0), at(a, 1.1), tone * 1.4);
+    }
+    for (let k = 0; k < 16; k += 1) p.rect(wx - (1.4 + speck(k, 1) * 1.3) * s, wy + (((tick * 0.03 + k * 0.37) % 2.1) - 0.2) * s, Math.max(1, 0.08 * s), Math.max(1, 0.4 * s), 0.75, floor);
+  },
+  stone(p, x, y, size, tone, floor) {
+    const s = size * 1.5;
+    p.shape([[x - 0.95 * s, y], [x - 0.85 * s, y - 2.9 * s], [x - 0.3 * s, y - 4 * s], [x + 0.5 * s, y - 3.6 * s], [x + 0.95 * s, y]], weathered(x, y, s, tone), floor);
+    grown(p, "grass", 0, x + 0.6 * s, y, 0.6 * s, tone, floor);
   },
   signpost(p, x, y, s, tone, floor) {
     p.rect(x - 0.06 * s, y - 2.7 * s, Math.max(1, 0.13 * s), 2.7 * s, tone, floor);

@@ -7,6 +7,7 @@ import { drawPlace } from "./night-drive-places.js";
 import { MOON, drawFar } from "./night-drive-far.js";
 import { drawSprite, drawStone, plant } from "./night-drive-scenery.js";
 import { drawCanal, drawLantern, drawStreet, drawString, planTown } from "./night-drive-town.js";
+import { TERRACES, drawHomes, drawTurf, overValley, riverPaint, valleyPaint } from "./night-drive-valley.js";
 import { airOf } from "./night-drive-sky.js";
 import { Light } from "./night-drive-light.js";
 import { KNOCK, carOf, milesAnHour, speedOf } from "./night-drive.js";
@@ -108,6 +109,11 @@ export function drawDrive(p, drive, camera, { inside = false, still = false, rad
     return mix(air.low * 0.62 * Math.exp(-down / 34) + lie + wave + path, air.haze, air.clear < 90 ? 0.75 : 0.08);
   };
 
+  // The hill has a whole valley under it, and a river in the bottom of that.
+  const below = road.valley ? overValley(road, { start, across, facing: road.heading[first] + yaw, eye }) : null;
+  const [fields, water] = below ? [valleyPaint(below, eye, air), riverPaint(below, eye, air, tick, shining, pathAt)] : [valley, river];
+  const open = below ? (seen0.length === level.length ? seen0.fill(0) : (seen0 = new Uint8Array(level.length))) : null;
+
   // Where the car is from here, and where its lamps point.
   const carAngle = inside ? 0 : drive.facing - yaw;
   const gap = drive.at - from;
@@ -163,7 +169,7 @@ export function drawDrive(p, drive, camera, { inside = false, still = false, rad
       const street = road.beside[i] === "street" || (shore && road.beside[i] === "bridge");
       const flat = road.beside[i] === "field";
       const falls = road.land.map((side) => side[i] < DROP);
-      const over = road.sea.map((side) => (side[i] ? sea : road.beside[i] === "bridge" ? river : valley));
+      const over = road.sea.map((side) => (side[i] ? sea : road.beside[i] === "bridge" ? water : fields));
       const pooled = air.wet > 0.6 ? pool : null;
       for (let row = top; row < Math.min(clip, Math.ceil(before.row)); row += 1) {
         const share = clamp((row - now.row) / (before.row - now.row));
@@ -186,6 +192,7 @@ export function drawDrive(p, drive, camera, { inside = false, still = false, rad
           const side = Math.abs(m);
           if (side > EDGE && falls[m > 0 ? 1 : 0]) {
             if (row >= level0) level[at] = over[m > 0 ? 1 : 0](row, column); // above that it's all sky
+            if (open) open[at] = road.beside[i] === "bridge" ? 0 : 1;
             continue;
           }
           if (shore) shore[at] = 1;
@@ -246,6 +253,7 @@ export function drawDrive(p, drive, camera, { inside = false, still = false, rad
     if (Math.cos(angle) < 0.12) break;
   }
 
+  if (below) drawHomes(p, below, eye, air, open);
   if (!inside) drawTracks(p, eye, camera.tracks, { from, across, yaw, ground: base });
   // The other cars. One that's only remembered can be seen through, and touches nothing.
   const cars = others.flatMap((one) => {
@@ -288,8 +296,9 @@ export function drawDrive(p, drive, camera, { inside = false, still = false, rad
 }
 
 let land0 = new Uint8Array(0);
+let seen0 = new Uint8Array(0);
 const NEAREST = 0.6; // metres; nothing closer is drawn
-const BARRIER = { field: [0.5, 0.2], wall: [0.95, 0.42], bridge: [1.05, 0.6], houses: [0.6, 0.45], wood: [0.55, 0.16] };
+const BARRIER = { field: [0.5, 0.2], wall: [0.95, 0.42], bridge: [0.75, 0.6], houses: [0.6, 0.45], wood: [0.55, 0.16] };
 
 /** The hill from the side, all the way round, and how far up it you are. It shares the speed's baseline. */
 function drawClimb(p, road, at, g) {
@@ -375,6 +384,9 @@ function drawShine(p, eye, pose, tick, wet) {
     }
   }
 }
+
+/** Whether something worth seeing stands on this side, here or just beyond, that a tree would hide. */
+const standsBy = (road, i, side) => [0, 1, 2, 3, 4].some((on) => road.landmarks[i + on]?.some(({ out }) => Math.sign(out) === side));
 
 /** Everything that stands up, far to near: banks, walls, fences, trees, wires, posts, arrow boards, houses and landmarks. */
 function drawBeside(p, road, eye, posts, { lampsAt, tick, cars, air, dark, shore }) {
@@ -463,11 +475,11 @@ function drawBeside(p, road, eye, posts, { lampsAt, tick, cars, air, dark, shore
         }
       } else if (kind === "bridge" && town) drawCanal(p, road, { post, next, side, which, floor, air, tick, see });
       else if (!road.sea[which][i] && (land > DROP || kind !== "bridge")) {
-        const thick = kind === "wood" ? 0.96 : kind === "open" ? 0.4 : kind === "wall" ? 0.26 : 0;
+        const thick = kind === "wood" ? 0.96 : road.bare?.[i] ? 0.05 : road.valley && land < DROP ? 0.16 : kind === "open" ? 0.4 : kind === "wall" ? 0.26 : 0;
         for (let k = kind === "wood" ? 2 : 0; k >= 0; k -= 1) {
           const pick = i * 3 + k * 7 + which;
-          if (speck(i * 2 + k, side + 9) > thick) continue;
-          const out = EDGE + 1.9 + bank * 0.3 + k * 4.5 + speck(i, side + k + 12) * (kind === "wood" ? 2.5 : 9);
+          if (speck(i * 2 + k, side + 9) > thick || (road.valley && standsBy(road, i, side))) continue;
+          const out = EDGE + (road.turf?.[i] ? 3.4 : 1.9) + bank * 0.3 + k * 4.5 + speck(i, side + k + 12) * (kind === "wood" ? 2.5 : 9);
           const falls = land < DROP;
           const leafy = speck(i >> 2, side + 40) > (kind === "wood" ? 0.45 : 0.3) && !falls;
           const tall = leafy ? 6.5 + speck(pick, 2) * 4 : 7 + speck(pick, 2) * 7;
@@ -480,7 +492,10 @@ function drawBeside(p, road, eye, posts, { lampsAt, tick, cars, air, dark, shore
       // Bushes along the top of a bank, in under the trees, and over the edge above the sea.
       if (road.sea[which][i] && kind === "open" && speck(i, side + 51) > 0.25) grows(speck(i, 52) > 0.7 ? "conifer" : "bush", i + 9, post, side * (EDGE + 2 + chance * 3), -2.4 - chance, 2.4 + speck(i, 53) * 1.3, i, which, floor, 0.55);
       else if (bank > 0.8) {
-        for (const k of [1, 0]) grows(speck(i * 2 + k, side + 54) > 0.86 ? "flowers" : "bush", i * 2 + k, post, side * (EDGE + 0.9 + k * 1.7), bank - 0.35, 1.7 + speck(i + k, side + 55) * 1.3, i, which, floor, 0.95 - k * 0.25);
+        for (const k of [1, 0]) grows(speck(i * 2 + k, side + 54) > 0.86 ? "flowers" : "bush", i * 2 + k, post, side * (EDGE + (road.turf?.[i] ? 3 : 0.9) + k * 1.7), bank - 0.35, 1.7 + speck(i + k, side + 55) * 1.3, i, which, floor, 0.95 - k * 0.25);
+      } else if (road.bare?.[i]) {
+        // Up on the top there's only heather and long grass.
+        for (const k of [2, 1, 0]) if (speck(i * 3 + k, side + 61) > 0.35) grows(speck(i + k, side + 62) > 0.45 ? "grass" : speck(i, k) > 0.5 ? "flowers" : "bush", i * 3 + k, post, side * (EDGE + 1 + k * 3.4 + chance * 2), 0, 0.45 + speck(i, k + 63) * 0.45, i, which, floor, 0.8);
       } else if (kind === "wood") grows("bush", i, post, side * (EDGE + 0.7), -0.1, 1 + chance * 0.9, i, which, floor, 0.85);
       else if (kind === "open" && !road.sea[which][i] && land > DROP && chance > 0.45) grows(chance > 0.9 ? "flowers" : "bush", i, post, side * (EDGE + 1.4 + chance * 3), 0, 0.9 + chance, i, which, floor, 0.85);
       if (kind === "wall" && !road.sea[which][i] && speck(i, side + 31) > 0.84) {
@@ -512,7 +527,12 @@ function drawBeside(p, road, eye, posts, { lampsAt, tick, cars, air, dark, shore
         const foot = stretch(post, next, side * EDGE);
         if (foot) {
           const [near, far] = foot;
-          drawStone(p, "rock", near, far, bank, over, i * SEG, SEG, [glowing(near[3], near[4], i, which), glowing(far[3], far[4], next.i, which)], [air.haze, fogAt(near[4])], floor);
+          const shades = [glowing(near[3], near[4], i, which), glowing(far[3], far[4], next.i, which)];
+          if (road.turf?.[i]) for (let row = TERRACES - 1; row >= 0; row -= 1) {
+            const slope = row ? stretch(post, next, side * (EDGE + row * 0.45)) : foot;
+            if (slope) drawTurf(p, row, slope[0], slope[1], bank, over, i * SEG, SEG, shades, [air.haze, fogAt(near[4])], air.snow, floor);
+          }
+          else drawStone(p, "rock", near, far, bank, over, i * SEG, SEG, shades, [air.haze, fogAt(near[4])], floor);
         }
       }
 

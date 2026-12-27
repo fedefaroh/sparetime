@@ -25,8 +25,11 @@ const HILL_NAMES = [
 ];
 // [what, metres along, metres to the right of the middle]
 const HILL_PLACES = [
-  ["phone", 64, -8.3], ["shelter", 148, 8.8], ["barn", 262, 19], ["signpost", 352, 7.9], ["stone", 1540, -13], ["stone", 1552, -18], ["stone", 1566, -12.5], ["stone", 1580, -17],
-  ["barn", 2290, -18], ["barn", 2352, 21], ["chapel", 3050, -17], ["signpost", 2978, 8],
+  ["phone", 64, -8.3], ["shelter", 148, 8.8], ["gate", 214, 7.6], ["farmhouse", 250, -17], ["barn", 272, 19], ["bales", 304, 13], ["signpost", 352, 7.9],
+  ["logs", 1130, 10], ["cabin", 1290, -14], ["deer", 1396, 10],
+  ["stone", 1532, -13], ["stone", 1544, -26], ["slab", 1548, -9.8], ["lintel", 1564, -25], ["stone", 1564, -10], ["stone", 1580, -10.5], ["stone", 1588, -24], ["slab", 1596, -15], ["cairn", 1504, 13], ["lookout", 1648, 9.4],
+  ["bales", 2244, -14], ["gate", 2262, -7.6], ["farmhouse", 2292, -18], ["tractor", 2316, -12], ["barn", 2352, 20], ["gate", 2380, 7.6], ["deer", 2452, -10], ["logs", 2568, -10.5],
+  ["bales", 2776, 15], ["gate", 2800, -7.6], ["watermill", 2872, 17], ["lantern", 2884, -7.3], ["lantern", 2976, 7.3], ["signpost", 2992, 8], ["chapel", 3050, -17], ["gate", 3150, 7.6], ["barn", 3228, -19], ["bales", 3260, 14],
 ];
 // Where the clock is read on the way round, and where Just Drive can set off from.
 const HILL_CHECKS = [960, 1690, 2890];
@@ -124,17 +127,21 @@ function build(id, name, about, stretches, names, places, checks, starts, seed, 
     return sum;
   }));
   const landmarks = {};
+  // Where a bank is grass and not rock, and where nothing taller than heather grows.
+  const called = (list) => Uint8Array.from({ length: count }, (_, i) => (list.includes(names.findLast(([from]) => from <= i * SEG)[1]) ? 1 : 0));
+  const turf = more.stony ? called(more.stony).map((stony) => 1 - stony) : null;
+  const bare = more.open ? called(more.open) : null;
   for (const [kind, metres, out] of places) (landmarks[Math.floor(metres / SEG)] ??= []).push({ kind, out });
   // Rain gathers in some places. You can see them shine.
   const random = seeded(seed);
   const puddles = Array.from({ length: Math.round(count * SEG / 260) }, (_, index) => ({
     at: 90 + index * 260 + random() * 120, across: (random() - 0.5) * 5, long: 5 + random() * 6, wide: 1.1 + random() * 0.9,
   }));
-  return Object.freeze({ ...more, id, name, about, count, sea, length: count * SEG, bend, height, heading, beside, boards, lamps, lamplit, land, landmarks, names, checks, starts, puddles, low: Math.min(...height), high: Math.max(...height) });
+  return Object.freeze({ ...more, turf, bare, id, name, about, count, sea, length: count * SEG, bend, height, heading, beside, boards, lamps, lamplit, land, landmarks, names, checks, starts, puddles, low: Math.min(...height), high: Math.max(...height) });
 }
 
 export const ROADS = Object.freeze([
-  build("hill", "The hill road", "Up from the last houses, round the two hairpins, through the wood and down past the farm walls.", HILL, HILL_NAMES, HILL_PLACES, HILL_CHECKS, HILL_STARTS, 7, { kind: "Hairpins and a fast way down", view: 772 }),
+  build("hill", "The hill road", "Up from the last houses, round the two hairpins, through the wood and down past the farm walls.", HILL, HILL_NAMES, HILL_PLACES, HILL_CHECKS, HILL_STARTS, 7, { kind: "Hairpins and a fast way down", view: 772, valley: [[640, 130, 290], [1800, -130, 330]], stony: ["The first hairpin", "The second hairpin", "The wood", "The lower wood"], open: ["The top, by the stones"] }),
   build("town", "The town", "Square corners and lit windows. Everyone’s in bed but the lamps.", TOWN, [
     [0, "The square"], [198, "Market Street"], [368, "The narrows"], [496, "Station Road"], [686, "The dog-leg"], [826, "The canal bridge"], [978, "Mill Lane"], [1138, "The arcade"], [1278, "Long Row"], [1492, "The square"],
   ], [["fountain", 92, -15], ["phone", 60, 6.95], ["clocktower", 780, -14], ["chimney", 1046, -17], ["phone", 1018, 6.95]], [496, 826, 1278], [0, 496, 826, 1278], 21, { kind: "Short, with square corners", view: 210 }),

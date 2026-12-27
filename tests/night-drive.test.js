@@ -5,6 +5,7 @@ import { HALF_ROAD, ROADS, SEG, VERGE, along, findRoad, nameAt, slopeAt } from "
 import { createCamera, dashGrain, drawDrive, follow } from "../src/lib/night-drive-draw.js";
 import { KINDS, drawPlace } from "../src/lib/night-drive-places.js";
 import { PLANTS, drawSprite, plant } from "../src/lib/night-drive-scenery.js";
+import { valleyOf } from "../src/lib/night-drive-valley.js";
 import { SHOPS, planTown } from "../src/lib/night-drive-town.js";
 import { COVERS, drawCover } from "../src/lib/night-drive-covers.js";
 import { dashParts } from "../src/lib/night-drive-dash.js";
@@ -622,6 +623,36 @@ test("the town draws the same way twice, everywhere along it", () => {
       const [one, two] = [0, 1].map(() => {
         const picture = new Light(200, 112);
         const drive = createDrive("town", "wren", at);
+        const camera = { ...createCamera(), air: airOf(time, weather) };
+        follow(camera, drive, true);
+        drawDrive(picture, drive, camera, { still: true, bare: true });
+        return picture.level;
+      });
+      assert.ok(one.every(Number.isFinite), `${time} ${weather} ${at}`);
+      assert.deepEqual(one, two);
+    }
+  }
+});
+
+test("the valley is a real place under the hill: the road closes on the map, and nobody lives on it", () => {
+  const road = findRoad("hill");
+  const { x, z, homes, bridge, floor } = valleyOf(road);
+  assert.ok(Math.hypot(x[road.count] - x[0], z[road.count] - z[0]) < 0.1);
+  // Sharing out what was left over must not stretch the road anywhere you'd notice.
+  for (let i = 0; i < road.count; i += 1) assert.ok(Math.abs(Math.hypot(x[i + 1] - x[i], z[i + 1] - z[i]) - SEG) < 1.6, `${i}`);
+  assert.ok(floor < road.low && bridge.floor < road.height[Math.floor(2930 / SEG)]);
+  assert.equal(homes.filter(({ kind }) => kind === "church").length, 1);
+  assert.ok(homes.length > 50);
+  for (const home of homes) for (let i = 0; i < road.count; i += 3) assert.ok(Math.hypot(x[i] - home.x, z[i] - home.z) >= 55);
+  assert.ok(road.turf[Math.floor(600 / SEG)] && !road.turf[Math.floor(1100 / SEG)] && road.bare[Math.floor(1550 / SEG)]);
+});
+
+test("the hill draws the same way twice, everywhere along it", () => {
+  for (const [time, weather] of [["night", "clear"], ["dawn", "snow"], ["late", "fog"]]) {
+    for (let at = 0; at < 3500; at += 90) {
+      const [one, two] = [0, 1].map(() => {
+        const picture = new Light(200, 112);
+        const drive = createDrive("hill", "wren", at);
         const camera = { ...createCamera(), air: airOf(time, weather) };
         follow(camera, drive, true);
         drawDrive(picture, drive, camera, { still: true, bare: true });
