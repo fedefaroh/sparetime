@@ -33,7 +33,14 @@ export function valleyOf(road) {
   const homes = [];
   const random = seeded(47);
   const [left, right, near, far] = [Math.min(...x) - 520, Math.max(...x) + 520, Math.min(...z) - 520, Math.max(...z) + 520];
-  const clearOf = (hx, hz) => { for (let i = 0; i < road.count; i += 3) if ((x[i] - hx) ** 2 + (z[i] - hz) ** 2 < 55 ** 2) return false; return true; };
+  let lake = null;
+  if (road.lake) {
+    const [metres, aside, ahead, across] = road.lake;
+    const at = Math.floor(metres / SEG);
+    const [sin, cos] = [Math.sin(road.heading[at]), Math.cos(road.heading[at])];
+    lake = { x: x[at] + aside * cos + ahead * sin, z: z[at] - aside * sin + ahead * cos, wide: across };
+  }
+  const clearOf = (hx, hz) => { if (lake && Math.hypot(hx - lake.x, hz - lake.z) < lake.wide * 1.15) return false; for (let i = 0; i < road.count; i += 3) if ((x[i] - hx) ** 2 + (z[i] - hz) ** 2 < 55 ** 2) return false; return true; };
   // Villages where the road looks out over them, the first with a church, and farms wherever there's room.
   const add = (hx, hz, kind, n) => clearOf(hx, hz) && homes.push({ x: hx, z: hz, kind, n });
   (road.valley ?? []).forEach(([metres, aside, ahead], which) => {
@@ -44,7 +51,7 @@ export function valleyOf(road) {
     for (let n = which * 40; n < which * 40 + (which ? 16 : 34); n += 1) add(vx + (random() - 0.5) * 210, vz + (random() - 0.5) * 210, "house", n);
   });
   if (road.valley?.length) for (let n = 0; n < 90; n += 1) add(mix(left, right, random()), mix(near, far, random()), n % 3 ? "house" : "farm", n + 90);
-  const made = { x, z, bridge, homes, floor: road.low - BELOW };
+  const made = { x, z, bridge, homes, lake, floor: road.low - BELOW };
   known.set(road, made);
   return made;
 }
@@ -81,11 +88,22 @@ function ground(x, z, coarse, moon, dark, snow) {
 }
 
 /** Paints the land beyond the edge of the road. `at(row, column)` gives a tone. */
-export function valleyPaint(view, eye, air) {
+export function valleyPaint(view, eye, air, shine = 0, shineAt = 0) {
   const { under, map } = view;
   const moon = 0.1 + air.dark * 0.62 + air.moon * 0.24;
   return (row, column) => {
     const [x, z, deep] = under(row, column, map.floor);
+    if (map.lake) {
+      // A lake, with the sky in it.
+      const [dx, dz] = [(x - map.lake.x) / map.lake.wide, (z - map.lake.z) / map.lake.wide];
+      const out = Math.hypot(dx, dz * 1.35) + Math.sin(Math.atan2(dz, dx) * 3 + 1) * 0.12 + Math.sin(Math.atan2(dz, dx) * 7) * 0.04;
+      if (out < 1) {
+        const line = Math.floor(Math.log(deep) * 60);
+        const path = shine * Math.exp(-(((column - shineAt) / eye.g / 22) ** 2)) * (speck(line, Math.floor(column / eye.g / 5) + line) > 0.35 ? 0.6 : 0.2);
+        const still = out > 0.97 ? 0.16 + air.dark * 0.7 : 0.1 + air.low * 0.42 + air.moon * 0.08 + air.dark * 0.3 + (speck(line, Math.floor(column / eye.g / 11)) > 0.8 ? 0.03 : 0);
+        return mix(still + path, air.haze * 1.05, 1 - Math.exp(-deep / (air.clear * 3.2)));
+      }
+    }
     const tone = ground(x, z, deep / eye.reach * (deep / Math.max(8, eye.up - map.floor)), moon, air.dark, air.snow);
     // Mist lying in the low places, which is most of what shows in the small hours.
     const lying = clamp(Math.sin(x / 150 + 1) * Math.sin(z / 190) * 1.6 - 0.45) * 0.5 * (1 - Math.exp(-deep / 260));

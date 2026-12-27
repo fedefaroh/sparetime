@@ -171,7 +171,19 @@ export const ROADS = Object.freeze([
   }),
   build("mast", "The mast road", "The long way up to the red light, and the longer way down.", MAST, [
     [0, "The bottom gate"], [150, "The farm walls"], [310, "Under the trees"], [490, "The first turn"], [750, "The second turn"], [1040, "The third turn"], [1310, "The fourth turn"], [1630, "The shoulder"], [1780, "The top"], [2040, "By the mast"], [2160, "Over the edge"], [2520, "The long descent"], [2760, "The elbow"], [2850, "The shelf"], [3110, "The hook"], [3210, "Into the trees"], [3780, "The lower walls"], [4110, "The bottom gate"],
-  ], [["signpost", 130, 8], ["stone", 1850, -12], ["stone", 1866, -15], ["cabin", 1960, 14], ["mast", 2110, -17], ["barn", 3880, 18]], [1040, 2040, 3210], [0, 1040, 2040, 3210], 69, { kind: "The longest and highest", view: 2020 }),
+  ], [
+    ["barrier", 6, -7.8], ["signpost", 130, 8], ["farmhouse", 196, -18], ["gate", 216, 7.6], ["barn", 262, 20], ["tractor", 286, 12], ["logs", 352, 10], ["deer", 640, 10],
+    ["lookout", 1120, 9.4], ["owl", 1240, 6.95], ["cairn", 1392, -10], ["owl", 1700, -6.95],
+    ["boulder", 1796, 11], ["refuge", 1836, -14], ["goat", 1872, 10], ["goat", 1880, 13], ["cairn", 1916, -11], ["weather", 1950, 12], ["observatory", 2010, 21], ["boulder", 2040, -12], ["van", 2084, -11], ["mast", 2110, -19], ["goat", 2204, -9.5], ["boulder", 2240, -12], ["cairn", 2310, -10],
+    ["owl", 2700, 6.95], ["owl", 3000, 6.95], ["cabin", 3330, -14], ["logs", 3372, -10.5], ["deer", 3440, -10.5], ["stump", 3640, 8.8], ["deer", 3720, 10],
+    ["gate", 3812, 7.6], ["barn", 3880, 18], ["bales", 3912, 13], ["farmhouse", 3972, -18], ["gate", 4010, -7.6], ["bales", 4060, 13], ["barrier", 4390, -7.8],
+  ], [1040, 2040, 3210], [0, 1040, 2040, 3210], 69, {
+    kind: "The longest and highest", view: 2020, summit: true, poles: true, falls: [900, 1560, 2806, 3140],
+    valley: [[900, -330, 460], [1210, 300, 420], [2600, 330, 260]], lake: [1500, -430, 330, 250],
+    stony: ["The first turn", "The second turn", "The third turn", "The fourth turn", "The elbow", "The hook"],
+    open: ["The shoulder", "The top", "By the mast", "Over the edge"],
+    trees: { "Under the trees": "pines", "The first turn": "firs", "Into the trees": "firs" },
+  }),
 ]);
 export const findRoad = (id) => ROADS.find((road) => road.id === id) ?? ROADS[0];
 

@@ -6,6 +6,7 @@ import { createCamera, dashGrain, drawDrive, follow } from "../src/lib/night-dri
 import { KINDS, drawPlace } from "../src/lib/night-drive-places.js";
 import { PLANTS, drawSprite, plant } from "../src/lib/night-drive-scenery.js";
 import { GROUNDS, fieldTone, planField } from "../src/lib/night-drive-airfield.js";
+import { cragTop, mastFrom } from "../src/lib/night-drive-mountain.js";
 import { WOODS } from "../src/lib/night-drive-forest.js";
 import { valleyOf } from "../src/lib/night-drive-valley.js";
 import { SHOPS, planTown } from "../src/lib/night-drive-town.js";
@@ -75,10 +76,10 @@ test("every part of every road has a name, and what stands by it stands clear", 
     road.names.forEach(([from], i) => assert.ok(from < road.length && (!i || from > road.names[i - 1][0]), road.id));
     assert.ok(road.checks.length === 3 && road.checks.every((at, i) => at > (road.checks[i - 1] ?? 0) && at < road.length));
     assert.equal(new Set(road.starts.map((at) => nameAt(road, at))).size, 4, `${road.id}: four different places to start`);
-    // Nothing is built on a bank or over a drop, but for what stands well out in the sea.
+    // Nothing is built on a bank or over a drop, but for what stands well out in the sea. Owls aren't built: they sit on the fence.
     for (const [i, things] of Object.entries(road.landmarks)) for (const { kind, out } of things) {
       assert.ok(KINDS.includes(kind) && Math.abs(out) > HALF_ROAD + VERGE, `${road.id}: ${kind} is off the road`);
-      assert.ok(Math.abs(road.land[out > 0 ? 1 : 0][i]) < 0.6 || (road.sea[out > 0 ? 1 : 0][i] && Math.abs(out) > 30), `${road.id}: ${kind} at ${i * SEG}`);
+      assert.ok(Math.abs(road.land[out > 0 ? 1 : 0][i]) < 0.6 || (road.sea[out > 0 ? 1 : 0][i] && Math.abs(out) > 30) || (kind === "owl" && road.land[out > 0 ? 1 : 0][i] < 0 && Math.abs(out) < HALF_ROAD + VERGE + 0.1), `${road.id}: ${kind} at ${i * SEG}`);
     }
   }
 });
@@ -730,4 +731,42 @@ test("everything on the airfield stands clear of the course", () => {
   const road = findRoad("airfield");
   const half = { hangar: 12, airliner: 11, bomber: 15.1, tower: 7.2, huts: 9.8, biplane: 4.6, engine: 4, bowser: 3.4, caravan: 3, radar: 3.6, tail: 5, lights: 2.7, tank: 3, sock: 3.8, searchlight: 1.5, hare: 0.3 };
   for (const list of Object.values(road.landmarks)) for (const { kind, out } of list) assert.ok(Math.abs(out) - half[kind] > HALF_ROAD + VERGE, `${kind} ${out}`);
+});
+
+test("the mast stays put: it never jumps as you drive, and it's where the road brings you", () => {
+  const road = findRoad("mast");
+  const [index] = Object.entries(road.landmarks).find(([, list]) => list.some(({ kind }) => kind === "mast"));
+  const { out } = road.landmarks[index].find(({ kind }) => kind === "mast");
+  // Which way it is and how far, from every metre of the road, turning with the road in the bends.
+  let last = null;
+  for (let at = 0; at <= road.length; at += 1) {
+    const start = at % road.length;
+    const i = Math.floor(start / SEG);
+    const [side, deep] = mastFrom(road, { start, across: 0, facing: road.heading[i] + road.bend[i] * (start % SEG) });
+    const now = { away: Math.hypot(side, deep), way: Math.atan2(side, deep) + road.heading[i] + road.bend[i] * (start % SEG) };
+    if (last) assert.ok(Math.abs(now.away - last.away) < 1.6, `${at} m: ${last.away} to ${now.away}`);
+    if (last && now.away > 60) assert.ok(Math.abs(Math.sin(now.way - last.way)) < 0.03, `${at} m turns`);
+    last = now;
+  }
+  const [side, deep] = mastFrom(road, { start: index * SEG, across: 0, facing: road.heading[index] });
+  assert.ok(Math.abs(side - out) < 0.01 && Math.abs(deep) < 0.01);
+});
+
+test("the mountain is high: cliffs over the road, and a valley with a lake a long way under it", () => {
+  const road = findRoad("mast");
+  assert.ok(road.high - road.low > 100);
+  const map = valleyOf(road);
+  assert.ok(map.lake && map.homes.length > 60);
+  for (const { x, z } of map.homes) assert.ok(Math.hypot(x - map.lake.x, z - map.lake.z) > map.lake.wide);
+  for (let at = 0; at < road.length; at += 1) {
+    assert.ok(cragTop(at) >= 1 && cragTop(at) < 2.5);
+    assert.ok(Math.abs(cragTop(at) - cragTop(at + 1)) < 0.4);
+  }
+  // Water comes down where there's a cliff for it to come down.
+  for (const at of road.falls) {
+    const i = Math.floor(at / SEG);
+    assert.ok([0, 1].some((which) => road.land[which][i] > 0.9) && !road.turf[i], `${at}`);
+  }
+  const places = Object.values(road.landmarks).flat();
+  for (const kind of ["observatory", "refuge", "weather", "owl", "goat", "barrier"]) assert.ok(places.some((one) => one.kind === kind), kind);
 });

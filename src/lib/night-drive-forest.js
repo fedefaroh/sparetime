@@ -16,6 +16,7 @@ export const WOODS = Object.freeze({
   birch: { trees: [["birch", 0.85], ["broadleaf", 0.15]], under: ["fern", "grass", "fern"], roof: 0.25 },
   pines: { trees: [["pine", 0.9], ["conifer", 0.1]], under: ["fern", "grass"], roof: 0 },
   oaks: { trees: [["oak", 0.8], ["birch", 0.2]], under: ["fern", "bush", "fern"], roof: 0.85 },
+  firs: { trees: [["conifer", 0.9], ["pine", 0.1]], under: ["fern", "bush"], roof: 0 },
   dark: { trees: [["dead", 0.45], ["conifer", 0.35], ["pine", 0.2]], under: ["fern", "grass"], roof: 0.3, mist: true, eyes: true },
 });
 const TALL = { broadleaf: [7, 4], conifer: [8, 7], birch: [9, 4], pine: [16, 6], oak: [11, 4], dead: [8, 5] }; // metres, and how much more some are

@@ -1,4 +1,5 @@
 // The things you'd know a road by: a chapel, a phone box, a lighthouse, a hangar, the mast, the sheep. Each stands on [x, y] at `s` pixels to a metre. No React.
+import { drawMast } from "./night-drive-mountain.js";
 import { drawSprite, plant } from "./night-drive-scenery.js";
 
 const speck = (x, y = 0) => {
@@ -603,18 +604,101 @@ const DRAWN = {
     p.rect(x - 0.35 * s, y - 12.6 * s, Math.max(1, 0.7 * s), Math.max(1, 0.9 * s), 0.5 + facing * 0.6, floor);
   },
   mast(p, x, y, s, tone, floor, eyes, turn, tick) {
-    const tall = 40;
-    for (let j = 0; j < tall * s; j += 1) {
-      const row = Math.floor(y - j);
-      if (row < 0) break;
-      if (row >= floor) continue;
-      const half = 1.3 * (1 - j / (tall * s)) * s + 0.4;
-      const cross = ((j / Math.max(3, 1.6 * s)) % 1) * 2 - 1;
-      for (const at of [-half, half, half * cross, -half * cross]) p.set(x + at, row, tone * (Math.abs(at) === half ? 1.4 : 0.9));
+    drawMast(p, x, y, s, tone, floor, tick);
+    // At its foot: a block for each wire, a fence, and a hut that hums, with a light on.
+    p.rect(x - 1.8 * s, y - 0.8 * s, 3.6 * s, 0.8 * s, tone * 1.1, floor);
+    p.rect(x - 9 * s, y - 3 * s, 6 * s, 3 * s, stonework(x, y, s, tone), floor);
+    p.rect(x - 9.4 * s, y - 3.3 * s, 6.8 * s, Math.max(1, 0.36 * s), tone * 1.6, floor);
+    p.rect(x - 5 * s, y - 2.2 * s, 1.1 * s, 2.2 * s, 0.05, floor);
+    lit(p, x - 8.2 * s, y - 2.2 * s, 1.7 * s, 1 * s, s, floor);
+    p.glow(x - 4.4 * s, y - 2.6 * s, Math.min(60, 3 * s), 0.4, floor);
+    p.rect(x - 4.6 * s, y - 2.65 * s, Math.max(1, 0.4 * s), Math.max(1, 0.2 * s), 1, floor);
+    for (let k = -11; k <= 8; k += 1) p.rect(x + k * s, y - 1.9 * s, Math.max(1, 0.09 * s), 1.9 * s, tone * 0.9, floor);
+    for (const up of [0.6, 1.2, 1.8]) p.rect(x - 11 * s, y - up * s, 19 * s, Math.max(1, 0.04 * s), tone * 0.7, floor);
+    if (s > 4) p.rect(x + 2.6 * s, y - 1.6 * s, 0.9 * s, 0.6 * s, 0.85, floor);
+  },
+  observatory(p, x, y, s, tone, floor, eyes, turn, tick) {
+    // A white dome with its shutter open, looking at something a very long way off.
+    p.rect(x - 4.2 * s, y - 3 * s, 8.4 * s, 3 * s, (cx) => tone * (cx < x - 2.4 * s ? 1.5 : cx > x + 2.6 * s ? 0.7 : 1.15), floor);
+    p.rect(x - 4.5 * s, y - 3.3 * s, 9 * s, Math.max(1, 0.34 * s), tone * 1.8, floor);
+    const dome = Array.from({ length: 17 }, (_, i) => [x - Math.cos((i / 16) * Math.PI) * 4.2 * s, y - (3.3 + Math.sin((i / 16) * Math.PI) * 4.1) * s]);
+    p.shape(dome, (cx, cy) => Math.min(0.95, tone * (cx < x - 1.6 * s ? 2.2 : cx > x + 2.4 * s ? 1.1 : 1.7) * (s > 5 && Math.abs(((cx - x) / Math.sqrt(Math.max(1, (4.2 * s) ** 2 - (y - 3.3 * s - cy) ** 2))) * 6 % 1) < 0.07 ? 0.75 : 1)), floor);
+    p.shape([[x - 0.2 * s, y - 7.4 * s], [x + 0.9 * s, y - 7.3 * s], [x + 1.7 * s, y - 4 * s], [x + 0.5 * s, y - 4 * s]], 0.62, floor);
+    p.shape([[x + 0.5 * s, y - 4.4 * s], [x + 1.1 * s, y - 4.4 * s], [x + 0.75 * s, y - 7.9 * s], [x + 0.2 * s, y - 7.9 * s]], 0.06, floor);
+    p.glow(x + 0.7 * s, y - 5.6 * s, Math.min(60, 3 * s), 0.22 + Math.sin(tick * 0.02) * 0.03, floor);
+    p.rect(x - 2.4 * s, y - 2.1 * s, 1 * s, 2.1 * s, 0.05, floor);
+    lit(p, x + 1.4 * s, y - 2.1 * s, 1 * s, 0.9 * s, s, floor, 0.7);
+  },
+  refuge(p, x, y, s, tone, floor, eyes, turn, tick) {
+    // Somewhere to get out of the weather: thick walls, a stove, and the door never locked.
+    for (let k = 0; k < 9; k += 1) p.glow(x + 2 * s + Math.sin(k * 0.8 + tick * 0.014) * k * 0.14 * s, y - (5.4 + k * 0.7) * s, (0.45 + k * 0.13) * s, 0.12 * (1 - k / 9), floor);
+    p.rect(x + 1.6 * s, y - 5.1 * s, 0.8 * s, 2 * s, stonework(x, y, s, tone), floor);
+    p.shape([[x - 3.6 * s, y - 2.4 * s], [x - 2.7 * s, y - 4.4 * s], [x + 2.7 * s, y - 4.4 * s], [x + 3.6 * s, y - 2.4 * s]], tiles(y, s, tone * 0.6), floor);
+    p.rect(x - 3.2 * s, y - 2.5 * s, 6.4 * s, 2.5 * s, stonework(x, y, s, tone * 1.15), floor);
+    p.glow(x - 1.6 * s, y - 1.4 * s, Math.min(70, 3 * s), 0.3, floor);
+    lit(p, x - 2.2 * s, y - 1.8 * s, 1.1 * s, 0.9 * s, s, floor);
+    p.rect(x + 0.4 * s, y - 2 * s, 1 * s, 2 * s, planks(x, s, 0.1 + tone * 0.3), floor);
+    p.rect(x - 0.4 * s, y - 0.5 * s, 0.7 * s, Math.max(1, 0.12 * s), tone * 1.5, floor);
+    p.rect(x - 4.3 * s, y - 3.6 * s, Math.max(1, 0.1 * s), 3.6 * s, tone, floor);
+    p.rect(x - 4.9 * s, y - 3.6 * s, 1.3 * s, 0.7 * s, 0.85, floor);
+    if (s > 7) p.text(x - 4.75 * s, y - 3.5 * s, "HUT", 0.06, Math.max(1, Math.round(s / 11)));
+  },
+  weather(p, x, y, s, tone, floor, eyes, turn, tick) {
+    // A white box on legs that's read every morning, and cups going round.
+    for (const at of [-0.6, 0.5]) p.rect(x + at * s, y - 1.2 * s, Math.max(1, 0.1 * s), 1.2 * s, tone * 1.6, floor);
+    p.rect(x - 0.75 * s, y - 2.2 * s, 1.5 * s, 1.1 * s, (cx, cy) => (s > 4 && (((y - cy) / s) % 0.18) < 0.07 ? tone : Math.min(0.95, tone * 2.3)), floor);
+    p.shape([[x - 0.95 * s, y - 2.2 * s], [x, y - 2.6 * s], [x + 0.95 * s, y - 2.2 * s]], tone * 1.3, floor);
+    p.rect(x + 2.2 * s, y - 5 * s, Math.max(1, 0.1 * s), 5 * s, tone * 1.3, floor);
+    const spin = Math.cos(tick * 0.12) * 0.7;
+    p.rect(x + (2.24 - Math.abs(spin)) * s, y - 5 * s, Math.max(1, Math.abs(spin) * 2 * s), Math.max(1, 0.06 * s), tone * 1.4, floor);
+    for (const side of [-1, 1]) p.rect(x + (2.17 + side * spin) * s, y - 5.1 * s, Math.max(1, 0.24 * s), Math.max(1, 0.24 * s), Math.min(0.95, tone * 2.3), floor);
+  },
+  van(p, x, y, s, tone, floor) {
+    // Somebody has come up to see to the mast. The back's open.
+    p.shape([[x - 2.2 * s, y - 0.4 * s], [x - 2.2 * s, y - 2.3 * s], [x + 1.1 * s, y - 2.3 * s], [x + 1.8 * s, y - 1.4 * s], [x + 2.4 * s, y - 1.2 * s], [x + 2.4 * s, y - 0.4 * s]], (cx, cy) => tone * (cy < y - 1.3 * s ? 1.7 : 1.1), floor);
+    p.shape([[x + 0.5 * s, y - 1.4 * s], [x + 0.5 * s, y - 2.1 * s], [x + 1 * s, y - 2.1 * s], [x + 1.55 * s, y - 1.4 * s]], 0.06, floor);
+    p.rect(x - 2.3 * s, y - 2.1 * s, 0.6 * s, 1.5 * s, 0.95, floor);
+    p.glow(x - 2.4 * s, y - 1.3 * s, Math.min(70, 3 * s), 0.4, floor);
+    p.rect(x - 1.8 * s, y - 2.6 * s, 2.6 * s, Math.max(1, 0.1 * s), tone * 1.3, floor);
+    if (s > 7) p.text(x - 1.5 * s, y - 1.9 * s, "RADIO", 0.08, Math.max(1, Math.round(s / 14)));
+    for (const at of [-1.3, 1.5]) {
+      p.disc(x + at * s, Math.min(floor - 1, y - 0.36 * s), 0.38 * s, 0.05);
+      p.disc(x + at * s, Math.min(floor - 1, y - 0.36 * s), 0.15 * s, tone * 1.4);
     }
-    for (const up of [tall, tall * 0.62, tall * 0.3]) if (y - up * s < floor && tick % 100 < 60) p.glow(x, y - up * s, Math.max(4, Math.min(30, 1.6 * s)), 0.8, floor);
-    p.rect(x + 2 * s, y - 2.4 * s, 3 * s, 2.4 * s, tone * 1.2, floor);
-    p.rect(x + 3.8 * s, y - 1.8 * s, 0.7 * s, 0.7 * s, 0.9, floor);
+  },
+  barrier(p, x, y, s, tone, floor) {
+    // Up, for once. They put it down when the snow comes.
+    p.rect(x - 0.3 * s, y - 1.3 * s, 0.6 * s, 1.3 * s, tone * 1.3, floor);
+    for (let k = 0; k < 9; k += 1) p.shape([[x + (k * 0.16 - 0.1) * s, y - (1.1 + k * 0.62) * s], [x + (k * 0.16 + 0.14) * s, y - (1.06 + k * 0.62) * s], [x + (k * 0.16 + 0.3) * s, y - (1.68 + k * 0.62) * s], [x + (k * 0.16 + 0.06) * s, y - (1.72 + k * 0.62) * s]], k % 2 ? 0.1 : 0.88, floor);
+    p.rect(x - 1.5 * s, y - 2.2 * s, 1 * s, 1.3 * s, 0.85, floor);
+    p.rect(x - 1.05 * s, y - 0.9 * s, Math.max(1, 0.1 * s), 0.9 * s, tone, floor);
+    if (s > 5) p.shape([[x - 1.35 * s, y - 1.2 * s], [x - 1 * s, y - 2 * s], [x - 0.65 * s, y - 1.2 * s]], 0.1, floor);
+  },
+  boulder(p, x, y, s, tone, floor) {
+    const rock = weathered(x, y, s, tone * 0.85);
+    p.shape([[x - 2 * s, y], [x - 1.7 * s, y - 1.2 * s], [x - 0.6 * s, y - 2 * s], [x + 0.8 * s, y - 1.7 * s], [x + 1.8 * s, y - 0.7 * s], [x + 1.9 * s, y]], rock, floor);
+    p.shape([[x + 1.7 * s, y], [x + 1.9 * s, y - 0.7 * s], [x + 2.6 * s, y - 0.8 * s], [x + 3 * s, y]], rock, floor);
+    for (const [at, n] of [[-1.9, 1], [1.4, 3]]) grown(p, "grass", n, x + at * s, y, 0.6 * s, tone * 1.2, floor);
+  },
+  goat(p, x, y, s, tone, floor, eyes, turn) {
+    if (s < 2) return;
+    const coat = Math.min(0.9, tone * 1.7);
+    for (const at of [-0.42, -0.28, 0.24, 0.38]) p.rect(x + at * s, y - 0.5 * s, Math.max(1, 0.08 * s), 0.5 * s, tone * 0.6, floor);
+    p.shape([[x - 0.52 * s, y - 0.4 * s], [x - 0.55 * s, y - 0.85 * s], [x + 0.4 * s, y - 0.95 * s], [x + 0.5 * s, y - 0.45 * s]], coat, floor);
+    p.shape([[x + 0.26 * s, y - 0.8 * s], [x + 0.42 * s, y - 1.35 * s], [x + 0.74 * s, y - 1.2 * s], [x + 0.52 * s, y - 0.7 * s]], coat * 1.1, floor);
+    p.rect(x + 0.62 * s, y - 1.12 * s, Math.max(1, 0.08 * s), 0.24 * s, coat * 1.3, floor); // its beard
+    for (const [from, to] of [[0.42, 0.2], [0.52, 0.32]]) p.shape([[x + from * s, y - 1.3 * s], [x + (from + 0.08) * s, y - 1.32 * s], [x + (to + 0.06) * s, y - 1.75 * s], [x + to * s, y - 1.72 * s]], 0.75, floor);
+    p.rect(x + 0.56 * s, y - 1.24 * s, Math.max(1, 0.06 * s), Math.max(1, 0.06 * s), 0.98, floor);
+  },
+  owl(p, x, y, s, tone, floor, eyes, turn, tick) {
+    // On a fence post. It turns its head to watch you go by.
+    if (s < 2.5) return;
+    const [top, coat] = [y - 1.16 * s, Math.min(0.92, tone * 1.8)];
+    p.shape([[x - 0.17 * s, top], [x - 0.2 * s, top - 0.3 * s], [x + 0.2 * s, top - 0.3 * s], [x + 0.17 * s, top]], coat, floor);
+    p.rect(x - 0.18 * s, top - 0.54 * s, 0.36 * s, 0.28 * s, coat * 1.15, floor);
+    for (const at of [-0.18, 0.1]) p.rect(x + at * s, top - 0.6 * s, Math.max(1, 0.08 * s), 0.08 * s, coat, floor);
+    if (tick % 240 > 7) for (const at of [-0.12, 0.05]) p.rect(x + at * s, top - 0.44 * s, Math.max(1, 0.08 * s), Math.max(1, 0.08 * s), 1, floor);
+    p.rect(x - 0.02 * s, top - 0.36 * s, Math.max(1, 0.05 * s), Math.max(1, 0.07 * s), 0.05, floor);
   },
   fountain(p, x, y, s, tone, floor, eyes, turn, tick) {
     const light = 0.3 + tone * 0.9;
