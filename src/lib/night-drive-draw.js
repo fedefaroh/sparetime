@@ -91,8 +91,8 @@ function drawFar(p, { middle, horizon, reach }, facing, drive, still) {
   }
 }
 
-/** Draws one frame into `p`. `look`: { inside, still, radio }. */
-export function drawDrive(p, drive, camera, { inside = false, still = false, radio = null } = {}) {
+/** Draws one frame into `p`. `look`: { inside, still, radio, ghost: { car, at, across, facing } }. */
+export function drawDrive(p, drive, camera, { inside = false, still = false, radio = null, ghost = null } = {}) {
   const { width, height, level } = p;
   const road = findRoad(drive.road);
   const speed = speedOf(drive);
@@ -107,7 +107,7 @@ export function drawDrive(p, drive, camera, { inside = false, still = false, rad
   const from = drive.at - (inside ? 0 : BACK * Math.cos(yaw));
   const across = inside ? drive.across - 0.3 : clamp(camera.across - BACK * Math.sin(yaw), 0.4 - EDGE, EDGE - 0.4);
   const base = along(road, road.height, from);
-  const up = Math.max(base, inside ? 0 : along(road, road.height, drive.at) - 0.3) + (inside ? 1.16 : 2.85);
+  const up = Math.max(base, inside ? 0 : along(road, road.height, drive.at) - 0.3) + (inside ? car.eye : 2.85 + Math.max(0, car.tall - 1.46) * 0.8);
   const eye = { middle: width / 2, horizon, reach, up };
   const start = ((from % road.length) + road.length) % road.length;
   const first = Math.floor(start / SEG);
@@ -241,7 +241,22 @@ export function drawDrive(p, drive, camera, { inside = false, still = false, rad
   }
 
   if (!inside) drawTracks(p, eye, camera.tracks, { from, across, yaw, ground: base });
-  drawBeside(p, road, eye, posts, { lampsAt, still, tick });
+  // Your best time, driving beside you: a car you can see through, that touches nothing.
+  let other = null;
+  const lead = ghost ? ghost.at - drive.at + gap : 0;
+  if (ghost && lead > 2.5 && lead < 260) {
+    const partly = SEG - (start % SEG);
+    const n = 3 + (lead < partly ? 0 : 1 + Math.floor((lead - partly) / SEG));
+    const post = posts[n];
+    if (post) {
+      const on = lead < partly ? lead : (lead - partly) % SEG;
+      const [sin, cos] = [Math.sin(post.angle), Math.cos(post.angle)];
+      const spot = { x: post.x + sin * on + ghost.across * cos, z: post.z + cos * on - ghost.across * sin };
+      const there = { ...spot, ground: along(road, road.height, ghost.at), yaw: post.angle + road.bend[post.i] * on + ghost.facing, roll: 0, pitch: 0, steer: 0, light: 0.5, braking: false, reversing: false };
+      if (spot.z > 2.4) other = { n, draw: () => drawFaint(p, ghost.car, eye, there, post.clip) };
+    }
+  }
+  drawBeside(p, road, eye, posts, { lampsAt, tick, other });
   if (!still) drawRain(p, eye, speed, tick, inside);
   // What falls on the car itself from the lamps it passes under.
   const passing = road.beside[Math.floor(drive.at / SEG) % road.count] === "houses"
@@ -279,6 +294,17 @@ function drawClimb(p, road, at) {
   p.rect(left + now - 1, y - 2, 4, 4, 1);
 }
 
+/** A car half there, hidden below the row `floor` where the road drops away. */
+let under = new Float32Array(0);
+function drawFaint(p, id, eye, pose, floor) {
+  if (under.length !== p.level.length) under = new Float32Array(p.level.length);
+  under.set(p.level);
+  drawBody(p, id, eye, pose);
+  const edge = Math.max(0, Math.min(p.height, Math.ceil(floor) + 1)) * p.width;
+  for (let i = 0; i < edge; i += 1) p.level[i] = mix(under[i], Math.min(1, p.level[i]), 0.5);
+  p.level.set(under.subarray(edge), edge);
+}
+
 /** Marks in the wet, where the tyres let go. */
 function drawTracks(p, eye, tracks, { from, across, yaw, ground }) {
   const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
@@ -311,7 +337,7 @@ function drawShine(p, eye, pose, tick) {
 }
 
 /** Everything that stands up, far to near: banks, walls, fences, trees, wires, posts, arrow boards, houses and landmarks. */
-function drawBeside(p, road, eye, posts, { lampsAt, tick }) {
+function drawBeside(p, road, eye, posts, { lampsAt, tick, other }) {
   const seen = (post, m, up) => {
     const [x, z] = [post.x + m * Math.cos(post.angle), post.z - m * Math.sin(post.angle)];
     if (z < NEAREST) return [-9999, 0, 0, x, z]; // behind you
@@ -338,6 +364,7 @@ function drawBeside(p, road, eye, posts, { lampsAt, tick }) {
   for (let n = posts.length - 1; n >= 0; n -= 1) {
     const post = posts[n];
     const next = posts[n + 1];
+    if (other?.n === n) other.draw();
     const { i, clip } = post;
     const floor = clip + 1;
     const kind = road.beside[i];

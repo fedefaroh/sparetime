@@ -12,7 +12,7 @@ import { CARDS_KEY, isUnderWay as isCardsUnderWay, parseCards } from "./cards-sa
 import { GAMES_KEY, parseGames } from "./dice-games.js";
 import { HOUSES } from "./lamplight-houses.js";
 import { MUSIC_BOX_KEY, parseBox } from "./music-box-saved.js";
-import { NIGHT_DRIVE_KEY, parseDrives } from "./night-drive-saved.js";
+import { NIGHT_DRIVE_KEY, hasTime, parseDrives } from "./night-drive-saved.js";
 import { WINDOWSILL_KEY, parseSill } from "./windowsill.js";
 import { NIGHT_POST_KEY, doneCount, isSorted, isStarted as isUnderway, nightOf, parsePost } from "./night-post-saved.js";
 import { NIGHTS as POST_NIGHTS } from "./night-post-letters.js";
@@ -123,7 +123,7 @@ const LINES = {
     const results = Object.values(records).some(({ won = 0, lost = 0, best = null }) => won + lost > 0 || best !== null);
     return both(open > 0 && some(open, "game in progress", "games in progress"), results && "your results");
   },
-  "night-drive": (read) => (Object.values(parseDrives(read(NIGHT_DRIVE_KEY)).best).some((time) => time !== null) ? "Your best time" : ""),
+  "night-drive": (read) => (hasTime(parseDrives(read(NIGHT_DRIVE_KEY))) ? "Your best times" : ""),
   windowsill(read) {
     const { pots, pressed, given } = parseSill(read(WINDOWSILL_KEY));
     // The geranium that came with the sill counts once it's been watered.

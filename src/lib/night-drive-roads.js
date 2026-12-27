@@ -28,11 +28,14 @@ const HILL_PLACES = [
   ["phone", 64, -8.3], ["shelter", 148, 8.8], ["barn", 262, 19], ["signpost", 352, 7.9], ["stone", 1540, -13], ["stone", 1552, -18], ["stone", 1566, -12.5], ["stone", 1580, -17],
   ["barn", 2290, -18], ["barn", 2352, 21], ["chapel", 3050, -17], ["signpost", 2978, 8],
 ];
+// Where the clock is read on the way round, and where Just Drive can set off from.
+const HILL_CHECKS = [960, 1690, 2890];
+const HILL_STARTS = [0, 960, 1470, 2890];
 const LAND = { "+": 1, 0: 0, "-": -1 };
 const SHARP = 1 / 60; // a bend tighter than this has arrow boards
 const EASE = 0.28; // the share of a bend spent winding in, and again winding out
 
-function build(id, name, about, stretches, names, places, seed) {
+function build(id, name, about, stretches, names, places, checks, starts, seed) {
   const length = stretches.reduce((sum, [metres]) => sum + metres, 0);
   const count = Math.round(length / SEG);
   const bend = new Float32Array(count);
@@ -80,11 +83,11 @@ function build(id, name, about, stretches, names, places, seed) {
   const puddles = Array.from({ length: Math.round(count * SEG / 260) }, (_, index) => ({
     at: 90 + index * 260 + random() * 120, across: (random() - 0.5) * 5, long: 5 + random() * 6, wide: 1.1 + random() * 0.9,
   }));
-  return Object.freeze({ id, name, about, count, length: count * SEG, bend, height, heading, beside, boards, land, landmarks, names, puddles, low: Math.min(...height), high: Math.max(...height) });
+  return Object.freeze({ id, name, about, count, length: count * SEG, bend, height, heading, beside, boards, land, landmarks, names, checks, starts, puddles, low: Math.min(...height), high: Math.max(...height) });
 }
 
 export const ROADS = Object.freeze([
-  build("hill", "The hill road", "Up from the last houses, round the two hairpins, through the wood and down past the farm walls.", HILL, HILL_NAMES, HILL_PLACES, 7),
+  build("hill", "The hill road", "Up from the last houses, round the two hairpins, through the wood and down past the farm walls.", HILL, HILL_NAMES, HILL_PLACES, HILL_CHECKS, HILL_STARTS, 7),
 ]);
 export const findRoad = (id) => ROADS.find((road) => road.id === id) ?? ROADS[0];
 

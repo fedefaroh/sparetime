@@ -47,7 +47,7 @@ export function drawDash(p, drive, { radio, still, passing = 0 }) {
   }
 
   // The bonnet, with whatever light there is lying along it.
-  if (height > 150) {
+  if (height > 150 && drive.car !== "parcel") {
     p.shape([[width * 0.03, top + 4], [width * 0.1, top - 4], [width * 0.3, top - 8], [width * 0.62, top - 8], [width * 0.88, top - 4], [width * 0.97, top + 4]], 0.07 + passing * 0.12);
     p.line(width * 0.3, top - 8, width * 0.62, top - 8, 0.3 + passing * 0.4);
     p.line(width * 0.1, top - 4, width * 0.3, top - 8, 0.2 + passing * 0.3);

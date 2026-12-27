@@ -9,24 +9,49 @@ const GRAVITY = 9.81;
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const toward = (value, goal, most) => value + clamp(goal - value, -most, most);
 
-// What makes one car unlike another. Lengths in metres, weight in kilograms.
-export const CARS = Object.freeze({
-  wren: Object.freeze({
-    id: "wren", name: "The Wren", about: "Small, light and honest. It tells you before it lets go.",
+// What makes one car unlike another. Lengths in metres, weight in kilograms. `tail` is how easily
+// power loosens the back; `rough` and `wet` are what it keeps of its grip on grass and in standing
+// water; `eye` is how high you sit, `tall` how high it is, and `voice` how its engine sounds.
+const make = (id, name, kind, about, parts) => Object.freeze({
+  id, name, kind, about, tail: 0.16, rough: 0.6, wet: 0.5, eye: 1.16, tall: 1.42, voice: 1, ...parts,
+});
+export const CARS = Object.freeze(Object.fromEntries([
+  make("wren", "The Wren", "Small and light", "Honest. It tells you before it lets go.", {
     weight: 880, front: 1.02, rear: 1.13, swing: 1080, power: 96_000, pull: 6.3, brakes: 10.2, drag: 0.62,
     grip: 1.24, bite: 8.5, lock: 0.58, gears: [13, 21, 30, 40, 54], half: 0.78,
   }),
-});
+  make("alderman", "The Alderman", "Big and old", "Slow to turn and slow to stop, but nothing knocks it about.", {
+    weight: 1650, front: 1.38, rear: 1.5, swing: 3000, power: 168_000, pull: 5.6, brakes: 8.6, drag: 0.8,
+    grip: 1.17, bite: 7.2, lock: 0.52, gears: [14, 24, 35, 47, 60], half: 0.9, eye: 1.2, tall: 1.46, tail: 0.13, voice: 0.72,
+  }),
+  make("magpie", "The Magpie", "Fast and wild", "The quickest here. Be gentle with the pedal coming out of a bend.", {
+    weight: 1040, front: 1.2, rear: 1.18, swing: 1500, power: 178_000, pull: 8.4, brakes: 11.4, drag: 0.55,
+    grip: 1.27, bite: 9.4, lock: 0.56, gears: [17, 27, 38, 51, 66], half: 0.86, eye: 1.02, tall: 1.2, tail: 0.3, wet: 0.42, voice: 1.22,
+  }),
+  make("parcel", "The Parcel", "A bakery van", "Tall, steady and in no hurry. You see over the walls.", {
+    weight: 1300, front: 1.2, rear: 1.35, swing: 2100, power: 88_000, pull: 5.4, brakes: 9.4, drag: 1.02,
+    grip: 1.13, bite: 7.6, lock: 0.62, gears: [11, 18, 27, 37, 48], half: 0.86, eye: 1.62, tall: 2.12, tail: 0.08, voice: 0.84,
+  }),
+  make("badger", "The Badger", "Built for rallies", "At home on wet grass, where the others give up.", {
+    weight: 1080, front: 1.12, rear: 1.2, swing: 1420, power: 128_000, pull: 7.4, brakes: 10.6, drag: 0.72,
+    grip: 1.22, bite: 8, lock: 0.64, gears: [13, 21, 30, 41, 53], half: 0.84, eye: 1.2, tall: 1.44, tail: 0.24, rough: 0.92, wet: 0.82, voice: 1.1,
+  }),
+  make("cab", "The Night Cab", "The last taxi home", "Turns in its own length, and knows this road.", {
+    weight: 1420, front: 1.22, rear: 1.42, swing: 2050, power: 116_000, pull: 5.8, brakes: 10.2, drag: 0.74,
+    grip: 1.23, bite: 8.6, lock: 0.7, gears: [12, 20, 30, 41, 53], half: 0.86, eye: 1.28, tall: 1.6, tail: 0.1, voice: 0.8,
+  }),
+].map((car) => [car.id, car])));
+export const CAR_LIST = Object.freeze(Object.values(CARS));
 
-const GRIP = { road: 1, puddle: 0.5, grass: 0.6 };
 const LOOSE = 0.07; // radians of slide before the car starts to steer into it for you
 const HARD = 6.5; // metres a second into a wall that breaks a lamp
 export const KNOCK = 1.2; // and what can be felt
 
-export function createDrive(roadId = "hill", carId = "wren") {
+/** A car waiting to set off. `at` is how far round the road it stands. */
+export function createDrive(roadId = "hill", carId = "wren", at = 0) {
   return {
     road: roadId, car: carId,
-    at: 0, across: 1.9, facing: 0, // on the right of the line, by the last houses
+    at, across: 1.9, facing: 0, // on the right of the line, by the last houses
     ahead: 0, side: 0, turning: 0, // metres and radians a second, from the driver's seat
     steer: 0, wheel: 0, gear: 0, revs: 0.14, shifting: 0, reversing: 0,
     slide: 0, spray: 0, surface: "road", weight: 1, braking: false, knock: 0,
@@ -73,7 +98,8 @@ function move(drive, car, road, { gas, brake, hand }, dt) {
   const rough = Math.abs(drive.across) > HALF_ROAD + 0.2;
   drive.surface = rough ? "grass" : inPuddle(road, drive.at, drive.across) ? "puddle" : "road";
   drive.weight = clamp(1 + (drive.ahead ** 2 * bowAt(road, drive.at)) / GRAVITY, 0.4, 1.5);
-  const grip = car.grip * GRIP[drive.surface] * drive.weight * GRAVITY;
+  const kept = { road: 1, puddle: car.wet, grass: car.rough }[drive.surface];
+  const grip = car.grip * kept * drive.weight * GRAVITY;
 
   // The quicker it goes, the less the wheels turn. Once the tail is out they turn into the slide by themselves.
   const drift = Math.atan2(drive.side, Math.max(speed, 3));
@@ -82,10 +108,10 @@ function move(drive, car, road, { gas, brake, hand }, dt) {
 
   const push = drive.shifting > 0 ? 0.25 : 1;
   let force = gas * push * Math.min(car.pull * weight, car.power / Math.max(speed, 4));
-  const stopping = Math.min(1, brake + (hand ? 0.35 : 0)) * car.brakes * weight * Math.min(1, GRIP[drive.surface] + 0.25);
+  const stopping = Math.min(1, brake + (hand ? 0.35 : 0)) * car.brakes * weight * Math.min(1, kept + 0.25);
   if (drive.ahead > 0.3) force -= stopping;
   else if (brake) force -= Math.min(car.pull * 0.5 * weight, 3000) * (drive.reversing > 0.25 && drive.ahead > -5 ? 1 : 0);
-  const rolling = (rough ? 1500 : 150) * Math.min(1, speed) * Math.sign(drive.ahead);
+  const rolling = (rough ? 3750 * (1 - car.rough) : 150) * Math.min(1, speed) * Math.sign(drive.ahead);
   force -= rolling + car.drag * drive.ahead * speed;
   force -= weight * GRAVITY * slopeAt(road, drive.at) * Math.cos(drive.facing) * (speed < 0.4 && !gas ? 0 : 1);
 
@@ -94,7 +120,7 @@ function move(drive, car, road, { gas, brake, hand }, dt) {
   const slipFront = Math.atan2(drive.side + front * drive.turning, base) - drive.wheel * Math.sign(drive.ahead || 1);
   const slipRear = Math.atan2(drive.side - rear * drive.turning, base);
   const share = weight / (front + rear);
-  const loose = (1 - 0.3 * brake * Math.min(1, speed / 12)) * (1 - 0.16 * gas * Math.min(1, 14 / base)) * (hand && speed > 4 ? 0.42 : 1);
+  const loose = (1 - 0.3 * brake * Math.min(1, speed / 12)) * (1 - car.tail * gas * Math.min(1, 14 / base)) * (hand && speed > 4 ? 0.42 : 1);
   const holdFront = -hold(slipFront, car.bite) * grip * share * rear * (1 + 0.1 * brake);
   const holdRear = -hold(slipRear, car.bite) * grip * share * front * loose * 1.06;
 

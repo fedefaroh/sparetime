@@ -35,7 +35,7 @@ export const APP_GUIDES = {
     goesWith: { "night-post": "The same people. You’ll know them when they write.", radio: "Something on while you water." },
   },
   "night-drive": {
-    steps: ["Up goes, Down brakes, Left and Right steer. Space is the handbrake. On a phone the left thumb steers, the right side brakes, and the car goes by itself.", "Slow down before a bend, then turn, then go. If the back slides out, steer the way you want to end up.", "From inside, press the dashboard to turn Radio on or change the station."],
+    steps: ["Choose the clock or Just Drive, then a car. Up goes, Down brakes, Left and Right steer. Space is the handbrake. On a phone the left thumb steers, the right side brakes, and the car goes by itself.", "Slow down before a bend, then turn, then go. If the back slides out, steer the way you want to end up.", "From inside, press the dashboard to turn Radio on or change the station."],
     goesWith: { radio: "Night Train was made for this.", "last-kick": "Another one that’s all about timing." },
   },
   chess: {
