@@ -28,6 +28,7 @@ export const SAVED_DATA = {
   hangman: { keys: [HANGMAN_KEY], forget: forgetHangman },
   dice: { keys: ["sparetime.dice", "sparetime.dice.games"] },
   cards: { keys: ["sparetime.cards"] },
+  lamplight: { keys: ["sparetime.lamplight"] },
   chess: { keys: ["sparetime.chess", "sparetime.chess.records"] },
   roundhouse: { keys: ["sparetime.roundhouse.records"] },
   mothlight: { keys: ["sparetime.mothlight.records"] },

@@ -52,6 +52,14 @@ export const drawSound = () => stroke({ length: 0.07, pitch: 2600, to: 1800, lev
 /** The deck, shuffled and dealt. */
 export const dealSound = () => Array.from({ length: 7 }, (_, index) => rustle({ after: index * 0.045, length: 0.03, pitch: 2100 + (index % 2) * 400, sharp: 1.4, level: 0.09, fade: 4 }));
 
+/** A lamp in Lamplight: a small switch, and a soft low note as the light goes out along the rooms. */
+export function switchSound(on) {
+  rustle({ length: 0.02, pitch: on ? 2300 : 1700, sharp: 3, level: 0.12, fade: 5 });
+  if (on) note(329.6, { after: 0.02, length: 0.5, level: 0.022 });
+}
+/** Every room of a house lit. */
+export const houseSound = () => [329.6, 440, 554.4].forEach((pitch, index) => note(pitch, { after: 0.15 + index * 0.16, length: 1.3, level: 0.028 }));
+
 /** A mark in pencil: two strokes for an X, one round one for an O. */
 export function pencilSound(mark) {
   if (mark === "X") {
