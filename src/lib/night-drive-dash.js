@@ -1,0 +1,106 @@
+// The inside of the car: the pillars, the wipers, the dials, the wheel in your hands, and the radio. No React.
+import { milesAnHour } from "./night-drive.js";
+
+/** Where things sit on the dashboard, in the picture's own pixels. The radio's keys are laid over it. */
+export function dashParts(width, height) {
+  const small = width < 250;
+  const tight = width < 176; // the narrowest phones: the wheel moves over for the radio
+  const box = small ? { width: 78, height: 30 } : { width: 96, height: 28 };
+  const radio = { ...box, x: width - box.width - (small ? 6 : Math.round(width * 0.08)), y: height - box.height - 9, next: small ? 24 : 22 };
+  return {
+    wheel: { x: tight ? 22 : small ? 46 : Math.round(width * 0.23), y: height + 10, radius: tight ? 34 : small ? 40 : 46 },
+    dials: small ? [] : [Math.round(width * 0.23) + 68, Math.round(width * 0.23) + 104].filter((x) => x < radio.x - 20),
+    radio,
+  };
+}
+
+export function drawDash(p, drive, { radio, still }) {
+  const { width, height } = p;
+  const { wheel, dials, radio: box } = dashParts(width, height);
+  const body = 0.045;
+  const top = height - 47;
+  p.shape([[0, 0], [width * 0.045, 0], [0, height * 0.4]], body * 0.7);
+  p.shape([[width, 0], [width * 0.955, 0], [width, height * 0.4]], body * 0.7);
+  p.rect(width / 2 - 26, 2, 52, 15, 0.02);
+  p.rect(width / 2 - 24, 4, 48, 11, 0.1);
+
+  // Drops gather, and the wipers take them away.
+  const sweep = still ? 0 : (drive.ticks % 96) / 96;
+  const swing = sweep < 0.5 ? sweep * 2 : 2 - sweep * 2;
+  if (!still) for (let i = 0; i < 40; i += 1) {
+    const seed = Math.sin(i * 91.7 + Math.floor((drive.ticks + i * 7) / 48) * 3.1) * 43758.5;
+    const [x, y] = [(seed - Math.floor(seed)) * width, (((i * 37) % 100) / 100) * (top - 6)];
+    p.disc(x, y, 1, 0.12);
+    p.set(x, y, 0.6);
+  }
+  const long = Math.min(80, width * 0.25);
+  for (const foot of [width * 0.27, width * 0.62]) {
+    const angle = Math.PI * (1.02 + swing * 0.62);
+    const [x, y] = [foot + Math.cos(angle) * -long, top + Math.sin(angle) * long];
+    p.line(foot, top, x, Math.min(top, y), 0.02);
+    p.line(foot + 1, top, x + 1, Math.min(top, y), 0.13);
+  }
+
+  p.shape([[0, height - 41], [width * 0.13, height - 49], [width * 0.45, height - 54], [width * 0.82, height - 50], [width, height - 43], [width, height], [0, height]], (x, y) => body + (y < height - 45 ? 0.05 : 0));
+
+  const miles = milesAnHour(drive);
+  dials.forEach((x, index) => {
+    const y = height - 28;
+    p.disc(x, y, 17, 0.015);
+    p.glow(x, y, 23, 0.12);
+    const hand = (share, from, to, tone) => {
+      const angle = 2.4 + share * 4.6;
+      p.line(x + Math.cos(angle) * from, y + Math.sin(angle) * from, x + Math.cos(angle) * to, y + Math.sin(angle) * to, tone);
+    };
+    for (let i = 0; i < 11; i += 1) hand(i / 10, 14, 16.5, 0.85);
+    hand(index ? drive.revs * 0.92 : Math.min(1, miles / 120), 0, 13, 1);
+    p.disc(x, y, 2, 0.8);
+    p.text(x - 5, y + 9, index ? "RPM" : "MPH", 0.6);
+  });
+  if (!dials.length) {
+    const words = String(miles);
+    p.text(box.x + box.width - words.length * 8 + 1, box.y - 13, words, 0.02, 2);
+    p.text(box.x + box.width - words.length * 8, box.y - 14, words, 1, 2);
+  }
+
+  if (radio) drawRadio(p, box, radio);
+  drawWheel(p, wheel, drive.steer * 0.95 + drive.wheel * 0.5);
+}
+
+function drawRadio(p, { x, y, width, height, next }, { on, name, dial }) {
+  const face = width - next - 2;
+  p.rect(x - 1, y - 1, width + 2, height + 2, 0.01);
+  p.rect(x, y, face, height, 0.09);
+  p.rect(x + face + 2, y, next, height, 0.09);
+  p.rect(x, y, face, 1, 0.2);
+  p.rect(x + face + 2, y, next, 1, 0.2);
+  p.rect(x + 4, y + 4, face - 8, 9, on ? 0.92 : 0.2);
+  for (let i = 0; i < (face - 10) / 6; i += 1) p.rect(x + 6 + i * 6, y + 4, 1, i % 3 ? 2 : 4, on ? 0.1 : 0.45);
+  p.rect(x + 5 + dial * (face - 12), y + 4, 2, 9, on ? 0.02 : 0.6);
+  const words = on ? name.toUpperCase() : "RADIO";
+  p.text(x + 4, y + height - 10, words, on ? 0.95 : 0.5);
+  const middle = x + face + 2 + Math.floor(next / 2);
+  for (let k = 0; k < 4; k += 1) p.rect(middle - 4 + k, y + height / 2 - 4 + k, 1, 8 - k * 2, 0.85);
+  p.rect(middle + 2, y + height / 2 - 4, 2, 8, 0.85);
+  if (on) p.glow(x + face / 2, y + 8, face * 0.6, 0.07);
+}
+
+function drawWheel(p, { x, y, radius }, turn) {
+  for (const spoke of [Math.PI, 0, Math.PI / 2]) {
+    const angle = spoke + turn;
+    for (let k = -2; k < 3; k += 1) p.line(x, y + k, x + Math.cos(angle) * radius, y + Math.sin(angle) * radius + k, 0.11);
+  }
+  p.disc(x, y, 12, 0.09);
+  for (let angle = 0; angle < Math.PI * 2; angle += 0.012) {
+    for (let r = radius - 3; r <= radius + 2; r += 1) p.set(x + Math.cos(angle) * r * 1.08, y + Math.sin(angle) * r, r > radius ? 0.02 : r > radius - 2 ? 0.44 : 0.17);
+  }
+  for (const side of [-0.62, 0.62]) {
+    const angle = -Math.PI / 2 + turn + side;
+    const [handX, handY] = [x + Math.cos(angle) * radius * 1.08, y + Math.sin(angle) * radius];
+    const elbow = side < 0 ? -11 : 5;
+    p.shape([[handX - 6, handY + 2], [handX + 6, handY + 2], [x + side * 34 + elbow + 14, p.height + 1], [x + side * 34 + elbow, p.height + 1]], 0.13);
+    p.disc(handX, handY, 7, 0.02);
+    p.disc(handX, handY, 6, 0.4);
+    for (let k = -1; k < 2; k += 1) p.line(handX + k * 3, handY - 6, handX + k * 3, handY - 1, 0.08);
+  }
+}

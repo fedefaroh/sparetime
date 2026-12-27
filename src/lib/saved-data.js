@@ -31,6 +31,7 @@ export const SAVED_DATA = {
   lamplight: { keys: ["sparetime.lamplight"] },
   "music-box": { keys: ["sparetime.music-box"] },
   windowsill: { keys: ["sparetime.windowsill"] },
+  "night-drive": { keys: ["sparetime.night-drive"] },
   "night-post": { keys: ["sparetime.night-post"] },
   chess: { keys: ["sparetime.chess", "sparetime.chess.records"] },
   roundhouse: { keys: ["sparetime.roundhouse.records"] },

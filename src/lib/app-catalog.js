@@ -127,6 +127,19 @@ const ENTRIES = [
     ],
   },
   {
+    id: "night-drive",
+    name: "Night Drive",
+    icon: "/icons/night-drive.svg",
+    category: "play",
+    blurb: "One small car, the hill road, and the rain.",
+    note: "Free",
+    details: [
+      "A road out of the last houses, up round two hairpins, through a wood and home past the farm walls. It’s night and it’s raining, and all you can see is what your headlights fall on.",
+      "The car slides if you ask too much of it, and comes back if you let it. Brake before the bend, not in it. Hit a wall hard and you lose a headlight, until you’re back at the houses.",
+      "See it from behind or from inside, with Radio on the dashboard. Your best time round is kept on this device.",
+    ],
+  },
+  {
     id: "chess",
     name: "Chess",
     icon: "/icons/chess.svg",
@@ -328,7 +341,7 @@ export const BUILT_IN_ID_SET = new Set(APP_STORE_PROGRAMS.filter((program) => pr
 
 /** The App Store's front page, by what someone feels like doing. Every app sits on one shelf. */
 export const SHELVES = [
-  { id: "five", name: "Five minutes", line: "Quick to start, easy to leave.", apps: ["falcon", "dice", "mothlight", "last-kick"] },
+  { id: "five", name: "Five minutes", line: "Quick to start, easy to leave.", apps: ["falcon", "dice", "mothlight", "last-kick", "night-drive"] },
   { id: "friend", name: "With a friend", line: "Pull up a chair. They’re good alone, too.", apps: ["chess", "tic-tac-toe", "roundhouse", "hangman"] },
   { id: "settle", name: "Settle in", line: "Something to stay with.", apps: ["cards", "lamplight", "night-post", "windowsill", "signal-room", "exchange", "internet", "radio", "video"] },
   { id: "make", name: "Make something", line: "Small things, made by you.", apps: ["pixel-draw", "music-box", "pattern-maker", "photo-booth", "camera"] },

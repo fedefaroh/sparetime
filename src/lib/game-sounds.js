@@ -152,3 +152,23 @@ export function sillSound(what) {
   else if (what === "pick") [0, 0.07].forEach((after) => rustle({ after, length: 0.025, pitch: 2600, sharp: 3, level: 0.14, fade: 6 }));
   else if (what === "turn") stroke({ length: 0.3, pitch: 420, to: 360, level: 0.1, soft: true });
 }
+
+/** What a car sounds like from what it is doing: { engine, tyres, slide }, for the beds under Night Drive. */
+export function carAir({ revs, ahead, slide, surface }, gas, inside) {
+  const speed = Math.min(1, Math.abs(ahead) / 42);
+  const rough = surface === "grass" ? 1 : 0;
+  return {
+    engine: { level: (0.026 + gas * 0.016) * (inside ? 1.15 : 1), pitch: 34 + revs * 118, open: 150 + revs * 330 + gas * 240 },
+    tyres: { level: speed * (0.045 + rough * 0.05) * (inside ? 0.75 : 1), pitch: rough ? 420 : surface === "puddle" ? 1500 : 2100 },
+    slide: { level: slide * 0.075, pitch: 760 + speed * 260 },
+  };
+}
+/** The car meets a wall. `hard` from 0 to 1. */
+export function crashSound(hard) {
+  rustle({ length: 0.12 + hard * 0.16, pitch: 240, sharp: 0.8, level: 0.16 + hard * 0.34, fade: 5 });
+  note(72, { length: 0.16, level: 0.05 + hard * 0.09 });
+}
+/** A headlamp breaks: a little glass, after the knock. */
+export const lampBreakSound = () => [0.04, 0.09, 0.17].forEach((after, i) => rustle({ after, length: 0.05, pitch: 4200 + i * 900, sharp: 6, level: 0.09 - i * 0.02 }));
+/** Over the line: the two bells of a filling-station forecourt, run over by the wheels. */
+export const lapSound = (best) => [0, 0.11, ...(best ? [0.34, 0.45] : [])].forEach((after) => note(1318.5, { after, length: 0.4, level: 0.022 }));

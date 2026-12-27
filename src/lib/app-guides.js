@@ -34,6 +34,10 @@ export const APP_GUIDES = {
     steps: ["Press a pot to choose it. Water the plant that’s there, or sow an empty one from the seed tin.", "Come back tomorrow, or whenever you like. Plants only grow on the water they have, and wait when it’s gone.", "When one’s full grown, pick from it for the book, or give it away."],
     goesWith: { "night-post": "The same people. You’ll know them when they write.", radio: "Something on while you water." },
   },
+  "night-drive": {
+    steps: ["Up goes, Down brakes, Left and Right steer. Space is the handbrake. On a phone the left thumb steers, the right side brakes, and the car goes by itself.", "Slow down before a bend, then turn, then go. If the back slides out, steer the way you want to end up.", "From inside, press the dashboard to turn Radio on or change the station."],
+    goesWith: { radio: "Night Train was made for this.", "last-kick": "Another one that’s all about timing." },
+  },
   chess: {
     steps: ["Choose the computer or a friend.", "Choose a piece to see everywhere it can go, then choose where it goes.", "Press Undo to take a move back."],
     goesWith: { radio: "Something quiet to think to.", "tic-tac-toe": "For when a whole game is too long." },
