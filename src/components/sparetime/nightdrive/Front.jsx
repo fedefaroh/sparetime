@@ -2,7 +2,6 @@ import Cover from "@/components/sparetime/nightdrive/Cover";
 import { MODE_NAMES } from "@/components/sparetime/nightdrive/Setup";
 import { nextTurn } from "@/lib/night-drive-friends";
 import { findRoad } from "@/lib/night-drive-roads";
-import { hasTime } from "@/lib/night-drive-saved";
 
 const MODES = [
   ["clock", "Once round, as quick as you can."],
@@ -11,7 +10,7 @@ const MODES = [
 ];
 
 /** The front of Night Drive: what sort of drive it's going to be. `mine` is the car from the Garage that Just Drive takes out, or null. */
-export default function Front({ drives, mine, match, onChoose, onCarryOn, onTimes }) {
+export default function Front({ drives, hasTimes, mine, match, onChoose, onCarryOn, onTimes }) {
   return (
     <section aria-label="Night Drive" className="st-night-front mx-auto w-full max-w-[68rem] space-y-4">
       {match ? (
@@ -32,7 +31,7 @@ export default function Front({ drives, mine, match, onChoose, onCarryOn, onTime
           </button>
         ))}
       </div>
-      {hasTime(drives) ? <button type="button" onClick={onTimes} className="st-hand st-button">Your times</button> : null}
+      {hasTimes ? <button type="button" onClick={onTimes} className="st-hand st-button">Your times</button> : null}
     </section>
   );
 }

@@ -2,6 +2,7 @@ import { useState } from "react";
 import Choice from "@/components/sparetime/game/Choice";
 import { CarAbout, CarGrid } from "@/components/sparetime/nightdrive/CarGrid";
 import Drivers from "@/components/sparetime/nightdrive/Drivers";
+import Parts from "@/components/sparetime/nightdrive/Parts";
 import Picture from "@/components/sparetime/nightdrive/Picture";
 import RoadGrid from "@/components/sparetime/nightdrive/RoadGrid";
 import { RuleChoices, SkyChoices } from "@/components/sparetime/nightdrive/SkyChoices";
@@ -9,8 +10,8 @@ import { carOf } from "@/lib/night-drive";
 import { namesProblem } from "@/lib/night-drive-friends";
 import { PACERS } from "@/lib/night-drive-pace";
 import { findRoad, nameAt } from "@/lib/night-drive-roads";
-import { bestOf, timeText } from "@/lib/night-drive-saved";
-import { TRAFFIC, skyName } from "@/lib/night-drive-sky";
+import { bestOf, bestParts, timeText } from "@/lib/night-drive-saved";
+import { TRAFFIC, WEATHERS, skyName } from "@/lib/night-drive-sky";
 
 export const MODE_NAMES = { clock: "Against the Clock", friends: "With Friends", free: "Just Drive" };
 
@@ -27,6 +28,8 @@ export default function Setup({ mode, drives, company, hasGhost, garage, mine, o
   const chosen = free && mine ? mine : carId;
   const car = carOf(chosen);
   const best = bestOf(drives, roadId, carId, weather);
+  const parts = mode === "clock" ? bestParts(drives, roadId, carId, weather) : null;
+  const together = parts?.reduce((sum, part) => sum + part, 0);
   const problem = mode === "friends" ? namesProblem(players) : null;
   const pacer = PACERS.find(({ id }) => id === company);
   const start = road.starts.includes(from) ? from : 0;
@@ -47,6 +50,13 @@ export default function Setup({ mode, drives, company, hasGhost, garage, mine, o
         <button type="button" disabled={Boolean(problem)} onClick={() => onDrive({ at: start })} className="st-hand st-button st-button-primary min-w-[6rem]">Drive</button>
       </div>
       <Picture car={mode === "friends" ? players[0].car : chosen} road={tab === "car" ? null : roadId} at={tab === "rules" ? start : null} time={time} weather={weather} />
+      {mode === "clock" ? (
+        <div className="space-y-2 border-y border-[var(--st-line)] py-3">
+          <h3 className="text-[15px] font-semibold">Your best here<span className="font-normal text-[var(--st-ink-soft)]">, {car.name}, {WEATHERS.find(({ id }) => id === weather).name.toLowerCase()}</span></h3>
+          <Parts road={roadId} times={parts} whole={best?.time} />
+          {best && together < best.time ? <p className="text-[15px]">Your best parts together make {timeText(together)}.</p> : null}
+        </div>
+      ) : null}
       <div role="tablist" aria-label="What to choose" className={`grid grid-cols-2 gap-2 ${tabs.length > 3 ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
         {tabs.map(([id, label, value]) => (
           <button key={id} type="button" role="tab" id={`night-tab-${id}`} aria-selected={tab === id} aria-controls="night-panel" onClick={() => setTab(id)} className={`st-hand min-h-[3.25rem] min-w-0 rounded-[var(--st-radius)] border px-3 py-1.5 text-left ${tab === id ? "st-on" : "border-[var(--st-border-strong)] bg-[var(--st-surface)] hover:bg-[var(--st-hover)]"}`}>
@@ -74,9 +84,7 @@ export default function Setup({ mode, drives, company, hasGhost, garage, mine, o
             ) : null}
             {free && garage.length ? <CarGrid label="From your Garage" cars={garage} value={mine?.id} onChange={(id) => onChange({ built: id })} /> : null}
             {free && !garage.length ? <p className="text-[15px] text-[var(--st-ink-soft)]">Make a car of your own from parts. It’s only for Just Drive.</p> : null}
-            <CarAbout car={car}>
-              {mode === "clock" ? <p className="mt-2 text-[15px] tabular-nums">{best ? `Your best here is ${timeText(best.time)}.` : "You haven’t timed it here in this weather yet."}</p> : null}
-            </CarAbout>
+            <CarAbout car={car} />
           </>
         ) : null}
         {tab === "beside" ? (

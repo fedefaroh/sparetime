@@ -5,12 +5,14 @@ import { createMatch, namesProblem, nextTurn, parsePlayers } from "./night-drive
 import { packDrive, unpackDrive } from "./night-drive-ghost.js";
 import { PACERS } from "./night-drive-pace.js";
 import { ROADS } from "./night-drive-roads.js";
+import { interrupt } from "./night-drive-trip.js";
 import { GRAVITIES, GRIPS, TRAFFIC, isRule, isTime as isHour, isWeather } from "./night-drive-sky.js";
 
 export const NIGHT_DRIVE_KEY = "sparetime.night-drive";
 export const NIGHT_DRIVE_GHOSTS_KEY = "sparetime.night-drive.ghosts";
 export const NIGHT_DRIVE_MATCH_KEY = "sparetime.night-drive.match";
-const [SHORTEST, LONGEST] = [20_000, 3_600_000]; // ms; anything outside was never driven
+export const LONGEST_TIME = 3_600_000; // ms
+const [SHORTEST, LONGEST] = [20_000, LONGEST_TIME]; // ms; anything outside was never driven
 const MOST_GHOSTS = 40; // drives remembered; the ones set longest ago go first, but never their times
 
 const readJson = (raw) => {
@@ -20,13 +22,13 @@ const readJson = (raw) => {
     return null; // unreadable: start fresh
   }
 };
-const isTime = (value) => Number.isSafeInteger(value) && value >= SHORTEST && value <= LONGEST;
+export const isTime = (value) => Number.isSafeInteger(value) && value >= SHORTEST && value <= LONGEST;
 
 /** A time's name: which road, which car and which weather. The time of day changes nothing about the road. */
 export const roundName = (road, car, weather) => `${road}/${car}/${weather}`;
 /** The first versions had only rain, so a name without a weather was in the rain. */
 const fullName = (name) => (name.split("/").length === 2 ? `${name}/rain` : name);
-const splitName = (name) => {
+export const splitName = (name) => {
   const [road, car, weather, more] = name.split("/");
   return more === undefined && ROADS.some(({ id }) => id === road) && Object.hasOwn(CARS, car) && isWeather(weather) ? { road, car, weather } : null;
 };
@@ -38,6 +40,15 @@ function parseBest(saved, roadId) {
   const rising = splits.length === checks.length && splits.every((split, i) => Number.isSafeInteger(split) && split > (splits[i - 1] ?? 0) && split < saved.time);
   return { time: saved.time, splits: rising ? splits : null };
 }
+/** How long each of the road's three parts took, from a time and where the clock was read on the way: [ms, ms, ms], or null. */
+export function partTimes(roadId, { time, splits }) {
+  const { parts, checks } = ROADS.find(({ id }) => id === roadId);
+  if (splits?.length !== checks.length) return null;
+  const [first, second] = parts.at.map((i) => splits[i]);
+  return [first, second - first, time - second];
+}
+const parseParts = (saved) => (Array.isArray(saved) && saved.length === 3 && saved.every((part) => Number.isSafeInteger(part) && part > 0 && part < LONGEST) ? saved : null);
+
 /** Every version's times, by name. */
 function timesIn(saved) {
   if (saved?.version === 3) return Object.entries(saved.best ?? {});
@@ -46,7 +57,7 @@ function timesIn(saved) {
 }
 
 const BESIDE = ["best", ...PACERS.map(({ id }) => id), "nobody"];
-/** Everything as it was left, with anything missing or damaged put right. `best` is { "hill/wren/rain": { time, splits } }. */
+/** Everything as it was left, with anything missing or damaged put right. `best` is { "hill/wren/rain": { time, splits } }, and `parts` the best of each part, { "hill/wren/rain": [ms, ms, ms] }. */
 export function parseDrives(raw) {
   const saved = readJson(raw);
   const best = {};
@@ -55,6 +66,7 @@ export function parseDrives(raw) {
     const kept = about && parseBest(value, about.road);
     if (kept) best[name] = kept;
   }
+  const parts = Object.fromEntries(Object.entries(saved?.parts ?? {}).filter(([name, value]) => splitName(name) && parseParts(value)));
   const rule = (list, id) => (typeof id === "string" && isRule(list, id) ? id : null);
   return {
     inside: saved?.inside === true,
@@ -70,15 +82,23 @@ export function parseDrives(raw) {
     },
     players: parsePlayers(saved?.players),
     rounds: [1, 2, 3].includes(saved?.rounds) ? saved.rounds : 1,
-    best,
+    best, parts,
   };
 }
 export const drivesText = (drives) => JSON.stringify({ version: 3, ...drives });
 export const hasTime = ({ best }) => Object.keys(best).length > 0;
 export const bestOf = ({ best }, road, car, weather) => best[roundName(road, car, weather)] ?? null;
-/** The quickest there is on a road, in any car and weather: { car, weather, time } or null. */
-export function quickestOn({ best }, road) {
-  return Object.entries(best).map(([name, { time }]) => ({ ...splitName(name), time })).filter((each) => each.road === road).sort((a, b) => a.time - b.time)[0] ?? null;
+/** Every best time on a road, quickest first: [{ road, car, weather, time }]. */
+export function timesOn({ best }, road) {
+  return Object.entries(best).map(([name, { time }]) => ({ ...splitName(name), time })).filter((each) => each.road === road).sort((a, b) => a.time - b.time);
+}
+/** The quickest there is on a road, in any car and weather, or null. */
+export const quickestOn = (drives, road) => timesOn(drives, road)[0] ?? null;
+/** The quickest you've done each part, not always on the same drive, or null. A best from before parts were kept counts too. */
+export function bestParts(drives, road, car, weather) {
+  const best = bestOf(drives, road, car, weather);
+  const known = [drives.parts[roundName(road, car, weather)], best && partTimes(road, best)].filter(Boolean);
+  return known.length ? known[0].map((_, i) => Math.min(...known.map((parts) => parts[i]))) : null;
 }
 
 /** Adds a time. Returns the same drives when it didn't beat the one there. */
@@ -86,6 +106,15 @@ export function addTime(drives, road, car, weather, time, splits = null) {
   const before = bestOf(drives, road, car, weather);
   if (!isTime(time) || (before && before.time <= time)) return drives;
   return { ...drives, best: { ...drives.best, [roundName(road, car, weather)]: { time, splits } } };
+}
+
+/** A whole time round that counts: the time if it's your best, and any part of it that is. */
+export function addRound(drives, road, car, weather, time, splits) {
+  const parts = isTime(time) ? partTimes(road, { time, splits }) : null;
+  const before = bestParts(drives, road, car, weather);
+  const next = addTime(drives, road, car, weather, time, splits);
+  if (!parts || (before && parts.every((part, i) => part >= before[i]))) return next;
+  return { ...next, parts: { ...next.parts, [roundName(road, car, weather)]: parts.map((part, i) => Math.min(part, before?.[i] ?? part)) } };
 }
 
 /** The remembered drives, as { "hill/wren/rain": { time, drive } }. */
@@ -136,9 +165,10 @@ export function parseMatch(raw) {
   return turns.length && nextTurn(match) ? match : null;
 }
 
-// A drive left part of the way round, kept in memory so opening the window again returns to it.
+// A drive left part of the way round, kept in memory so opening the window again returns to it. Leaving is a pause like any other.
 let kept = null;
 export const keepDrive = (out) => {
   kept = out?.trip.drive.moved && out.trip.time === null ? out : null;
+  if (kept) interrupt(kept.trip);
 };
 export const keptDrive = () => kept;

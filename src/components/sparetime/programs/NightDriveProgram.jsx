@@ -7,12 +7,13 @@ import Times from "@/components/sparetime/nightdrive/Times";
 import Turns from "@/components/sparetime/nightdrive/Turns";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
+import { NIGHT_DRIVE_ATTEMPTS_KEY, addAttempt, attemptsText, parseAttempts } from "@/lib/night-drive-attempts";
 import { addTurn, createMatch, nextTurn, rivalsIn } from "@/lib/night-drive-friends";
 import { NIGHT_DRIVE_GARAGE_KEY, buildCar, garageText, parseGarage, rememberCar } from "@/lib/night-drive-garage";
 import { packDrive } from "@/lib/night-drive-ghost";
 import { PACERS, paceRound } from "@/lib/night-drive-pace";
 import {
-  NIGHT_DRIVE_GHOSTS_KEY, NIGHT_DRIVE_KEY, NIGHT_DRIVE_MATCH_KEY, addGhost, addTime, bestOf, drivesText, findGhost, keepDrive, keptDrive,
+  NIGHT_DRIVE_GHOSTS_KEY, NIGHT_DRIVE_KEY, NIGHT_DRIVE_MATCH_KEY, addGhost, addRound, bestOf, bestParts, drivesText, findGhost, hasTime, keepDrive, keptDrive,
   matchText, parseDrives, parseMatch, roundName,
 } from "@/lib/night-drive-saved";
 import { worldOf } from "@/lib/night-drive-sky";
@@ -21,6 +22,7 @@ import { readStoredString, writeStoredString } from "@/lib/storage";
 
 const readDrives = () => parseDrives(readStoredString(NIGHT_DRIVE_KEY));
 const readGarage = () => parseGarage(readStoredString(NIGHT_DRIVE_GARAGE_KEY));
+const readAttempts = () => parseAttempts(readStoredString(NIGHT_DRIVE_ATTEMPTS_KEY));
 const readMatch = () => parseMatch(readStoredString(NIGHT_DRIVE_MATCH_KEY));
 /** The drive behind your best time on this road, in this car and weather, or null. */
 function ghostOf(drives) {
@@ -92,7 +94,7 @@ export default function NightDriveProgram() {
       const kept = rememberCar(now, taken.id, Date.now());
       if (kept !== now) saveGarage(kept);
     }
-    const trip = createTrip({ mode: chosen, road, car: clock ? now.car : car ?? now.car, at: from, weather, rules, best: clock ? bestOf(now, road, now.car, weather) : null, rivals: clock ? besideYou(now) : [] });
+    const trip = createTrip({ mode: chosen, road, car: clock ? now.car : car ?? now.car, at: from, weather, rules, best: clock ? bestOf(now, road, now.car, weather) : null, parts: clock ? bestParts(now, road, now.car, weather) : null, rivals: clock ? besideYou(now) : [] });
     goOut({ mode: chosen, trip, from, sky: { time, weather } });
   };
   const setOffNext = (now) => {
@@ -107,15 +109,17 @@ export default function NightDriveProgram() {
   const startMatch = ({ players, rounds, road, time, weather }) => setAt({ screen: "turns", match: createMatch({ players, rounds, road, time, weather }) });
 
   const finish = () => {
-    const { drive, time, splits, recorder } = at.trip;
+    const { drive, time, splits, recorder, paused } = at.trip;
     if (mode === "friends") {
       keepMatch(addTurn(match, goOf(at.trip)));
       return;
     }
     const { weather } = at.sky;
     const before = bestOf(readDrives(), drive.road, drive.car, weather);
-    save((now) => addTime(now, drive.road, drive.car, weather, time, splits));
-    const drove = !before || time < before.time ? packDrive(recorder) : null;
+    const best = !paused && (!before || time < before.time);
+    writeStoredString(NIGHT_DRIVE_ATTEMPTS_KEY, attemptsText(addAttempt(readAttempts(), { road: drive.road, car: drive.car, weather, time, splits, at: Date.now(), paused, best })));
+    if (!paused) save((now) => addRound(now, drive.road, drive.car, weather, time, splits));
+    const drove = best ? packDrive(recorder) : null;
     if (drove) writeStoredString(NIGHT_DRIVE_GHOSTS_KEY, addGhost(readStoredString(NIGHT_DRIVE_GHOSTS_KEY), roundName(drive.road, drive.car, weather), time, drove));
   };
 
@@ -134,8 +138,8 @@ export default function NightDriveProgram() {
 
   return (
     <ProgramWindow title="Night Drive" onClose={closeProgram}>
-      {screen === "front" ? <Front drives={drives} mine={mine} match={readMatch()} onChoose={setUp} onCarryOn={() => setAt({ screen: "turns", match: readMatch() })} onTimes={() => setAt({ screen: "times" })} /> : null}
-      {screen === "times" ? <Times drives={drives} onBack={front} onBeat={(part) => setOffAlone("clock", 0, part)} /> : null}
+      {screen === "front" ? <Front drives={drives} hasTimes={hasTime(drives) || readAttempts().length > 0} mine={mine} match={readMatch()} onChoose={setUp} onCarryOn={() => setAt({ screen: "turns", match: readMatch() })} onTimes={() => setAt({ screen: "times" })} /> : null}
+      {screen === "times" ? <Times drives={drives} attempts={readAttempts()} onBack={front} onBeat={(part) => setOffAlone("clock", 0, part)} /> : null}
       {screen === "setup" ? (
         <Setup
           mode={mode}

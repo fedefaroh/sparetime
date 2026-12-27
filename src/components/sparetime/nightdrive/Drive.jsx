@@ -17,7 +17,7 @@ import { savePicture } from "@/lib/night-drive-photo";
 import { findRoad, homeOf, nameAt } from "@/lib/night-drive-roads";
 import { gapText, gapTo, timeText } from "@/lib/night-drive-saved";
 import { airOf, easeAir, lightningAt, skyName, timeAfter } from "@/lib/night-drive-sky";
-import { changeWorld, gapNow, othersOf, stepTrip, toBeat } from "@/lib/night-drive-trip";
+import { changeWorld, gapNow, interrupt, othersOf, stepTrip, toBeat } from "@/lib/night-drive-trip";
 import { recallRadio, selectStation, toggleRadio, useRadio } from "@/lib/playback";
 import { STATIONS, stationIndex } from "@/lib/radio-stations";
 
@@ -101,7 +101,10 @@ export default function Drive({ trip, startPaused, inside, sky, rules, driver = 
     draw();
   }, [reduceMotion, camera, goal, draw]);
 
-  const pause = useCallback(() => setState("paused"), []);
+  const pause = useCallback(() => {
+    interrupt(trip);
+    setState("paused");
+  }, [trip]);
   const nextStation = useCallback(() => {
     selectStation(STATIONS[(stationIndex(radio.stationId) + 1) % STATIONS.length].id);
     if (!radio.playing) toggleRadio();
@@ -166,12 +169,15 @@ export default function Drive({ trip, startPaused, inside, sky, rules, driver = 
         quiet.current = 12;
       }
       if (round && timed) {
-        lapSound(!beat || trip.time < beat.time);
+        lapSound(!trip.paused && (!beat || trip.time < beat.time));
         setNews(null);
         setState("done");
         onFinish();
       } else if (round) {
         if (lamps !== "true,true") setNews({ text: `Back at ${homeOf(road)}. Your headlights are mended.` });
+      } else if (passed && trip.mode === "clock") {
+        const { part } = passed;
+        if (part) setNews({ text: `${part.name}, ${timeText(part.time)}.${part.gap === null ? "" : ` ${gapTo(part.gap, "your best there")}.`}` });
       } else if (passed) {
         setNews({ text: `${nameAt(road, passed.metres)}, ${timeText(passed.time)}.${passed.gap === null ? "" : ` ${gapTo(passed.gap, beat.who)}.`}` });
       } else if (drive.lamps.join() !== lamps) {
@@ -231,7 +237,11 @@ export default function Drive({ trip, startPaused, inside, sky, rules, driver = 
             <button type="button" onClick={nextStation} aria-label="Next station" className="st-hand st-dash-key" style={key(box.x + box.width - box.next, box.next)} />
           </>
         ) : null}
-        {state === "paused" ? <GameOverlay title="Paused" actions={[{ label: "Carry on", onClick: resume }, ...leave]} /> : null}
+        {state === "paused" ? (
+          <GameOverlay title="Paused" actions={[{ label: "Carry on", onClick: resume }, ...leave]}>
+            {trip.paused ? <p className="text-[15px]">You’ve stopped the clock, so this drive won’t count. You can still finish it.</p> : null}
+          </GameOverlay>
+        ) : null}
         {state === "done" ? (
           <GameOverlay title={timeText(trip.time)} actions={after}>
             <Finish trip={trip} driver={driver} />
@@ -241,8 +251,8 @@ export default function Drive({ trip, startPaused, inside, sky, rules, driver = 
       <p role="status" className="min-h-[1.5rem] text-center text-sm text-[var(--st-ink-soft)]">
         {state === "done" ? null : news ? <span className="text-[var(--st-ink)]">{news.text}</span> : moved ? where : (
           <>
-            <span className="st-with-keys">Up to go, Down to brake, Left and Right to steer. Space is the handbrake.{timed ? " The clock starts when you do." : ""}</span>
-            <span className="st-with-thumbs">Your left thumb steers, from wherever you put it. The right side brakes. The car goes by itself{timed ? ", and the clock starts when you touch the road" : ""}.</span>
+            <span className="st-with-keys">Up to go, Down to brake, Left and Right to steer. Space is the handbrake.{timed ? ` The clock starts when you do.${trip.mode === "clock" ? " Pausing means it won’t count." : ""}` : ""}</span>
+            <span className="st-with-thumbs">Your left thumb steers, from wherever you put it. The right side brakes. The car goes by itself{timed ? `, and the clock starts when you touch the road.${trip.mode === "clock" ? " Pausing means it won’t count" : ""}` : ""}.</span>
           </>
         )}
       </p>

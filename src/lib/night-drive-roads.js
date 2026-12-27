@@ -32,6 +32,7 @@ const HILL_PLACES = [
   ["bales", 2776, 15], ["gate", 2800, -7.6], ["watermill", 2872, 17], ["lantern", 2884, -7.3], ["lantern", 2976, 7.3], ["signpost", 2992, 8], ["chapel", 3050, -17], ["gate", 3150, 7.6], ["barn", 3228, -19], ["bales", 3260, 14],
 ];
 // Where the clock is read on the way round, and where Just Drive can set off from.
+// Against the Clock a road is three parts, which end at two of those places (`parts.at`) and at home, so a time kept before there were parts has them too.
 const HILL_CHECKS = [960, 1690, 2890];
 const HILL_STARTS = [0, 960, 1470, 2890];
 // The other places, written the same way. "~" is the sea.
@@ -142,13 +143,13 @@ function build(id, name, about, stretches, names, places, checks, starts, seed, 
 }
 
 export const ROADS = Object.freeze([
-  build("hill", "The hill road", "Up from the last houses, round the two hairpins, through the wood and down past the farm walls.", HILL, HILL_NAMES, HILL_PLACES, HILL_CHECKS, HILL_STARTS, 7, { kind: "Hairpins and a fast way down", view: 772, valley: [[640, 130, 290], [1800, -130, 330]], stony: ["The first hairpin", "The second hairpin", "The wood", "The lower wood"], open: ["The top, by the stones"] }),
+  build("hill", "The hill road", "Up from the last houses, round the two hairpins, through the wood and down past the farm walls.", HILL, HILL_NAMES, HILL_PLACES, HILL_CHECKS, HILL_STARTS, 7, { parts: { at: [0, 1], names: ["The hairpins", "The wood", "The way down"] }, kind: "Hairpins and a fast way down", view: 772, valley: [[640, 130, 290], [1800, -130, 330]], stony: ["The first hairpin", "The second hairpin", "The wood", "The lower wood"], open: ["The top, by the stones"] }),
   build("town", "The town", "Square corners and lit windows. Everyone’s in bed but the lamps.", TOWN, [
     [0, "The square"], [198, "Market Street"], [368, "The narrows"], [496, "Station Road"], [686, "The dog-leg"], [826, "The canal bridge"], [978, "Mill Lane"], [1138, "The arcade"], [1278, "Long Row"], [1492, "The square"],
-  ], [["fountain", 92, -15], ["phone", 60, 6.95], ["clocktower", 780, -14], ["chimney", 1046, -17], ["phone", 1018, 6.95]], [496, 826, 1278], [0, 496, 826, 1278], 21, { kind: "Short, with square corners", view: 210 }),
+  ], [["fountain", 92, -15], ["phone", 60, 6.95], ["clocktower", 780, -14], ["chimney", 1046, -17], ["phone", 1018, 6.95]], [496, 826, 1278], [0, 496, 826, 1278], 21, { parts: { at: [0, 2], names: ["The square", "The canal", "Long Row"] }, kind: "Short, with square corners", view: 210 }),
   build("coast", "The coast road", "The sea on your right all the way out, and the pines on the way home.", COAST, [
     [0, "The harbour"], [200, "The sea wall"], [330, "The cliff road"], [790, "Lighthouse point"], [1120, "The cliffs"], [1400, "Shingle beach"], [1600, "The cove"], [1820, "The causeway"], [1930, "The long climb"], [2310, "The pines"], [2760, "Over the fields"], [3000, "Down to the harbour"], [3340, "The harbour"],
-  ], [["boat", 70, 10], ["boat", 140, 11], ["phone", 170, -8.4], ["rocks", 420, 42], ["stack", 560, 70], ["rocks", 700, 34], ["rocks", 800, 55], ["lighthouse", 1040, 38], ["stack", 1220, 75], ["rocks", 1330, 38], ["rocks", 1560, 50], ["stack", 2100, 80], ["rocks", 2160, 40], ["shelter", 1500, -9], ["barn", 2900, 18], ["signpost", 2790, 8]], [790, 1820, 2760], [0, 880, 1400, 2310], 33, { kind: "Long sweeping bends", view: 905, lamped: true, sunset: 2.75 }),
+  ], [["boat", 70, 10], ["boat", 140, 11], ["phone", 170, -8.4], ["rocks", 420, 42], ["stack", 560, 70], ["rocks", 700, 34], ["rocks", 800, 55], ["lighthouse", 1040, 38], ["stack", 1220, 75], ["rocks", 1330, 38], ["rocks", 1560, 50], ["stack", 2100, 80], ["rocks", 2160, 40], ["shelter", 1500, -9], ["barn", 2900, 18], ["signpost", 2790, 8]], [790, 1820, 2760], [0, 880, 1400, 2310], 33, { parts: { at: [0, 1], names: ["The cliff road", "The lighthouse", "The pines"] }, kind: "Long sweeping bends", view: 905, lamped: true, sunset: 2.75 }),
   build("forest", "The forest road", "Bend after bend under the trees, with a few that hide over a rise.", FOREST, [
     [0, "The forest gate"], [120, "The first trees"], [400, "The ride"], [540, "The twist"], [780, "The old oaks"], [1150, "The clearing"], [1300, "The switchbacks"], [1600, "The long drop"], [1780, "Fox bends"], [2080, "The stream"], [2270, "The dark part"], [2520, "The forest gate"],
   ], [
@@ -156,7 +157,7 @@ export const ROADS = Object.freeze([
     ["logs", 1180, 10.5], ["cabin", 1222, -14], ["tent", 1256, 14], ["slab", 1284, -12], ["deer", 1640, -10.5], ["fox", 1812, 8.6], ["fox", 1900, -8.8], ["fox", 1912, -11],
     ["lantern", 2072, -7.4], ["lantern", 2192, 7.4], ["mushrooms", 2318, -8.4], ["hollow", 2392, 12], ["stump", 2470, 8.8], ["logs", 2560, 10], ["gatepost", 2636, -7.6], ["gatepost", 2636, 7.6],
   ], [780, 1300, 2080], [0, 780, 1150, 2080], 45, {
-    kind: "Never straight for long", view: 960, valley: [], stony: [],
+    parts: { at: [1, 2], names: ["The old oaks", "The switchbacks", "The stream"] }, kind: "Never straight for long", view: 960, valley: [], stony: [],
     trees: { "The first trees": "birch", "The ride": "pines", "The old oaks": "oaks", "The switchbacks": "pines", "The long drop": "pines", "Fox bends": "birch", "The dark part": "dark" },
   }),
   build("airfield", "The old airfield", "Flat, wide and very fast. Nobody has landed here for years.", AIRFIELD, [
@@ -166,7 +167,7 @@ export const ROADS = Object.freeze([
     ["hare", 1180, -9.5], ["hare", 1196, -12], ["hare", 1330, 9], ["hangar", 1500, 25], ["engine", 1532, 15], ["hangar", 1560, 27], ["bowser", 1590, 14], ["hangar", 1622, 25], ["caravan", 1652, -13], ["biplane", 1772, 15], ["airliner", 1980, -22], ["bomber", 2100, 25],
     ["lights", 2196, -13], ["lights", 2196, 13], ["lights", 2232, -13], ["lights", 2232, 13], ["sock", 2310, 12], ["tail", 2500, -20], ["searchlight", 2600, -14], ["tank", 2735, 17], ["biplane", 2880, 19], ["airliner", 2960, -22],
   ], [830, 1640, 2440], [0, 830, 1640, 2440], 57, {
-    kind: "Flat out, then hard on the brakes", view: 330, crossings: [262, 1000, 1900],
+    parts: { at: [0, 1], names: ["The runway", "The hangars", "The far end"] }, kind: "Flat out, then hard on the brakes", view: 330, crossings: [262, 1000, 1900],
     grounds: { "The main runway": "runway", "Tower corner": "tower", "The taxiway": "taxiway", "The hangars": "hangars", "The long runway": "runway", "The barrels": "barrels" },
   }),
   build("mast", "The mast road", "The long way up to the red light, and the longer way down.", MAST, [
@@ -178,7 +179,7 @@ export const ROADS = Object.freeze([
     ["owl", 2700, 6.95], ["owl", 3000, 6.95], ["cabin", 3330, -14], ["logs", 3372, -10.5], ["deer", 3440, -10.5], ["stump", 3640, 8.8], ["deer", 3720, 10],
     ["gate", 3812, 7.6], ["barn", 3880, 18], ["bales", 3912, 13], ["farmhouse", 3972, -18], ["gate", 4010, -7.6], ["bales", 4060, 13], ["barrier", 4390, -7.8],
   ], [1040, 2040, 3210], [0, 1040, 2040, 3210], 69, {
-    kind: "The longest and highest", view: 2020, summit: true, poles: true, falls: [900, 1560, 2806, 3140],
+    parts: { at: [1, 2], names: ["Up to the mast", "The shelf", "Into the trees"] }, kind: "The longest and highest", view: 2020, summit: true, poles: true, falls: [900, 1560, 2806, 3140],
     valley: [[900, -330, 460], [1210, 300, 420], [2600, 330, 260]], lake: [1500, -430, 330, 250],
     stony: ["The first turn", "The second turn", "The third turn", "The fourth turn", "The elbow", "The hook"],
     open: ["The shoulder", "The top", "By the mast", "Over the edge"],
