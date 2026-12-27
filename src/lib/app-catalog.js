@@ -353,7 +353,7 @@ export const SHELVES = [
 ];
 
 // Today's pick goes round these, a day each.
-const PICKS = ["mothlight", "cards", "chess", "lamplight", "night-post", "signal-room", "last-kick", "pixel-draw", "music-box", "hangman", "windowsill", "radio", "exchange", "roundhouse", "internet", "pattern-maker", "tic-tac-toe", "clock"];
+const PICKS = ["mothlight", "night-drive", "cards", "chess", "lamplight", "night-post", "signal-room", "last-kick", "pixel-draw", "music-box", "hangman", "windowsill", "radio", "exchange", "roundhouse", "internet", "pattern-maker", "tic-tac-toe", "clock"];
 
 /** The app put forward on a day, by the visitor's own calendar, among the ones that can be opened. */
 export function pickFor(date, programs) {

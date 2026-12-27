@@ -58,7 +58,7 @@ test("every store app has what its page needs, and sits in one store section", (
 });
 
 test("every released optional app appears once installed, for guests too, and hides when removed", () => {
-  for (const id of OPTIONAL.filter((one) => one !== "bulletin" && one !== "night-drive")) {
+  for (const id of OPTIONAL.filter((one) => one !== "bulletin")) {
     assert.ok(ids(libraryPrograms({ installed: new Set([id]) })).includes(id), id);
     assert.ok(!ids(libraryPrograms({ owned: new Set(PAID_IDS), installed: new Set() })).includes(id), id);
   }
