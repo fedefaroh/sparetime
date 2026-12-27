@@ -77,6 +77,7 @@ const APPS = {
   },
   bulletin: { saves: "Your pins, answers, pocket and who you follow, when you use it without an account", releases: [release("1.0", "2026-12-25", FIRST)] },
   cards: { saves: "Your games, results and the back you chose", releases: [release("1.0", "2026-12-26", "Klondike, FreeCell, Golf, Crazy Eights and Rummy.", "A deck drawn for Sparetime, with four backs.")] },
+  windowsill: { saves: "Your plants, the book, and who you gave them to", releases: [release("1.0", "2026-12-26", "Eight plants, five pots, and a book to press them in.")] },
   "music-box": { saves: "The strips you’ve punched", releases: [release("1.0", "2026-12-26", "Fifteen notes, a crank, and seven strips in the lid.")] },
   "night-post": { saves: "Your sorting, and the nights you’ve finished", releases: [release("1.0", "2026-12-26", "Ten nights, and what came of every letter.")] },
   lamplight: { saves: "Your lamps, and the houses you’ve lit", releases: [release("1.0", "2026-12-26", "Thirty houses in five places, and a valley that lights up as you go.")] },

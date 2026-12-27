@@ -12,6 +12,7 @@ import { CARDS_KEY, isUnderWay as isCardsUnderWay, parseCards } from "./cards-sa
 import { GAMES_KEY, parseGames } from "./dice-games.js";
 import { HOUSES } from "./lamplight-houses.js";
 import { MUSIC_BOX_KEY, parseBox } from "./music-box-saved.js";
+import { WINDOWSILL_KEY, parseSill } from "./windowsill.js";
 import { NIGHT_POST_KEY, doneCount, isSorted, isStarted as isUnderway, nightOf, parsePost } from "./night-post-saved.js";
 import { NIGHTS as POST_NIGHTS } from "./night-post-letters.js";
 import { LAMPLIGHT_KEY, isBegun, litCount, parseValley } from "./lamplight-saved.js";
@@ -120,6 +121,13 @@ const LINES = {
     const open = Object.entries(games).filter(([kind, game]) => isCardsUnderWay(kind, game)).length;
     const results = Object.values(records).some(({ won = 0, lost = 0, best = null }) => won + lost > 0 || best !== null);
     return both(open > 0 && some(open, "game in progress", "games in progress"), results && "your results");
+  },
+  windowsill(read) {
+    const { pots, pressed, given } = parseSill(read(WINDOWSILL_KEY));
+    // The geranium that came with the sill counts once it's been watered.
+    const growing = pots.filter((pot) => pot?.watered).length;
+    if (growing) return some(growing, "plant", "plants");
+    return pressed.length || given.length ? "Your book" : "";
   },
   "music-box"(read) {
     const { length } = parseBox(read(MUSIC_BOX_KEY)).strips;

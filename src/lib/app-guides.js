@@ -30,6 +30,10 @@ export const APP_GUIDES = {
     steps: ["Start a clean strip and press the paper to punch holes. High notes are at the top.", "Turn the crank, or press Play. Each hole sounds as it reaches the comb.", "Press a bar’s number to copy it, so a good bit can come round again."],
     goesWith: { "pixel-draw": "Make the picture that goes with the tune.", "pattern-maker": "Another thing that’s better repeated." },
   },
+  windowsill: {
+    steps: ["Press a pot to choose it. Water the plant that’s there, or sow an empty one from the seed tin.", "Come back tomorrow, or whenever you like. Plants only grow on the water they have, and wait when it’s gone.", "When one’s full grown, pick from it for the book, or give it away."],
+    goesWith: { "night-post": "The same people. You’ll know them when they write.", radio: "Something on while you water." },
+  },
   chess: {
     steps: ["Choose the computer or a friend.", "Choose a piece to see everywhere it can go, then choose where it goes.", "Press Undo to take a move back."],
     goesWith: { radio: "Something quiet to think to.", "tic-tac-toe": "For when a whole game is too long." },
