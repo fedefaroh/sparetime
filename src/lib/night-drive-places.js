@@ -184,6 +184,18 @@ const DRAWN = {
     p.shape([[x + 1.35 * s, y - 1.35 * s], [x + 1.4 * s, y - 1.68 * s], [x + 2.4 * s, y - 1.85 * s], [x + 2.4 * s, y - 1.45 * s]], tone * 1.7, floor);
     DRAWN.lantern(p, x - 2.2 * s, y, s * 0.8, tone, floor);
   },
+  // A work lamp on three legs, set down for you: brighter than anything else by the road.
+  call(p, x, y, s, tone, floor) {
+    const top = y - 2.5 * s;
+    const behind = p.level[Math.max(0, Math.min(p.height - 1, Math.round(top - 2 * s))) * p.width + Math.max(0, Math.min(p.width - 1, Math.round(x)))]; // how bright it is already
+    p.glow(x, top, Math.max(16, Math.min(190, 9 * s)), 0.9, floor);
+    p.glow(x, y, Math.min(120, 3 * s), 0.3, floor);
+    for (const leg of [-0.7, 0, 0.65]) p.shape([[x - 0.06 * s, top], [x + 0.06 * s, top], [x + (leg + 0.06) * s, y], [x + (leg - 0.06) * s, y]], s > 14 ? 0.55 : 0.12, floor);
+    const size = Math.max(2.6, 0.62 * s);
+    const rim = Math.max(1.5, size * 0.3); // dark all round where it would be white on white: in morning fog, and close up in its own light
+    if (behind > 0.45 || s > 6) p.rect(x - size - rim, top - size * 1.6 - rim, (size + rim) * 2, (size + rim) * 2, 0.03, floor);
+    p.rect(x - size, top - size * 1.6, size * 2, size * 2, 1.2, floor);
+  },
   lantern(p, x, y, s, tone, floor) {
     p.rect(x - 0.06 * s, y - 3.1 * s, Math.max(1, 0.12 * s), 3.1 * s, 0.08 + tone * 0.4, floor);
     p.glow(x, y - 3.5 * s, Math.min(110, 3.2 * s), 0.55, floor);

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import GameOverlay from "@/components/sparetime/game/GameOverlay";
 import { useInstalledPrograms } from "@/components/sparetime/InstalledProgramsProvider";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
+import JobEnd from "@/components/sparetime/nightdrive/JobEnd";
 import Finish from "@/components/sparetime/nightdrive/Finish";
 import { TrayTop } from "@/components/sparetime/nightdrive/Ready";
 import { RuleChoices, ShownChoice, SkyChoices } from "@/components/sparetime/nightdrive/SkyChoices";
@@ -12,6 +13,7 @@ import { airBed, engineBed } from "@/lib/game-beds";
 import { carAir, crashSound, lampBreakSound, lapSound, thunderSound } from "@/lib/game-sounds";
 import { KNOCK, carOf } from "@/lib/night-drive";
 import { dashParts } from "@/lib/night-drive-dash";
+import { endText, leftOf, leftText, newsText, nextText } from "@/lib/night-drive-jobs";
 import { createCamera, drawDrive, follow, dashGrain } from "@/lib/night-drive-draw";
 import { Light } from "@/lib/night-drive-light";
 import { savePicture } from "@/lib/night-drive-photo";
@@ -33,10 +35,10 @@ const lampLine = ([left, right]) => (!left && !right ? "Both headlights are gone
 /**
  * Behind the wheel. States: driving (which includes waiting to set off), paused, and done once it's been timed.
  * `view` is where you see it from, and `shown` how much is written on the screen. `driver` is who's driving, with friends. In Just Drive `rules` and `onChange`
- * change the night as you go. `leave` and `after` are the buttons once it's paused and once it's over.
+ * change the night as you go. `leave` is the buttons once it's paused, and `after()` gives them once it's over.
  */
 export default function Drive({ trip, startPaused, view, shown, weather, rules, driver = null, leave, after, onView, onShown, onFinish, onChange }) {
-  const { drive, timed } = trip;
+  const { drive, timed, run } = trip; // `run` is the job, on Night Shift
   const inside = view === "inside";
   const [hour, setHour] = useState(trip.hour); // how late it is: see hourOf
   const time = timeAt(hour);
@@ -54,6 +56,7 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
   const [camera] = useState(() => ({ ...createCamera(), air: { ...goal } }));
   const [changing, setChanging] = useState(null); // which of the night's controls are open: "sky", or "rules", which only change while it's stopped
   const [clock, setClock] = useState(timed ? drive.time : drive.travelled);
+  const [next, setNext] = useState(() => run && nextText(run, drive)); // where the job goes next, and how far
   const [gap, setGap] = useState(null); // ms behind whoever's to beat, as you go
   const [moved, setMoved] = useState(drive.moved);
   const [where, setWhere] = useState(() => nameAt(findRoad(drive.road), drive.at));
@@ -79,7 +82,7 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
     const context = canvasRef.current?.getContext("2d");
     if (!context) return;
     const from = performance.now();
-    drawDrive(picture, drive, camera, { view, shown, still: reduceMotion, radio: dash, others: othersOf(trip) });
+    drawDrive(picture, drive, camera, { view, shown, still: reduceMotion, radio: dash, others: othersOf(trip), call: run?.lamps });
     picture.show(context);
     const taken = spent.current;
     taken.sum += performance.now() - from;
@@ -156,7 +159,7 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
     onStep: () => {
       const input = read();
       const [lamps, way] = [drive.lamps.join(), drive.road];
-      const { round, passed } = stepTrip(trip, input);
+      const { round, passed, what } = stepTrip(trip, input);
       follow(camera, drive, reduceMotion);
       easeAir(camera.air, goal);
       if (!drive.moved) return;
@@ -178,25 +181,32 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
       }
       const road = findRoad(drive.road); // it changes when you turn round
       if (drive.road !== way) setNews({ text: "Back the way you came." });
-      if (round && timed) {
+      if (what === "end") {
+        lapSound(run.end.good && !trip.paused);
+        setNews(null);
+        setState("done");
+        onFinish();
+      } else if (what) {
+        if (what === "broken") lampBreakSound();
+        const before = what === "call" ? beat?.splits?.[run.next - 1] : undefined;
+        setNews({ text: newsText(run, what, trip.rivals.length && before !== undefined ? gapTo(run.made.at(-1).time - before, beat.who) : null) });
+      } else if (round && timed && !run) {
         lapSound(!trip.paused && (!beat || trip.time < beat.time));
         setNews(null);
         setState("done");
         onFinish();
-      } else if (round) {
+      } else if (round && !run) {
         if (lamps !== "true,true") setNews({ text: `Back at ${homeOf(road)}. Your headlights are mended.` });
-      } else if (passed && trip.mode === "clock") {
-        const { part } = passed;
-        if (part) setNews({ text: `${part.name}, ${timeText(part.time)}.${part.gap === null ? "" : ` ${gapTo(part.gap, "your best there")}.`}` });
       } else if (passed) {
         setNews({ text: `${nameAt(road, passed.metres)}, ${timeText(passed.time)}.${passed.gap === null ? "" : ` ${gapTo(passed.gap, beat.who)}.`}` });
-      } else if (drive.lamps.join() !== lamps) {
+      } else if (drive.lamps.join() !== lamps && !drive.lamps.every(Boolean)) {
         lampBreakSound();
-        setNews({ text: `${lampLine(drive.lamps)} It’ll be mended at ${homeOf(road)}.` });
+        setNews({ text: `${lampLine(drive.lamps)}${run ? "" : ` It’ll be mended at ${homeOf(road)}.`}` });
       }
       if (drive.ticks % 6 === 0) {
         setClock(timed ? drive.time : drive.travelled);
-        setGap(gapNow(trip));
+        if (run && !run.end) setNext(nextText(run, drive));
+        if (!run) setGap(gapNow(trip));
         setWhere(nameAt(road, drive.at));
         setResting(!timed && !drive.turn && canTurn(drive));
       }
@@ -227,12 +237,12 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
 
   return (
     <div className="relative flex w-full flex-col gap-3">
-      <div className={`st-night-drive-top flex items-center justify-between gap-x-3 gap-y-2 ${timed ? "" : "flex-wrap"}`}>
+      <div className={`st-night-drive-top flex items-center justify-between gap-x-3 gap-y-2 ${timed ? "" : "flex-wrap"} ${run ? "st-night-drive-job" : ""}`}>
         <div className={`min-w-0 ${shown === "all" ? "" : "invisible"}`}>
-          <p className="font-display text-[1.25rem] leading-tight tabular-nums">{timed ? timeText(state === "done" ? trip.time : clock * 1000) : `${(clock / 1609.3).toFixed(1)} miles`}</p>
-          <p className="text-sm tabular-nums text-[var(--st-ink-soft)]">{driver ? `${driver}. ` : ""}{!beat ? car.name : gap === null || !driving ? `${timeText(beat.time)} to beat` : <>{gapText(gap)}<span className="hidden sm:inline">{gapTo(gap, beat.who).slice(gapText(gap).length)}</span></>}</p>
+          <p className="font-display text-[1.25rem] leading-tight tabular-nums">{run ? leftText(leftOf(run)) : timed ? timeText(state === "done" ? trip.time : clock * 1000) : `${(clock / 1609.3).toFixed(1)} miles`}</p>
+          <p className="text-sm tabular-nums text-[var(--st-ink-soft)]">{driver ? `${driver}. ` : ""}{run ? (state === "done" ? car.name : next) : !beat ? car.name : gap === null || !driving ? `${timeText(beat.time)} to beat` : <>{gapText(gap)}<span className="hidden sm:inline">{gapTo(gap, beat.who).slice(gapText(gap).length)}</span></>}</p>
         </div>
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className={`flex justify-end gap-2 ${timed ? "shrink-0" : "flex-wrap"}`}>
           {timed ? null : <button type="button" aria-expanded={Boolean(changing)} aria-controls={changing ? "night-tray" : undefined} onClick={() => setChanging(changing ? null : "sky")} className={`st-hand st-button ${changing ? "st-on" : ""}`}>Sky</button>}
           {timed ? null : <button type="button" onClick={photo} className="st-hand st-button">Photo</button>}
           <button type="button" onClick={onView} className="st-hand st-button">{VIEWS.find(([id]) => id === nextOf(VIEWS, view))[1]}</button>
@@ -258,12 +268,12 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
         ) : null}
         {state === "paused" ? (
           <GameOverlay title="Paused" actions={[{ label: "Carry on", onClick: resume }, ...leave]}>
-            {trip.paused ? <p className="text-[15px]">You’ve stopped the clock, so this drive won’t count. You can still finish it.</p> : null}
+            {trip.paused ? <p className="text-[15px]">You’ve stopped the clock, so this job won’t be marked done. You can still finish it.</p> : null}
           </GameOverlay>
         ) : null}
         {state === "done" ? (
-          <GameOverlay title={timeText(trip.time)} actions={after}>
-            <Finish trip={trip} driver={driver} />
+          <GameOverlay title={run ? endText(run, { paused: trip.paused }).title : timeText(trip.time)} actions={after()}>
+            {run ? <JobEnd trip={trip} /> : <Finish trip={trip} driver={driver} />}
           </GameOverlay>
         ) : null}
       </div>
@@ -275,8 +285,8 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
           </>
         ) : moved ? (shown === "all" ? where : null) : (
           <>
-            <span className="st-with-keys">Up to go, Down to brake, Left and Right to steer. Space is the handbrake.{timed ? ` The clock starts when you do.${trip.mode === "clock" ? " Pausing means it won’t count." : ""}` : ""}</span>
-            <span className="st-with-thumbs">Your left thumb steers, from wherever you put it. The right side brakes. The car goes by itself{timed ? `, and the clock starts when you touch the road.${trip.mode === "clock" ? " Pausing means it won’t count" : ""}` : ""}.</span>
+            <span className="st-with-keys">Up to go, Down to brake, Left and Right to steer. Space is the handbrake.{timed ? ` The clock starts when you do.${run ? " Pausing means the job won’t be marked done." : ""}` : ""}</span>
+            <span className="st-with-thumbs">Your left thumb steers, from wherever you put it. The right side brakes. The car goes by itself{timed ? `, and the clock starts when you touch the road.${run ? " Pausing means the job won’t be marked done" : ""}` : ""}.</span>
           </>
         )}
       </p>

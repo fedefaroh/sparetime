@@ -1525,6 +1525,11 @@ button.st-score-row:hover { background: var(--st-hover); }
 /* On a narrow phone Just Drive's four buttons take a line of their own, and the words under the road stay in sight. */
 @media (max-width: 480px) { .st-night-drive-top.flex-wrap + .st-night-drive:not(.st-night-drive-low) { height: clamp(14rem, calc(100dvh - 20.5rem), 52rem); } }
 .st-night-drive.st-night-drive-low { height: clamp(11rem, 36dvh, 30rem); }
+/* On a job there's a place to name as well as the time, so on a phone it always has two lines, and nothing moves as it changes. */
+@media (max-width: 640px) and (min-height: 501px) {
+  .st-night-drive-job p:last-child { min-height: 2.5rem; }
+  .st-night-drive-job + .st-night-drive { height: clamp(14rem, calc(100dvh - 18.75rem), 52rem); }
+}
 /* On a phone held sideways the time and the buttons go onto the sky, so the road gets the room. */
 @media (max-height: 500px) {
   .st-night-drive, .st-night-drive.st-night-drive-low { height: max(9rem, calc(100dvh - 10.5rem)); }
@@ -1546,6 +1551,40 @@ button.st-score-row:hover { background: var(--st-hover); }
 @container (min-width: 36rem) {
   .st-night-ways { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
   .st-night-cover { height: clamp(11rem, calc(100dvh - 26rem), 30rem); aspect-ratio: auto; }
+}
+/* Night Shift: the list beside the job, or one at a time on a phone. */
+.st-night-shift { display: flex; min-height: calc(100dvh - 11rem); flex-direction: column; gap: 0.875rem; }
+.st-night-board { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr); }
+.st-night-shift:not(.st-night-picked) .st-night-sheet, .st-night-shift:not(.st-night-picked) .st-night-to-list, .st-night-picked .st-night-jobs, .st-night-picked .st-night-out { display: none; }
+.st-night-jobs { display: grid; align-content: start; }
+.st-night-jobs li + li { border-top: 1px solid var(--st-line); }
+.st-night-jobs button { min-height: 3rem; }
+.st-night-jobs button:hover { background: var(--st-hover); }
+.st-night-jobs button[aria-pressed="true"] { background: var(--st-selected); }
+.st-night-jobs button[aria-pressed="true"] span:first-child { font-weight: 600; }
+.st-night-jobs button:focus-visible { outline-offset: -3px; }
+.st-night-sheet { display: flex; min-width: 0; flex-direction: column; gap: 0.75rem; }
+.st-night-job-picture { height: clamp(7.5rem, calc(100dvh - 42.5rem), 15rem); flex: none; }
+.st-night-hill { position: relative; height: 46px; margin-inline: 7px; }
+.st-night-hill svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.st-night-dot { display: block; width: 12px; height: 12px; flex: none; border: 2px solid var(--st-ink); border-radius: 50%; background: var(--st-surface); }
+.st-night-dot-stop { background: var(--st-ink); }
+.st-night-hill .st-night-dot { position: absolute; transform: translate(-50%, -50%); }
+.st-night-job-cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.st-night-job-cars { grid-column: 1 / -1; order: 1; }
+.st-night-job-cells .st-night-go { order: 2; }
+.st-night-job-cars .st-button { padding-inline: 0.625rem; }
+@container (min-width: 48rem) {
+  .st-night-board { grid-template-columns: minmax(17rem, 21.5rem) minmax(0, 1fr); gap: 1.5rem; }
+  .st-night-shift:not(.st-night-picked) .st-night-sheet { display: flex; }
+  .st-night-shift.st-night-picked .st-night-jobs { display: grid; }
+  .st-night-shift.st-night-picked .st-night-out { display: inline-flex; }
+  .st-night-shift.st-night-picked .st-night-to-list { display: none; }
+  .st-night-jobs { grid-template-rows: repeat(12, minmax(2.75rem, 1fr)); align-content: stretch; }
+  .st-night-jobs button { min-height: 2.75rem; }
+  .st-night-job-picture { min-height: 9rem; height: auto; flex: 1 1 0; }
+  .st-night-job-cells { grid-template-columns: auto minmax(0, 1fr) auto minmax(7rem, 9rem); }
+  .st-night-job-cars, .st-night-job-cells .st-night-go { grid-column: auto; order: 0; }
 }
 /* Getting ready: the picture takes all the room there is, and gives some up to an open tray. */
 .st-night-ready-in { display: flex; min-height: calc(100dvh - 11rem); flex-direction: column; gap: 0.875rem; }

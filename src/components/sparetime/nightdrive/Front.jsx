@@ -3,7 +3,7 @@ import { WITH_FRIENDS } from "@/lib/night-drive-friends";
 import { leftWords } from "@/lib/night-drive-nights";
 
 const WAYS = [
-  ["clock", "town", "Night Shift", "Once round, as quick as you can."],
+  ["job", "town", "Night Shift", "Twelve jobs to do before morning."],
   ["free", "coast", "Just Drive", "No clock. Go wherever you like."],
   ...(WITH_FRIENDS ? [["friends", "valley", "With Friends", "Take turns on this device."]] : []),
 ];

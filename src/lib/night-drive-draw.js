@@ -77,13 +77,14 @@ export function follow(camera, drive, still) {
 }
 
 /** Draws one frame into `p`. `view` is "behind", "bonnet" or "inside". `others` are [{ car, at, across, facing, faint, name }].
+ * `call` is where the job goes next, as lampsAt gives it: its work lamps, and a flag on the climb.
  * `room` under 1 stands further back, for a picture of it. `shown` is what's written over the picture: "all" (the speed and the climb), "speed" or "nothing". */
 export function drawDrive(p, drive, camera, look) {
   drawAll(p, drive, camera, look);
   const left = lightLeft(drive); // it's dark for a moment as you turn round
   if (left < 1) for (let i = 0; i < p.level.length; i += 1) p.level[i] *= left;
 }
-function drawAll(p, drive, camera, { view = "behind", still = false, radio = null, others = [], shown = "all", room = 1 } = {}) {
+function drawAll(p, drive, camera, { view = "behind", still = false, radio = null, others = [], shown = "all", room = 1, call = null } = {}) {
   const [inside, over] = [view === "inside", view === "bonnet"];
   const riding = inside || over; // the camera goes with the car, not after it
   const { width, height, level } = p;
@@ -318,7 +319,7 @@ function drawAll(p, drive, camera, { view = "behind", still = false, radio = nul
   }).sort((a, b) => b.lead - a.lead);
   // Whatever is between you and your own car is drawn after it.
   const beyond = riding ? cars : cars.filter(({ lead }) => lead >= gap - 1);
-  drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars: beyond, air, dark, shore });
+  drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars: beyond, air, dark, shore, call });
   if (!still && air.rain > 0.05) drawRain(p, eye, speed, tick, inside, air.rain);
   if (!still && air.snow > 0.05) drawSnow(p, eye, speed, tick, air.snow);
   // What falls on the car itself from the lamps it passes under.
@@ -342,7 +343,7 @@ function drawAll(p, drive, camera, { view = "behind", still = false, radio = nul
     if (air.wet > 0.3) drawShine(p, eye, pose, tick, Math.min(1.2, air.wet));
   }
   if (shown === "nothing") return;
-  if (shown === "all") drawClimb(p, road, drive.at, g);
+  if (shown === "all") drawClimb(p, road, drive.at, g, call?.at);
   const miles = String(milesAnHour(drive));
   const size = Math.round(3 * g);
   const [left, top, thick] = [width - 7 * g - miles.length * size * 4, height - 7 * g - size * 5, size / 3];
@@ -357,7 +358,7 @@ const NEAREST = 0.6; // metres; nothing closer is drawn
 const BARRIER = { field: [0.5, 0.2], wall: [0.95, 0.42], bridge: [0.75, 0.6], houses: [0.6, 0.45], wood: [0.55, 0.16] };
 
 /** The hill from the side, all the way round, and how far up it you are. It shares the speed's baseline. */
-function drawClimb(p, road, at, g) {
+function drawClimb(p, road, at, g, flag = null) {
   const [wide, tall, left, foot] = [Math.round(84 * g), 14 * g, 8 * g, p.height - 8 * g];
   const now = ((((at % road.length) + road.length) % road.length) / road.length) * (wide - 1);
   const top = (x) => foot - ((road.height[Math.floor((x / wide) * road.count)] - road.low) / Math.max(20, road.high - road.low)) * tall;
@@ -366,6 +367,14 @@ function drawClimb(p, road, at, g) {
     const y = Math.round(top(x));
     p.rect(left + x, y - 1, 1, thick + 2, 0.02);
     p.rect(left + x, y, 1, thick, x <= now ? 0.95 : 0.42);
+  }
+  if (flag !== null) {
+    const there = Math.floor(((flag % road.length) / road.length) * (wide - 1));
+    const [mx, my] = [left + there, Math.round(top(there))];
+    p.rect(mx - 1.5 * g, my - 9 * g, 4 * g, 9 * g, 0.02);
+    p.rect(mx - 0.5 * g, my - 8 * g, 2 * g, 8 * g, 1);
+    p.rect(mx - 2.5 * g, my - 11 * g, 6 * g, 5 * g, 0.02);
+    p.rect(mx - 1.5 * g, my - 10 * g, 4 * g, 3 * g, 1);
   }
   const y = Math.round(top(Math.floor(now)));
   p.rect(left + now - 3 * g, y - 3 * g, 6 * g, 6 * g, 0.02);
@@ -453,7 +462,8 @@ function fieldOf(road) {
 const standsBy = (road, i, side) => [0, 1, 2, 3, 4].some((on) => road.landmarks[i + on]?.some(({ out }) => Math.sign(out) === side));
 
 /** Everything that stands up, far to near: banks, walls, fences, trees, wires, posts, arrow boards, houses and landmarks. */
-function drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars, air, dark, shore }) {
+function drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars, air, dark, shore, call }) {
+  const placesAt = (i) => (call?.set[i] ? [...(road.landmarks[i] ?? []), ...call.set[i]] : road.landmarks[i] ?? []);
   const seen = (post, m, up) => {
     const [x, z] = [post.x + m * Math.cos(post.angle), post.z - m * Math.sin(post.angle)];
     if (z < NEAREST) return [-9999, 0, 0, x, z]; // behind you
@@ -527,7 +537,7 @@ function drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars, air, dark
         if (bay >= HOUSE.bays) grows("bush", own, post, side * (edge + 1.6), 0, 1.2 + chance * 0.5, i, which, floor, 0.8);
       } else if (kind === "street") {
         // Anything taller than the street stands behind it.
-        for (const { kind: what, out } of road.landmarks[i] ?? []) {
+        for (const { kind: what, out } of placesAt(i)) {
           const spot = seen(post, out, 0);
           if (Math.sign(out) === side && Math.abs(out) > town[which][i].line) drawPlace(p, what, spot, lit(spot[3], spot[4], 0.42, 0.1), floor, 0, 1, tick);
         }
@@ -573,7 +583,7 @@ function drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars, air, dark
         const spot = seen(post, side * (edge + 2.5 + chance * 9), bank);
         drawPlace(p, "sheep", spot, lit(spot[3], spot[4], 0.4), floor, clamp(lampsAt(spot[4], spot[3]) * 7), chance > 0.5 ? 1 : -1, tick);
       }
-      for (const { kind: what, out } of road.landmarks[i] ?? []) {
+      for (const { kind: what, out } of placesAt(i)) {
         if (Math.sign(out) !== side || (kind === "street" && Math.abs(out) > town[which][i].line)) continue;
         // Out at sea, things stand in the water.
         const swims = road.sea[which][i] && Math.abs(out) > 14;

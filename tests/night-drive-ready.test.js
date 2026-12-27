@@ -37,13 +37,12 @@ test("Night Drive opens on two ways to drive, and With Friends is put away witho
   assert.ok(SAVED_DATA["night-drive"].keys.includes("sparetime.night-drive.match"), "a match under way is still saved and backed up");
 });
 
-test("both ways get ready on the same screen, and everything there was to choose is still there", () => {
-  for (const name of ["JustDrive", "NightShift", "WithFriends"]) assert.match(part(name), /<Ready\n? /, name);
+test("Just Drive still has everything there was to choose, and Night Shift takes only the six", () => {
+  for (const name of ["JustDrive", "WithFriends"]) assert.match(part(name), /<Ready\n? /, name);
   const just = part("JustDrive");
   for (const kept of ["CarGrid", "RoadGrid", "OwnRoads", "SkyChoices", "RuleChoices", "ShownChoice", "Keeping", "elsewhere(drives)", "onGarage", "onRoads", "Set off from", "The other way round", "onCarryOn", "Show all"]) assert.ok(just.includes(kept), kept);
   const shift = part("NightShift");
-  for (const kept of ["CarBars", "RoadGrid", "SkyChoices", "hasGhost", "PACERS", "onTimes"]) assert.ok(shift.includes(kept), kept);
-  assert.doesNotMatch(shift, /garage|built|onRoads/i, "built cars and made roads stay in Just Drive");
+  assert.doesNotMatch(shift, /garage|built|onRoads|Locked/, "built cars and made roads stay in Just Drive");
 });
 
 test("the grip, the gravity and the traffic only change once the car has stopped", () => {
@@ -51,6 +50,6 @@ test("the grip, the gravity and the traffic only change once the car has stopped
 });
 
 test("the new screens keep to Sparetime's look", () => {
-  const all = readdirSync(new URL(`../${FOLDER}`, import.meta.url)).filter((name) => /^(Front|Ready|JustDrive|NightShift|WithFriends)\./.test(name)).map((name) => read(`${FOLDER}/${name}`)).join();
+  const all = readdirSync(new URL(`../${FOLDER}`, import.meta.url)).filter((name) => /^(Front|Ready|JustDrive|NightShift|JobHill|JobEnd|Times|WithFriends)\./.test(name)).map((name) => read(`${FOLDER}/${name}`)).join();
   assert.doesNotMatch(all, /[Ss]ound|border-2 |gradient|shadow|—/);
 });
