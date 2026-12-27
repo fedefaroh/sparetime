@@ -13,9 +13,9 @@ const between = (from, to) => ((((to - from + Math.PI) % FULL) + FULL) % FULL) -
 
 /**
  * The car in the Garage. It can be dragged round, and pressing a part of it calls `onPart` with where that
- * part is on the bench. `view` is { turn }, and a new one turns the car that way.
+ * part is on the bench. `view` is { turn }, and a new one turns the car that way. `facing` is a ref kept at which way it's turned.
  */
-export default function Workshop({ car, words, view, time, weather, onPart }) {
+export default function Workshop({ car, words, view, facing, time, weather, onPart }) {
   const { reduceMotion } = useSparetime();
   const boxRef = useRef(null);
   const canvasRef = useRef(null);
@@ -34,9 +34,10 @@ export default function Workshop({ car, words, view, time, weather, onPart }) {
   }, [picture, car, air, reduceMotion]);
   const turnTo = useCallback((goal) => {
     now.current.goal = goal;
+    facing.current = goal;
     if (reduceMotion) now.current.turn = goal;
     draw();
-  }, [reduceMotion, draw]);
+  }, [reduceMotion, draw, facing]);
   const latest = useRef(turnTo);
   useEffect(() => {
     latest.current = turnTo;

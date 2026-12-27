@@ -12,8 +12,9 @@ import { paceRound } from "../src/lib/night-drive-pace.js";
 import { addTime, drivesText, parseDrives } from "../src/lib/night-drive-saved.js";
 import { parsePlayers } from "../src/lib/night-drive-friends.js";
 import { drawWorkshop, partAt } from "../src/lib/night-drive-workshop.js";
-import { BENCH, LONGEST_CAR_NAME, MOST_CARS, MOST_EARLIER, addCar, anyPlan, buildCar, carWords, changeCar, earlierOf, garageText, nameFor, parseGarage, parsePlan, partOf, rememberCar, tidyCarName, tryOut } from "../src/lib/night-drive-garage.js";
+import { BENCH, LONGEST_CAR_NAME, LOOKS, MOST_CARS, anyPlan, buildCar, carWords, changeCar, garageText, nameFor, parseGarage, parsePlan, partOf, tidyCarName, tidyPlate, tryOut } from "../src/lib/night-drive-garage.js";
 
+const addCar = (cars, plan = {}) => [...cars, { id: cars.length + 1, name: nameFor(cars), plan: parsePlan(plan) }];
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const build = (part = {}) => buildCar({ id: 1, name: "The Test", plan: parsePlan(part) });
 const PARTS = BENCH.flatMap(([, , parts]) => parts);
@@ -36,7 +37,13 @@ test("every part shows on the car", () => {
     const p = new Light(330, 150);
     drawWorkshop(p, build(plan), { turn, still: true });
     return p.level;
-  });
+  }).concat(plan.charm ? [inside(plan)] : []);
+  const inside = (plan) => {
+    const [p, drive, camera] = [new Light(320, 180), createDrive("coast", build(plan), 300), createCamera()];
+    follow(camera, drive, true);
+    drawDrive(p, drive, camera, { view: "inside", still: true });
+    return p.level;
+  };
   for (const part of PARTS) {
     const seen = partOf(part).options.map(([id]) => look({ [part]: id }));
     seen.forEach((one, i) => seen.slice(i + 1).forEach((other, j) => {
@@ -46,10 +53,10 @@ test("every part shows on the car", () => {
   }
 });
 
-test("every part but the paint changes how it drives", () => {
-  for (const part of BENCH.filter(([id]) => id !== "paint").flatMap(([, , parts]) => parts)) {
-    const cars = partOf(part).options.map(([id]) => { const { body: _, kind: __, ...drives } = build({ [part]: id }); return JSON.stringify(drives); });
-    assert.equal(new Set(cars).size, cars.length, part);
+test("every part changes how it drives, but the ones that are only for looks", () => {
+  for (const part of PARTS) {
+    const cars = partOf(part).options.map(([id]) => { const { body: _, kind: __, plan: ___, ...drives } = build({ [part]: id }); return JSON.stringify(drives); });
+    assert.equal(new Set(cars).size, LOOKS.includes(part) ? 1 : cars.length, part);
   }
 });
 
@@ -100,7 +107,10 @@ test("pressing a wheel, the bonnet or the roof goes to that part of the bench", 
   const picture = { width: 330, height: 150, turn: Math.PI / 2 };
   const found = new Set();
   for (let y = 0; y < 150; y += 3) for (let x = 0; x < 330; x += 3) found.add(partAt(build(), picture, x, y));
-  assert.deepEqual([...found].map(String).sort(), ["body", "engine", "null", "paint", "wheels"]);
+  assert.deepEqual([...found].map(String).sort(), ["body", "engine", "lights", "null", "paint", "wheels"]);
+  const loaded = new Set();
+  for (let y = 0; y < 150; y += 3) for (let x = 0; x < 330; x += 3) loaded.add(partAt(build({ top: "tent" }), picture, x, y));
+  assert.ok(loaded.has("extras") && !loaded.has("body"));
   assert.equal(partAt(build(), picture, 2, 2), null);
 });
 
@@ -132,15 +142,21 @@ test("the Garage is kept, and damage is put right", () => {
   assert.ok(mended.name && sound(buildCar(mended)));
 });
 
-test("it holds twelve, names never clash, and a number is never used twice in a row", () => {
+test("names never clash, and number plates take what fits on one", () => {
   let cars = [];
   for (let i = 0; i < 20; i += 1) cars = addCar(cars);
-  assert.equal(cars.length, MOST_CARS);
-  assert.equal(new Set(cars.map(({ name }) => name)).size, MOST_CARS);
-  assert.equal(new Set(cars.map(({ id }) => id)).size, MOST_CARS);
-  assert.equal(addCar(cars), cars);
-  assert.ok(nameFor(cars));
+  assert.equal(new Set(cars.map(({ name }) => name)).size, 20);
   assert.equal(tidyCarName("  a   very long name for a car "), "a very long name".slice(0, LONGEST_CAR_NAME));
+  assert.equal(tidyPlate(" moth-12 34"), "MOTH12");
+  assert.equal(parsePlan({ plate: { toString: null } }).plate, "");
+});
+
+test("a car from before there were more parts looks and drives as it always has", () => {
+  const old = { shape: "estate", height: "high", bumper: "bars", top: "canoe", engine: "big", driven: "all", pipes: "twin", tyres: "rally", lights: "four", shade: "coal", roof: "white", mark: "stripe", number: 12 };
+  const [car] = parseGarage(JSON.stringify({ version: 1, cars: [{ id: 1, name: "Old", plan: old }] }));
+  assert.deepEqual(car.plan, { ...old, behind: "nothing", aerial: "usual", charm: "nothing", fogs: "none", tails: "square", panel: "same", plate: "" });
+  const { weight, power, drag, beam, spread, tall } = buildCar(car);
+  assert.deepEqual([weight, power, drag, beam, spread, tall].map((n) => Math.round(n * 1000) / 1000), [1500, 180250, 0.9, 1.35, 1.05, 2.03]);
 });
 
 test("there are words for every car, and no sound button in the Garage", () => {
@@ -149,27 +165,4 @@ test("there are words for every car, and no sound button in the Garage", () => {
     assert.match(carWords(car, plan, tryOut(car)), /^[A-Z].+\.$/);
   }
   assert.doesNotMatch(read("src/components/sparetime/nightdrive/Garage.jsx") + read("src/components/sparetime/nightdrive/Workshop.jsx"), /[Ss]ound|border-2 |gradient/);
-});
-
-test("a car is kept as it was each time it's changed and taken out", () => {
-  let cars = addCar([]);
-  assert.deepEqual(earlierOf(cars[0]), []);
-  cars = rememberCar(cars, 1, 1000);
-  assert.deepEqual(earlierOf(cars[0]), [], "it's still that car");
-  assert.equal(rememberCar(cars, 1, 2000), cars, "nothing new to keep");
-  assert.equal(rememberCar(cars, 9, 2000), cars);
-  const first = cars[0].plan;
-  cars = changeCar(cars, 1, { plan: { ...first, engine: "enormous" } });
-  assert.deepEqual(earlierOf(cars[0]), [{ at: 1000, plan: first }]);
-  cars = rememberCar(cars, 1, 3000);
-  cars = changeCar(cars, 1, { plan: first });
-  assert.deepEqual(earlierOf(cars[0]).map(({ at }) => at), [3000], "back to the first, and the other is still there");
-  cars = rememberCar(cars, 1, 4000);
-  assert.deepEqual(cars[0].earlier.map(({ at }) => at), [3000, 4000], "never the same car twice");
-  for (let number = 1; number <= 20; number += 1) cars = rememberCar(changeCar(cars, 1, { plan: { ...first, number: number + 20 } }), 1, 5000 + number);
-  assert.equal(cars[0].earlier.length, MOST_EARLIER);
-  assert.deepEqual(parseGarage(garageText(cars)), cars);
-  assert.equal(addCar(cars, cars[0].plan)[1].earlier, undefined, "a copy starts its own");
-  const [mended] = parseGarage('{"version":1,"cars":[{"id":1,"name":"A","plan":{},"earlier":[null,{"at":5},{"at":-1,"plan":{}},{"at":7,"plan":{"engine":"nope"}}]}]}');
-  assert.deepEqual(mended.earlier, [{ at: 7, plan: parsePlan({}) }]);
 });

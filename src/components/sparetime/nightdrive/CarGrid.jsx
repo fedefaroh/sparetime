@@ -20,7 +20,7 @@ export function CarSide({ car }) {
   return <canvas ref={ref} width={WIDTH} height={HEIGHT} aria-hidden="true" className="block w-full rounded-[var(--st-radius)]" style={{ imageRendering: "pixelated" }} />;
 }
 
-/** A row of cars, one chosen: the six, unless it's given others. */
+/** A row of cars, one chosen: the six, unless it's given others. A car's `note` goes under its name. */
 export function CarGrid({ label, cars = CAR_LIST, value, onChange }) {
   return (
     <div role="group" aria-label={label} className="grid grid-cols-3 gap-2 sm:grid-cols-6">
@@ -29,12 +29,13 @@ export function CarGrid({ label, cars = CAR_LIST, value, onChange }) {
           key={car.id}
           type="button"
           aria-pressed={car.id === value}
-          aria-label={`${car.name}. ${car.kind}`}
+          aria-label={`${car.name}. ${car.kind}${car.note ? `. ${car.note}` : ""}`}
           onClick={() => onChange(car.id)}
           className={`st-hand min-w-0 rounded-[var(--st-radius-lg)] border p-1.5 ${car.id === value ? "st-on" : "border-[var(--st-border-strong)] bg-[var(--st-surface)] hover:bg-[var(--st-hover)]"}`}
         >
           <CarSide car={car} />
           <span className="mt-1.5 block truncate text-sm font-semibold">{car.name.replace("The ", "")}</span>
+          {car.note ? <span className="block truncate text-sm text-[var(--st-ink-soft)]">{car.note}</span> : null}
         </button>
       ))}
     </div>

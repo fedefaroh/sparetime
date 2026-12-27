@@ -2,7 +2,7 @@
 // Drawn in four goes, so the car hides what it should. No React.
 
 /** How high the body is at a place along it. */
-function upAt(lower, forward) {
+export function upAt(lower, forward) {
   let up = 0;
   lower.forEach(([from, a], i) => {
     const [to, b] = lower[(i + 1) % lower.length];
@@ -18,7 +18,7 @@ export function bonnetOf({ cabin, lower }) {
 
 /** `when` is "behind", "on the side", "before the cabin", "on the roof" or "in front". The rest is drawBody's own tools. */
 export function drawFittings(when, p, body, { flat, solid, extrude, beside, seen, place, pose, paint, half, belt, top, sill, rear, nose, seenSide, frontOn, metre }) {
-  const { engine, pipes, top: carried, bars, row, stripe, checks, lift } = body.fitted;
+  const { engine, pipes, top: carried, bars, row, stripe, checks, moon, flames, behind, lift } = body.fitted;
   const lit = 0.35 + pose.light;
   const shade = (tone) => ([, up, back]) => 0.02 + tone * lit * (0.6 + Math.max(0, up) * 0.6 + Math.max(0, -back) * 0.2);
   const box = (left, right, low, high, from, to, tone) => {
@@ -51,7 +51,45 @@ export function drawFittings(when, p, body, { flat, solid, extrude, beside, seen
       if (!frontOn) flat([[side - size * 0.6, sill - 0.09 + size * 0.4, rear - 0.08], [side + size * 0.6, sill - 0.09 + size * 0.4, rear - 0.08], [side + size * 0.6, sill - 0.09 + size * 1.6, rear - 0.08], [side - size * 0.6, sill - 0.09 + size * 1.6, rear - 0.08]], 0.02);
     }
   }
+  if (atTail && behind === "spare") {
+    const [up, size] = [Math.max(sill + 0.62, belt + 0.02), 0.31];
+    const round = (radius, at) => Array.from({ length: 12 }, (_, i) => [Math.cos(i * 0.5236) * radius, up + Math.sin(i * 0.5236) * radius, at]);
+    for (const at of frontOn ? [rear - 0.2, rear - 0.11, rear - 0.02] : [rear - 0.02, rear - 0.11, rear - 0.2]) flat(round(size, at), 0.04);
+    const face = frontOn ? rear - 0.01 : rear - 0.21;
+    flat(round(size * 0.94, face), 0.09);
+    flat(round(size * 0.6, face), 0.5 * lit);
+    flat(round(size * 0.18, face), 0.04);
+  }
+  if (atTail && behind === "bicycle") {
+    // Strapped across the back, a wheel either side.
+    const [at, up] = [rear - 0.14, belt + 0.02];
+    const to = (side, high) => seen(place([side, up + high, at]));
+    const bar = (from, end, value) => { for (const thick of [0, 0.02]) p.line(...to(from[0], from[1] + thick), ...to(end[0], end[1] + thick), value); };
+    for (const side of [-0.44, 0.44]) for (let i = 0; i < 14; i += 1) bar([side + Math.cos(i * 0.4488) * 0.29, Math.sin(i * 0.4488) * 0.29], [side + Math.cos((i + 1) * 0.4488) * 0.29, Math.sin((i + 1) * 0.4488) * 0.29], 0.62 * lit);
+    const [back, front, crank, seat, head] = [[-0.44, 0], [0.44, 0], [-0.06, -0.04], [-0.16, 0.34], [0.3, 0.36]];
+    for (const [from, end] of [[back, crank], [back, seat], [seat, crank], [seat, head], [crank, head], [head, front]]) bar(from, end, 0.95 * lit);
+    bar([-0.24, 0.4], [-0.08, 0.4], 0.95 * lit);
+    bar([0.22, 0.44], [0.38, 0.44], 0.95 * lit);
+  }
   if (when === "on the side") {
+    if (moon) {
+      // A thin moon on the door, and two stars.
+      const [at, up, size] = [(body.doors[0] + body.doors[1]) / 2, (sill + belt) / 2 + 0.04, 0.24];
+      const round = (forward, high, radius) => Array.from({ length: 12 }, (_, i) => [forward + Math.cos(i * 0.5236) * radius, high + Math.sin(i * 0.5236) * radius]);
+      const pale = body.paint > 0.45 ? 0.03 : 0.95 * lit;
+      beside(round(at, up, size), pale);
+      beside(round(at + 0.12, up + 0.04, size * 0.84), paint + 0.02);
+      for (const [on, over] of [[0.24, 0.12], [0.36, -0.06]]) beside([[at + on - 0.03, up + over - 0.03], [at + on + 0.03, up + over - 0.03], [at + on + 0.03, up + over + 0.03], [at + on - 0.03, up + over + 0.03]], pale);
+    }
+    if (flames) {
+      const hot = body.paint > 0.45 ? 0.03 : 0.92 * lit;
+      // From behind the front wheel, back along the doors.
+      const [root, low, high] = [body.axles[1] - body.tyre - 0.14, sill + 0.09, belt - 0.12];
+      const long = root - rear;
+      for (const [from, to, tip, share] of [[0, 0.44, 0.24, 0.42], [0.26, 0.76, 0.56, 0.62], [0.6, 1, 0.94, 0.46]]) {
+        beside([[root, low + (high - low) * from], [root, low + (high - low) * to], [root - long * share, low + (high - low) * tip]], hot);
+      }
+    }
     if (stripe) for (const [low, high] of [[0.13, 0.22], [0.26, 0.29]]) beside([[rear + 0.08, belt - high], [nose - 0.2, belt - high - 0.02], [nose - 0.2, belt - low - 0.02], [rear + 0.08, belt - low]], paint > 0.4 * lit ? 0.03 : 0.9 * lit);
     if (checks) for (let i = 0; i * 0.15 < nose - rear - 0.5; i += 1) for (const line of [0, 1]) {
       const from = rear + 0.15 + i * 0.15;
@@ -73,6 +111,12 @@ export function drawFittings(when, p, body, { flat, solid, extrude, beside, seen
         const [from, to] = [at + forward - 0.05, at + forward + 0.05];
         flat([[side - 0.15, upAt(body.lower, from) + 0.015, from], [side + 0.15, upAt(body.lower, from) + 0.015, from], [side + 0.15, upAt(body.lower, to) + 0.015, to], [side - 0.15, upAt(body.lower, to) + 0.015, to]], 0.02);
       }
+    }
+    if (engine === "diesel") {
+      // A long hump down the middle, for something tall.
+      const [from, to] = [at - 0.4, at + 0.4];
+      box(-0.2, 0.2, up - 0.1, up + 0.07, from, to, body.paint * 1.35);
+      box(-0.15, 0.15, up + 0.06, up + 0.075, from + 0.1, from + 0.22, 0.02);
     }
     if (engine === "big") {
       box(-0.24, 0.24, up - 0.08, up + 0.13, at - 0.3, at + 0.22, body.paint * 1.1);
@@ -104,6 +148,22 @@ export function drawFittings(when, p, body, { flat, solid, extrude, beside, seen
       const cases = [[-0.5, 0.42, 0.34, 0.06, 0.52, 0.42], [-0.34, 0.5, 0.22, 0.56, 0.98, 0.62]];
       for (const [left, right, high, from, to, tone] of frontOn ? cases : cases.toReversed()) box(left, right, top + 0.08, top + 0.08 + high, roofFrom + 0.05 + long * from, roofFrom + 0.05 + long * to, tone);
     }
+    if (carried === "ladder") {
+      for (const at of [roofFrom + 0.12, roofTo - 0.12]) box(-body.roof, body.roof, top + 0.03, top + 0.07, at - 0.03, at + 0.03, 0.8);
+      const [from, to] = [roofFrom - 0.55, roofTo + 0.45];
+      for (let k = 0; k < 9; k += 1) box(0.02, 0.4, top + 0.08, top + 0.11, from + 0.1 + ((to - from - 0.2) * k) / 8, from + 0.14 + ((to - from - 0.2) * k) / 8, 0.75);
+      for (const side of [0, 0.4]) box(side - 0.02, side + 0.03, top + 0.07, top + 0.14, from, to, 0.95);
+    }
+    if (carried === "tent") {
+      // Up on the roof, with a lantern left on in it.
+      const [from, to] = [roofFrom - 0.05, roofTo + 0.12];
+      box(-body.roof - 0.06, body.roof + 0.06, top + 0.03, top + 0.09, from, to, 0.2);
+      solid(extrude([[from + 0.02, top + 0.09], [from + 0.08, top + 0.62], [to - 0.08, top + 0.62], [to - 0.02, top + 0.09]], body.roof, 0.05), [0, top + 0.3, (from + to) / 2], (normal) => 0.3 + shade(0.42)(normal));
+      const end = frontOn ? to - 0.03 : from + 0.03;
+      flat([[-0.2, top + 0.1, end], [0.2, top + 0.1, end], [0, top + 0.5, end]], 0.95);
+      const [x, y] = seen(place([0, top + 0.28, end]));
+      p.glow(x, y, metre * 0.55, 0.16);
+    }
     if (carried === "canoe") {
       const middle = (roofFrom + roofTo) / 2;
       for (const at of [roofFrom + 0.1, roofTo - 0.1]) box(-body.roof, body.roof, top + 0.03, top + 0.07, at - 0.03, at + 0.03, 0.8);
@@ -124,6 +184,19 @@ export function drawFittings(when, p, body, { flat, solid, extrude, beside, seen
         p.disc(x, y, 0.085 * metre, pose.dark ? 0.5 : 1.3);
         if (!pose.dark) p.glow(x, y, metre * 0.5, 0.3);
       } else if (!pose.dark) p.glow(x, y, metre * 0.22, 0.2);
+    }
+  }
+  if (atNose && body.lamp.popup) {
+    const at = nose - 0.26;
+    const up = upAt(body.lower, at);
+    for (const side of [-1, 1]) {
+      const middle = side * (half - body.lamp.out);
+      box(middle - 0.14, middle + 0.14, up - 0.04, up + 0.19, at - 0.16, at + 0.06, body.paint * 1.1);
+      if (!frontOn) continue;
+      const on = !pose.dark && (pose.lamps?.[side > 0 ? 1 : 0] ?? true);
+      flat([[middle - 0.11, up + 0.02, at + 0.065], [middle + 0.11, up + 0.02, at + 0.065], [middle + 0.11, up + 0.16, at + 0.065], [middle - 0.11, up + 0.16, at + 0.065]], on ? 1.4 : 0.35);
+      const [x, y] = seen(place([middle, up + 0.09, at + 0.07]));
+      if (on) p.glow(x, y, metre * 0.7, 0.38);
     }
   }
   if (near && seenSide && stripe) {

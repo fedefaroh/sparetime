@@ -9,7 +9,7 @@ import { planTown } from "../src/lib/night-drive-town.js";
 import { valleyOf } from "../src/lib/night-drive-valley.js";
 import { paceRound } from "../src/lib/night-drive-pace.js";
 import { TIMES, WEATHERS, airOf, worldOf } from "../src/lib/night-drive-sky.js";
-import { addCar, buildCar } from "../src/lib/night-drive-garage.js";
+import { buildCar, parsePlan } from "../src/lib/night-drive-garage.js";
 import { bestOf, drivesText, parseDrives } from "../src/lib/night-drive-saved.js";
 import { createTrip, stepTrip } from "../src/lib/night-drive-trip.js";
 import { LONGEST_NIGHT_NAME, MOST_NIGHTS, carryOn, changeNight, elsewhere, keepNight, leftText, nightName, nightsText, parseLeft, parseNights, sameNight, tidyNightName } from "../src/lib/night-drive-nights.js";
@@ -119,7 +119,7 @@ test("somewhere else is another road, and leaves your car and rules alone", () =
 });
 
 test("a drive you left waits where you were, in the car as it was", () => {
-  const [plan] = addCar([]);
+  const plan = { id: 1, name: "The Test", plan: parsePlan({}) };
   for (const [car, back] of [["badger", false], [buildCar(plan), true]]) {
     const trip = createTrip({ mode: "free", road: roadId("coast", back), car, at: 700, weather: "fog", rules: { ...USUAL.rules, grip: "ice" } });
     for (let i = 0; i < 400; i += 1) stepTrip(trip, GO);

@@ -52,12 +52,34 @@ const SHAPES = {
     glass: [[[-0.34, 1.07], [-0.32, 1.51], [0.36, 1.52], [0.76, 1.07]]],
     doors: [0.86, -0.4], back: { low: 0.62, high: 0.9, out: 0.12, wide: 0.09 }, lamp: { up: 0.76, out: 0.22 },
   },
+  round: {
+    name: "Round", weight: 760, front: 1.16, rear: 1.02, drag: 0.6, lock: 0.6, grip: -0.01, half: 0.8, foot: 0.68, roof: 0.46, axles: [-1.16, 1.14], sits: 0.27,
+    lower: [[-1.84, 0.3], [-2.0, 0.44], [-1.88, 0.68], [-1.4, 0.88], [0.72, 0.9], [1.14, 0.88], [1.54, 0.76], [1.82, 0.54], [1.84, 0.3]],
+    cabin: [[-1.56, 0.84], [-1.06, 1.45], [-0.64, 1.54], [-0.1, 1.54], [0.18, 1.46], [0.66, 0.9]],
+    glass: [[[-1.2, 0.96], [-0.96, 1.34], [-0.66, 1.44], [-0.44, 1.45], [-0.44, 0.96]], [[-0.34, 0.96], [-0.34, 1.45], [-0.12, 1.45], [0.1, 1.38], [0.46, 0.96]]],
+    doors: [0.58, -0.42], back: { low: 0.42, high: 0.62, out: 0.24, wide: 0.11 }, lamp: { up: 0.56, out: 0.2 },
+  },
+  boxy: {
+    name: "Boxy", weight: 1380, front: 1.2, rear: 1.26, drag: 0.94, lock: 0.6, grip: -0.05, half: 0.88, foot: 0.86, roof: 0.8, axles: [-1.24, 1.26], sits: 0.34, hatch: true,
+    lower: [[-1.9, 0.42], [-1.94, 0.6], [-1.92, 1.1], [0.86, 1.12], [1.84, 1.08], [1.94, 0.96], [1.94, 0.42]],
+    cabin: [[-1.9, 1.1], [-1.84, 1.82], [0.4, 1.84], [0.78, 1.12]],
+    glass: [[[-1.76, 1.2], [-1.72, 1.72], [-1.02, 1.73], [-1.02, 1.2]], [[-0.9, 1.2], [-0.9, 1.73], [-0.24, 1.74], [-0.24, 1.2]], [[-0.12, 1.2], [-0.12, 1.74], [0.34, 1.75], [0.62, 1.2]]],
+    doors: [0.74, -0.18, -0.96], back: { low: 0.66, high: 0.92, out: 0.1, wide: 0.07 }, lamp: { up: 0.86, out: 0.24 },
+  },
+  long: {
+    name: "Long", weight: 1880, front: 1.86, rear: 1.94, drag: 0.76, lock: 0.44, grip: 0, half: 0.9, foot: 0.8, roof: 0.64, axles: [-1.98, 1.98], sits: 0.26,
+    lower: [[-2.86, 0.3], [-2.92, 0.54], [-2.86, 0.86], [-2.1, 0.91], [1.42, 0.93], [2.62, 0.84], [2.8, 0.62], [2.8, 0.3]],
+    cabin: [[-2.24, 0.9], [-1.78, 1.4], [0.72, 1.44], [1.36, 0.92]],
+    glass: [[[-1.94, 0.97], [-1.66, 1.34], [-1.16, 1.35], [-1.16, 0.97]], [[-1.06, 0.97], [-1.06, 1.35], [-0.3, 1.36], [-0.3, 0.97]], [[-0.2, 0.97], [-0.2, 1.36], [0.36, 1.37], [0.36, 0.97]], [[0.46, 0.97], [0.46, 1.37], [0.68, 1.37], [1.16, 0.97]]],
+    doors: [1.28, 0.41, -0.25, -1.11], back: { low: 0.54, high: 0.82, out: 0.16, wide: 0.11 }, lamp: { up: 0.66, out: 0.24 },
+  },
 };
 const ENGINES = {
   small: { name: "Small", power: 48_000, weight: 70, voice: 1.28 },
   middling: { name: "Middling", power: 98_000, weight: 120, voice: 1 },
   big: { name: "Big", power: 175_000, weight: 190, voice: 0.76 },
   enormous: { name: "Enormous", power: 310_000, weight: 320, voice: 0.55 },
+  diesel: { name: "Diesel", power: 82_000, weight: 230, voice: 0.68, pull: 0.8, loud: 1.15 },
   electric: { name: "Electric", power: 150_000, weight: 330, voice: 2.3, pull: 1.2, loud: 0.4 },
 };
 const DRIVEN = {
@@ -72,6 +94,7 @@ const TYRES = {
   wide: { name: "Wide", size: 0.32, tread: 0.14, grip: 1.36, bite: 9.6, rough: 0.42, wet: 0.32, sure: -0.12, brakes: 0.9, drag: 0.05, weight: 20 },
   rally: { name: "Rally", size: 0.34, tread: 0.11, grip: 1.19, bite: 8, rough: 0.9, wet: 0.8, sure: 0.38, brakes: 0, drag: 0.03, weight: 15 },
   truck: { name: "Truck", size: 0.5, tread: 0.17, grip: 1.09, bite: 6.8, rough: 0.94, wet: 0.88, sure: 0.42, brakes: -0.9, drag: 0.14, weight: 110, lift: 0.16 },
+  chains: { name: "Snow chains", size: 0.32, tread: 0.1, grip: 1.06, bite: 7.2, rough: 0.82, wet: 0.7, sure: 0.62, brakes: -0.5, drag: 0.1, weight: 40 },
 };
 const HEIGHTS = {
   low: { name: "Low", lift: -0.1, grip: 0.05, rough: -0.14, drag: -0.04 },
@@ -85,7 +108,11 @@ const LIGHTS = {
   square: { name: "Square", beam: 1, spread: 1.35 },
   four: { name: "Four", beam: 1.35, spread: 1.05 },
   row: { name: "A row on top", beam: 0.95, spread: 1, row: 0.85, drag: 0.03 },
+  popup: { name: "Pop-up", beam: 1.12, spread: 1.15, drag: 0.04 },
 };
+// Set low, so they light what's close and to the sides.
+const FOGS = { none: { name: "None", spread: 0, beam: 0 }, pair: { name: "A pair", spread: 0.3, beam: 0.08 } };
+const TAILS = { square: { name: "Square" }, round: { name: "Round" }, bar: { name: "All the way across" } };
 const BUMPERS = {
   plain: { name: "Plain", weight: 0, guard: 1 },
   chrome: { name: "Chrome", weight: 20, guard: 1.25 },
@@ -99,45 +126,63 @@ const PIPES = {
 const TOPS = {
   nothing: { name: "Nothing", weight: 0, drag: 0 },
   wing: { name: "A wing", weight: 15, drag: 0.1, wing: 0.24 },
-  luggage: { name: "Luggage", weight: 130, drag: 0.16, grip: -0.03 },
-  canoe: { name: "A canoe", weight: 40, drag: 0.11, grip: -0.01 },
+  luggage: { name: "Luggage", weight: 130, drag: 0.16, grip: -0.03, tall: 0.45, swing: 1.12 },
+  canoe: { name: "A canoe", weight: 40, drag: 0.11, grip: -0.01, tall: 0.4 },
+  ladder: { name: "A ladder", weight: 22, drag: 0.07, tall: 0.12 },
+  tent: { name: "A tent", weight: 55, drag: 0.2, grip: -0.02, tall: 0.62 },
 };
+const BEHINDS = { nothing: { name: "Nothing", weight: 0 }, spare: { name: "The spare wheel", weight: 24, drag: 0.01 }, bicycle: { name: "A bicycle", weight: 14, drag: 0.05 } };
+const AERIALS = { usual: { name: "Usual" }, flag: { name: "With a flag" }, none: { name: "None" } };
+const CHARMS = { nothing: { name: "Nothing" }, dice: { name: "Dice" }, pine: { name: "A pine tree" }, moon: { name: "A moon" } };
 const SHADES = { black: { name: "Black", tone: 0.13 }, coal: { name: "Coal", tone: 0.21 }, slate: { name: "Slate", tone: 0.35 }, silver: { name: "Silver", tone: 0.52 }, white: { name: "White", tone: 0.72 } };
 const ROOFS = { same: { name: "The same" }, black: { name: "Black", tone: 0.08 }, white: { name: "White", tone: 0.74 } };
-const MARKS = { plain: { name: "Plain" }, stripe: { name: "Stripe" }, checks: { name: "Checks" }, number: { name: "A number" } };
+const MARKS = { plain: { name: "Plain" }, stripe: { name: "Stripe" }, checks: { name: "Checks" }, number: { name: "A number" }, moon: { name: "The moon" }, flames: { name: "Flames" } };
+const PANELS = { same: { name: "The same" }, black: { name: "Black" }, white: { name: "White" }, wood: { name: "Wood" } };
 
-const TABLES = { shape: SHAPES, height: HEIGHTS, bumper: BUMPERS, top: TOPS, engine: ENGINES, driven: DRIVEN, pipes: PIPES, tyres: TYRES, lights: LIGHTS, shade: SHADES, roof: ROOFS, mark: MARKS };
-const LABELS = { shape: "Body", height: "Height", bumper: "Bumper", top: "On top", engine: "Engine", driven: "It pushes with", pipes: "Exhaust", tyres: "Tyres", lights: "Lights", shade: "Shade", roof: "Roof", mark: "Mark" };
+const TABLES = { shape: SHAPES, height: HEIGHTS, bumper: BUMPERS, top: TOPS, behind: BEHINDS, aerial: AERIALS, charm: CHARMS, engine: ENGINES, driven: DRIVEN, pipes: PIPES, tyres: TYRES, lights: LIGHTS, fogs: FOGS, tails: TAILS, shade: SHADES, roof: ROOFS, panel: PANELS, mark: MARKS };
+const LABELS = { shape: "Body", height: "Height", bumper: "Bumper", top: "On top", behind: "On the back", aerial: "Aerial", charm: "On the mirror", engine: "Engine", driven: "It pushes with", pipes: "Exhaust", tyres: "Tyres", lights: "Headlights", fogs: "Fog lamps", tails: "Tail lights", shade: "Shade", roof: "Roof", panel: "Lower half", mark: "Mark" };
+/** Parts that change how it looks and nothing about how it drives. */
+export const LOOKS = Object.freeze(["tails", "shade", "roof", "panel", "mark", "aerial", "charm"]);
 /** The bench: which parts are chosen together. */
-export const BENCH = Object.freeze([["body", "Body", ["shape", "height", "bumper", "top"]], ["engine", "Engine", ["engine", "driven", "pipes"]], ["wheels", "Wheels and lights", ["tyres", "lights"]], ["paint", "Paint", ["shade", "roof", "mark"]]]);
+export const BENCH = Object.freeze([
+  ["body", "Body", ["shape", "bumper"]], ["engine", "Engine", ["engine", "driven", "pipes"]], ["wheels", "Wheels", ["tyres", "height"]],
+  ["lights", "Lights", ["lights", "fogs", "tails"]], ["paint", "Paint", ["shade", "roof", "panel", "mark"]], ["extras", "Extras", ["top", "behind", "aerial", "charm"]],
+]);
+export const partLabel = (part) => LABELS[part] ?? { name: "Name", number: "Number", plate: "Number plate" }[part];
 /** A part's name and its options, for a row of buttons. */
 export const partOf = (part) => ({ label: LABELS[part], options: Object.entries(TABLES[part]).map(([id, { name }]) => [id, name]) });
 export const partName = (part, id) => TABLES[part][id].name;
 
-const FIRST = Object.freeze({ shape: "saloon", height: "usual", bumper: "plain", top: "nothing", engine: "middling", driven: "back", pipes: "quiet", tyres: "road", lights: "round", shade: "slate", roof: "same", mark: "plain", number: 7 });
+export const FIRST = Object.freeze({ shape: "saloon", height: "usual", bumper: "plain", top: "nothing", behind: "nothing", aerial: "usual", charm: "nothing", engine: "middling", driven: "back", pipes: "quiet", tyres: "road", lights: "round", fogs: "none", tails: "square", shade: "slate", roof: "same", panel: "same", mark: "plain", number: 7, plate: "" });
+export const LONGEST_PLATE = 6;
+/** What fits on a number plate: capitals and numbers. */
+export const tidyPlate = (words) => String(words ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, LONGEST_PLATE);
 const isNumber = (value) => Number.isInteger(value) && value >= 1 && value <= 99;
 /** A plan with anything missing or damaged put right. */
 export const parsePlan = (saved) => Object.fromEntries(Object.entries(FIRST).map(([part, usual]) => {
   const id = saved?.[part];
   if (part === "number") return [part, isNumber(id) ? id : usual];
+  if (part === "plate") return [part, typeof id === "string" ? tidyPlate(id) : usual];
   return [part, typeof id === "string" && Object.hasOwn(TABLES[part], id) ? id : usual];
 }));
-/** One of each, by chance. */
+/** One of each, by chance. The number plate is yours to fill in. */
 export const anyPlan = (chance = Math.random) => ({
   ...Object.fromEntries(Object.entries(TABLES).map(([part, table]) => [part, Object.keys(table)[Math.floor(chance() * Object.keys(table).length)]])),
   number: 1 + Math.floor(chance() * 99),
+  plate: "",
 });
 
 /** The car a plan makes, in the same numbers as the six: see CARS in night-drive.js and BODIES in night-drive-body.js. */
 export function buildCar({ id, name, plan }) {
   const [shape, height, bumper, top] = [SHAPES[plan.shape], HEIGHTS[plan.height], BUMPERS[plan.bumper], TOPS[plan.top]];
   const [engine, driven, pipes, tyres, lights] = [ENGINES[plan.engine], DRIVEN[plan.driven], PIPES[plan.pipes], TYRES[plan.tyres], LIGHTS[plan.lights]];
+  const [behind, fogs] = [BEHINDS[plan.behind], FOGS[plan.fogs]];
   const electric = plan.engine === "electric";
-  const parts = [shape, engine, driven, tyres, bumper, top, electric ? {} : pipes];
+  const parts = [shape, engine, driven, tyres, bumper, top, behind, electric ? {} : pipes];
   const weight = parts.reduce((sum, { weight: part = 0 }) => sum + part, 0);
   const power = engine.power * (electric ? 1 : pipes.power);
   const push = power / weight;
-  const drag = [shape, tyres, height, top, lights].reduce((sum, { drag: part = 0 }) => sum + part, 0);
+  const drag = [shape, tyres, height, top, lights, behind].reduce((sum, { drag: part = 0 }) => sum + part, 0);
   const fastest = Math.cbrt(power / drag);
   const lift = height.lift + (tyres.lift ?? 0);
   const { front, rear, foot, roof, half } = shape;
@@ -145,25 +190,26 @@ export function buildCar({ id, name, plan }) {
   const tallest = Math.max(...shape.cabin.map(([, up]) => up)) + lift;
   return {
     id, name, plan, built: true, kind: `${shape.name}, ${engine.name.toLowerCase()} engine`,
-    weight, front, rear, swing: weight * front * rear * (plan.top === "luggage" ? 1.12 : 1), power, drag,
+    weight, front, rear, swing: weight * front * rear * (top.swing ?? 1), power, drag,
     pull: clamp(3.4 + push * 0.031 + (engine.pull ?? 0), 3, driven.traction * (tyres.grip / 1.24)),
     brakes: clamp(11.7 - weight * 0.0018 + tyres.brakes, 6.5, 12.4),
     grip: tyres.grip + shape.grip + height.grip + (top.grip ?? 0), bite: tyres.bite, lock: shape.lock,
     gears: electric ? [fastest * 1.1] : [0.24, 0.39, 0.56, 0.77, 1.08].map((share) => share * fastest),
     tail: clamp(driven.tail + (plan.driven === "front" ? 0 : push * 0.0011), 0, 0.46),
     rough: clamp(tyres.rough + height.rough + (driven.rough ?? 0), 0.25, 0.97), wet: tyres.wet, sure: tyres.sure + (driven.sure ?? 0), wing: top.wing ?? 0,
-    half: half + (tyres.tread > 0.15 ? 0.1 : 0), eye: tallest - shape.sits - (shape.snub ? 0.06 : 0), tall: tallest + (plan.top === "luggage" ? 0.45 : plan.top === "canoe" ? 0.4 : 0),
+    half: half + (tyres.tread > 0.15 ? 0.1 : 0), eye: tallest - shape.sits - (shape.snub ? 0.06 : 0), tall: tallest + (top.tall ?? 0),
     voice: engine.voice * (electric ? 1 : pipes.voice), loud: engine.loud ?? pipes.loud,
-    beam: lights.beam, spread: lights.spread, row: lights.row ?? 0, guard: bumper.guard, snub: Boolean(shape.snub), block: plan.engine === "enormous",
+    beam: lights.beam + fogs.beam, spread: lights.spread + fogs.spread, row: lights.row ?? 0, guard: bumper.guard, snub: Boolean(shape.snub), block: plan.engine === "enormous",
     body: {
       half, foot, roof, axles: shape.axles, doors: shape.doors, blank: shape.blank, hatch: shape.hatch, bed: shape.bed,
       lower: raise(shape.lower), cabin: raise(shape.cabin), glass: shape.glass.map(raise),
       back: { ...shape.back, low: shape.back.low + lift, high: shape.back.high + lift },
-      lamp: { ...shape.lamp, up: shape.lamp.up + lift, size: plan.lights === "square" ? 0.12 : 0.13, square: plan.lights === "square", twin: plan.lights === "four" ? 0.29 : 0 },
+      lamp: { ...shape.lamp, up: shape.lamp.up + lift, size: plan.lights === "square" ? 0.12 : 0.13, square: plan.lights === "square", twin: plan.lights === "four" ? 0.29 : 0, popup: plan.lights === "popup" },
       tyre: tyres.size, tread: tyres.tread, rim: plan.tyres, driven: plan.driven,
       paint: SHADES[plan.shade].tone, roofPaint: ROOFS[plan.roof].tone, chrome: plan.bumper === "chrome" ? 0.7 : 0,
+      plate: plan.plate, tails: plan.tails, aerial: plan.aerial, panel: plan.panel,
       number: plan.mark === "number" ? String(plan.number) : null,
-      fitted: { engine: plan.engine, pipes: electric ? "none" : plan.pipes, top: plan.top, bars: plan.bumper === "bars", row: plan.lights === "row", stripe: plan.mark === "stripe", checks: plan.mark === "checks", lift },
+      fitted: { engine: plan.engine, pipes: electric ? "none" : plan.pipes, top: plan.top, bars: plan.bumper === "bars", row: plan.lights === "row", stripe: plan.mark === "stripe", checks: plan.mark === "checks", moon: plan.mark === "moon", flames: plan.mark === "flames", behind: plan.behind, fogs: plan.fogs === "pair", charm: plan.charm, lift },
     },
   };
 }
@@ -171,9 +217,9 @@ export function buildCar({ id, name, plan }) {
 /** What it's like, in a sentence or two. The last is what tryOut found. */
 export function carWords(car, plan, { sixty }) {
   const straight = sixty === null ? "Slow, and happy about it" : sixty < 4 ? "Ferocious in a straight line" : sixty < 5.4 ? "Quick" : sixty < 7.2 ? "Unhurried" : "Slow, and happy about it";
-  const bends = plan.tyres === "truck" ? "climbs over anything, and corners like a boat" : plan.height === "stilts" ? "leans a long way, and you see for miles" : plan.height === "low" ? "flat and sharp in the bends, and hates the grass" : plan.shape === "van" ? "tall in the bends" : car.grip > 1.3 ? "holds on hard, as long as it’s dry" : "easy to place on the road";
+  const bends = plan.tyres === "truck" ? "climbs over anything, and corners like a boat" : plan.height === "stilts" ? "leans a long way, and you see for miles" : plan.height === "low" ? "flat and sharp in the bends, and hates the grass" : plan.shape === "van" || plan.shape === "boxy" ? "tall in the bends" : plan.shape === "long" ? "slow to turn, like a boat coming in" : car.grip > 1.3 ? "holds on hard, as long as it’s dry" : "easy to place on the road";
   const last = car.tail > 0.32 ? "The back will try to pass the front, so be gentle." : plan.top === "wing" ? "The faster it goes, the harder the wing holds it down."
-    : plan.top === "luggage" ? "You’ll feel the luggage." : car.sure > 0.35 ? "Snow hardly bothers it." : plan.engine === "electric" ? "All you’ll hear is the tyres." : plan.lights === "row" ? "You’ll see the next bend before it comes." : "";
+    : plan.top === "luggage" ? "You’ll feel the luggage." : car.sure > 0.35 ? "Snow hardly bothers it." : plan.top === "tent" ? "You could stay out till morning." : plan.engine === "electric" ? "All you’ll hear is the tyres." : plan.lights === "row" ? "You’ll see the next bend before it comes." : "";
   return `${straight}, ${bends}.${last ? ` ${last}` : ""}`;
 }
 
@@ -212,9 +258,9 @@ export const tidyCarName = (name) => String(name ?? "").replace(/\s+/g, " ").tri
 const isId = (id) => Number.isSafeInteger(id) && id > 0;
 
 const isWhen = (at) => Number.isSafeInteger(at) && at > 0;
-const samePlan = (one, other) => Object.keys(FIRST).every((part) => one[part] === other[part]);
+export const samePlan = (one, other) => Object.keys(FIRST).every((part) => one[part] === other[part]);
 
-/** The Garage as it was left: [{ id, name, plan, earlier }], with anything damaged put right or left out. */
+/** The cars you've saved: [{ id, name, plan, at, earlier }], `at` being when, with anything damaged put right or left out. */
 export function parseGarage(raw) {
   let saved = null;
   try {
@@ -227,7 +273,7 @@ export function parseGarage(raw) {
     if (!isId(car?.id) || seen.has(car.id) || !car.plan || typeof car.plan !== "object") return [];
     seen.add(car.id);
     const earlier = (Array.isArray(car.earlier) ? car.earlier : []).filter((one) => one?.plan && typeof one.plan === "object" && isWhen(one.at)).slice(-MOST_EARLIER).map(({ at, plan }) => ({ at, plan: parsePlan(plan) }));
-    return [{ id: car.id, name: tidyCarName(typeof car.name === "string" ? car.name : "") || nameFor([]), plan: parsePlan(car.plan), ...(earlier.length ? { earlier } : {}) }];
+    return [{ id: car.id, name: tidyCarName(typeof car.name === "string" ? car.name : "") || nameFor([]), plan: parsePlan(car.plan), ...(isWhen(car.at) ? { at: car.at } : {}), ...(earlier.length ? { earlier } : {}) }];
   }).slice(0, MOST_CARS);
 }
 export const garageText = (cars) => JSON.stringify({ version: 1, cars });
@@ -236,20 +282,6 @@ export function nameFor(cars) {
   const free = NAMES.find((name) => !cars.some((car) => car.name === name));
   return free ?? `Car ${cars.length + 1}`;
 }
-/** Adds a car, new or like `plan`. Returns the same garage when it's full. */
-export function addCar(cars, plan = FIRST) {
-  if (cars.length >= MOST_CARS) return cars;
-  return [...cars, { id: Math.max(0, ...cars.map(({ id }) => id)) + 1, name: nameFor(cars), plan: parsePlan(plan) }];
-}
-/**
- * Remembers a car as it is now, `at` this moment, because it's being taken out. One that's the same as an earlier
- * version moves to the end of them. Returns the same garage when nothing's new.
- */
-export function rememberCar(cars, id, at) {
-  const car = cars.find((one) => one.id === id);
-  if (!car || (car.earlier?.length && samePlan(car.earlier.at(-1).plan, car.plan))) return cars;
-  return changeCar(cars, id, { earlier: [...(car.earlier ?? []).filter(({ plan }) => !samePlan(plan, car.plan)), { at, plan: car.plan }].slice(-MOST_EARLIER) });
-}
 /** The versions a car could go back to, the latest first: every one that isn't how it is now. */
 export const earlierOf = (car) => (car.earlier ?? []).filter(({ plan }) => !samePlan(plan, car.plan)).reverse();
-export const changeCar = (cars, id, part) => cars.map((car) => (car.id === id ? { ...car, ...part } : car));
+export const changeCar = (cars, id, part) => cars.map((car) => (car.id === id ? { ...car, ...part, ...(part.earlier ? { earlier: part.earlier.slice(-MOST_EARLIER) } : {}) } : car));

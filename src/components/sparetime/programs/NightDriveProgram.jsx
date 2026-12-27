@@ -10,7 +10,8 @@ import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { NIGHT_DRIVE_ATTEMPTS_KEY, addAttempt, attemptsText, parseAttempts } from "@/lib/night-drive-attempts";
 import { addTurn, createMatch, nextTurn, rivalsIn } from "@/lib/night-drive-friends";
-import { NIGHT_DRIVE_GARAGE_KEY, buildCar, garageText, parseGarage, rememberCar } from "@/lib/night-drive-garage";
+import { NIGHT_DRIVE_BENCH_KEY, benchText, onBench, parseBench } from "@/lib/night-drive-bench";
+import { NIGHT_DRIVE_GARAGE_KEY, buildCar, garageText, parseGarage } from "@/lib/night-drive-garage";
 import { packDrive } from "@/lib/night-drive-ghost";
 import { NIGHT_DRIVE_LEFT_KEY, NIGHT_DRIVE_NIGHTS_KEY, carryOn, leftText, nightsText, parseLeft, parseNights } from "@/lib/night-drive-nights";
 import { PACERS, paceRound } from "@/lib/night-drive-pace";
@@ -25,6 +26,7 @@ import { readStoredString, writeStoredString } from "@/lib/storage";
 
 const readDrives = () => parseDrives(readStoredString(NIGHT_DRIVE_KEY));
 const readGarage = () => parseGarage(readStoredString(NIGHT_DRIVE_GARAGE_KEY));
+const readBench = () => parseBench(readStoredString(NIGHT_DRIVE_BENCH_KEY));
 const readNights = () => parseNights(readStoredString(NIGHT_DRIVE_NIGHTS_KEY));
 const readLeft = () => parseLeft(readStoredString(NIGHT_DRIVE_LEFT_KEY));
 const readAttempts = () => parseAttempts(readStoredString(NIGHT_DRIVE_ATTEMPTS_KEY));
@@ -57,9 +59,11 @@ export default function NightDriveProgram() {
   const closeProgram = useCloseProgram();
   const [drives, setDrives] = useState(readDrives);
   const [garage, setGarage] = useState(readGarage);
+  const [bench, setBench] = useState(readBench); // cars being worked on, which may not be saved
   const built = useMemo(() => garage.map(buildCar), [garage]);
   const mine = built.find(({ id }) => id === drives.built) ?? null; // what Just Drive takes out, unless it's one of the six
-  // Which screen, and what it needs: front, times, setup (mode), garage, turns (match), or drive (mode, trip, sky, match).
+  // Which screen, and what it needs: front, times, setup (mode), garage (back), turns (match), or drive (mode, trip, sky, match,
+  // and `tried` when it's a car straight from the Garage: how the Garage was left, to go back to).
   const [at, setAt] = useState(() => (keptDrive() ? { ...keptDrive(), resumed: true } : { screen: "front" }));
   const { screen, mode, match } = at;
   const ghost = useMemo(() => ghostOf(drives), [drives]);
@@ -72,10 +76,11 @@ export default function NightDriveProgram() {
   }, [drives]);
 
   // Closing the window keeps the car where it was. In Just Drive so does leaving it, or closing Sparetime altogether.
+  // Trying a car out from the Garage leaves whatever drive you left alone.
   useEffect(() => {
     keepDrive(null);
     const leaveIt = () => {
-      if (at.screen !== "drive" || at.mode !== "free" || !at.trip.drive.moved) return;
+      if (at.screen !== "drive" || at.mode !== "free" || at.tried || !at.trip.drive.moved) return;
       const text = leftText(at.trip, latest.current);
       writeStoredString(NIGHT_DRIVE_LEFT_KEY, text);
       setLeft(parseLeft(text));
@@ -98,33 +103,42 @@ export default function NightDriveProgram() {
   };
   const choose = (part) => save((now) => ({ ...now, ...part }));
   const front = () => setAt({ screen: "front" });
-  const saveGarage = (cars) => {
-    setGarage(cars);
-    writeStoredString(NIGHT_DRIVE_GARAGE_KEY, garageText(cars));
+  /** Changes the saved cars, and makes `id` the one Just Drive takes out. Returns them. */
+  const saveGarage = (change, id) => {
+    const next = change(readGarage());
+    setGarage(next);
+    writeStoredString(NIGHT_DRIVE_GARAGE_KEY, garageText(next));
+    choose({ built: next.some((car) => car.id === id) ? id : null });
+    return next;
+  };
+  const saveBench = (next) => {
+    setBench(next);
+    const saved = readGarage();
+    writeStoredString(NIGHT_DRIVE_BENCH_KEY, benchText(next, saved));
+    // A saved car on the bench is the one to take out.
+    if (next.on !== bench.on && saved.some(({ id }) => id === next.on)) choose({ built: next.on });
   };
   const saveNights = (change) => {
     const next = change(readNights());
     setNights(next);
     writeStoredString(NIGHT_DRIVE_NIGHTS_KEY, nightsText(next));
   };
-  const openGarage = () => setAt({ screen: "garage" });
+  /** The Garage as it was left, or with this car on the bench. */
+  const openGarage = (id = null, back = null) => {
+    if (id && id !== bench.on && onBench(bench, garage).some((car) => car.id === id)) setBench({ ...bench, on: id });
+    setAt({ screen: "garage", back });
+  };
   const setUp = (chosen) => setAt({ screen: "setup", mode: chosen });
   const goOut = (more) => setAt((before) => ({ screen: "drive", resumed: false, number: (before.number ?? 0) + 1, ...more }));
 
-  /** `car` is one from the Garage, for Just Drive. */
-  const setOffAlone = (chosen, part = {}, car = mine) => {
+  /** `car` is one from the Garage, for Just Drive, and `tried` how the Garage was left when it came straight from there. */
+  const setOffAlone = (chosen, part = {}, car = mine, tried = null) => {
     const now = choose(part);
     const { road, back, start, time, weather, rules } = now;
     const clock = chosen === "clock";
     const way = findRoad(roadId(road, back));
-    const taken = clock ? null : car; // from the Garage: kept as it is, so it can always go back to this
-    if (taken) {
-      const now = readGarage();
-      const kept = rememberCar(now, taken.id, Date.now());
-      if (kept !== now) saveGarage(kept);
-    }
     const trip = createTrip({ mode: chosen, road: clock ? road : way.id, car: clock ? now.car : car ?? now.car, at: way.starts[start], time, weather, rules, best: clock ? bestOf(now, road, now.car, weather) : null, parts: clock ? bestParts(now, road, now.car, weather) : null, rivals: clock ? besideYou(now) : [] });
-    goOut({ mode: chosen, trip, sky: { time, weather } });
+    goOut({ mode: chosen, trip, sky: { time, weather }, tried });
   };
   /** Back to the drive you left, in the car it was, with that night's sky and rules. */
   const goOn = () => {
@@ -158,12 +172,13 @@ export default function NightDriveProgram() {
     if (drove) writeStoredString(NIGHT_DRIVE_GHOSTS_KEY, addGhost(readStoredString(NIGHT_DRIVE_GHOSTS_KEY), roundName(drive.road, drive.car, weather), time, drove));
   };
 
-  const again = () => setOffAlone(mode);
+  const again = () => setOffAlone(mode, {}, at.tried ? at.trip.drive.car : mine, at.tried);
+  const toGarage = { label: at.tried ? "Back to the Garage" : "The Garage", onClick: () => openGarage(at.trip?.drive.car.id, at.tried) };
   const change = { label: "Change something", onClick: () => setUp(mode) };
   const leave = { label: "Leave", onClick: front };
   const turnOver = (turn) => setAt({ screen: "turns", match: keepMatch(addTurn(match, turn)) });
   const buttons = () => {
-    if (mode !== "friends") return { leave: [{ label: "Start again", onClick: again }, ...(mode === "free" ? [{ label: "The Garage", onClick: openGarage }] : []), change, leave], after: [{ label: "Go again", onClick: again }, change, leave] };
+    if (mode !== "friends") return { leave: at.tried ? [toGarage, { label: "Start again", onClick: again }, change, leave] : [{ label: "Start again", onClick: again }, ...(mode === "free" ? [toGarage] : []), change, leave], after: [{ label: "Go again", onClick: again }, change, leave] };
     const last = match.turns.length + 1 === match.players.length * match.rounds;
     return {
       leave: [{ label: "Give up this go", onClick: () => turnOver({ time: null, splits: [], notes: null }) }, leave],
@@ -193,10 +208,14 @@ export default function NightDriveProgram() {
           left={left}
           garage={built}
           mine={mine}
-          onChange={choose}
+          onChange={(part) => {
+            if (part.built) saveBench({ ...bench, on: part.built });
+            choose(part);
+          }}
           onNights={saveNights}
           onCarryOn={goOn}
-          onGarage={openGarage}
+          onGarage={() => openGarage(bench.on ? null : mine?.id)}
+          working={onBench(bench, garage).some(({ saved }) => !saved)}
           onBack={front}
           onDrive={() => setOffAlone("free")}
         />
@@ -204,13 +223,14 @@ export default function NightDriveProgram() {
       {screen === "garage" ? (
         <Garage
           cars={garage}
-          chosen={drives.built}
+          bench={bench}
+          back={at.back}
           time={drives.time}
           weather={drives.weather}
-          onChange={saveGarage}
-          onChoose={(id) => choose({ built: id })}
+          onBench={saveBench}
+          onSave={saveGarage}
           onBack={() => setUp("free")}
-          onDrive={(car) => setOffAlone("free", { built: car.id }, car)}
+          onDrive={(car, tried) => setOffAlone("free", {}, car, tried)}
         />
       ) : null}
       {screen === "turns" ? <Turns match={match} onDrive={() => setOffNext(match)} onAgain={() => startMatch(match)} onChange={() => setUp("friends")} onLeave={front} /> : null}

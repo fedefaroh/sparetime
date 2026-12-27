@@ -28,6 +28,8 @@ export function drawDash(p, drive, { radio, still, passing = 0, air }) {
   p.rect(width / 2 - 26, 2, 52, 15, 0.02);
   p.rect(width / 2 - 24, 4, 48, 11, 0.1);
   drawMirror(p, width / 2, 4, drive);
+  const charm = carOf(drive.car).body?.fitted.charm ?? "nothing";
+  if (charm !== "nothing") drawCharm(p, width / 2, 17, charm, drive, still);
 
   // Drops gather, and the wipers take them away.
   const falling = Math.min(1.6, air.rain + air.snow * 0.7);
@@ -98,6 +100,25 @@ export function drawDash(p, drive, { radio, still, passing = 0, air }) {
 
   if (radio) drawRadio(p, box, radio);
   drawWheel(p, wheel, drive.steer * 0.95 + drive.wheel * 0.5);
+}
+
+/** What hangs from the mirror, swinging out as you turn. */
+function drawCharm(p, x, y, charm, drive, still) {
+  const lean = still ? 0 : Math.max(-9, Math.min(9, drive.turning * drive.ahead * 0.55 + Math.sin(drive.ticks * 0.07) * Math.min(1, drive.ahead / 12)));
+  const [middle, foot] = [x + lean, y + 13];
+  p.line(x, y, middle, foot, 0.3);
+  if (charm === "dice") for (const [dx, dy, dots] of [[-5, 0, [[1, 1], [4, 4]]], [2, 3, [[1, 1], [4, 1], [1, 4], [4, 4]]]]) {
+    p.rect(middle + dx - 1, foot + dy - 1, 9, 9, 0.02);
+    p.rect(middle + dx, foot + dy, 7, 7, 0.72);
+    for (const [a, b] of dots) p.rect(middle + dx + a, foot + dy + b, 2, 2, 0.02);
+  } else if (charm === "pine") {
+    p.rect(middle - 2, foot + 13, 5, 5, 0.02);
+    p.rect(middle - 1, foot + 13, 3, 4, 0.6);
+    p.shape([[middle + 0.5, foot - 2], [middle + 9.5, foot + 15], [middle - 8.5, foot + 15]], 0.02);
+    for (const [top, wide, tall] of [[8, 7, 6], [4, 5.5, 6], [0, 4, 5]]) p.shape([[middle + 0.5, foot + top], [middle + 0.5 + wide, foot + top + tall], [middle + 0.5 - wide, foot + top + tall]], top % 8 ? 0.62 : 0.8);
+  } else {
+    for (let dy = -7; dy <= 7; dy += 1) for (let dx = -7; dx <= 7; dx += 1) if (Math.hypot(dx, dy) < 7 && Math.hypot(dx - 3, dy + 2) > 5.6) p.set(middle + dx, foot + 7 + dy, 0.85);
+  }
 }
 
 /** What's behind you: the road going away, and red on it when you brake. */

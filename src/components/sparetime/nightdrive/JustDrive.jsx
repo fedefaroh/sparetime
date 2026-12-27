@@ -52,9 +52,9 @@ function Keeping({ night, full, onKeep, onRename, onLetGo }) {
 /**
  * Before setting off in Just Drive. It opens as you last had it, so Drive is all there is to press; everything else
  * can be changed, and the picture shows it. `mine` is the car from the Garage that's chosen, or null, and `left` the
- * drive you left part of the way round, or null.
+ * drive you left part of the way round, or null. `working` is whether a car in the Garage isn't saved yet.
  */
-export default function JustDrive({ drives, nights, left, garage, mine, onChange, onNights, onCarryOn, onGarage, onBack, onDrive }) {
+export default function JustDrive({ drives, nights, left, garage, working, mine, onChange, onNights, onCarryOn, onGarage, onBack, onDrive }) {
   const { road, back, start, time, weather, car: carId, rules } = drives;
   const [tab, setTab] = useState("road");
   const [all, setAll] = useState(false);
@@ -163,7 +163,7 @@ export default function JustDrive({ drives, nights, left, garage, mine, onChange
             <CarGrid label="The six" value={mine ? null : carId} onChange={(id) => change({ car: id, built: null })} />
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <h3 className="text-[15px] font-semibold">From your Garage</h3>
-              <button type="button" onClick={onGarage} className="st-hand st-button">{garage.length ? "Open the Garage" : "Build a car"}</button>
+              <button type="button" onClick={onGarage} className="st-hand st-button">{garage.length || working ? "Open the Garage" : "Build a car"}</button>
             </div>
             {garage.length ? <CarGrid label="From your Garage" cars={garage} value={mine?.id} onChange={(id) => change({ built: id })} /> : <p className="text-[15px] text-[var(--st-ink-soft)]">Make a car of your own from parts. It’s only for Just Drive.</p>}
             <CarAbout car={car} />

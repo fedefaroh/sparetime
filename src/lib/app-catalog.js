@@ -137,7 +137,7 @@ const ENTRIES = [
       "Six roads: the town, the hill, the coast, the forest, the old airfield, and the long way up to the mast. Take them at dusk, at night, in the small hours or at first light, in clear air, rain, a storm, fog or snow. The weather changes what you can see and how the road holds.",
       "Six cars, and no two drive alike: a small light one, a big old one, a fast wild one, a bakery van, a rally car and the last taxi home. They slide if you ask too much of them, and come back if you let them. Brake before the bend, not in it. Hit a wall hard and you lose a headlight, until you’re back where you started.",
       "Go against the clock beside your own best, or somebody steady, or somebody quick, with a best time for each part of the road as well as the whole of it. Take turns with up to four of you on one device, with everyone’s car still out there. Or just drive, either way round, keep the nights you like, and change the hour, the weather, the traffic, the grip and even the gravity as you go. Your times are kept on this device.",
-      "In the Garage you can build cars of your own from parts, down to the exhaust and the number on the door, and every part changes how it drives. Keep up to twelve. They’re only for Just Drive: everywhere else it’s the six.",
+      "In the Garage you can build cars of your own from parts, down to the exhaust, the number plate and what hangs from the mirror. The parts that ought to change how it drives do. Undo and redo as you like, take it out to try it and come straight back to it, and save it when it’s right. Keep up to twelve. They’re only for Just Drive: everywhere else it’s the six.",
     ],
   },
   {

@@ -93,13 +93,14 @@ export function partAt(car, { width, height, turn }, x, y) {
   const ends = body.lower.map(([forward]) => forward);
   for (const side of [-1, 1]) {
     for (const axle of body.axles) spot("wheels", side * body.half, body.tyre, axle);
-    spot("wheels", side * (body.half - body.lamp.out), body.lamp.up, Math.max(...ends));
+    spot("lights", side * (body.half - body.lamp.out), body.lamp.up, Math.max(...ends));
+    spot("lights", side * (body.half - body.back.out), (body.back.low + body.back.high) / 2, Math.min(...ends));
     spot("paint", side * body.half, body.lower[2][1] - 0.2, 0);
   }
   const [bonnet, up] = bonnetOf(body);
   spot("engine", 0, up, bonnet);
   spot("engine", 0, body.lower[0][1], Math.min(...ends));
-  spot("body", 0, car.tall, (body.cabin[0][0] + body.cabin.at(-1)[0]) / 2);
+  spot(car.tall > Math.max(...body.cabin.map(([, high]) => high)) + 0.05 ? "extras" : "body", 0, car.tall, (body.cabin[0][0] + body.cabin.at(-1)[0]) / 2);
   // What's on the far side is hidden by what's on the near one.
   const nearest = spots.sort((a, b) => a.away + a.deep * 3 - (b.away + b.deep * 3))[0];
   return nearest.away < eye.reach * 0.13 ? nearest.tab : null;
