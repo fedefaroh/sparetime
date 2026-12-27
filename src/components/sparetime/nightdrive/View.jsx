@@ -1,0 +1,37 @@
+import { useEffect, useRef } from "react";
+import { drawDrive, sceneOf } from "@/lib/night-drive-draw";
+import { Light } from "@/lib/night-drive-light";
+import { findRoad } from "@/lib/night-drive-roads";
+import { airOf } from "@/lib/night-drive-sky";
+
+const [WIDTH, HEIGHT] = [176, 99];
+
+/** A small still picture of a place to drive: a road (its id, with "-back" for the other way) `at` so many metres, or at its best view. */
+export function View({ road, at = null, time, weather, car }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const picture = new Light(WIDTH, HEIGHT);
+    const { drive, camera } = sceneOf(road, car, at ?? findRoad(road).view, airOf(time, weather));
+    drawDrive(picture, { ...drive, ticks: 200 }, camera, { still: true, bare: true });
+    picture.show(ref.current.getContext("2d"));
+  }, [road, at, time, weather, car]);
+  return <canvas ref={ref} width={WIDTH} height={HEIGHT} aria-hidden="true" className="block w-full border-b border-[var(--st-line)] bg-[#0d0d0d]" style={{ imageRendering: "pixelated" }} />;
+}
+
+/** One to choose, with its picture. `view` is what View takes; `lines` go under the name. */
+export default function ViewButton({ view, name, lines = [], pressed, onClick }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={onClick}
+      className={`st-hand flex min-w-0 flex-col overflow-hidden rounded-[var(--st-radius-lg)] border text-left ${pressed ? "st-on" : "border-[var(--st-border-strong)] bg-[var(--st-surface)] hover:bg-[var(--st-hover)]"}`}
+    >
+      <View {...view} />
+      <span className="block px-2.5 py-2">
+        <span className="block text-[15px] font-semibold leading-snug">{name}</span>
+        {lines.filter(Boolean).map((line) => <span key={line} className="block text-sm font-normal tabular-nums text-[var(--st-ink-soft)]">{line}</span>)}
+      </span>
+    </button>
+  );
+}

@@ -258,7 +258,7 @@ export default function Drive({ trip, startPaused, inside, sky, rules, driver = 
       </p>
       {changing ? (
         <section id="night-changes" aria-label="The night" className="grid gap-4 border-t border-[var(--st-line)] pt-3 sm:grid-cols-2">
-          <SkyChoices brief time={hour} weather={weather} onChange={onChange} />
+          <SkyChoices time={hour} weather={weather} onChange={onChange} />
           <RuleChoices rules={rules} onChange={(part) => onChange({ rules: { ...rules, ...part } })} />
         </section>
       ) : null}

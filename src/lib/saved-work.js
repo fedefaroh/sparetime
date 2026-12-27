@@ -14,6 +14,7 @@ import { HOUSES } from "./lamplight-houses.js";
 import { MUSIC_BOX_KEY, parseBox } from "./music-box-saved.js";
 import { NIGHT_DRIVE_ATTEMPTS_KEY, parseAttempts } from "./night-drive-attempts.js";
 import { NIGHT_DRIVE_GARAGE_KEY, parseGarage } from "./night-drive-garage.js";
+import { NIGHT_DRIVE_NIGHTS_KEY, parseNights } from "./night-drive-nights.js";
 import { NIGHT_DRIVE_KEY, hasTime, parseDrives } from "./night-drive-saved.js";
 import { WINDOWSILL_KEY, parseSill } from "./windowsill.js";
 import { NIGHT_POST_KEY, doneCount, isSorted, isStarted as isUnderway, nightOf, parsePost } from "./night-post-saved.js";
@@ -128,7 +129,9 @@ const LINES = {
   "night-drive"(read) {
     const built = parseGarage(read(NIGHT_DRIVE_GARAGE_KEY)).length;
     const times = hasTime(parseDrives(read(NIGHT_DRIVE_KEY))) ? "your best times" : parseAttempts(read(NIGHT_DRIVE_ATTEMPTS_KEY)).length > 0 && "your times";
-    return both(times, built > 0 && `${some(built, "car", "cars")} you built`);
+    const kept = parseNights(read(NIGHT_DRIVE_NIGHTS_KEY)).length;
+    const mine = [built > 0 && `${some(built, "car", "cars")} you built`, kept > 0 && `${some(kept, "night", "nights")} you kept`].filter(Boolean);
+    return mine.length > 1 && times ? both(`${times}, ${mine[0]}`, mine[1]) : both(times, ...mine);
   },
   windowsill(read) {
     const { pots, pressed, given } = parseSill(read(WINDOWSILL_KEY));

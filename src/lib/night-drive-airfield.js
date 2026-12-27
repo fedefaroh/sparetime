@@ -25,11 +25,12 @@ export const GROUNDS = Object.freeze({
 });
 const CROSSING = 17; // half how wide the runways that cross the course are
 
+const laid = (road, ground) => (road.back ? { ...ground, reach: [...ground.reach].reverse() } : ground);
 /** What a runway is called at each end, from which way it points: ten degrees to a number. */
 const numberOf = (heading) => String((Math.round(((heading * 18) / Math.PI + 27 + 72) % 36) || 36)).padStart(2, "0");
 /** The parts of the airfield by reading: its ground, the runways that cross it, and where paint begins. */
 export function planField(road) {
-  const grounds = road.names.map(([from, name], n) => ({ from, to: road.names[n + 1]?.[0] ?? road.length, ...GROUNDS[road.grounds[name] ?? "grass"] }));
+  const grounds = road.names.map(([from, name], n) => ({ from, to: road.names[n + 1]?.[0] ?? road.length, ...laid(road, GROUNDS[road.grounds[name] ?? "grass"]) }));
   return Array.from({ length: road.count }, (_, i) => {
     const here = grounds.findLast(({ from }) => from <= i * 4);
     return { ...here, name: here.painted ? numberOf(road.heading[Math.min(road.count - 1, Math.round(here.from / 4) + 4)]) : null, crossing: road.crossings.find((at) => Math.abs(i * 4 + 2 - at) < CROSSING + 4) ?? null };

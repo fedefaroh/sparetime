@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { useSize } from "@/hooks/use-size";
 import { useGameLoop } from "@/hooks/useGameLoop";
-import { carOf, createDrive } from "@/lib/night-drive";
-import { createCamera, drawDrive, follow } from "@/lib/night-drive-draw";
+import { carOf } from "@/lib/night-drive";
+import { drawDrive, sceneOf } from "@/lib/night-drive-draw";
 import { Light } from "@/lib/night-drive-light";
 import { drawParked } from "@/lib/night-drive-parked";
 import { findRoad } from "@/lib/night-drive-roads";
@@ -25,13 +25,7 @@ export default function Picture({ car, road = null, at = null, time, weather }) 
   const [width, height] = size ? [Math.max(120, Math.ceil(size.width / scale)), Math.max(70, Math.ceil(size.height / scale))] : [320, 130];
   const picture = useMemo(() => new Light(width, height), [width, height]);
   const air = useMemo(() => airOf(time, weather), [time, weather]);
-  const scene = useMemo(() => {
-    if (!road) return null;
-    const drive = createDrive(road, car, at ?? findRoad(road).view);
-    const camera = { ...createCamera(), air };
-    for (let i = 0; i < 60; i += 1) follow(camera, drive, true);
-    return { drive, camera };
-  }, [road, car, at, air]);
+  const scene = useMemo(() => (road ? sceneOf(road, car, at ?? findRoad(road).view, air) : null), [road, car, at, air]);
   const draw = useCallback(() => {
     const context = canvasRef.current?.getContext("2d");
     if (!context) return;

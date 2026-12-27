@@ -144,7 +144,7 @@ export function buildCar({ id, name, plan }) {
   const raise = (points) => points.map(([forward, up]) => [forward, up + lift]);
   const tallest = Math.max(...shape.cabin.map(([, up]) => up)) + lift;
   return {
-    id, name, built: true, kind: `${shape.name}, ${engine.name.toLowerCase()} engine`,
+    id, name, plan, built: true, kind: `${shape.name}, ${engine.name.toLowerCase()} engine`,
     weight, front, rear, swing: weight * front * rear * (plan.top === "luggage" ? 1.12 : 1), power, drag,
     pull: clamp(3.4 + push * 0.031 + (engine.pull ?? 0), 3, driven.traction * (tyres.grip / 1.24)),
     brakes: clamp(11.7 - weight * 0.0018 + tyres.brakes, 6.5, 12.4),

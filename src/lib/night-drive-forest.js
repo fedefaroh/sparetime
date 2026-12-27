@@ -22,22 +22,23 @@ export const WOODS = Object.freeze({
 const TALL = { broadleaf: [7, 4], conifer: [8, 7], birch: [9, 4], pine: [16, 6], oak: [11, 4], dead: [8, 5] }; // metres, and how much more some are
 
 /** Four metres of wood on one side of the road. `edge` is where the ground stops being the road's; `see` as in drawBeside. */
-export function drawWood(p, name, { post, next, side, which, edge, bank, floor, air, tick, clear, see }) {
+export function drawWood(p, name, { post, next, side, which, edge, bank, floor, air, tick, clear, own, was, see }) {
   const { trees, under, roof, mist, eyes } = WOODS[name];
   const { seen, stretch, glowing, fogAt } = see;
-  const { i } = post;
+  // What grows where goes by the road as it was planned, so it's the same wood from either way.
+  const [i, whose] = [own, was > 0 ? 1 : 0];
   const grows = (kind, n, out, up, tall, dim, hides = floor) => {
     const [x, y, s, wx, wz] = seen(post, side * out, up);
     // One right beside you is only a blur.
-    if (s && (wz > (kind === "bough" ? 10 : 5) || tall < 3)) drawSprite(p, plant(kind, n), x, y, tall * s, glowing(wx, wz, i, which) * dim, air.haze, fogAt(wz), hides, speck(n, 3) > 0.5);
+    if (s && (wz > (kind === "bough" ? 10 : 5) || tall < 3)) drawSprite(p, plant(kind, n), x, y, tall * s, glowing(wx, wz, post.i, which) * dim, air.haze, fogAt(wz), hides, speck(n, 3) > 0.5);
   };
   for (let row = 3; row >= 0; row -= 1) {
-    const n = i * 5 + row * 11 + which;
+    const n = i * 5 + row * 11 + whose;
     if (speck(n, 21) > 0.94 - row * 0.08 || (clear && row < 3)) continue;
     let chance = speck(n, 22);
     const kind = (trees.find(([, share]) => (chance -= share) < 0) ?? trees[0])[0];
     // Oaks need room; the rest stand close.
-    if (kind === "oak" && (i + row + which) % 3) continue;
+    if (kind === "oak" && (i + row + whose) % 3) continue;
     const [least, more] = TALL[kind];
     grows(kind, n, edge + 1.7 + bank * 0.3 + row * 4 + speck(n, 23) * 2.6, bank, least + speck(n, 24) * more, [0.95, 0.72, 0.5, 0.34][row]);
     if (mist && row === 1 && next) {
@@ -48,11 +49,11 @@ export function drawWood(p, name, { post, next, side, which, edge, bank, floor, 
     }
   }
   // Somebody watching, further in. They blink.
-  if (eyes && speck(i, side + 26) > 0.86 && (tick + i * 53) % 260 > 9) {
+  if (eyes && speck(i, was + 26) > 0.86 && (tick + i * 53) % 260 > 9) {
     const [x, y, s, , z] = seen(post, side * (edge + 4 + speck(i, 27) * 4), 0.5 + speck(i, 28) * 1.8);
     if (s > 2.2 && s < 40) for (const at of [-0.11, 0.11]) p.rect(x + at * s, y, Math.max(1, 0.07 * s), Math.max(1, 0.07 * s), 0.85 * (1 - fogAt(z)), floor);
   }
-  for (let k = 1; k >= 0; k -= 1) if (speck(i * 2 + k, side + 29) > 0.2) grows(under[(i + k) % under.length], i * 2 + k, edge + 0.6 + k * 2.1 + speck(i, 30 + k), bank ? bank - 0.25 : -0.05, 0.75 + speck(i, 32 + k) * 0.75, 0.9 - k * 0.2);
+  for (let k = 1; k >= 0; k -= 1) if (speck(i * 2 + k, was + 29) > 0.2) grows(under[(i + k) % under.length], i * 2 + k, edge + 0.6 + k * 2.1 + speck(i, 30 + k), bank ? bank - 0.25 : -0.05, 0.75 + speck(i, 32 + k) * 0.75, 0.9 - k * 0.2);
   // Branches over the road. They're well above it, so they never hide where it goes.
-  if (roof && i % 2 === which && speck(i, 33) < roof) grows("bough", i, 2.6 + speck(i, 34) * 2.4, 7.9 + speck(i, 35) * 0.9, 4 + speck(i, 36) * 1.2, 0.62, Infinity);
+  if (roof && i % 2 === whose && speck(i, 33) < roof) grows("bough", i, 2.6 + speck(i, 34) * 2.4, 7.9 + speck(i, 35) * 0.9, 4 + speck(i, 36) * 1.2, 0.62, Infinity);
 }

@@ -56,6 +56,12 @@ function timesIn(saved) {
   return saved?.version === 1 ? Object.entries(saved.best ?? {}).map(([road, time]) => [`${road}/wren/rain`, { time }]) : [];
 }
 
+const rule = (list, id) => (typeof id === "string" && isRule(list, id) ? id : null);
+/** Just Drive's rules, with anything missing or damaged as it usually is. */
+export const parseRules = (saved) => ({
+  grip: rule(GRIPS, saved?.grip) ?? "usual", gravity: rule(GRAVITIES, saved?.gravity) ?? "usual", traffic: rule(TRAFFIC, saved?.traffic) ?? "some", passing: saved?.passing === true,
+});
+
 const BESIDE = ["best", ...PACERS.map(({ id }) => id), "nobody"];
 /** Everything as it was left, with anything missing or damaged put right. `best` is { "hill/wren/rain": { time, splits } }, and `parts` the best of each part, { "hill/wren/rain": [ms, ms, ms] }. */
 export function parseDrives(raw) {
@@ -67,7 +73,6 @@ export function parseDrives(raw) {
     if (kept) best[name] = kept;
   }
   const parts = Object.fromEntries(Object.entries(saved?.parts ?? {}).filter(([name, value]) => splitName(name) && parseParts(value)));
-  const rule = (list, id) => (typeof id === "string" && isRule(list, id) ? id : null);
   return {
     inside: saved?.inside === true,
     car: typeof saved?.car === "string" && Object.hasOwn(CARS, saved.car) ? saved.car : "wren",
@@ -76,10 +81,8 @@ export function parseDrives(raw) {
     time: isHour(saved?.time) ? saved.time : "night",
     weather: isWeather(saved?.weather) ? saved.weather : "rain",
     beside: BESIDE.includes(saved?.beside) ? saved.beside : saved?.alone === true ? "nobody" : "best",
-    rules: {
-      grip: rule(GRIPS, saved?.rules?.grip) ?? "usual", gravity: rule(GRAVITIES, saved?.rules?.gravity) ?? "usual",
-      traffic: rule(TRAFFIC, saved?.rules?.traffic) ?? "some", passing: saved?.rules?.passing === true,
-    },
+    back: saved?.back === true, start: [1, 2, 3].includes(saved?.start) ? saved.start : 0, // which way round Just Drive goes, and which of the road's starting places
+    rules: parseRules(saved?.rules),
     players: parsePlayers(saved?.players),
     rounds: [1, 2, 3].includes(saved?.rounds) ? saved.rounds : 1,
     best, parts,

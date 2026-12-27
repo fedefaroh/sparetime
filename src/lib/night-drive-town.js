@@ -47,10 +47,46 @@ function building(kind, id, bays, line) {
   };
 }
 
+/** What shows of each building at the end you come up to, once it's settled who stands before it. */
+function facing(list) {
+  list.forEach((one, i) => {
+    if (!one || one.from !== i) return;
+    const before = list[i - 1];
+    // What shows at the end you come up to: the houses facing you over the square or the canal, or just a wall.
+    const open = !before ? BANK - one.line : before.line > one.line + 1 ? before.line - one.line : 0;
+    if (open) {
+      one.across = [];
+      for (let out = 0; out < open - 2; ) {
+        const wide = Math.min(open - out, 7 + Math.floor(speck(one.id, out) * 4));
+        const house = building(one.kind === "station" ? "brick" : "market", one.id * 13 + out + 5, wide / BAY, one.line);
+        one.across.push({ ...house, long: wide, out });
+        out += wide;
+      }
+    } else if (before && one.eaves + one.rise > before.eaves + 0.2) one.gable = true;
+  });
+  return list;
+}
+/** One side of the streets in the other order. */
+function turnedList(list, count) {
+  const again = new Map();
+  return list.map((_, i) => {
+    const one = list[count - 1 - i];
+    if (!one) return null;
+    if (!again.has(one)) again.set(one, { ...one, from: count - one.from - one.bays, across: undefined, gable: undefined });
+    return again.get(one);
+  });
+}
+
 const planned = new WeakMap();
 /** Every building in a road's streets: two lists, left and right, with what stands beside each four metres, or null. */
 export function planTown(road) {
   if (planned.has(road)) return planned.get(road);
+  if (road.back) {
+    // The same buildings, come up to from the other end.
+    const sides = planTown(road.from).map((list) => facing(turnedList(list, road.count))).reverse();
+    planned.set(road, sides);
+    return sides;
+  }
   let id = 0;
   const sides = [-1, 1].map((side) => {
     const list = Array(road.count).fill(null);
@@ -69,24 +105,12 @@ export function planTown(road) {
       let bays = Math.min(room, few + Math.floor(speck(id, 1) * (many - few + 1)));
       if (room - bays < few) bays = room; // no sliver left at the end
       const one = building(kind, id, bays, line);
-      const before = list[i - 1];
-      // What shows at the end you come up to: the houses facing you over the square or the canal, or just a wall.
-      const open = !before ? BANK - line : before.line > line + 1 ? before.line - line : 0;
-      if (open) {
-        one.across = [];
-        for (let out = 0; out < open - 2; ) {
-          const wide = Math.min(open - out, 7 + Math.floor(speck(id, out) * 4));
-          const house = building(kind === "station" ? "brick" : "market", id * 13 + out + 5, wide / BAY, line);
-          one.across.push({ ...house, long: wide, out });
-          out += wide;
-        }
-      } else if (before && one.eaves + one.rise > before.eaves + 0.2) one.gable = true;
       for (let k = 0; k < bays; k += 1) list[i + k] = one;
       one.from = i;
       id += 1;
       i += bays;
     }
-    return list;
+    return facing(list);
   });
   planned.set(road, sides);
   return sides;

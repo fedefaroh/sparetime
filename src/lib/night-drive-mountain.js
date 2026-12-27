@@ -125,6 +125,11 @@ const known = new WeakMap();
 /** Where the road goes on the map, with what's left over at the end taken out a long way from the mast. */
 function mapOf(road) {
   if (known.has(road)) return known.get(road);
+  if (road.back) {
+    const map = mapOf(road.from); // the same places, with the road through them the other way
+    known.set(road, { ...map, x: map.x.slice().reverse(), z: map.z.slice().reverse() });
+    return known.get(road);
+  }
   const [i] = Object.entries(road.landmarks).find(([, list]) => list.some(({ kind }) => kind === "mast"));
   const [index, { out }] = [Number(i), road.landmarks[i].find(({ kind }) => kind === "mast")];
   const [x, z] = [new Float32Array(road.count + 1), new Float32Array(road.count + 1)];

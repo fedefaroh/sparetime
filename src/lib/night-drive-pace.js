@@ -35,7 +35,7 @@ export function paceRound(road, car, world, nerve) {
   const drive = createDrive(road, car, 0, world);
   const recorder = createRecorder();
   const splits = [];
-  const { checks } = findRoad(road);
+  const checks = findRoad(road).checks ?? []; // none on a road driven the other way
   for (let i = 0; i < LONGEST; i += 1) {
     record(recorder, drive);
     if (step(drive, driveLike(drive, nerve))) return { notes: recorder.notes, time: drive.last, splits };

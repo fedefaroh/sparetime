@@ -1,5 +1,6 @@
 // Night Drive's roads. Each is a list of stretches, turned into one reading every few metres:
 // how sharply it bends, how high it is, which way it heads and what stands beside it. No React.
+import { turnRound } from "./night-drive-back.js";
 import { seeded } from "./pixel-buffer.js";
 
 export const SEG = 4; // metres between readings
@@ -186,7 +187,14 @@ export const ROADS = Object.freeze([
     trees: { "Under the trees": "pines", "The first turn": "firs", "Into the trees": "firs" },
   }),
 ]);
-export const findRoad = (id) => ROADS.find((road) => road.id === id) ?? ROADS[0];
+const turned = Object.fromEntries(ROADS.map((road) => [`${road.id}-back`, road]));
+/** A road by its id, or the other way round with "-back" on the end. That way is only for Just Drive. */
+export function findRoad(id) {
+  if (!Object.hasOwn(turned, id)) return ROADS.find((road) => road.id === id) ?? ROADS[0];
+  if (!turned[id].back) turned[id] = turnRound(turned[id]);
+  return turned[id];
+}
+export const roadId = (road, back) => (back ? `${road}-back` : road);
 
 const wrap = (value, size) => ((value % size) + size) % size;
 

@@ -16,6 +16,11 @@ const known = new WeakMap();
 /** Where every reading of a road is on the map, the river that goes under its bridge, and everyone who lives there. */
 export function valleyOf(road) {
   if (known.has(road)) return known.get(road);
+  if (road.back) {
+    const map = valleyOf(road.from); // the same places, with the road through them the other way
+    known.set(road, { ...map, x: map.x.slice().reverse(), z: map.z.slice().reverse() });
+    return known.get(road);
+  }
   const [x, z] = [new Float32Array(road.count + 1), new Float32Array(road.count + 1)];
   for (let i = 0; i < road.count; i += 1) {
     x[i + 1] = x[i] + Math.sin(road.heading[i]) * SEG;

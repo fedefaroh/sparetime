@@ -158,7 +158,7 @@ export function drawFar(p, { middle, horizon, reach, g }, facing, drive, still, 
     }
   }
   const x = across(MAST);
-  if (x === null || drive.road === "mast") return;
+  if (x === null || drive.road.startsWith("mast")) return;
   for (let j = 0; j < 34 * g; j += 1) for (const side of [-1, 1]) p.set(x + side * j * 0.11, horizon - 46 * g + j, air.top + 0.14);
   if (still || drive.ticks % 100 < 60) {
     p.glow(x, horizon - 47 * g, 6 * g, 0.5);
