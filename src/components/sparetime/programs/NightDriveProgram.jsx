@@ -8,7 +8,7 @@ import Turns from "@/components/sparetime/nightdrive/Turns";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { addTurn, createMatch, nextTurn, rivalsIn } from "@/lib/night-drive-friends";
-import { NIGHT_DRIVE_GARAGE_KEY, buildCar, garageText, parseGarage } from "@/lib/night-drive-garage";
+import { NIGHT_DRIVE_GARAGE_KEY, buildCar, garageText, parseGarage, rememberCar } from "@/lib/night-drive-garage";
 import { packDrive } from "@/lib/night-drive-ghost";
 import { PACERS, paceRound } from "@/lib/night-drive-pace";
 import {
@@ -86,6 +86,12 @@ export default function NightDriveProgram() {
     const now = choose(part);
     const { road, time, weather, rules } = now;
     const clock = chosen === "clock";
+    const taken = clock ? null : car; // from the Garage: kept as it is, so it can always go back to this
+    if (taken) {
+      const now = readGarage();
+      const kept = rememberCar(now, taken.id, Date.now());
+      if (kept !== now) saveGarage(kept);
+    }
     const trip = createTrip({ mode: chosen, road, car: clock ? now.car : car ?? now.car, at: from, weather, rules, best: clock ? bestOf(now, road, now.car, weather) : null, rivals: clock ? besideYou(now) : [] });
     goOut({ mode: chosen, trip, from, sky: { time, weather } });
   };
@@ -128,7 +134,7 @@ export default function NightDriveProgram() {
 
   return (
     <ProgramWindow title="Night Drive" onClose={closeProgram}>
-      {screen === "front" ? <Front drives={drives} match={readMatch()} onChoose={setUp} onCarryOn={() => setAt({ screen: "turns", match: readMatch() })} onTimes={() => setAt({ screen: "times" })} /> : null}
+      {screen === "front" ? <Front drives={drives} mine={mine} match={readMatch()} onChoose={setUp} onCarryOn={() => setAt({ screen: "turns", match: readMatch() })} onTimes={() => setAt({ screen: "times" })} /> : null}
       {screen === "times" ? <Times drives={drives} onBack={front} onBeat={(part) => setOffAlone("clock", 0, part)} /> : null}
       {screen === "setup" ? (
         <Setup

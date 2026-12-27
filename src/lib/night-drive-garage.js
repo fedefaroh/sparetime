@@ -5,6 +5,7 @@ import { worldOf } from "./night-drive-sky.js";
 
 export const NIGHT_DRIVE_GARAGE_KEY = "sparetime.night-drive.garage";
 export const [MOST_CARS, LONGEST_CAR_NAME] = [12, 16];
+export const MOST_EARLIER = 6; // versions kept of each car
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
 // Outlines are [forward, up] in metres, as in night-drive-body.js, before the springs lift them.
@@ -210,7 +211,10 @@ const NAMES = ["Heron", "Lantern", "Kettle", "Comet", "Thistle", "Otter", "Biscu
 export const tidyCarName = (name) => String(name ?? "").replace(/\s+/g, " ").trim().slice(0, LONGEST_CAR_NAME).trim();
 const isId = (id) => Number.isSafeInteger(id) && id > 0;
 
-/** The Garage as it was left: [{ id, name, plan }], with anything damaged put right or left out. */
+const isWhen = (at) => Number.isSafeInteger(at) && at > 0;
+const samePlan = (one, other) => Object.keys(FIRST).every((part) => one[part] === other[part]);
+
+/** The Garage as it was left: [{ id, name, plan, earlier }], with anything damaged put right or left out. */
 export function parseGarage(raw) {
   let saved = null;
   try {
@@ -222,7 +226,8 @@ export function parseGarage(raw) {
   return (saved?.version === 1 && Array.isArray(saved.cars) ? saved.cars : []).flatMap((car) => {
     if (!isId(car?.id) || seen.has(car.id) || !car.plan || typeof car.plan !== "object") return [];
     seen.add(car.id);
-    return [{ id: car.id, name: tidyCarName(typeof car.name === "string" ? car.name : "") || nameFor([]), plan: parsePlan(car.plan) }];
+    const earlier = (Array.isArray(car.earlier) ? car.earlier : []).filter((one) => one?.plan && typeof one.plan === "object" && isWhen(one.at)).slice(-MOST_EARLIER).map(({ at, plan }) => ({ at, plan: parsePlan(plan) }));
+    return [{ id: car.id, name: tidyCarName(typeof car.name === "string" ? car.name : "") || nameFor([]), plan: parsePlan(car.plan), ...(earlier.length ? { earlier } : {}) }];
   }).slice(0, MOST_CARS);
 }
 export const garageText = (cars) => JSON.stringify({ version: 1, cars });
@@ -236,4 +241,15 @@ export function addCar(cars, plan = FIRST) {
   if (cars.length >= MOST_CARS) return cars;
   return [...cars, { id: Math.max(0, ...cars.map(({ id }) => id)) + 1, name: nameFor(cars), plan: parsePlan(plan) }];
 }
+/**
+ * Remembers a car as it is now, `at` this moment, because it's being taken out. One that's the same as an earlier
+ * version moves to the end of them. Returns the same garage when nothing's new.
+ */
+export function rememberCar(cars, id, at) {
+  const car = cars.find((one) => one.id === id);
+  if (!car || (car.earlier?.length && samePlan(car.earlier.at(-1).plan, car.plan))) return cars;
+  return changeCar(cars, id, { earlier: [...(car.earlier ?? []).filter(({ plan }) => !samePlan(plan, car.plan)), { at, plan: car.plan }].slice(-MOST_EARLIER) });
+}
+/** The versions a car could go back to, the latest first: every one that isn't how it is now. */
+export const earlierOf = (car) => (car.earlier ?? []).filter(({ plan }) => !samePlan(plan, car.plan)).reverse();
 export const changeCar = (cars, id, part) => cars.map((car) => (car.id === id ? { ...car, ...part } : car));

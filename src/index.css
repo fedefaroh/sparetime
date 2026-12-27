@@ -1533,6 +1533,23 @@ button.st-score-row:hover { background: var(--st-hover); }
   .st-night-drive table { line-height: 1.2; }
 }
 .st-night-parked { height: clamp(8rem, 32dvh, 17rem); }
+/* The three ways to drive: side by side with room, then a picture beside its words, then one under another. */
+.st-night-front { container-type: inline-size; }
+.st-night-ways { display: grid; gap: 1rem; }
+.st-night-way { display: grid; grid-template-rows: auto 1fr; }
+.st-night-cover { aspect-ratio: 16 / 9; border-bottom: 1px solid var(--st-line); }
+@container (min-width: 30rem) {
+  .st-night-way { grid-template: auto / minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+  .st-night-cover { border-right: 1px solid var(--st-line); border-bottom: 0; }
+}
+@container (min-width: 44rem) {
+  .st-night-ways { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .st-night-way { grid-template: auto 1fr / minmax(0, 1fr); align-items: start; }
+  .st-night-cover { border-right: 0; border-bottom: 1px solid var(--st-line); }
+}
+@container (min-width: 56rem) {
+  .st-night-cover { aspect-ratio: 4 / 3; }
+}
 @media (max-width: 640px) { .st-night-parked { height: clamp(8rem, 24dvh, 12rem); } }
 .st-night-workshop { height: min(clamp(11rem, 38dvh, 23rem), 66vw); }
 .st-night-workshop canvas { touch-action: pan-y; }

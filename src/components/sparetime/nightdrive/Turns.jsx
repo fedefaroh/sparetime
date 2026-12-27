@@ -14,7 +14,7 @@ export default function Turns({ match, onDrive, onAgain, onChange, onLeave }) {
   const player = next ? players[next.player] : null;
   const title = player ? `${player.name}’s go` : first.time === null ? "Nobody got home" : first.time === second.time ? "A dead heat" : `${first.name} wins`;
   return (
-    <section aria-label="With friends" className="mx-auto w-full max-w-[46rem] space-y-4">
+    <section aria-label="With Friends" className="mx-auto w-full max-w-[46rem] space-y-4">
       <Picture car={(player ?? first).car} road={player ? road : null} time={time} weather={weather} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>

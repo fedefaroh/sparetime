@@ -12,7 +12,7 @@ import { paceRound } from "../src/lib/night-drive-pace.js";
 import { addTime, drivesText, parseDrives } from "../src/lib/night-drive-saved.js";
 import { parsePlayers } from "../src/lib/night-drive-friends.js";
 import { drawWorkshop, partAt } from "../src/lib/night-drive-workshop.js";
-import { BENCH, LONGEST_CAR_NAME, MOST_CARS, addCar, anyPlan, buildCar, carWords, changeCar, garageText, nameFor, parseGarage, parsePlan, partOf, tidyCarName, tryOut } from "../src/lib/night-drive-garage.js";
+import { BENCH, LONGEST_CAR_NAME, MOST_CARS, MOST_EARLIER, addCar, anyPlan, buildCar, carWords, changeCar, earlierOf, garageText, nameFor, parseGarage, parsePlan, partOf, rememberCar, tidyCarName, tryOut } from "../src/lib/night-drive-garage.js";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const build = (part = {}) => buildCar({ id: 1, name: "The Test", plan: parsePlan(part) });
@@ -149,4 +149,27 @@ test("there are words for every car, and no sound button in the Garage", () => {
     assert.match(carWords(car, plan, tryOut(car)), /^[A-Z].+\.$/);
   }
   assert.doesNotMatch(read("src/components/sparetime/nightdrive/Garage.jsx") + read("src/components/sparetime/nightdrive/Workshop.jsx"), /[Ss]ound|border-2 |gradient/);
+});
+
+test("a car is kept as it was each time it's changed and taken out", () => {
+  let cars = addCar([]);
+  assert.deepEqual(earlierOf(cars[0]), []);
+  cars = rememberCar(cars, 1, 1000);
+  assert.deepEqual(earlierOf(cars[0]), [], "it's still that car");
+  assert.equal(rememberCar(cars, 1, 2000), cars, "nothing new to keep");
+  assert.equal(rememberCar(cars, 9, 2000), cars);
+  const first = cars[0].plan;
+  cars = changeCar(cars, 1, { plan: { ...first, engine: "enormous" } });
+  assert.deepEqual(earlierOf(cars[0]), [{ at: 1000, plan: first }]);
+  cars = rememberCar(cars, 1, 3000);
+  cars = changeCar(cars, 1, { plan: first });
+  assert.deepEqual(earlierOf(cars[0]).map(({ at }) => at), [3000], "back to the first, and the other is still there");
+  cars = rememberCar(cars, 1, 4000);
+  assert.deepEqual(cars[0].earlier.map(({ at }) => at), [3000, 4000], "never the same car twice");
+  for (let number = 1; number <= 20; number += 1) cars = rememberCar(changeCar(cars, 1, { plan: { ...first, number: number + 20 } }), 1, 5000 + number);
+  assert.equal(cars[0].earlier.length, MOST_EARLIER);
+  assert.deepEqual(parseGarage(garageText(cars)), cars);
+  assert.equal(addCar(cars, cars[0].plan)[1].earlier, undefined, "a copy starts its own");
+  const [mended] = parseGarage('{"version":1,"cars":[{"id":1,"name":"A","plan":{},"earlier":[null,{"at":5},{"at":-1,"plan":{}},{"at":7,"plan":{"engine":"nope"}}]}]}');
+  assert.deepEqual(mended.earlier, [{ at: 7, plan: parsePlan({}) }]);
 });

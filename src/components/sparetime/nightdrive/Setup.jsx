@@ -12,7 +12,7 @@ import { findRoad, nameAt } from "@/lib/night-drive-roads";
 import { bestOf, timeText } from "@/lib/night-drive-saved";
 import { TRAFFIC, skyName } from "@/lib/night-drive-sky";
 
-export const MODE_NAMES = { clock: "Against the clock", friends: "With friends", free: "Just Drive" };
+export const MODE_NAMES = { clock: "Against the Clock", friends: "With Friends", free: "Just Drive" };
 
 /**
  * Everything there is to choose before setting off. Each part's tab says what it's set to, and the

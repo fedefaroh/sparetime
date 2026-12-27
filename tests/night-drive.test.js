@@ -5,6 +5,7 @@ import { HALF_ROAD, ROADS, SEG, VERGE, along, nameAt, slopeAt } from "../src/lib
 import { createCamera, dashGrain, drawDrive, follow } from "../src/lib/night-drive-draw.js";
 import { KINDS, drawPlace } from "../src/lib/night-drive-places.js";
 import { PLANTS, drawSprite, plant } from "../src/lib/night-drive-scenery.js";
+import { COVERS, drawCover } from "../src/lib/night-drive-covers.js";
 import { dashParts } from "../src/lib/night-drive-dash.js";
 import { Light } from "../src/lib/night-drive-light.js";
 import { BODY_IDS } from "../src/lib/night-drive-body.js";
@@ -575,4 +576,22 @@ test("names are tidied, and there are always two to four drivers", () => {
   assert.match(namesProblem(parsePlayers(null)), /needs a name/);
   assert.match(namesProblem([{ name: "Sam" }, { name: " sam " }]), /same name/);
   assert.equal(namesProblem([{ name: "Sam" }, { name: "Ana" }]), null);
+});
+
+test("the three pictures on the front draw at any shape, with any car, and are always the same", () => {
+  assert.deepEqual(COVERS, ["clock", "free", "friends"]);
+  for (const which of COVERS) {
+    for (const [width, height] of [[380, 214], [170, 96], [120, 200]]) {
+      const picture = new Light(width, height);
+      drawCover(picture, which, "wren");
+      assert.ok(picture.level.every(Number.isFinite), `${which} ${width}`);
+    }
+    const [one, two, other] = ["wren", "wren", "parcel"].map((car) => {
+      const picture = new Light(320, 180);
+      drawCover(picture, which, car);
+      return picture.level.join();
+    });
+    assert.equal(one, two);
+    assert.notEqual(one, other, `${which}: your own car is in it`);
+  }
 });

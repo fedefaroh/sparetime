@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import Choice from "@/components/sparetime/game/Choice";
-import { CarAbout, CarGrid } from "@/components/sparetime/nightdrive/CarGrid";
+import { CarAbout, CarGrid, CarSide } from "@/components/sparetime/nightdrive/CarGrid";
 import Workshop from "@/components/sparetime/nightdrive/Workshop";
-import { BENCH, LONGEST_CAR_NAME, MOST_CARS, addCar, anyPlan, buildCar, carWords, changeCar, nameFor, partName, partOf, tidyCarName, tryOut } from "@/lib/night-drive-garage";
+import { BENCH, LONGEST_CAR_NAME, MOST_CARS, addCar, anyPlan, buildCar, carWords, changeCar, earlierOf, nameFor, partName, partOf, tidyCarName, tryOut } from "@/lib/night-drive-garage";
 
 const MOST_UNDO = 40;
 // Which way the car turns to show what's being worked on.
@@ -14,6 +14,36 @@ const useUndo = () => {
   const [past, setPast] = useState([]);
   return { last: past.at(-1) ?? null, remember: (then) => setPast((before) => [...before, then].slice(-MOST_UNDO)), forget: () => setPast((before) => before.slice(0, -1)) };
 };
+
+/** "on Saturday, December 27, at 8:30 AM" */
+const whenText = (at) => `on ${new Date(at).toLocaleString(undefined, { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }).replace(" at ", ", at ")}`;
+
+/** How a car was each time it went out, to go back to. */
+function Earlier({ name, versions, onChoose }) {
+  return (
+    <div className="space-y-2 border-t border-[var(--st-line)] pt-4">
+      <h3 className="text-[15px] font-semibold">Earlier versions</h3>
+      <p className="text-[15px] text-[var(--st-ink-soft)]">{name} is kept as it was each time you change it and take it out.</p>
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {versions.map((version) => (
+          <li key={version.at}>
+            <button type="button" onClick={() => onChoose(version)} className="st-hand flex w-full items-center gap-3 rounded-[var(--st-radius-lg)] border border-[var(--st-border-strong)] bg-[var(--st-surface)] p-1.5 pr-3 text-left hover:bg-[var(--st-hover)]">
+              <span className="w-24 shrink-0"><EarlierSide plan={version.plan} /></span>
+              <span className="min-w-0 text-sm">
+                <span className="block font-semibold">Go back to this</span>
+                <span className="block text-[var(--st-ink-soft)]">As it was {whenText(version.at)}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+function EarlierSide({ plan }) {
+  const car = useMemo(() => buildCar({ id: 0, name: "", plan }), [plan]);
+  return <CarSide car={car} />;
+}
 
 /** One part's row, and the number to paint when there is one. */
 function Part({ part, plan, onFit }) {
@@ -75,6 +105,10 @@ export default function Garage({ cars, chosen, time, weather, onChange, onChoose
     put(changeCar(cars, saved.id, { plan: { ...saved.plan, ...part } }), saved.id);
     setView({ turn: SHOWS[shown] ?? FACE });
   };
+  const goBack = ({ at, plan }) => {
+    put(changeCar(cars, saved.id, { plan }), saved.id, `${saved.name} is how it was ${whenText(at)}. Undo puts it back.`);
+    setView({ turn: FACE });
+  };
   const undo = () => {
     onChange(last.cars);
     onChoose(last.chosen);
@@ -105,6 +139,7 @@ export default function Garage({ cars, chosen, time, weather, onChange, onChoose
     );
   }
 
+  const earlier = earlierOf(saved);
   const words = carWords(car, saved.plan, tried);
   const parts = BENCH.find(([id]) => id === tab)[2];
   const full = cars.length >= MOST_CARS;
@@ -156,6 +191,7 @@ export default function Garage({ cars, chosen, time, weather, onChange, onChoose
           </p>
         </CarAbout>
       </div>
+      {earlier.length ? <Earlier name={saved.name} versions={earlier} onChoose={goBack} /> : null}
       <div className="space-y-3 border-t border-[var(--st-line)] pt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-[15px] font-semibold">Your cars</h3>
