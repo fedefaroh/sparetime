@@ -23,10 +23,27 @@ const SIGHTS = {
   tails: (_, { tail }) => [0.4, [0, 0.7, tail], 1.7],
   behind: (_, { tail }) => [0.8, [0, 0.9, tail], 1.35],
 };
+// How many times round each spring goes, how tall it stands with the car on it, and how thick it is.
+const COILS = { soft: [4, 44, 3], usual: [5, 38, 4], firm: [4, 26, 5] };
+function drawSpring(p, kind) {
+  const [turns, tall, thick] = COILS[kind];
+  const [middle, foot, gap] = [Math.floor(p.width / 2), p.height - 9, tall / turns];
+  p.rect(middle - 2, foot - tall - 5, 4, tall + 6, 0.5);
+  for (const [from, light] of [[0.5, 0.42], [0, 0.88]]) for (let i = 0; i < turns; i += 1) {
+    const [low, high] = [foot - (i + from) * gap, foot - (i + from + 0.5) * gap];
+    const [one, other] = from ? [14, -14] : [-14, 14]; // round the back, then across the front
+    p.shape([[middle + one, low], [middle + other, high], [middle + other, high - thick], [middle + one, low - thick]], light);
+  }
+  for (const y of [foot - tall - 4, foot]) p.rect(middle - 17, y, 34, 4, 0.1);
+}
 /** Draws a part of a car into `p`, seen from where it's best seen. */
 export function drawPart(p, car, part) {
   const { width: w, height: h } = p;
   p.level.fill(0.3);
+  if (part === "springs") {
+    drawSpring(p, car.plan.springs);
+    return;
+  }
   if (part === "charm") {
     const kind = car.body.fitted.charm;
     p.rect(w / 2 - 22, 8, 44, 11, 0.06); p.rect(w / 2 - 20, 10, 40, 7, 0.62);

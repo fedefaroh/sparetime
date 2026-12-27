@@ -105,7 +105,7 @@ function ground(x, z, coarse, moon, dark, snow) {
 /** Paints the land beyond the edge of the road. `at(row, column)` gives a tone. */
 export function valleyPaint(view, eye, air, shine = 0, shineAt = 0) {
   const { under, map } = view;
-  const moon = 0.1 + air.dark * 0.62 + air.moon * 0.24;
+  const moon = 0.21 + air.dark * 0.64 + air.moon * 0.42; // eyes that have got used to it see more than you'd think
   return (row, column) => {
     const [x, z, deep] = under(row, column, map.floor);
     if (map.lake) {

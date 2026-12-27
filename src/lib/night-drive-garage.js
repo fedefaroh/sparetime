@@ -1,6 +1,6 @@
 // The Garage in Just Drive: a car made from parts. Every part shows on the car and changes how it
 // drives, all of them are there from the start, and what's made here exists only in Just Drive. No React.
-import { createDrive, step } from "./night-drive.js";
+import { createDrive, feelOf, step } from "./night-drive.js";
 import { worldOf } from "./night-drive-sky.js";
 
 export const NIGHT_DRIVE_GARAGE_KEY = "sparetime.night-drive.garage";
@@ -102,6 +102,12 @@ const HEIGHTS = {
   high: { name: "High", lift: 0.18, grip: -0.06, rough: 0.03, drag: 0.06 },
   stilts: { name: "Very high", lift: 0.42, grip: -0.13, rough: 0.05, drag: 0.14 },
 };
+// `rough` is how much of its hold it keeps on grass and gravel, and firm ones sit it a little lower. How it leans and answers is in feelFrom, with how it's driven.
+const SPRINGS = {
+  soft: { name: "Soft", rough: 0.08, lift: 0.04 },
+  usual: { name: "Usual", rough: 0, lift: 0 },
+  firm: { name: "Firm", rough: -0.12, lift: -0.04 },
+};
 // `beam` is how bright they are, `spread` how wide, and `row` lights that reach a long way.
 const LIGHTS = {
   round: { name: "Round", beam: 1, spread: 1 },
@@ -139,13 +145,13 @@ const ROOFS = { same: { name: "The same" }, black: { name: "Black", tone: 0.08 }
 const MARKS = { plain: { name: "Plain" }, stripe: { name: "Stripe" }, checks: { name: "Checks" }, number: { name: "A number" }, moon: { name: "The moon" }, flames: { name: "Flames" } };
 const PANELS = { same: { name: "The same" }, black: { name: "Black" }, white: { name: "White" }, wood: { name: "Wood" } };
 
-const TABLES = { shape: SHAPES, height: HEIGHTS, bumper: BUMPERS, top: TOPS, behind: BEHINDS, aerial: AERIALS, charm: CHARMS, engine: ENGINES, driven: DRIVEN, pipes: PIPES, tyres: TYRES, lights: LIGHTS, fogs: FOGS, tails: TAILS, shade: SHADES, roof: ROOFS, panel: PANELS, mark: MARKS };
-const LABELS = { shape: "Body", height: "Height", bumper: "Bumper", top: "On top", behind: "On the back", aerial: "Aerial", charm: "On the mirror", engine: "Engine", driven: "It pushes with", pipes: "Exhaust", tyres: "Tyres", lights: "Headlights", fogs: "Fog lamps", tails: "Tail lights", shade: "Shade", roof: "Roof", panel: "Lower half", mark: "Mark" };
+const TABLES = { shape: SHAPES, height: HEIGHTS, bumper: BUMPERS, top: TOPS, behind: BEHINDS, aerial: AERIALS, charm: CHARMS, engine: ENGINES, driven: DRIVEN, pipes: PIPES, tyres: TYRES, springs: SPRINGS, lights: LIGHTS, fogs: FOGS, tails: TAILS, shade: SHADES, roof: ROOFS, panel: PANELS, mark: MARKS };
+const LABELS = { shape: "Body", height: "Height", bumper: "Bumper", top: "On top", behind: "On the back", aerial: "Aerial", charm: "On the mirror", engine: "Engine", driven: "It pushes with", pipes: "Exhaust", tyres: "Tyres", springs: "Springs", lights: "Headlights", fogs: "Fog lamps", tails: "Tail lights", shade: "Shade", roof: "Roof", panel: "Lower half", mark: "Mark" };
 /** Parts that change how it looks and nothing about how it drives. */
 export const LOOKS = Object.freeze(["tails", "shade", "roof", "panel", "mark", "aerial", "charm"]);
 /** The bench: which parts are chosen together. */
 export const BENCH = Object.freeze([
-  ["body", "Body", ["shape", "bumper"]], ["engine", "Engine", ["engine", "driven", "pipes"]], ["wheels", "Wheels", ["tyres", "height"]],
+  ["body", "Body", ["shape", "bumper"]], ["engine", "Engine", ["engine", "driven", "pipes"]], ["wheels", "Wheels", ["tyres", "height", "springs"]],
   ["lights", "Lights", ["lights", "fogs", "tails"]], ["paint", "Paint", ["shade", "roof", "panel", "mark"]], ["extras", "Extras", ["top", "behind", "aerial", "charm"]],
 ]);
 export const partLabel = (part) => LABELS[part] ?? { name: "Name", number: "Number", plate: "Number plate" }[part];
@@ -153,7 +159,7 @@ export const partLabel = (part) => LABELS[part] ?? { name: "Name", number: "Numb
 export const partOf = (part) => ({ label: LABELS[part], options: Object.entries(TABLES[part]).map(([id, { name }]) => [id, name]) });
 export const partName = (part, id) => TABLES[part][id].name;
 
-export const FIRST = Object.freeze({ shape: "saloon", height: "usual", bumper: "plain", top: "nothing", behind: "nothing", aerial: "usual", charm: "nothing", engine: "middling", driven: "back", pipes: "quiet", tyres: "road", lights: "round", fogs: "none", tails: "square", shade: "slate", roof: "same", panel: "same", mark: "plain", number: 7, plate: "" });
+export const FIRST = Object.freeze({ shape: "saloon", height: "usual", bumper: "plain", top: "nothing", behind: "nothing", aerial: "usual", charm: "nothing", engine: "middling", driven: "back", pipes: "quiet", tyres: "road", springs: "usual", lights: "round", fogs: "none", tails: "square", shade: "slate", roof: "same", panel: "same", mark: "plain", number: 7, plate: "" });
 export const LONGEST_PLATE = 6;
 /** What fits on a number plate: capitals and numbers. */
 export const tidyPlate = (words) => String(words ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, LONGEST_PLATE);
@@ -176,7 +182,7 @@ export const anyPlan = (chance = Math.random) => ({
 export function buildCar({ id, name, plan }) {
   const [shape, height, bumper, top] = [SHAPES[plan.shape], HEIGHTS[plan.height], BUMPERS[plan.bumper], TOPS[plan.top]];
   const [engine, driven, pipes, tyres, lights] = [ENGINES[plan.engine], DRIVEN[plan.driven], PIPES[plan.pipes], TYRES[plan.tyres], LIGHTS[plan.lights]];
-  const [behind, fogs] = [BEHINDS[plan.behind], FOGS[plan.fogs]];
+  const [behind, fogs, springs] = [BEHINDS[plan.behind], FOGS[plan.fogs], SPRINGS[plan.springs]];
   const electric = plan.engine === "electric";
   const parts = [shape, engine, driven, tyres, bumper, top, behind, electric ? {} : pipes];
   const weight = parts.reduce((sum, { weight: part = 0 }) => sum + part, 0);
@@ -184,7 +190,7 @@ export function buildCar({ id, name, plan }) {
   const push = power / weight;
   const drag = [shape, tyres, height, top, lights, behind].reduce((sum, { drag: part = 0 }) => sum + part, 0);
   const fastest = Math.cbrt(power / drag);
-  const lift = height.lift + (tyres.lift ?? 0);
+  const lift = height.lift + (tyres.lift ?? 0) + springs.lift;
   const { front, rear, foot, roof, half } = shape;
   const raise = (points) => points.map(([forward, up]) => [forward, up + lift]);
   const tallest = Math.max(...shape.cabin.map(([, up]) => up)) + lift;
@@ -196,7 +202,7 @@ export function buildCar({ id, name, plan }) {
     grip: tyres.grip + shape.grip + height.grip + (top.grip ?? 0), bite: tyres.bite, lock: shape.lock,
     gears: electric ? [fastest * 1.1] : [0.24, 0.39, 0.56, 0.77, 1.08].map((share) => share * fastest),
     tail: clamp(driven.tail + (plan.driven === "front" ? 0 : push * 0.0011), 0, 0.46),
-    rough: clamp(tyres.rough + height.rough + (driven.rough ?? 0), 0.25, 0.97), wet: tyres.wet, sure: tyres.sure + (driven.sure ?? 0), wing: top.wing ?? 0,
+    rough: clamp(tyres.rough + height.rough + springs.rough + (driven.rough ?? 0), 0.25, 0.97), wet: tyres.wet, sure: tyres.sure + (driven.sure ?? 0), wing: top.wing ?? 0,
     half: half + (tyres.tread > 0.15 ? 0.1 : 0), eye: tallest - shape.sits - (shape.snub ? 0.06 : 0), tall: tallest + (top.tall ?? 0),
     voice: engine.voice * (electric ? 1 : pipes.voice), loud: engine.loud ?? pipes.loud,
     beam: lights.beam + fogs.beam, spread: lights.spread + fogs.spread, row: lights.row ?? 0, guard: bumper.guard, snub: Boolean(shape.snub), block: plan.engine === "enormous",
@@ -219,7 +225,7 @@ export function carWords(car, plan, { sixty }) {
   const straight = sixty === null ? "Slow, and happy about it" : sixty < 4 ? "Ferocious in a straight line" : sixty < 5.4 ? "Quick" : sixty < 7.2 ? "Unhurried" : "Slow, and happy about it";
   const bends = plan.tyres === "truck" ? "climbs over anything, and corners like a boat" : plan.height === "stilts" ? "leans a long way, and you see for miles" : plan.height === "low" ? "flat and sharp in the bends, and hates the grass" : plan.shape === "van" || plan.shape === "boxy" ? "tall in the bends" : plan.shape === "long" ? "slow to turn, like a boat coming in" : car.grip > 1.3 ? "holds on hard, as long as it’s dry" : "easy to place on the road";
   const last = car.tail > 0.32 ? "The back will try to pass the front, so be gentle." : plan.top === "wing" ? "The faster it goes, the harder the wing holds it down."
-    : plan.top === "luggage" ? "You’ll feel the luggage." : car.sure > 0.35 ? "Snow hardly bothers it." : plan.top === "tent" ? "You could stay out till morning." : plan.engine === "electric" ? "All you’ll hear is the tyres." : plan.lights === "row" ? "You’ll see the next bend before it comes." : "";
+    : plan.top === "luggage" ? "You’ll feel the luggage." : car.sure > 0.35 ? "Snow hardly bothers it." : plan.top === "tent" ? "You could stay out till morning." : plan.engine === "electric" ? "All you’ll hear is the tyres." : plan.lights === "row" ? "You’ll see the next bend before it comes." : plan.springs === "soft" ? "It sways, and doesn’t mind a rough edge." : plan.springs === "firm" ? "You’ll feel every bump." : "";
   return `${straight}, ${bends}.${last ? ` ${last}` : ""}`;
 }
 
@@ -262,6 +268,10 @@ export function changeWords(before, after) {
   if (Math.abs(before.weight - after.weight) >= 10) words.push(`${Math.round(Math.abs(after.weight - before.weight) / 5) * 5} kilos ${after.weight > before.weight ? "heavier" : "lighter"}`);
   const gripped = after.grip - before.grip;
   if (Math.abs(gripped) > 0.03) words.push(gripped > 0 ? "holds the bends better" : "holds the bends less");
+  const [, quick, soft] = feelOf(after).map((much, i) => much - feelOf(before)[i]);
+  if (Math.abs(quick) > 0.3) words.push(quick > 0 ? "answers sooner" : "answers later");
+  if (Math.abs(soft) > 0.12) words.push(soft > 0 ? "leans more" : "leans less");
+  if (Math.abs(after.rough - before.rough) > 0.05) words.push(after.rough > before.rough ? "happier off the road" : "less happy off the road");
   if (Math.abs(after.sure - before.sure) > 0.05) words.push(after.sure > before.sure ? "surer on snow" : "less sure on snow");
   if (Math.abs(after.beam - before.beam) + Math.abs(after.spread - before.spread) + Math.abs(after.row - before.row) > 0.05) words.push("lights the road differently");
   if (after.guard !== before.guard) words.push(after.guard > before.guard ? "lamps harder to break" : "lamps easier to break");

@@ -9,7 +9,7 @@ const TIME = {
   late: { name: "The small hours", about: "Dark, and nobody up", top: 0.03, low: 0.115, eyes: 0.36, dark: 0.078, haze: 0.07, stars: 1, moon: 0, sun: 0, sunAt: 0.9, lit: 0.14 },
   dawn: { name: "First light", about: "Gray, and getting lighter", top: 0.3, low: 0.78, eyes: 0.22, dark: 0.46, haze: 0.45, stars: 0.05, moon: 0, sun: 0.32, sunAt: 0.9, lit: 0.3 },
 };
-// The same nights on a road drawn the newer way (`fresh`, in the roads): a lighter sky, so the hills stand against it.
+// The same nights from the road itself: a lighter sky, so the hills stand against it.
 const FRESH = {
   ...TIME,
   dusk: { ...TIME.dusk, top: 0.36, eyes: 0.28, haze: 0.42 },
@@ -62,8 +62,8 @@ export function airOf(time = "night", weather = "rain") {
     clear: sky.clear, wet: sky.wet, rain: sky.rain, snow: sky.snow, flash: sky.flash,
   };
 }
-/** The air as it looks over a `fresh` road. */
-export const freshAir = (air) => ({ ...air, top: air.freshTop, low: air.freshLow, dark: air.freshDark, haze: air.freshHaze, eyes: air.freshEyes });
+/** The air as it looks from the road. */
+export const roadAir = (air) => ({ ...air, top: air.freshTop, low: air.freshLow, dark: air.freshDark, haze: air.freshHaze, eyes: air.freshEyes });
 /** Moves one air a sixtieth of a second toward another, so the weather comes in and not on. */
 export function easeAir(air, goal) {
   for (const key of Object.keys(goal)) air[key] += (goal[key] - air[key]) * 0.02;

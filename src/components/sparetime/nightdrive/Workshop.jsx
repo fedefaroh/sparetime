@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
-import { useOpened } from "@/components/sparetime/nightdrive/useOpened";
 import { useSize } from "@/hooks/use-size";
 import { useGameLoop } from "@/hooks/useGameLoop";
 import { drawShot } from "@/lib/night-drive-develop";
@@ -11,6 +10,7 @@ import { partAt } from "@/lib/night-drive-workshop";
 
 const FULL = Math.PI * 2;
 const PRESS = 7; // pixels a finger can wander and still be a press
+const REST = 200; // milliseconds after the last change before it's drawn as finely as the photograph
 const FALLS = ["rain", "storm", "snow"];
 /** The shortest way from one angle to another. */
 const between = (from, to) => ((((to - from + Math.PI) % FULL) + FULL) % FULL) - Math.PI;
@@ -19,17 +19,17 @@ const between = (from, to) => ((((to - from + Math.PI) % FULL) + FULL) % FULL) -
  * The car, standing where `shot` says: see night-drive-shoot.js. It can be dragged round, or turned with the arrow keys. `view` is { turn }, and a new one
  * turns the car that way; `facing` is a ref kept at which way it's turned. While you're building, `onPart` is called with the part you press. While you're
  * photographing, `onShot` is called with what a drag up or down, or the wheel, changes, the picture has the photograph's shape, and Enter calls `onTake`.
- * `prints` are the photographs on the wall, and `children` lie over the picture.
+ * Once nothing has moved for a moment, what you see is the photograph you'd get. `prints` are the photographs on the wall, opened, and `children` lie over the picture.
  */
 export default function Workshop({ car, label, shot, view, facing, prints, onPart = null, onShot = null, onTake = null, canvasRef, children }) {
   const { reduceMotion } = useSparetime();
   const boxRef = useRef(null);
+  const fineRef = useRef(null);
   const drag = useRef(null);
-  const now = useRef({ tick: 40, drawn: 40, turn: view.turn, goal: view.turn, queued: null, key: "", room: null });
+  const now = useRef({ tick: 40, drawn: 40, turn: view.turn, goal: view.turn, queued: null, key: "", room: null, fine: false, rest: null });
   const [tag, setTag] = useState(null); // { part, x, y } under the pointer
   const size = useSize(boxRef);
-  const wall = useOpened(prints);
-  const pinned = useMemo(() => wall.filter(Boolean), [wall]);
+  const pinned = useMemo(() => prints.filter(Boolean), [prints]);
   const [scale, width, height] = useMemo(() => {
     if (!size?.width || !size.height) return [1, 330, 150];
     const [, , wide, high] = frameOf(shot.frame);
@@ -41,7 +41,25 @@ export default function Workshop({ car, label, shot, view, facing, prints, onPar
   }, [size, shot.frame, onShot]);
   const picture = useMemo(() => new Light(width, height), [width, height]);
 
-  const draw = () => {
+  const [fineWide, fineHigh] = frameOf(shot.frame).slice(2);
+  /** The same thing at the photograph's own size, over the top of the quick one. */
+  const drawFine = () => {
+    const context = fineRef.current?.getContext("2d");
+    const { turn, goal } = now.current;
+    if (!context || Math.abs(between(turn, goal)) > 0.004) return;
+    const fine = new Light(fineWide, fineHigh);
+    drawShot(fine, car, { ...shot, turn: goal }, { prints: pinned });
+    fine.show(context);
+    fineRef.current.style.visibility = "visible";
+    now.current.fine = true;
+  };
+  const rough = (current) => {
+    clearTimeout(current.rest);
+    if (current.fine && fineRef.current) fineRef.current.style.visibility = "hidden";
+    current.fine = false;
+  };
+  /** `falling` is true when only the rain or the snow has moved. */
+  const draw = (falling = false) => {
     const context = canvasRef.current?.getContext("2d");
     if (!context) return;
     const still = now.current;
@@ -52,10 +70,15 @@ export default function Workshop({ car, label, shot, view, facing, prints, onPar
     still.room = drawShot(picture, car, { ...shot, turn: still.turn }, { tick: still.tick, still: reduceMotion, prints: pinned, kept: same ? still.room : null });
     Object.assign(still, { key, wall: pinned, drawn: still.tick });
     picture.show(context);
+    if (falling || !onShot) return;
+    rough(still);
+    still.rest = setTimeout(() => finest.current(), REST);
   };
   const latest = useRef(draw);
+  const finest = useRef(drawFine);
   useLayoutEffect(() => {
     latest.current = draw;
+    finest.current = drawFine;
   });
   // A canvas that changes size is emptied, so it's drawn again before anybody sees.
   useLayoutEffect(() => latest.current(), [picture]);
@@ -71,6 +94,7 @@ export default function Workshop({ car, label, shot, view, facing, prints, onPar
     const { current } = now;
     return () => {
       cancelAnimationFrame(current.queued);
+      clearTimeout(current.rest);
       current.queued = null;
     };
   }, []);
@@ -93,12 +117,12 @@ export default function Workshop({ car, label, shot, view, facing, prints, onPar
       now.current.tick += 1;
     },
     onDraw: () => {
-      const { turn, goal, tick, drawn } = now.current;
+      const { turn, goal, tick, drawn, fine } = now.current;
       const away = between(turn, goal);
       if (Math.abs(away) > 0.004 && !drag.current) {
         now.current.turn += away * (1 - 0.88 ** Math.max(1, tick - drawn));
         latest.current();
-      } else if (falls && tick - drawn >= 4) latest.current();
+      } else if (falls && !fine && tick - drawn >= 4) latest.current(true);
     },
   });
 
@@ -183,6 +207,7 @@ export default function Workshop({ car, label, shot, view, facing, prints, onPar
         className={`select-none ${tag ? "cursor-pointer" : "cursor-grab"} active:cursor-grabbing`}
         style={{ width: width * scale, height: height * scale, touchAction: onShot ? "none" : "pan-y" }}
       />
+      {onShot ? <canvas ref={fineRef} width={fineWide} height={fineHigh} aria-hidden="true" className="st-night-fine" style={{ width: width * scale, height: height * scale }} /> : null}
       {tag ? <span aria-hidden="true" className="st-night-tag" style={{ left: tag.x, top: tag.y }}>{partLabel(tag.part)}</span> : null}
       <button type="button" aria-label="Turn it one way" onClick={eighth(1)} className="st-hand st-button st-night-turn left-2"><span aria-hidden="true">←</span></button>
       <button type="button" aria-label="Turn it the other way" onClick={eighth(-1)} className="st-hand st-button st-night-turn right-2"><span aria-hidden="true">→</span></button>

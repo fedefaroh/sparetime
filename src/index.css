@@ -1617,6 +1617,7 @@ button.st-score-row:hover { background: var(--st-hover); }
 .st-night-narrow { display: none; }
 .st-night-workshop { position: relative; display: grid; min-height: 11rem; flex: 1 1 0; place-items: center; overflow: hidden; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); background: #0d0d0d; }
 .st-night-workshop > canvas { position: absolute; image-rendering: pixelated; }
+.st-night-workshop > .st-night-fine { visibility: hidden; image-rendering: auto; pointer-events: none; }
 .st-night-workshop canvas:focus-visible { outline: 2px solid #f3f3f3; outline-offset: -4px; }
 .st-night-workshop > .st-night-print { inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .st-night-turn { position: absolute; bottom: 0.5rem; }
@@ -1669,6 +1670,37 @@ button.st-score-row:hover { background: var(--st-hover); }
   .st-night-status { display: grid; min-height: 2.75rem; place-items: center; font-size: 14px; }
   .st-night-workshop { min-height: 13rem; }
   .st-night-turn { top: 0.5rem; bottom: auto; }
+}
+/* A phone held sideways: the car on the left, and everything you do to it beside it. */
+@media (min-width: 40rem) and (max-height: 30rem) {
+  .st-night-garage-in:has(> .st-night-workshop) { display: grid; min-height: 0; grid-template-columns: minmax(0, 11fr) minmax(0, 14fr); grid-template-rows: auto auto 1fr; gap: 0.375rem 0.75rem; margin-block: -0.875rem; }
+  .st-night-ready-in { min-height: 0; gap: 0.5rem; margin-block: -0.875rem; }
+  .st-night-ready-picture { height: calc(100dvh - 16.5rem); min-height: 6rem; flex: none; }
+  .st-night-garage-in > .st-night-workshop { position: sticky; top: -0.875rem; height: calc(100dvh - 8.75rem); min-height: 0; grid-column: 1; grid-row: 1 / span 3; align-self: start; }
+  .st-night-workshop ~ * { min-width: 0; min-height: 0; grid-column: 2; }
+  .st-night-garage-top:has(~ .st-night-workshop) { grid-column: 2; }
+  .st-night-garage .st-night-narrow { display: inline; }
+  .st-night-garage .st-night-wide { display: none; }
+  .st-night-garage-top:has(> h2.st-night-wide) { display: flex; justify-content: space-between; gap: 0.375rem; }
+  .st-night-garage .st-button { padding-inline: 0.625rem; }
+  .st-night-status { display: block; min-height: 1.25rem; font-size: 14px; text-align: left; }
+  .st-night-garage .st-night-foot { gap: 0.375rem; }
+  .st-night-foot:has(> .st-night-which-line) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; }
+  .st-night-foot:has(> .st-night-which-line) > .st-night-line { display: contents; }
+  .st-night-foot:has(> .st-night-which-line) > *, .st-night-foot > .st-night-line > * { grid-column: 1 / -1; }
+  .st-night-foot > .st-night-line > .st-night-which { grid-area: 2 / 1; }
+  .st-night-foot:has(> .st-night-which-line) > .st-night-line > .st-night-steps { grid-area: 2 / 2; flex-wrap: nowrap; gap: 0.25rem; width: auto; }
+  .st-night-garage .st-night-line { gap: 0.375rem; }
+  .st-night-garage .st-night-many { display: flex; width: 100%; }
+  .st-night-garage .st-night-many .st-button { flex: 1; padding-inline: 0.25rem; font-size: 15px; }
+  .st-night-garage .st-night-line > .st-night-steps { display: flex; width: 100%; }
+  .st-night-garage .st-night-steps .st-button { flex: 1; }
+  .st-night-which { overflow-x: auto; }
+  .st-night-tiles { display: flex; overflow-x: auto; margin: -3px; padding: 3px; }
+  .st-night-tile { flex: 0 0 6.5rem; }
+  .st-night-lights { grid-template-columns: minmax(0, 1fr); }
+  .st-night-slide { width: 100%; justify-content: space-between; }
+  .st-night-slide input { width: 60%; }
 }
 .st-night-drive canvas:focus-visible { box-shadow: inset 0 0 0 2px #f3f3f3; }
 .st-dash-key { position: absolute; border-radius: 2px; }

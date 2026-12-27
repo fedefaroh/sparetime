@@ -21,10 +21,10 @@ export function drawShot(p, car, shot, { tick = 40, still = false, prints = [], 
   return null;
 }
 
-/** Takes one of this car, set up like this, `at` this moment: { id, at, name, plan, shot, picture }. */
-export async function takePrint({ name, plan }, shot, at) {
+/** Takes one of this car, set up like this, `at` this moment, with `prints` on the wall: { id, at, name, plan, shot, picture }. */
+export async function takePrint({ name, plan }, shot, at, prints = []) {
   const [, , width, height] = frameOf(shot.frame);
   const p = new Light(width, height);
-  drawShot(p, buildCar({ id: 0, name, plan }), shot);
+  drawShot(p, buildCar({ id: 0, name, plan }), shot, { prints });
   return { id: at, at, name, plan, shot: { ...shot }, picture: await pack(p.tones()) };
 }

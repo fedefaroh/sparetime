@@ -5,7 +5,7 @@ import { HALF_ROAD, ROADS, SEG, VERGE, along, edgeAt, findRoad, nameAt, slopeAt 
 import { createCamera, dashGrain, drawDrive, follow } from "../src/lib/night-drive-draw.js";
 import { KINDS, drawPlace } from "../src/lib/night-drive-places.js";
 import { PLANTS, drawSprite, plant } from "../src/lib/night-drive-scenery.js";
-import { GROUNDS, fieldTone, planField } from "../src/lib/night-drive-airfield.js";
+import { GROUNDS, crossingTone, fieldTone, planField } from "../src/lib/night-drive-airfield.js";
 import { cragTop, mastFrom } from "../src/lib/night-drive-mountain.js";
 import { WOODS } from "../src/lib/night-drive-forest.js";
 import { valleyOf } from "../src/lib/night-drive-valley.js";
@@ -769,4 +769,19 @@ test("the mountain is high: cliffs over the road, and a valley with a lake a lon
   }
   const places = Object.values(road.landmarks).flat();
   for (const kind of ["observatory", "refuge", "weather", "owl", "goat", "barrier"]) assert.ok(places.some((one) => one.kind === kind), kind);
+});
+
+test("you can see a runway coming before you cross it, and nowhere else is the road marked like one", () => {
+  const road = findRoad("airfield");
+  const plan = planField(road);
+  for (const at of road.crossings) {
+    const here = plan[Math.floor(at / SEG)];
+    assert.ok(crossingTone(here, 1, at + 8), "its own surface, right across the road");
+    const bars = Array.from({ length: 40 }, (_, i) => crossingTone(plan[Math.floor((at - 20.85) / SEG)], i / 10, at - 20.85)).filter(Boolean);
+    assert.ok(bars.length > 30, `bars to wait at, before ${at}`);
+    assert.equal(crossingTone(here, 1, at + 40), null);
+  }
+  const plain = plan.filter(({ crossing }) => crossing === null);
+  assert.ok(plain.length > plan.length * 0.8);
+  assert.equal(crossingTone(plain[0], 0, 100), null);
 });

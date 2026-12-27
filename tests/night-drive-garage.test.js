@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CARS, CAR_LIST, createDrive, step } from "../src/lib/night-drive.js";
-import { ROADS } from "../src/lib/night-drive-roads.js";
+import { CARS, CAR_LIST, createDrive, feelOf, step } from "../src/lib/night-drive.js";
+import { ROADS, edgeAt, findRoad } from "../src/lib/night-drive-roads.js";
 import { createCamera, drawDrive, follow } from "../src/lib/night-drive-draw.js";
 import { Light } from "../src/lib/night-drive-light.js";
 import { drawParked, drawSide } from "../src/lib/night-drive-parked.js";
@@ -83,7 +83,7 @@ test("any car can be driven round any road, and stays on it with its numbers goo
       if (k % 25 === 0) input = { steer: Math.round(roll() * 2 - 1), gas: roll() > 0.25 ? 1 : 0, brake: roll() > 0.8 ? 1 : 0, hand: roll() > 0.85 };
       step(drive, input);
     }
-    assert.ok(sound([drive.at, drive.across, drive.ahead, drive.side, drive.turning]) && Math.abs(drive.across) < 8, JSON.stringify(plan));
+    assert.ok(sound([drive.at, drive.across, drive.ahead, drive.side, drive.turning]) && Math.abs(drive.across) <= edgeAt(findRoad(id), drive.at, drive.across), JSON.stringify(plan));
   });
 });
 
@@ -181,10 +181,29 @@ test("names never clash, and number plates take what fits on one", () => {
   assert.equal(parsePlan({ plate: { toString: null } }).plate, "");
 });
 
+test("soft springs lean and forgive the grass, firm ones answer sooner, and usual ones change nothing", () => {
+  for (const shape of ["small", "saloon", "van"]) {
+    const [soft, usual, firm] = ["soft", "usual", "firm"].map((springs) => build({ shape, springs }));
+    const [, , bare] = feelOf({ ...usual, plan: { ...usual.plan, springs: undefined } });
+    assert.equal(feelOf(usual)[2], bare, "as it was before there were any to choose");
+    assert.ok(feelOf(soft)[1] < feelOf(usual)[1] && feelOf(usual)[1] < feelOf(firm)[1], shape);
+    assert.ok(soft.rough > usual.rough && usual.rough > firm.rough, shape);
+    // Round a long bend, which is where you'd see it.
+    const lean = (car) => {
+      const [drive, camera] = [createDrive("airfield", car, 60), createCamera()];
+      for (let i = 0; i < 180; i += 1) follow(camera, Object.assign(drive, { turning: -0.25, ahead: 20 }), false);
+      return camera.roll;
+    };
+    assert.ok(lean(soft) > lean(usual) * 1.2 && lean(usual) > lean(firm) * 1.2, `${shape} ${[soft, usual, firm].map(lean)}`);
+  }
+  assert.match(changeWords(build(), build({ springs: "firm" })), /answers sooner.*leans less/i);
+  assert.match(changeWords(build(), build({ springs: "soft" })), /leans more/i);
+});
+
 test("a car from before there were more parts looks and drives as it always has", () => {
   const old = { shape: "estate", height: "high", bumper: "bars", top: "canoe", engine: "big", driven: "all", pipes: "twin", tyres: "rally", lights: "four", shade: "coal", roof: "white", mark: "stripe", number: 12 };
   const [car] = parseGarage(JSON.stringify({ version: 1, cars: [{ id: 1, name: "Old", plan: old }] }));
-  assert.deepEqual(car.plan, { ...old, behind: "nothing", aerial: "usual", charm: "nothing", fogs: "none", tails: "square", panel: "same", plate: "" });
+  assert.deepEqual(car.plan, { ...old, springs: "usual", behind: "nothing", aerial: "usual", charm: "nothing", fogs: "none", tails: "square", panel: "same", plate: "" });
   const { weight, power, drag, beam, spread, tall } = buildCar(car);
   assert.deepEqual([weight, power, drag, beam, spread, tall].map((n) => Math.round(n * 1000) / 1000), [1500, 180250, 0.9, 1.35, 1.05, 2.03]);
 });

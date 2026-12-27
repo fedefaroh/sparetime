@@ -12,7 +12,7 @@ const otherWay = (road) => (road.back ? road.from.id : `${road.id}-back`);
 /** Whether there's room to turn here: stopped, or as good as, and off the verge. */
 export function canTurn(drive) {
   const road = findRoad(drive.road);
-  return Boolean(road.fresh) && drive.moved && Math.abs(drive.ahead) < 1 && (Math.abs(drive.across) < HALF_ROAD || inBay(road, drive.at, drive.across));
+  return drive.moved && Math.abs(drive.ahead) < 1 && (Math.abs(drive.across) < HALF_ROAD || inBay(road, drive.at, drive.across));
 }
 
 /** Before a step: sees whether you're asking. Both have to be pressed once you've stopped, so braking into a bend never does it. */

@@ -5,6 +5,7 @@ import PartTiles from "@/components/sparetime/nightdrive/PartTiles";
 import Photographs, { BigPrint } from "@/components/sparetime/nightdrive/Photographs";
 import Shoot, { Switch } from "@/components/sparetime/nightdrive/Shoot";
 import Workshop from "@/components/sparetime/nightdrive/Workshop";
+import { useOpened } from "@/components/sparetime/nightdrive/useOpened";
 import YourCars from "@/components/sparetime/nightdrive/YourCars";
 import { useEditKeys } from "@/components/sparetime/nightdrive/useEditKeys";
 import { clearCar, differs, earlierOf, fit, isFull, onBench, redo, saveCar, startCar, undo } from "@/lib/night-drive-bench";
@@ -15,7 +16,7 @@ import { FIRST_SHOT } from "@/lib/night-drive-shoot";
 
 // Which way the car turns to show what's being worked on.
 const [FACE, SIDE, TAIL] = [2.35, Math.PI / 2, 0.75];
-const SHOWS = { shape: FACE, bumper: 2.6, engine: 2.6, driven: SIDE, pipes: TAIL, tyres: SIDE, height: SIDE, lights: 2.6, fogs: 2.7, tails: 0.45, plate: 0.45, shade: 2.1, roof: 2.1, panel: 1.9, mark: 1.8, number: 1.8, top: 2, behind: 0.9, aerial: 1.1, charm: FACE };
+const SHOWS = { shape: FACE, bumper: 2.6, engine: 2.6, driven: SIDE, pipes: TAIL, tyres: SIDE, height: SIDE, springs: SIDE, lights: 2.6, fogs: 2.7, tails: 0.45, plate: 0.45, shade: 2.1, roof: 2.1, panel: 1.9, mark: 1.8, number: 1.8, top: 2, behind: 0.9, aerial: 1.1, charm: FACE };
 const partsOf = (tab) => BENCH.find(([id]) => id === tab)[2];
 const tabOf = (part) => BENCH.find(([, , parts]) => parts.includes(part))?.[0];
 const HOLDS = { number: "mark", plate: "tails" }; // typed beside another part
@@ -85,6 +86,7 @@ export default function Garage({ cars, bench, prints, unkept, back = null, time,
   const car = all.find(({ id }) => id === work?.id) ?? null;
   const tried = useMemo(() => (car ? tryOut(car) : null), [car]);
   const pinned = useMemo(() => (prints.length ? prints.slice(0, 3) : NOTHING), [prints]);
+  const wall = useOpened(pinned);
   const seen = prints.find(({ id }) => id === seenId) ?? prints[0] ?? null;
   const shooting = open === "shoot";
   const building = useMemo(() => ({ ...FIRST_SHOT, time, weather, up: 1.55, near: NEAR }), [time, weather]);
@@ -188,14 +190,14 @@ export default function Garage({ cars, bench, prints, unkept, back = null, time,
     }
     setBusy(true);
     try {
-      const print = await takePrint(work, { ...shot, turn: facing.current }, Date.now());
+      const print = await takePrint(work, { ...shot, turn: facing.current }, Date.now(), wall.filter(Boolean));
       // Another tab may have taken some since.
       let next = [];
       const kept = onPrints((now) => (next = addPrint(now, print)));
       setSeenId(print.id);
       if (!next.includes(print)) setNews(full);
       else setNews(kept ? `Kept with your photographs. ${next.length} of ${MOST_PRINTS}.` : "This browser won’t keep it once Sparetime is closed. Save it as a picture, from Photographs.");
-      if (!reduceMotion) canvasRef.current?.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
+      if (!reduceMotion) for (const canvas of canvasRef.current?.parentElement.querySelectorAll("canvas") ?? []) canvas.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
     } catch {
       setNews("That photograph couldn’t be taken.");
     }
@@ -306,7 +308,7 @@ export default function Garage({ cars, bench, prints, unkept, back = null, time,
             shot={shooting ? shot : building}
             view={view}
             facing={facing}
-            prints={pinned}
+            prints={wall}
             onPart={shooting ? null : choosePart}
             onShot={shooting ? changeShot : null}
             onTake={shooting ? take : null}

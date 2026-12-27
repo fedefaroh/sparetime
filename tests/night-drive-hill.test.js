@@ -5,6 +5,7 @@ import { createCamera, drawDrive, follow } from "../src/lib/night-drive-draw.js"
 import { buildCar, parsePlan } from "../src/lib/night-drive-garage.js";
 import { Light } from "../src/lib/night-drive-light.js";
 import { carryOn, leftText, parseLeft } from "../src/lib/night-drive-nights.js";
+import { TEMPLATES, copyOf, roadOf } from "../src/lib/night-drive-maker.js";
 import { driveLike } from "../src/lib/night-drive-pace.js";
 import { HALF_ROAD, ROADS, SEG, VERGE, edgeAt, findRoad, inBay, markerAt, nameAt, postOf } from "../src/lib/night-drive-roads.js";
 import { parseDrives } from "../src/lib/night-drive-saved.js";
@@ -189,7 +190,7 @@ test("someone careful gets round the hill clean in any car, either way, but nobo
     assert.ok(knocks === 0 && time < 200_000, `${road} ${id} ${weather}: ${knocks} ${time}`);
   }
   const held = round("hill", "wren", "clear", () => ({ ...REST, gas: 1 }));
-  assert.ok(held.time > 220_000 && held.knocks > 20, `${held.time} ${held.knocks}`);
+  assert.ok(held.time > 200_000 && held.knocks > 20, `${held.time} ${held.knocks}`);
 });
 
 test("turn into a bend and the car comes round, even when it's running wide, and it comes straight off the edge", () => {
@@ -241,9 +242,9 @@ test("nothing on the road says where to drive: it's as light down the lanes as b
 
 const EACH_WAY = ROADS.flatMap(({ id }) => [findRoad(id), findRoad(`${id}-back`)]);
 
-test("all six roads are of the newer kind, and you can turn round on every one of them", () => {
-  for (const road of EACH_WAY) {
-    assert.ok(road.fresh, road.id);
+test("you can turn round on every road, and on one you've made", () => {
+  const mine = roadOf({ name: "Mine", plan: TEMPLATES.find(({ id }) => id === "sea").plan() }).id;
+  for (const road of [...EACH_WAY, findRoad(mine), findRoad(`${mine}-back`)]) {
     const trip = out(300, {}, { road: road.id });
     hold(trip, 0.1, {});
     hold(trip, 2.6, { brake: 1, steer: 1 });

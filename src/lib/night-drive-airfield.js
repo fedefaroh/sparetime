@@ -24,6 +24,7 @@ export const GROUNDS = Object.freeze({
   barrels: { reach: [16, 16], edge: "drums" },
 });
 const CROSSING = 17; // half how wide the runways that cross the course are
+const HOLD = 22; // and how far from the middle of one you'd wait for a plane
 
 const laid = (road, ground) => (road.back ? { ...ground, reach: [...ground.reach].reverse() } : ground);
 /** What a runway is called at each end, from which way it points: ten degrees to a number. */
@@ -35,7 +36,7 @@ export function planField(road) {
   return Array.from({ length: road.count }, (_, i) => {
     const here = road.plots ? grounds.find(({ from, to }) => from <= i * 4 && i * 4 < to) : grounds.findLast(({ from }) => from <= i * 4);
     if (!here) return null;
-    return { ...here, name: here.painted ? numberOf(road.heading[Math.min(road.count - 1, Math.round(here.from / 4) + 4)]) : null, crossing: road.crossings?.find((at) => Math.abs(i * 4 + 2 - at) < CROSSING + 4) ?? null };
+    return { ...here, name: here.painted ? numberOf(road.heading[Math.min(road.count - 1, Math.round(here.from / 4) + 4)]) : null, crossing: road.crossings?.find((at) => Math.abs(i * 4 + 2 - at) < HOLD + 4) ?? null };
   });
 }
 
@@ -52,6 +53,32 @@ function paintOn({ from, to, name }, side, m, spot) {
   if (on > 110 && on < 150) return side > 9 && side < 13;
   for (const at of [82, 180, 210]) if (on > at && on < at + 18 && spot < to) return side > 9 && side < 9 + (at < 100 ? 7 : 3.4) && (side - 9) % 2.4 < 1.5;
   return false;
+}
+
+/** The road where a runway crosses it: null anywhere else. Pale slabs, with the runway's own lines going straight over the top of yours, and bars where you'd wait. */
+export function crossingTone({ crossing }, m, spot) {
+  if (crossing === null) return null;
+  const off = Math.abs(spot - crossing);
+  const worn = speck(Math.floor(m * 3), Math.floor(spot * 2)) > 0.9;
+  if (off > HOLD - 1.3 && off < HOLD + 0.6) {
+    const bar = off - HOLD + 1.3;
+    if (!worn && (bar < 0.35 || (bar > 0.95 && bar < 1.35 && ((m % 1.8) + 1.8) % 1.8 < 1.1))) return [0.86, 0.6];
+  }
+  if (off > CROSSING) return null;
+  if (!worn && (off < 0.35 || (off > CROSSING - 1.2 && off < CROSSING - 0.6))) return [0.86, 0.6];
+  return [0.36 + speck(Math.floor(spot / 6), Math.floor(m / 6)) * 0.09 + speck(Math.floor(m * 20), Math.floor(spot * 6)) * 0.07 - ((((spot % 6) + 6) % 6) < 0.2 ? 0.2 : 0), 0];
+}
+
+/** The board beside the road before a runway: its number that way, black on white, with a lamp behind it. */
+function board(p, [x, y, s], words, fog, haze, floor) {
+  if (s < 1.2) return;
+  const [wide, tall, up] = [1.9 * s, 1.15 * s, 0.95 * s];
+  const at = (tone) => mix(tone, haze, fog);
+  for (const leg of [-0.7, 0.7]) p.rect(x + leg * s, y - up, Math.max(1, 0.1 * s), up, at(0.2), floor);
+  p.rect(x - wide / 2 - Math.max(1, 0.08 * s), y - up - tall - Math.max(1, 0.08 * s), wide + 2 * Math.max(1, 0.08 * s), tall + 2 * Math.max(1, 0.08 * s), at(0.06), floor);
+  p.rect(x - wide / 2, y - up - tall, wide, tall, at(0.92), floor);
+  const size = Math.floor(Math.min(wide / 8.5, tall / 6.5));
+  if (size >= 1 && y - up < floor) p.text(Math.round(x - 3.5 * size), Math.round(y - up - tall / 2 - 2.5 * size), words, 0.04, size);
 }
 
 /** The ground at `m` across and `spot` along: [how light it is, how much of it is paint]. `metre` is how many pixels a metre is there. */
@@ -120,7 +147,7 @@ function drum(p, x, y, s, light, haze, fog, floor) {
 }
 
 /** Four metres of airfield on one side: what grows there, its lights, and what keeps you on the course. */
-export function drawField(p, here, { post, next, side, which, edge, bend, floor, air, g, see }) {
+export function drawField(p, here, { post, next, side, which, edge, bend, heading, floor, air, g, see }) {
   const { seen, stretch, glowing, fogAt } = see;
   const { i } = post;
   const reach = here.reach[which];
@@ -134,8 +161,12 @@ export function drawField(p, here, { post, next, side, which, edge, bend, floor,
   }
   // Lights down both sides of a runway, and away along the ones that cross. Some have gone out.
   if (here.lights && i % 5 === 0 && !across && speck(i, side + 45) > 0.14) lamp(p, seen(post, side * (reach - 0.4), 0), g, air.clear, floor);
+  if (here.crossing !== null && Math.floor((here.crossing - HOLD) / 4) === i) {
+    const spot = seen(post, side * (edge + 1.5), 0);
+    board(p, spot, numberOf(heading + (side * Math.PI) / 2), fogAt(spot[4]), air.haze, floor);
+  }
   if (here.crossing !== null) for (const from of [-CROSSING, CROSSING]) if (Math.floor((here.crossing + from) / 4) === i) {
-    for (let k = 9; k >= 0; k -= 1) if (speck(i + k, side + 46) > 0.12) lamp(p, seen(post, side * (13 + k * 26), 0), g, air.clear, floor, 0.8);
+    for (let k = 9; k >= 0; k -= 1) if (speck(i + k, side + 46) > 0.12) lamp(p, seen(post, side * (13 + k * 26), 0), g, air.clear, floor);
   }
   if (!next) return;
   // The edge of the course.

@@ -49,6 +49,30 @@ function rockFace() {
 /** How much higher than its bank a cliff stands here, so its top is never a straight line. */
 export const cragTop = (metres) => 1 + drift(metres / 17, 3) * 1.15 + drift(metres / 3.1, 4) * 0.22;
 /**
+ * A waterfall on the rock, whose own tone is `rock`: `across` metres from the middle of the stream and `up` from its foot, on a cliff this `high`. It drops
+ * from one ledge to the next, wider below each, in strands that fall at their own pace, with dark wet rock beside it and spray where it lands.
+ */
+function waterAt(rock, across, up, high, tick) {
+  const step = high / 3; // from ledge to ledge
+  const [ledge, below] = [Math.floor(up / step), 1 - (up / step) % 1]; // which drop this is, and how far down it
+  const middle = (speck(ledge, 21) - 0.5) * 1.1 * Math.min(1, ledge); // each a little to one side of the last
+  const half = 0.55 + (2 - Math.min(2, ledge)) * 0.4 + below * 0.35 + (drift(up * 1.7, 31) - 0.5) * 0.35;
+  const away = Math.abs(across - middle);
+  const run = Math.floor((across - middle) * 6 + 60);
+  const strand = speck(run, Math.floor(up * 1.1 + tick * (0.08 + speck(run, 8) * 0.05)));
+  // Spray at the foot, thinning as it goes up and out, never the same twice.
+  const spray = clamp(1.7 - up - away * 0.42) * (0.35 + speck(Math.floor(across * 5), Math.floor(up * 5) + (tick >> 3)) * 0.65);
+  let tone = rock;
+  if (away < half * (0.8 + strand * 0.25)) {
+    const inside = 1 - (away / half) ** 2;
+    tone = 0.1 + strand ** 1.6 * 0.42 + inside * 0.05; // dark between the strands, so you can see it fall
+    if (below < 0.12) tone = 0.58; // it catches the light going over the edge
+    else if (below > 0.86 && ledge) tone = 0.36 + strand * 0.26; // and breaks where it lands
+  } else if (away < half + 1) tone *= 0.42 + (away - half) * 0.4;
+  return mix(tone, 0.56, spray * 0.7);
+}
+
+/**
  * A stretch of cliff. `near` and `far` are its ends as [column, foot row, pixels to a metre], and `tall` and `nextTall` how
  * high the bank is at each. `falls` are the places along the road, in metres, where a stream comes over it.
  */
@@ -58,7 +82,7 @@ export function drawCrag(p, near, far, tall, nextTall, metres, long, [shade, oth
   if (Math.abs(wide) < 0.01) return;
   const [first, last] = [Math.max(0, Math.ceil(Math.min(x, nx))), Math.min(p.width - 1, Math.floor(Math.max(x, nx)))];
   const { tones, lies } = rockFace();
-  const stream = falls.find((at) => at > metres - 6 && at < metres + long + 6);
+  const stream = falls.find((at) => at > metres - 8 && at < metres + long + 8);
   for (let column = first; column <= last; column += 1) {
     const share = clamp((column - x) / wide);
     const here = mix(size, ns, share);
@@ -76,14 +100,7 @@ export function drawCrag(p, near, far, tall, nextTall, metres, long, [shade, oth
       if (high - up < 0.2 + speck(along * 3, 5) * 0.25) tone = 0.26 + speck(along * 9, row) * 0.34; // turf along the top
       else if (lies[cell] > 0.75 && here > 4) tone = 0.24 + speck(along * 11, row) * 0.34; // and on the ledges
       if (snow > 0.05 && (lies[cell] > 0.3 || high - up < 0.4)) tone = mix(tone, 0.8, snow);
-      if (wet < 1.5) {
-        // Water: thin at the top, wider and whiter as it comes down, breaking on the rock, always moving.
-        const spread = 0.28 + (1 - up / high) * 0.62 + (drift(up * 1.7, 31) - 0.5) * 0.3;
-        const run = Math.floor((along - stream) * 5 + 40); // each strand falls at its own pace
-        const strand = speck(run, Math.floor(up * 1.3 + tick * (0.07 + speck(run, 8) * 0.05)));
-        if (wet < spread * (0.75 + strand * 0.3)) tone = 0.2 + strand * 0.5 + (up < 0.7 ? 0.15 : 0);
-        else if (wet < spread + 0.5) tone *= 0.5;
-      }
+      if (wet < 4) tone = waterAt(tone, along - stream, up, high, tick);
       p.level[row * p.width + column] = mix(Math.min(0.92, tone * light * (0.75 + 0.27 * Math.min(1, up))), haze, fog);
     }
   }

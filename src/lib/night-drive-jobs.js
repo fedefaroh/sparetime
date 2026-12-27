@@ -28,7 +28,7 @@ export const JOBS = Object.freeze([
     calls: [{ name: "The stream", at: 502 }, { name: "The switchbacks", at: 1202 }, { name: "The cabin", bay: [1400, 1456], side: 1 }] },
   { id: "mail", road: "airfield", from: 1500, start: "The hangars", time: "night", weather: "rain", cars: ["magpie"], allow: 60, name: "The mail plane", brief: "Its engines are running. Down the long runway, round the far end and through the barrels.",
     calls: [{ name: "The far end", at: 2230 }, { name: "The barrels", at: 2560 }, { name: "The main runway", at: 3000 }] },
-  { id: "same", road: "airfield", from: 2830, start: "The main runway", time: "dusk", weather: "clear", cars: SIX, allow: 260, same: 3, name: "Two the same", brief: "New tyres to try. Take a run at the line, then two laps within three seconds of each other.",
+  { id: "same", road: "airfield", from: 2830, start: "The main runway", time: "dusk", weather: "clear", cars: SIX, allow: 270, same: 3, name: "Two the same", brief: "New tyres to try. Take a run at the line, then two laps within three seconds of each other.",
     calls: [{ name: "The line", at: 3060 }, { name: "The first lap", at: 6120 }, { name: "The second lap", at: 9180 }] },
   { id: "light", road: "mast", from: 0, start: "The bottom gate", time: "night", weather: "snow", cars: ["wren", "badger", "cab"], allow: 115, name: "The red light’s out", brief: "Up the four turns in the snow, to the lay-by at the foot of the mast.",
     calls: [{ name: "The second turn", at: 800 }, { name: "The fourth turn", at: 1400 }, { name: "The mast", bay: [2060, 2112], side: -1 }] },

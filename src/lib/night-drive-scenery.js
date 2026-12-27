@@ -38,7 +38,7 @@ function sizesOf(plate) {
 }
 
 /** A clump of leaves: bright where the light catches its top, dark underneath. */
-let bunched = false; // leaves in small bunches you can see, for a `fresh` road, and not one at a time
+let bunched = false; // leaves in small bunches you can see, for beside the road, and not one at a time
 const BUNCHES = [[[0, 0], [1, 0], [2, 0], [1, -1], [0, 1], [1, 1], [-1, 0], [2, 1]], [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [-1, 1], [1, -1]]];
 const LEAVES = [[[0, 0], [1, 0], [0, 1]], [[0, 0], [-1, 0], [0, 1], [1, 1]]];
 function clump(plate, random, x, y, wide, tall, tone, bloom = 0) {
@@ -274,12 +274,12 @@ function trail(seed) {
 const made = {};
 const MAKES = { trail, broadleaf, conifer, bush, flowers: (seed) => bush(seed, 0.14), grass, rocks, oak, birch, pine, dead, fern, bough };
 const KINDS_OF = 4; // each, so no two together look the same
-/** One of a kind of plant, by any whole number, with its leaves in bunches on a `fresh` road. They're made the first time they're wanted. */
-export function plant(kind, which, fresh = false) {
-  const list = (made[fresh ? `${kind} in bunches` : kind] ??= []);
+/** One of a kind of plant, by any whole number, with its leaves in bunches when it's `onRoad`. They're made the first time they're wanted. */
+export function plant(kind, which, onRoad = false) {
+  const list = (made[onRoad ? `${kind} in bunches` : kind] ??= []);
   const n = Math.abs(which) % KINDS_OF;
   if (list[n]) return list[n];
-  bunched = fresh;
+  bunched = onRoad;
   list[n] = MAKES[kind](n * 97 + kind.length * 13 + 5);
   bunched = false;
   return list[n];
