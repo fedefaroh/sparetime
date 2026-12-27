@@ -62,7 +62,7 @@ test("today's pick lasts the visitor's day, changes the next, and is always one 
   assert.equal(pick(2026, 11, 26, 0, 1), pick(2026, 11, 26, 23, 59));
   for (let day = 1; day < 30; day += 1) assert.notEqual(pick(2026, 11, day), pick(2026, 11, day + 1));
   const month = new Set(Array.from({ length: 30 }, (_, day) => pick(2027, 0, day + 1).id));
-  assert.equal(month.size, 13);
+  assert.equal(month.size, 14);
   assert.equal(pickFor(new Date(), APP_STORE_PROGRAMS.filter(({ id }) => id === "chess")).id, "chess");
   assert.equal(pickFor(new Date(), []), null);
 });

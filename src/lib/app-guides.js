@@ -14,6 +14,10 @@ export const APP_GUIDES = {
     steps: ["Hold the table to shake the dice, and let go to throw them. Or press Roll.", "Tap a die to keep it, then roll the rest.", "Choose Pig, The Point, Shut the Box or Five Dice at the top for a game."],
     goesWith: { "tic-tac-toe": "Roll to see who goes first.", radio: "Something low to play to." },
   },
+  cards: {
+    steps: ["Choose a game at the top. Solitaire is dealt and ready.", "Drag a card, or press it and then press where it goes.", "Stuck? Press Hint or Undo. There’s no limit on either."],
+    goesWith: { radio: "Something low to play to.", dice: "More for a quiet table." },
+  },
   chess: {
     steps: ["Choose the computer or a friend.", "Choose a piece to see everywhere it can go, then choose where it goes.", "Press Undo to take a move back."],
     goesWith: { radio: "Something quiet to think to.", "tic-tac-toe": "For when a whole game is too long." },

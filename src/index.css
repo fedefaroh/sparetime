@@ -368,6 +368,21 @@
 .st-calc-key.is-main:hover { background: var(--st-primary-hover); }
 .st-calc-desk [aria-disabled="true"] { opacity: 0.45; cursor: default; }
 
+/* Cards: the table and the deck, which is one picture (scripts/art/deck.mjs). Everything on it is placed in card widths. */
+.st-cards { position: relative; isolation: isolate; container-type: inline-size; overflow: hidden; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); background: var(--st-paper-deep); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.st-card { display: block; aspect-ratio: 44 / 62; flex: none; border-radius: 6% / 4.3%; background: #f7f7f7 url("/cards/deck.png") 0 0 / 1300% 500%; }
+.st-cards .st-card, .st-card-slot { position: absolute; left: 0; top: 0; width: calc(var(--card) * 1cqw); transform: translate(calc(var(--x) * var(--card) * 1cqw), calc(var(--y) * var(--card) * 1cqw)); }
+.st-cards .st-card { cursor: default; transition: transform 0.2s ease-out; }
+.st-cards .st-card.can-drag { touch-action: none; }
+.st-cards .st-card.is-picked { transform: translate(calc(var(--x) * var(--card) * 1cqw), calc((var(--y) - 0.12) * var(--card) * 1cqw)); outline: 3px solid var(--st-ink); outline-offset: -1px; }
+.st-cards .st-card.is-held { transform: translate(calc(var(--x) * var(--card) * 1cqw + var(--dx, 0px)), calc(var(--y) * var(--card) * 1cqw + var(--dy, 0px))); transition: none; }
+.st-card-slot { aspect-ratio: 44 / 62; border: 1px dashed var(--st-border-strong); border-radius: 6% / 4.3%; color: var(--st-ink-soft); font-size: calc(var(--card) * 0.4cqw); }
+.st-cards .is-place { outline: 3px solid var(--st-ink-soft); outline-offset: -1px; }
+.st-cards .st-card:focus-visible, .st-card-slot:focus-visible { outline: 3px solid var(--st-focus, var(--st-ink)); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { .st-cards .st-card { transition: none; } }
+[data-reduce-motion="true"] .st-cards .st-card { transition: none; }
+.st-cards-app [aria-disabled="true"].st-button { opacity: 0.45; cursor: default; }
+
 /* Dice: the table, the tiles of Shut the Box and the card of Five Dice. */
 .st-dice-table { position: relative; overflow: hidden; border-radius: var(--st-radius-lg); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .st-dice-table.is-ready { touch-action: none; }

@@ -3,7 +3,7 @@
 export const SOUND_KEY = "sparetime.sound-choices";
 export const SOUND_KINDS = [
   { id: "system", label: "Sparetime", detail: "Soft notes when you arrive, and as things open and close." },
-  { id: "games", label: "Games", detail: "The pieces, the dice, the ball and the bell." },
+  { id: "games", label: "Games", detail: "The pieces, the cards, the dice, the ball and the bell." },
   { id: "apps", label: "Apps", detail: "Small clicks, like Calculator’s keys and paper." },
   { id: "alarms", label: "Alarms and timers", detail: "Clock ringing when it’s time." },
 ];

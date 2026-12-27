@@ -46,6 +46,12 @@ export function knockSound(hard) {
   note(170 + Math.random() * 50, { length: 0.06, level: 0.012 + hard * 0.03 });
 }
 
+/** A card: set down on another, or drawn off the top. */
+export const cardSound = () => rustle({ length: 0.035, pitch: 1900 + Math.random() * 500, sharp: 1.4, level: 0.17, fade: 4 });
+export const drawSound = () => stroke({ length: 0.07, pitch: 2600, to: 1800, level: 0.09, soft: true });
+/** The deck, shuffled and dealt. */
+export const dealSound = () => Array.from({ length: 7 }, (_, index) => rustle({ after: index * 0.045, length: 0.03, pitch: 2100 + (index % 2) * 400, sharp: 1.4, level: 0.09, fade: 4 }));
+
 /** A mark in pencil: two strokes for an X, one round one for an O. */
 export function pencilSound(mark) {
   if (mark === "X") {
