@@ -32,7 +32,7 @@ const APPS = {
       release("1.0", "2026-12-20", FIRST),
     ],
   },
-  calculator: { saves: "Your tape and the number in memory", releases: [release("2.0", "2026-12-26", "A roll of paper that keeps every sum, with room for a word beside each.", "Percent, a memory, a sign key and Undo.", "Split a bill, convert, and count the days between two dates.", "Soft key and paper sounds, with their own off switch."), release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
+  calculator: { saves: "Your tape and the number in memory", releases: [release("2.0", "2026-12-26", "A roll of paper that keeps every sum, with room for a word beside each.", "Percent, a memory, a sign key and Undo.", "Split a bill, convert, and count the days between two dates.", "Soft key and paper sounds."), release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
   internet: {
     saves: "The pages you keep, and which ones you’ve read",
     releases: [
@@ -56,7 +56,7 @@ const APPS = {
   "tic-tac-toe": {
     saves: "Your round and your scores",
     releases: [
-      release("1.3", "2026-12-26", "Pencil on paper: a sound for each mark, with its own off switch."),
+      release("1.3", "2026-12-26", "Pencil on paper: a sound for each mark."),
       release("1.2", "2026-12-25", "Play against the computer at Easy, Medium or Hard.", "Your round and scores are saved.", "Players take turns going first."),
       release("1.1", "2026-12-22", LOOK),
       release("1.0", "2026-12-20", FIRST),
@@ -67,7 +67,6 @@ const APPS = {
   falcon: {
     saves: "Your best score",
     releases: [
-      release("1.2", "2026-12-26", "Wingbeats, and wind that rises with your speed, with their own off switch."),
       release("1.1", "2026-12-25", "Pause and carry on. Falcon also pauses when you leave the window.", "Space works as soon as you start.", "Falcon faces the way it flies."),
       release("1.0", "2026-12-22", FIRST),
     ],
@@ -77,28 +76,28 @@ const APPS = {
     releases: [release("2.0", "2026-12-26", "A field, a scarecrow and some crows.", "Eight boxes of words, 192 in all, each with a clue you can ask for.", "Levels go by how hard a word is to guess, not how long it is.", "Set a word for someone else.", "The word you’re on is kept. Streaks are gone."), release("1.1", "2026-12-24", "Selected buttons are easy to read."), release("1.0", "2026-12-22", FIRST)],
   },
   bulletin: { saves: "Your pins, answers, pocket and who you follow, when you use it without an account", releases: [release("1.0", "2026-12-25", FIRST)] },
-  dice: { saves: "Your dice, recent rolls, games and best results", releases: [release("2.0", "2026-12-26", "A real table: shake the dice, throw them, and watch them settle.", "Keep some back and roll the rest.", "Four games: Pig, The Point, Shut the Box and Five Dice, on your own, against the computer or with a friend.", "A soft wooden sound, with its own off switch."), release("1.0", "2026-12-24", FIRST)] },
+  dice: { saves: "Your dice, recent rolls, games and best results", releases: [release("2.0", "2026-12-26", "A real table: shake the dice, throw them, and watch them settle.", "Keep some back and roll the rest.", "Four games: Pig, The Point, Shut the Box and Five Dice, on your own, against the computer or with a friend.", "A soft wooden sound as the dice land."), release("1.0", "2026-12-24", FIRST)] },
   chess: {
     saves: "Your current game, and your record against each level",
     releases: [
-      release("1.3", "2026-12-26", "Wooden sounds for moves, captures and check, with their own off switch."),
+      release("1.3", "2026-12-26", "Wooden sounds for moves, captures and check."),
       release("1.2", "2026-12-25", "Your wins, losses and draws against each level are kept.", "See every move, and step back through the game.", "See the pieces each side has taken, and who is ahead.", "Resign when a game is lost."),
       release("1.1", "2026-12-24", "Play against the computer at Easy, Medium or Hard, as White or Black.", "Turn the board round."),
       release("1.0", "2026-12-24", FIRST),
     ],
   },
-  roundhouse: { saves: "Your choices and each fighter's record", releases: [release("1.0", "2026-12-24", FIRST)] },
+  roundhouse: { saves: "Your choices and each fighter's record", releases: [release("1.1", "2026-12-26", "Gloves, canvas, and a bell for each round."), release("1.0", "2026-12-24", FIRST)] },
   exchange: {
     saves: "Your simulated market",
     releases: [release("2.0", "2026-12-26", "A trading floor, with a board, a morning paper and a bell.", "Nothing moves until you ring the bell.", "Stories in the paper are settled a few days later, and that’s what moves the prices.", "Some companies pay you for holding them.", "Your market carries on from the day it was on."), release("1.1", "2026-12-24", "Selected buttons are easy to read."), release("1.0", "2026-12-22", FIRST)],
   },
   mothlight: {
     saves: "Your best flight on each night",
-    releases: [release("1.4", "2026-12-26", "Soft wings, a bell for each light, and the sounds of the night, with their own off switch."), release("1.3", "2026-12-25", "Six nights to finish, with breezes, bats and swaying lanterns.", "Until morning: a flight that never ends.", "Land in the middle of a light to make it bright.", "Your best flights are kept."), release("1.2", "2026-12-24", FREE), release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)],
+    releases: [release("1.4", "2026-12-26", "Soft wings, a bell for each light, and the sounds of the night."), release("1.3", "2026-12-25", "Six nights to finish, with breezes, bats and swaying lanterns.", "Until morning: a flight that never ends.", "Land in the middle of a light to make it bright.", "Your best flights are kept."), release("1.2", "2026-12-24", FREE), release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)],
   },
   "last-kick": {
     saves: "Your progress and your best results",
-    releases: [release("1.3", "2026-12-25", "Seven places, from the back yard to one penalty under the lights.", "Wind, walls, bending the ball, and keepers who dive.", "All-new pixel artwork.", "Extra time: keep scoring until you miss three.", "Your progress and best results are kept."), release("1.2", "2026-12-24", FREE), release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)],
+    releases: [release("1.4", "2026-12-26", "The ball, the post and the net can be heard."), release("1.3", "2026-12-25", "Seven places, from the back yard to one penalty under the lights.", "Wind, walls, bending the ball, and keepers who dive.", "All-new pixel artwork.", "Extra time: keep scoring until you miss three.", "Your progress and best results are kept."), release("1.2", "2026-12-24", FREE), release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)],
   },
   "signal-room": {
     saves: "Your place in the case",

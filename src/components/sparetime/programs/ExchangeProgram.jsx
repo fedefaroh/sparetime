@@ -9,7 +9,7 @@ import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { companyById, money } from "@/lib/exchange-simulation";
 import { letDaysPass, loadExchange, ringBell, useExchangeStore } from "@/lib/exchange-store";
-import { bellSound } from "@/lib/system-sounds";
+import { bellSound } from "@/lib/game-sounds";
 
 const VIEWS = [["board", "The board"], ["paper", "The paper"], ["book", "Your book"]];
 

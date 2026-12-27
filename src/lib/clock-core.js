@@ -16,7 +16,6 @@ export const EMPTY = {
   timers: [], // { id, name, durationMs, status: running | paused | done, endAt, remainingMs, ringing }
   stopwatch: { status: "idle", startedAt: null, accumulatedMs: 0, laps: [] }, // laps: totals in ms
   hour24: false,
-  sound: true,
 };
 
 const moment = (value) => (Number.isFinite(value) && value > 0 ? value : null);
@@ -65,10 +64,9 @@ export function parseClock(raw) {
     }),
     stopwatch: status === "idle" ? EMPTY.stopwatch : { status, startedAt: status === "running" ? startedAt : null, accumulatedMs: length(watch.accumulatedMs), laps: (Array.isArray(watch.laps) ? watch.laps : []).filter((lap) => lap >= 0 && Number.isFinite(lap)).slice(0, MOST.laps) },
     hour24: data.hour24 === true,
-    sound: data.sound !== false,
   };
 }
-export const clockSaveText = ({ places, alarms, timers, stopwatch, hour24, sound }) => JSON.stringify({ version: 1, places, alarms, timers, stopwatch, hour24, sound });
+export const clockSaveText = ({ places, alarms, timers, stopwatch, hour24 }) => JSON.stringify({ version: 1, places, alarms, timers, stopwatch, hour24 });
 
 // ---- Alarms ----
 /** The first time this alarm's time of day comes round after `after`, here. */

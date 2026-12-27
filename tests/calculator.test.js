@@ -43,7 +43,7 @@ test("Calculator: undo takes back any press, a sum, and a torn-off roll", () => 
 
 test("Calculator: the tape and choices are kept; damage costs only what is damaged", () => {
   let desk = press(type("1+1= 5M"), { type: "word", id: 1, word: "Groceries" });
-  desk = press(desk, { type: "choose", choice: { sound: false, people: 4, tip: 18, kind: "weight", units: { weight: ["g", "oz"] } } });
+  desk = press(desk, { type: "choose", choice: { people: 4, tip: 18, kind: "weight", units: { weight: ["g", "oz"] } } });
   const back = parseDesk(deskText(desk));
   assert.deepEqual({ ...back, before: [], machine: null }, { ...desk, before: [], machine: null });
   assert.equal(displayText(back.machine), "0", "the display starts fresh");

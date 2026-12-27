@@ -3,7 +3,6 @@ import Convert from "@/components/sparetime/calculator/Convert";
 import Days from "@/components/sparetime/calculator/Days";
 import Machine from "@/components/sparetime/calculator/Machine";
 import Split from "@/components/sparetime/calculator/Split";
-import SoundSwitch from "@/components/sparetime/game/SoundSwitch";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { CALCULATOR_KEY, deskText, parseDesk, press } from "@/lib/calculator-desk";
@@ -43,7 +42,7 @@ function Desk({ bodyRef }) {
     latest.current = next;
     setDesk(next);
     if (deskText(next) !== deskText(now)) setSaved(writeStoredString(CALCULATOR_KEY, deskText(next)));
-    if (!next.sound || action.type === "word" || action.type === "choose") return;
+    if (action.type === "word" || action.type === "choose") return;
     if (next.tape.length > now.tape.length || action.type === "tear") paperSound(action.type === "tear");
     else keySound();
   }, []);
@@ -91,7 +90,6 @@ function Desk({ bodyRef }) {
       {view === "split" ? <Split desk={desk} start={start} onAction={act} /> : null}
       {view === "convert" ? <Convert desk={desk} start={start} onAction={act} /> : null}
       {view === "days" ? <Days onAction={act} /> : null}
-      {view === "sums" ? <div className="flex justify-center"><SoundSwitch on={desk.sound} onChange={(sound) => act({ type: "choose", choice: { sound } })} /></div> : null}
     </div>
   );
 }

@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import GameOverlay from "@/components/sparetime/game/GameOverlay";
-import SoundSwitch from "@/components/sparetime/game/SoundSwitch";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import Board from "@/components/sparetime/tictactoe/Board";
 import TicTacToeSetup from "@/components/sparetime/tictactoe/TicTacToeSetup";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
-import { useGameSound } from "@/hooks/useGameSound";
 import { lineSound, pencilSound, wipeSound } from "@/lib/game-sounds";
 import { readStoredString, writeStoredString } from "@/lib/storage";
 import {
@@ -49,7 +47,6 @@ function Game({ bodyRef }) {
   const [fresh, setFresh] = useState(choosing); // nothing to go back to yet
   const [saved, setSaved] = useState(true);
   const [resetting, setResetting] = useState(false);
-  const [sound, setSound] = useGameSound("tic-tac-toe");
   const [shownResult, setShownResult] = useState(null); // the finished game whose panel is open
 
   const { moves } = game;
@@ -63,10 +60,10 @@ function Game({ bodyRef }) {
   const answer = computer && turnOf(game) === "X" && game.moves.length ? game.moves.at(-1) : null;
 
   const update = (next) => {
-    if (sound && next.moves.length > moves.length) {
+    if (next.moves.length > moves.length) {
       pencilSound(turnOf(game));
       if (evaluate(boardOf(next)).winner) lineSound();
-    } else if (sound && moves.length && !next.moves.length) wipeSound();
+    } else if (moves.length && !next.moves.length) wipeSound();
     setGame(next);
     setResetting(false);
     setSaved(writeStoredString(TTT_KEY, saveText(next)));
@@ -161,7 +158,6 @@ function Game({ bodyRef }) {
           </>
         )}
       </div>
-      <SoundSwitch on={sound} onChange={setSound} />
       {saved ? null : <p role="alert" className="text-center text-sm">This game could not be saved on this device. It stays here only while Tic-Tac-Toe is open.</p>}
     </div>
   );

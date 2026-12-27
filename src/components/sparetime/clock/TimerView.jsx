@@ -59,7 +59,7 @@ export default function TimerView({ clock, now }) {
     <div className="grid gap-7 window-wide:grid-cols-2">
       <section aria-labelledby="clock-timers" className="space-y-2">
         <h3 id="clock-timers" className="text-[1.125rem] font-semibold">Your timers</h3>
-        <SoundNote sound={clock.sound} waiting={clock.timers.some(({ status }) => status === "running")} />
+        <SoundNote waiting={clock.timers.some(({ status }) => status === "running")} />
         {clock.timers.length ? <ul>{clock.timers.map((timer) => <Timer key={timer.id} timer={timer} now={now} hour24={clock.hour24} />)}</ul> : <p className="text-[15px] text-[var(--st-ink-soft)]">Nothing is running. You can have several at once, and they carry on if you close Clock or refresh.</p>}
       </section>
       <form onSubmit={submit} className="space-y-4">

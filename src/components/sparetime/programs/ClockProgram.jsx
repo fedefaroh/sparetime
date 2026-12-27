@@ -7,7 +7,7 @@ import StopwatchView from "@/components/sparetime/clock/StopwatchView";
 import TimerView from "@/components/sparetime/clock/TimerView";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { useNow } from "@/hooks/useNow";
-import { loadClock, setClockSound, setHour24, useClockStore } from "@/lib/clock-store";
+import { loadClock, setHour24, useClockStore } from "@/lib/clock-store";
 
 const VIEWS = [
   { id: "clock", label: "Clock", View: ClockFace, every: 250 },
@@ -33,7 +33,6 @@ export default function ClockProgram() {
 
   const menuItems = [
     { label: clock.hour24 ? "Use AM and PM" : "Use a 24-hour clock", onSelect: () => setHour24(!clock.hour24) },
-    { label: clock.sound ? "Turn Clock’s sound off" : "Turn Clock’s sound on", onSelect: () => setClockSound(!clock.sound) },
   ];
   return (
     <ProgramWindow title="Clock" menuItems={menuItems} onClose={closeProgram}>

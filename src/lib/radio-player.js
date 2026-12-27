@@ -2,6 +2,7 @@
 // with soft static between stations. The coordinator in playback.js decides when it plays.
 import { makeKit } from "./radio-kit.js";
 import { startStation } from "./radio-sounds.js";
+import { setRadioOn } from "./system-sounds.js";
 
 const AHEAD = 4; // seconds; a page in the background may only wake once a second
 const PUMP = 500; // ms
@@ -70,6 +71,7 @@ export function createRadioPlayer({ onMoment, onInterrupted }) {
       bus.connect(nodes.main);
       const mine = { bus, waits: [], station: startStation(ctx, bus, id, ctx.currentTime + 0.1) };
       run = mine;
+      setRadioOn(true);
       glide(bus.gain, 1, COME_IN);
       if (!hush) {
         const gain = ctx.createGain();
@@ -91,6 +93,7 @@ export function createRadioPlayer({ onMoment, onInterrupted }) {
     pause() {
       if (!run) return;
       endRun();
+      setRadioOn(false);
       const { gain, kit } = hush;
       hush = null;
       glide(gain.gain, 0, 0.1);

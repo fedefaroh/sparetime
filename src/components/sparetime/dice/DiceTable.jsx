@@ -3,7 +3,7 @@ import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { makeTablePainter } from "@/lib/dice-draw";
 import { TABLE, freeSpot, isMoving, layOut, shake, slideTo, step, throwDie, traySpot } from "@/lib/dice-table";
 import { readPalette } from "@/lib/mothlight-draw";
-import { knockSound } from "@/lib/system-sounds";
+import { knockSound } from "@/lib/game-sounds";
 
 const NAMES = ["", "One", "Two", "Three", "Four", "Five", "Six"];
 const HOLD = 200; // ms before a press on a die means picking it up, not keeping it
@@ -19,7 +19,7 @@ const someWay = () => ({ x: (Math.random() - 0.5) * 500, y: -380 });
  * `dice` is already what will be rolled. `onSettled` is called when they have come to rest.
  * With `onKeep`, each die is a button that keeps it back. With reduced motion dice simply land.
  */
-export default function DiceTable({ dice, kept, count, throws, rolling, canThrow, onThrow, onSettled, onKeep, sound, children }) {
+export default function DiceTable({ dice, kept, count, throws, rolling, canThrow, onThrow, onSettled, onKeep, children }) {
   const { reduceMotion } = useSparetime();
   const tray = Boolean(onKeep || kept);
   const canvasRef = useRef(null);
@@ -28,7 +28,7 @@ export default function DiceTable({ dice, kept, count, throws, rolling, canThrow
   const [spots, setSpots] = useState([]);
   const latest = useRef({});
   useEffect(() => {
-    latest.current = { onThrow, onSettled, canThrow, sound, tray, reduceMotion };
+    latest.current = { onThrow, onSettled, canThrow, tray, reduceMotion };
   });
 
   const paint = useCallback(() => {
@@ -54,7 +54,7 @@ export default function DiceTable({ dice, kept, count, throws, rolling, canThrow
       for (let i = 0; i < 2; i += 1) knock = Math.max(knock, step(now.dice, dt / 2, latest.current.tray));
       if (knock > 0.04 && time - knocked > 45) {
         knocked = time;
-        if (latest.current.sound) knockSound(knock);
+        knockSound(knock);
       }
       paint();
       if (now.hand || now.dice.some(isMoving)) {

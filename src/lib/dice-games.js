@@ -220,7 +220,7 @@ export function computerMove(id, game, nextByte) {
 // ---- All of them, and what is remembered about them.
 const START = { pig: newPig, point: newPoint, box: newBox, five: newFive };
 const RECORD = { best: null, wins: 0, losses: 0 };
-export const emptyGames = () => ({ sound: true, playing: { pig: null, point: null, box: null, five: null }, records: { pig: RECORD, point: RECORD, box: RECORD, five: RECORD } });
+export const emptyGames = () => ({ playing: { pig: null, point: null, box: null, five: null }, records: { pig: RECORD, point: RECORD, box: RECORD, five: RECORD } });
 
 /** Each player's number, and who has won: 0, 1, or null for a draw. Alone there is no one to beat. */
 export function resultOf(id, game) {
@@ -295,5 +295,5 @@ export function parseGames(raw) {
     // Starts as new.
   }
   const each = (read) => Object.fromEntries(Object.keys(GAMES).map((id) => [id, read(id)]));
-  return { sound: value?.sound !== false, playing: each((id) => readGame(id, value?.playing?.[id])), records: each((id) => readRecord(value?.records?.[id])) };
+  return { playing: each((id) => readGame(id, value?.playing?.[id])), records: each((id) => readRecord(value?.records?.[id])) };
 }

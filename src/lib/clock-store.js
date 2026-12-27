@@ -122,4 +122,3 @@ export const addLap = () => state.stopwatch.status === "running" && state.stopwa
 
 // ---- How it is shown and heard ----
 export const setHour24 = (hour24) => change({ hour24 });
-export const setClockSound = (sound) => change({ sound });

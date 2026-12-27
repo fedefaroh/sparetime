@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { CURSOR_IDS, DEFAULT_CURSOR, cursorToken } from "@/lib/cursors";
 import { NAME_KEY, cleanName } from "@/lib/person";
-import { setSoundOn } from "@/lib/system-sounds";
+import { ALL_SOUNDS, SOUND_KEY, parseSounds } from "@/lib/sound-settings";
+import { setSounds } from "@/lib/system-sounds";
 import { readStoredBool, readStoredString, writeStoredBool, writeStoredString } from "@/lib/storage";
 import { useAppearanceState } from "@/hooks/useAppearanceState";
 import { useProgramOrderState } from "@/hooks/useProgramOrderState";
@@ -14,7 +15,7 @@ const PreferencesContext = createContext(null);
 
 /**
  * Desktop preferences saved in this browser: the person's name, the cursor choice, the pointer
- * trail, system sounds, the appearance and the Program Library order. Cursor and appearance
+ * trail, what may be heard, the appearance and the Program Library order. Cursor and appearance
  * are applied on <html>, so the entrance, the environment, programs, system
  * pages and portaled menus all follow them.
  */
@@ -22,6 +23,7 @@ export function PreferencesProvider({ children }) {
   const [cursor, setCursorState] = useState(DEFAULT_CURSOR);
   const [trail, setTrailState] = useState(false);
   const [systemSounds, setSoundsState] = useState(true);
+  const [soundChoices, setChoicesState] = useState(ALL_SOUNDS);
   const [name, setNameState] = useState("");
 
   useEffect(() => {
@@ -29,10 +31,11 @@ export function PreferencesProvider({ children }) {
     if (CURSOR_IDS.includes(stored)) setCursorState(stored);
     setTrailState(readStoredBool(KEY_TRAIL) === true);
     setSoundsState(readStoredBool(KEY_SOUNDS) !== false);
+    setChoicesState(parseSounds(readStoredString(SOUND_KEY)));
     setNameState(cleanName(readStoredString(NAME_KEY)));
   }, []);
 
-  useEffect(() => setSoundOn(systemSounds), [systemSounds]);
+  useEffect(() => setSounds({ on: systemSounds, ...soundChoices }), [systemSounds, soundChoices]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -64,6 +67,12 @@ export function PreferencesProvider({ children }) {
     setSaveFailed(!writeStoredBool(KEY_SOUNDS, on === true));
   }, []);
 
+  const setSoundChoice = useCallback((choice) => {
+    const next = { ...soundChoices, ...choice };
+    setChoicesState(next);
+    setSaveFailed(!writeStoredString(SOUND_KEY, JSON.stringify(next)));
+  }, [soundChoices]);
+
   const setName = useCallback((raw) => {
     const next = cleanName(raw);
     setNameState(next);
@@ -84,11 +93,13 @@ export function PreferencesProvider({ children }) {
       cursor,
       trail,
       systemSounds,
+      soundChoices,
       name,
       saveFailed,
       setCursor,
       setTrail,
       setSystemSounds,
+      setSoundChoice,
       setName,
       restoreDefaults,
       appearance,
@@ -98,7 +109,7 @@ export function PreferencesProvider({ children }) {
       saveProgramOrder,
       restoreProgramOrder,
     }),
-    [cursor, trail, systemSounds, name, saveFailed, setCursor, setTrail, setSystemSounds, setName, restoreDefaults, appearance, resolvedAppearance, setAppearance, programOrder, saveProgramOrder, restoreProgramOrder],
+    [cursor, trail, systemSounds, soundChoices, name, saveFailed, setCursor, setTrail, setSystemSounds, setSoundChoice, setName, restoreDefaults, appearance, resolvedAppearance, setAppearance, programOrder, saveProgramOrder, restoreProgramOrder],
   );
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;
 }

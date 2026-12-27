@@ -71,7 +71,7 @@ test("timers and the stopwatch are read from moments, not counted", () => {
 });
 
 test("saving: everything comes back, and nonsense is left out", () => {
-  const clock = { ...EMPTY, places: ["Tokyo, Japan"], alarms: [alarm({ name: "Bread" })], timers: [timer()], stopwatch: { status: "running", startedAt: NOON, accumulatedMs: 3, laps: [1, 2] }, hour24: true, sound: false };
+  const clock = { ...EMPTY, places: ["Tokyo, Japan"], alarms: [alarm({ name: "Bread" })], timers: [timer()], stopwatch: { status: "running", startedAt: NOON, accumulatedMs: 3, laps: [1, 2] }, hour24: true };
   assert.deepEqual(parseClock(clockSaveText(clock)), clock);
   for (const raw of [null, "", "{", "[]", "3", "null", '{"places":3,"alarms":[null,{"id":"x","time":"25:00"}],"timers":[{"id":"x"}],"stopwatch":{"status":"running"}}', '{"places":["Nowhere"]}']) assert.deepEqual(parseClock(raw), EMPTY, String(raw));
 });
