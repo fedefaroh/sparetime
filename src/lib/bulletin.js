@@ -69,7 +69,7 @@ export const cleanWallpaper = (id) => oneOf(WALLPAPERS, id);
 
 // The games whose results can be shared. Results live on each person's device, so they are
 // told, not proved: nothing on Bulletin ranks them.
-const GAMES = new Set(["falcon", "hangman", "chess", "tic-tac-toe", "roundhouse", "mothlight", "last-kick", "signal-room", "dice", "exchange"]);
+const GAMES = new Set(["falcon", "hangman", "chess", "tic-tac-toe", "roundhouse", "mothlight", "last-kick", "signal-room", "dice", "cards", "exchange"]);
 // Things made here: 32 by 32, one bit each, as 256 hex digits. Never an image from outside.
 const MADE = new Set(["pixel-draw", "pattern-maker"]);
 const isMade = (text) => /^[0-9a-f]{256}$/.test(text ?? "") && /[^0]/.test(text);

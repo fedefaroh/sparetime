@@ -1,6 +1,7 @@
 // Every app as it looks inside, kept simple: one small Sparetime window, the same for all of them,
 // in front of the app's own cover, softened. Shown on the app's page in the App Store.
 import { blur } from "../../src/lib/misted-glass.js";
+import { CARD_W, drawCard } from "./deck.mjs";
 import { PixelBuffer, limb, mast, poly, ring, seeded, text } from "./kit.mjs";
 const W = 122, H = 84; // the inside of the window
 const [INK, DIM, MID, SOFT, PALE, PAPER] = [13, 84, 122, 163, 204, 247];
@@ -35,6 +36,13 @@ export const INSIDES = {
     const die = (x, y, pips) => { p.rect(x + 2, y + 2, 17, 17, DIM); box(p, x, y, 17, 17); for (const n of pips) p.rect(x + 3 + (n % 3) * 4, y + 3 + ((n / 3) | 0) * 4, 3, 3, INK); };
     die(12, 14, [0, 2, 4, 6, 8]); die(50, 11, [2, 4, 6]); die(33, 34, [0, 8]); die(21, 58, [0, 2, 3, 5, 6, 8]); die(43, 58, [0, 2, 3, 5, 6, 8]);
     for (let i = 0; i < 9; i += 1) { p.rect(84, 9 + i * 8, [16, 20, 14, 18, 12, 20, 16, 19, 13][i], 1, MID); p.rect(84, 13 + i * 8, 32, 1, PALE); if (i % 3 !== 1) text(p, 109, 7 + i * 8, ["12", "", "18", "25", "", "30", "24", "", "50"][i], INK); }
+  },
+  cards(p) {
+    p.wash(0, 0, W, H, 0.4);
+    // each card at a third of its size, so only its place and its suit are left
+    const put = (x, y, suit, rank) => { if (suit < 0) { box(p, x, y, 14, 20, DIM); p.rect(x + 2, y + 2, 10, 16, SOFT); p.rect(x + 3, y + 3, 8, 14, DIM); return; } const card = drawCard(suit, rank); box(p, x, y, 14, 20); for (let j = 0; j < 7; j += 1) for (let i = 0; i < 7; i += 1) if (card.pixels[(5 + j) * CARD_W + 14 + i + (rank === 10 ? 1 : 0)] === INK) { p.set(x + 3 + i, y + 3 + j, INK); p.set(x + 3 + i, y + 11 + j, y > 50 || rank > 6 ? INK : PAPER); } };
+    put(4, 4, -1); put(21, 4, 1, 9); for (const [i, suit] of [[0, 0], [1, 1], [2, 2]]) put(55 + i * 17, 4, suit, 2); p.rect(106, 4, 14, 20, SOFT); p.rect(107, 5, 12, 18, DIM);
+    [[0, [[0, 7]]], [1, [[1, 8], [2, 7]]], [2, [[2, 10]]], [2, [[3, 9], [0, 8], [1, 7]]], [3, [[1, 11]]], [3, [[0, 9], [3, 8]]], [4, [[2, 12]]]].forEach(([down, up], i) => { let y = 30; for (let k = 0; k < down; k += 1) { put(4 + i * 17, y, -1); y += 4; } for (const [suit, rank] of up) { put(4 + i * 17, y, suit, rank); y += 10; } });
   },
   chess(p) {
     p.wash(0, 0, W, H, 0.97); const at = (x, y) => [4 + x * 9, 6 + y * 9];

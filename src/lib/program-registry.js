@@ -11,6 +11,7 @@ const DiceProgram = lazyProgram(() => import("@/components/sparetime/programs/Di
 const ExchangeProgram = lazyProgram(() => import("@/components/sparetime/programs/ExchangeProgram"));
 const CalendarProgram = lazyProgram(() => import("@/components/sparetime/programs/CalendarProgram"));
 const CameraProgram = lazyProgram(() => import("@/components/sparetime/programs/CameraProgram"));
+const CardsProgram = lazyProgram(() => import("@/components/sparetime/programs/CardsProgram"));
 const ChessProgram = lazyProgram(() => import("@/components/sparetime/programs/ChessProgram"));
 const ClockProgram = lazyProgram(() => import("@/components/sparetime/programs/ClockProgram"));
 const InternetProgram = lazyProgram(() => import("@/components/sparetime/programs/InternetProgram"));
@@ -39,6 +40,7 @@ export const PROGRAM_COMPONENTS = {
   clock: ClockProgram,
   falcon: FalconProgram,
   hangman: HangmanProgram,
+  cards: CardsProgram,
   chess: ChessProgram,
   dice: DiceProgram,
   exchange: ExchangeProgram,

@@ -35,6 +35,7 @@ export const PROGRAM_AVAILABILITY = Object.freeze({
   falcon: INSTALLABLE,
   hangman: INSTALLABLE,
   dice: INSTALLABLE,
+  cards: INSTALLABLE,
   chess: INSTALLABLE,
   roundhouse: INSTALLABLE,
   exchange: INSTALLABLE,

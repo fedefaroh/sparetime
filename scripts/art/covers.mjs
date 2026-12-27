@@ -1,5 +1,6 @@
 // Every app's App Store cover: a scene somewhere in the valley outside Sparetime's
 // window, 160 by 120. The Alder Street mast is somewhere in each one.
+import { pip } from "./deck.mjs";
 import { PixelBuffer, limb, mast, poly, ring, seeded, text } from "./kit.mjs";
 const W = 160, H = 120;
 const land = (p, f, light, haze = 0.2) => { for (let x = 0; x < W; x++) { const t = f(x); for (let y = Math.round(t); y < H; y++) p.shade(x, y, light + ((y - t) / H) * haze); } };
@@ -151,6 +152,27 @@ export const COVERS = {
     cube([102, 55], [30, 7], [-3, 30], [15, -11], [3, 1, 5], 0.96);
     cube([24, 57], [42, 9], [3, 43], [21, -17], [5, 6, 4], 1);
     land(p, (x) => 113 + Math.sin(x * 0.09) * 2, 0.06, 0); for (let x = 0; x < W; x += 2) p.line(x, 114 + Math.sin(x * 0.09) * 2, x + (r() - 0.5) * 3, 109 + r() * 4, 13);
+  },
+  cards(p) {
+    // a house of cards, as tall as a house, standing on the hill on a still evening
+    p.wash(0, 0, W, H, (x, y) => 0.08 + (y / 84) * 0.62); const r = seeded(14);
+    for (let i = 0; i < 46; i++) p.set(r() * W, r() * 46, r() > 0.4 ? 247 : 163); p.disc(24, 22, 9, 247); p.disc(21, 20, 2, 204); p.disc(27, 26, 1, 204);
+    land(p, (x) => 74 + Math.sin(x * 0.045 + 2) * 6, 0.4, 0.1); mast(p, 146, 74, 36, 30);
+    for (const [x, w, h] of [[6, 9, 6], [17, 12, 8], [128, 10, 7]]) house(p, x, 82, w, h, 84, 13, 247);
+    land(p, (x) => 88 + Math.sin(x * 0.05 + 4) * 3, 0.2, 0); for (let i = 0; i < 26; i++) { const x = r() * W; if (x < 30 || x > 122) tree(p, x | 0, (90 + Math.sin(x * 0.05 + 4) * 3) | 0, 5 + r() * 7, 13); }
+    // a card laid onto any four corners: top left, top right, bottom left
+    const lay = (card, a, b, c) => { const u = [b[0] - a[0], b[1] - a[1]], v = [c[0] - a[0], c[1] - a[1]], det = u[0] * v[1] - u[1] * v[0], xs = [a[0], b[0], c[0], b[0] + v[0]], ys = [a[1], b[1], c[1], b[1] + v[1]]; for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++) for (let x = Math.floor(Math.min(...xs)); x <= Math.max(...xs); x++) { const dx = x + 0.5 - a[0], dy = y + 0.5 - a[1], s = (dx * v[1] - dy * v[0]) / det, t = (dy * u[0] - dx * u[1]) / det; if (s >= 0 && s < 1 && t >= 0 && t < 1) { const g = card.pixels[((t * card.height) | 0) * card.width + ((s * card.width) | 0)]; p.set(x, y, g); } } };
+    poly(p, [[34, 106], [130, 106], [152, 114], [54, 116]], 13);
+    const DX = 13, DY = -5, TALL = 25, HALF = 14, plain = (fill, edge) => { const q = new PixelBuffer(13, 25); q.rect(0, 0, 13, 25, edge); q.rect(1, 1, 11, 23, fill); return q; }, face = plain(247, 204), back = (() => { const q = plain(84, 204); for (let y = 3; y < 22; y++) for (let x = 3; x < 10; x++) if ((x + y) % 6 === 0 || (x - y + 30) % 6 === 0) q.set(x, y, 163); return q; })(), floors = [[104, 3, 40], [104 - TALL - 2, 2, 54], [104 - (TALL + 2) * 2, 1, 68]], faces = [0, 1, 2, 3, 0, 1]; let n = 0;
+    for (const [foot, count, x0] of floors) {
+      for (let i = 0; i < count; i++) { const x = x0 + i * HALF * 2, top = [x + HALF, foot - TALL]; // two leaning together
+        lay(back, [top[0], top[1]], [top[0] + DX, top[1] + DY], [x + HALF * 2, foot]); poly(p, [[x + 1, foot], [x + HALF, foot - TALL], [x + HALF * 2, foot]], 13);
+        lay(face, [top[0], top[1]], [top[0] + DX, top[1] + DY], [x, foot]); pip(p, faces[n++], Math.round((x + top[0] + DX) / 2) - 3, Math.round((foot + top[1] + DY) / 2) - 3); p.line(x, foot, top[0], top[1], 247); p.line(x + HALF * 2, foot, top[0], top[1], 204); }
+      if (count > 1) { const a = x0 + HALF - 3, b = x0 + (count * 2 - 1) * HALF + 3, y = foot - TALL - 1; poly(p, [[a, y], [b, y], [b + DX, y + DY], [a + DX, y + DY]], 204); p.rect(a, y, b - a, 1, 247); p.rect(a, y + 1, b - a, 1, 13); }
+    }
+    // the ones still to go up
+    lay(face, [16, 95], [30, 99], [5, 112]); pip(p, 3, 15, 102); lay(back, [133, 95], [147, 99], [122, 112]);
+    land(p, (x) => 116 + Math.sin(x * 0.09) * 1.5, 0.05, 0); for (let x = 0; x < W; x += 2) p.line(x, 117, x + (r() - 0.5) * 3, 111 + r() * 4, 13);
   },
   mothlight(p) {
     p.wash(0, 0, W, H, (x, y) => 0.05 + Math.max(0, 0.86 - (Math.hypot(x - 42, y - 50) / 84) ** 0.8));

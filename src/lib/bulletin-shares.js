@@ -3,6 +3,7 @@
 import { SHARED_TEXT, SHARED_TITLE, lengthOf } from "./bulletin.js";
 import { CHESS_RECORDS_KEY, parseRecords as parseChess } from "./chess-records.js";
 import { LEVEL_NAMES } from "./chess-logic.js";
+import { CARDS_KEY, GAMES as CARD_GAMES, parseCards } from "./cards-saved.js";
 import { DICE_KEY, parseDice, total } from "./dice-logic.js";
 import { accountValue, normalizeSimulation } from "./exchange-simulation.js";
 import { HANGMAN_KEY, boxesDone, parseHangman } from "./hangman-logic.js";
@@ -60,6 +61,11 @@ const RESULTS = {
   "last-kick"(read) {
     const records = parseKicks(read(LASTKICK_RECORDS_KEY));
     return CHAPTERS.filter(({ id }) => isDone(records, id)).reverse().map(({ name }) => `Finished ${name}`);
+  },
+  cards(read) {
+    const { records } = parseCards(read(CARDS_KEY));
+    const { best } = records.golf;
+    return [...Object.keys(records).filter((kind) => kind !== "golf" && records[kind].won > 0).map((kind) => `Won ${records[kind].won} ${records[kind].won === 1 ? "game" : "games"} of ${CARD_GAMES[kind]}`), ...(best === null ? [] : [best === 0 ? "Cleared a round of Golf" : `Golf, ${best} left`])];
   },
   dice(read) {
     return parseDice(read(DICE_KEY)).rolls.slice(0, 5).map((roll) => `Rolled ${roll.join(", ")}${roll.length > 1 ? `. That’s ${total(roll)}` : ""}`);

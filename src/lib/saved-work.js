@@ -8,6 +8,7 @@ import { CALENDAR_KEY, countDays, parseCalendar } from "./calendar-store.js";
 import { CHESS_KEY, outcome, parseChess } from "./chess-logic.js";
 import { CHESS_RECORDS_KEY, parseRecords as parseChessRecords } from "./chess-records.js";
 import { CLOCK_KEY, parseClock } from "./clock-core.js";
+import { CARDS_KEY, isUnderWay as isCardsUnderWay, parseCards } from "./cards-saved.js";
 import { GAMES_KEY, parseGames } from "./dice-games.js";
 import { DICE_KEY, parseDice } from "./dice-logic.js";
 import { normalizeSimulation } from "./exchange-simulation.js";
@@ -108,6 +109,12 @@ const LINES = {
   calculator(read) {
     const { tape, memory } = parseDesk(read(CALCULATOR_KEY));
     return both(tape.length > 0 && `${some(tape.length, "sum", "sums")} on the tape`, memory !== null && "a number in memory");
+  },
+  cards(read) {
+    const { games, records } = parseCards(read(CARDS_KEY));
+    const open = Object.entries(games).filter(([kind, game]) => isCardsUnderWay(kind, game)).length;
+    const results = Object.values(records).some(({ won = 0, lost = 0, best = null }) => won + lost > 0 || best !== null);
+    return both(open > 0 && some(open, "game in progress", "games in progress"), results && "your results");
   },
   dice(read) {
     const { playing, records } = parseGames(read(GAMES_KEY));
