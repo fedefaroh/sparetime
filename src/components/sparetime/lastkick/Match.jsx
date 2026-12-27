@@ -6,6 +6,7 @@ import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { useGameLoop } from "@/hooks/useGameLoop";
 import { EXTRA_TIME, LAST, findChapter } from "@/lib/lastkick-chapters";
 import { CANVAS, drawKick } from "@/lib/lastkick-draw";
+import { ballSound, kickMoment, kickSound } from "@/lib/game-sounds";
 import { VIEW_W, aimAt, ballsLeft, cancelCharge, kick, setBend, startCharge, step, stepAim, windAt } from "@/lib/lastkick-engine";
 
 const some = (number, one, many) => `${number} ${number === 1 ? one : many}`;
@@ -94,6 +95,8 @@ export default function Match({ run, startPaused, best, onResult, onAgain, onNex
       step(run);
       if (run.phase !== settled.current) {
         settled.current = run.phase;
+        if (run.phase === "flight") kickSound();
+        else if (run.phase === "result") ballSound(kickMoment(run.shot, run.spec.id));
         if (run.phase === "result" || run.phase === "complete") onResult(run);
       }
       sync();

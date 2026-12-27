@@ -14,7 +14,7 @@ import { ringSound, wakeSound } from "@/lib/system-sounds";
 export default function ClockWatch() {
   const clock = useClockStore();
   const { isInstalled } = useInstalledPrograms();
-  const { systemSounds } = usePreferences();
+  const { systemSounds, soundChoices } = usePreferences();
   const { entered } = useSparetime();
   const workerRef = useRef(null);
   const here = clock.ready && isInstalled("clock");
@@ -68,7 +68,7 @@ export default function ClockWatch() {
       ]
     : [];
   const count = ringing.length;
-  const loud = count > 0 && clock.sounding && clock.sound && systemSounds;
+  const loud = count > 0 && clock.sounding && systemSounds && soundChoices.alarms;
   useEffect(() => (loud ? ringSound() : undefined), [loud, count]);
 
   // The tab says so too, for someone looking at another one.

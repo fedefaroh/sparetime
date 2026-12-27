@@ -149,12 +149,13 @@ function act(fighter, foe, input) {
   }
 }
 
-function travel(fighter) {
+function travel(fighter, events) {
   if (fighter.air) {
     fighter.vy -= GRAVITY;
     fighter.y += fighter.vy;
     if (fighter.y <= 0) {
       Object.assign(fighter, { y: 0, vy: 0, air: false });
+      if (fighter.state === "down" || fighter.state === "ko") events.push({ type: "floor", side: fighter.side });
       if (fighter.state === "jump" || fighter.state === "strike") enter(fighter, "idle");
     }
   }
@@ -306,7 +307,7 @@ export function step(match, inputs) {
   const [a, b] = match.fighters;
   act(a, b, a.held);
   act(b, a, b.held);
-  match.fighters.forEach(travel);
+  match.fighters.forEach((fighter) => travel(fighter, events));
   separate(match.fighters);
   if (fighting) {
     resolveAttacks(match, events);

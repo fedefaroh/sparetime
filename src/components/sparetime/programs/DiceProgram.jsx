@@ -1,7 +1,6 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import Game from "@/components/sparetime/dice/Game";
 import Roll from "@/components/sparetime/dice/Roll";
-import SoundSwitch from "@/components/sparetime/game/SoundSwitch";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { GAMES, GAMES_KEY, parseGames } from "@/lib/dice-games";
@@ -46,10 +45,9 @@ function Dice({ bodyRef }) {
             <button key={id} type="button" aria-current={view === id ? "page" : undefined} onClick={() => { setView(id); bodyRef.current?.scrollTo({ top: 0 }); }} className="st-hand st-view-tab">{name}</button>
           ))}
         </nav>
-        <SoundSwitch on={all.sound} onChange={(sound) => changeGames({ ...all, sound })} className="-ml-2.5 window-wide:ml-0" />
       </div>
       {saved ? null : <p role="status" className="text-[15px]">This device isn’t saving, so this lasts only until you leave.</p>}
-      {view === "roll" ? <Roll state={state} onChange={keep(DICE_KEY, setState)} sound={all.sound} /> : <Game key={view} id={view} all={all} onChange={changeGames} sound={all.sound} />}
+      {view === "roll" ? <Roll state={state} onChange={keep(DICE_KEY, setState)} /> : <Game key={view} id={view} all={all} onChange={changeGames} />}
     </div>
   );
 }

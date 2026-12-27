@@ -53,7 +53,7 @@ export default function AlarmView({ clock, now }) {
       <section aria-labelledby="clock-alarms" className="space-y-2">
         <h3 id="clock-alarms" className="text-[1.125rem] font-semibold">Your alarms</h3>
         <p className="text-[15px] text-[var(--st-ink-soft)]">Alarms ring only while Sparetime is open in a tab and this device is awake. Don’t rely on one for anything you can’t miss.</p>
-        <SoundNote sound={clock.sound} waiting={clock.alarms.some(({ on, again }) => on || again)} />
+        <SoundNote waiting={clock.alarms.some(({ on, again }) => on || again)} />
         <ul>{[...clock.alarms].sort((a, b) => a.time.localeCompare(b.time)).map((alarm) => <Alarm key={alarm.id} alarm={alarm} now={now} hour24={clock.hour24} onChange={change} />)}</ul>
       </section>
       <form onSubmit={submit} className="space-y-4">

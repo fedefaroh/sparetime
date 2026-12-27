@@ -7,7 +7,7 @@ const COUNTS = Array.from({ length: MAX_DICE }, (_, index) => index + 1);
 const rollOf = ({ rolls, count }) => (rolls[0]?.length === count ? rolls[0] : null);
 
 /** Plain dice: choose how many, throw them, keep any back, and see the total. */
-export default function Roll({ state, onChange, sound }) {
+export default function Roll({ state, onChange }) {
   const { throws, rolling, shown, start, settled } = useThrow(state);
   const [kept, setKept] = useState([]);
   const dice = rollOf(state);
@@ -40,7 +40,7 @@ export default function Roll({ state, onChange, sound }) {
           ))}
         </div>
         <DiceTable
-          dice={dice} kept={holding} count={state.count} throws={throws} rolling={rolling} canThrow={canThrow} sound={sound}
+          dice={dice} kept={holding} count={state.count} throws={throws} rolling={rolling} canThrow={canThrow}
           onThrow={next} onSettled={settled} onKeep={(index) => setKept((now) => Array.from({ length: state.count }, (_, at) => Boolean(now[at]) !== (at === index)))}
         />
         <p role="status" className="flex min-h-[2.75rem] items-baseline justify-center gap-3 text-center">

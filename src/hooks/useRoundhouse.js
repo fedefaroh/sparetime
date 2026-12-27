@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useGameLoop } from "@/hooks/useGameLoop";
+import { fightSound } from "@/lib/game-sounds";
 import { createComputer } from "@/lib/roundhouse-computer";
 import { VIEW, addMarks, createView, drawFight } from "@/lib/roundhouse-draw";
 import { NO_INPUT, TICKS, createMatch, findFighter, step } from "@/lib/roundhouse-engine";
@@ -57,6 +58,7 @@ export function useRoundhouse({ fighter, opponent, level, still, onOver }) {
     onStep: () => {
       const events = step(match, [inputFor(0), computer ? computer(match, 1) : inputFor(1)]);
       addMarks(view, events);
+      fightSound(events);
       const ended = events.find(({ type }) => type === "match");
       if (ended) onOver(ended.winner);
     },

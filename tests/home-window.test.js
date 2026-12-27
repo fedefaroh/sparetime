@@ -143,14 +143,14 @@ test("library: folded groups are remembered; damaged text gives the default; Sys
 // ---------- Sound and motion ----------
 
 test("sound: silent when switched off, and never a reason to fail", async () => {
-  const { setSoundOn, wakeSound, openSound, closeSound, paneSound } = await import("../src/lib/system-sounds.js");
+  const { setSounds, wakeSound, openSound, closeSound, paneSound } = await import("../src/lib/system-sounds.js");
   let made = 0;
   globalThis.window = { AudioContext: class { constructor() { made += 1; throw new Error("no audio"); } } };
-  setSoundOn(false);
+  setSounds({ on: false });
   openSound();
   assert.equal(wakeSound(), null);
   assert.equal(made, 0, "off never touches audio");
-  setSoundOn(true);
+  setSounds({ on: true });
   assert.doesNotThrow(() => { openSound(); closeSound(); paneSound(0); });
   assert.ok(made > 0);
   delete globalThis.window;

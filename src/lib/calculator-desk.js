@@ -9,7 +9,7 @@ const WORD_LIMIT = 40;
 const SUM_LIMIT = 400;
 const STEPS_BACK = 60;
 
-export const emptyDesk = () => ({ machine: INITIAL, tape: [], memory: null, sound: true, people: 2, tip: 0, kind: "cooking", units: {}, before: [] });
+export const emptyDesk = () => ({ machine: INITIAL, tape: [], memory: null, people: 2, tip: 0, kind: "cooking", units: {}, before: [] });
 
 const back = ({ machine, tape, memory }) => ({ machine, tape, memory });
 /** Puts a line on the paper. The oldest go once the roll is long. */
@@ -57,7 +57,7 @@ export function press(desk, action) {
   return next === desk ? desk : { ...next, before: [...desk.before, back(desk)].slice(-STEPS_BACK) };
 }
 
-export const deskText = ({ tape, memory, sound, people, tip, kind, units }) => JSON.stringify({ tape, memory, sound, people, tip, kind, units });
+export const deskText = ({ tape, memory, people, tip, kind, units }) => JSON.stringify({ tape, memory, people, tip, kind, units });
 
 const isLine = (line) => Number.isInteger(line?.id) && line.id > 0 && typeof line.sum === "string" && line.sum.length <= SUM_LIMIT && Number.isFinite(line.answer) && typeof line.word === "string";
 /** What was saved. Damaged parts are left out one at a time, so one bad line doesn't lose the roll. */
@@ -76,7 +76,6 @@ export function parseDesk(raw) {
     ...desk,
     tape: tape.slice(-TAPE_LIMIT).map(({ id, sum, answer, word }) => ({ id, sum, answer, word: word.slice(0, WORD_LIMIT) })),
     memory: Number.isFinite(value.memory) && value.memory !== 0 ? value.memory : null,
-    sound: value.sound !== false,
     people: Number.isInteger(value.people) && value.people >= 1 && value.people <= 99 ? value.people : desk.people,
     tip: Number.isFinite(value.tip) && value.tip >= 0 && value.tip <= 100 ? value.tip : desk.tip,
     kind: Object.hasOwn(UNITS, value.kind) ? value.kind : desk.kind,

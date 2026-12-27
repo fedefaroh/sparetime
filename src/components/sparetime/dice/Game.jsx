@@ -32,7 +32,7 @@ function endOf(id, game, names) {
 }
 
 /** One of the games: choosing who to play, or the table with its board. */
-export default function Game({ id, all, onChange, sound }) {
+export default function Game({ id, all, onChange }) {
   const game = all.playing[id];
   const [choosing, setChoosing] = useState(game === null);
   const rootRef = useRef(null);
@@ -54,12 +54,12 @@ export default function Game({ id, all, onChange, sound }) {
           onStart={(who) => { onChange(startGame(all, id, who)); choose(false); }}
           onCancel={game ? () => choose(false) : undefined}
         />
-      ) : <Play id={id} all={all} game={game} onChange={onChange} onChoose={() => choose(true)} sound={sound} />}
+      ) : <Play id={id} all={all} game={game} onChange={onChange} onChoose={() => choose(true)} />}
     </div>
   );
 }
 
-function Play({ id, all, game, onChange, onChoose, sound }) {
+function Play({ id, all, game, onChange, onChoose }) {
   const { throws, rolling, shown, start, settled } = useThrow(game);
   const names = namesOf(game);
   const computer = computersTurn(shown);
@@ -116,7 +116,7 @@ function Play({ id, all, game, onChange, onChoose, sound }) {
   const table = (
     <DiceTable
       dice={diceOf[id](game)} kept={id === "five" ? game.kept : undefined} count={id === "pig" ? 1 : id === "five" ? 5 : game.dice?.length ?? 2}
-      throws={throws} rolling={rolling} canThrow={canThrow} sound={sound} onThrow={() => throwDice()} onSettled={() => { settled(); setLandedAt(Date.now()); }}
+      throws={throws} rolling={rolling} canThrow={canThrow} onThrow={() => throwDice()} onSettled={() => { settled(); setLandedAt(Date.now()); }}
       onKeep={id === "five" && mine && game.thrown < THROWS ? (index) => move(fiveKeep(game, index)) : undefined}
     >
       {over ? (

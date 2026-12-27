@@ -1,7 +1,7 @@
 // Sounds that keep going under a game: moving air, a wing held fluttering, rain, and insects at
 // night. Each starts silent, is turned up and down with `set`, and fades away with `stop`.
 // No React.
-import { wakeSound } from "./system-sounds.js";
+import { outFor, wakeSound } from "./system-sounds.js";
 
 const NOTHING = Object.freeze({ set() {}, stop() {} });
 const buffers = new WeakMap();
@@ -26,7 +26,7 @@ function loop(audio, buffer, filter) {
   volume.gain.value = 0;
   if (filter) source.connect(filter).connect(volume);
   else source.connect(volume);
-  volume.connect(audio.destination);
+  volume.connect(outFor(audio, "games"));
   source.start(audio.currentTime);
   // Called up to 60 times a second, so only a change worth hearing is passed on.
   const move = (param, name, to, smooth) => {
@@ -49,7 +49,7 @@ function loop(audio, buffer, filter) {
 
 /** Moving air. `flutter` beats it that many times a second, like small wings. */
 export function airBed({ pitch, sharp = 0.8, flutter = 0 }) {
-  const audio = wakeSound();
+  const audio = wakeSound("games");
   if (!audio) return NOTHING;
   const filter = audio.createBiquadFilter();
   filter.type = "bandpass";
@@ -63,7 +63,7 @@ export function airBed({ pitch, sharp = 0.8, flutter = 0 }) {
 
 /** Two crickets a little apart in pitch and time, with room between their chirps. */
 export function cricketBed() {
-  const audio = wakeSound();
+  const audio = wakeSound("games");
   if (!audio) return NOTHING;
   return loop(audio, made(audio, "crickets", 9, (data, rate) => {
     const chirp = (at, pitch, loud) => {

@@ -12,8 +12,8 @@ import { NOTES_KEY, parseNotebook } from "./notes-store.js";
 import { NAME_KEY } from "./person.js";
 import { PROGRAM_ORDER_KEY } from "./program-order.js";
 import { RADIO_KEY } from "./radio-stations.js";
-import { QUIET_KEY } from "./game-quiet.js";
 import { SAVED_DATA } from "./saved-data.js";
+import { SOUND_KEY } from "./sound-settings.js";
 import { UNREADABLE, savedWork } from "./saved-work.js";
 
 const APP = "sparetime-backup";
@@ -28,7 +28,7 @@ export const SETTINGS_KEYS = [
   SHELF_KEY,
   RADIO_KEY,
   "sparetime.system-sounds",
-  QUIET_KEY,
+  SOUND_KEY,
   "sparetime.reduce-motion",
   "sparetime.cursor",
   "sparetime.cursor-trail",

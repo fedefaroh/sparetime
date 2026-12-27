@@ -5,7 +5,7 @@ import Word from "@/components/sparetime/hangman/Word";
 import ShareToBulletin from "@/components/sparetime/ShareToBulletin";
 import { LEVELS, anotherWord, askClue, boxName, canAsk, clueOf, entryOf, guessLetter, standing } from "@/lib/hangman-logic";
 import { playHangman } from "@/lib/hangman-store";
-import { letterSound, wordSound } from "@/lib/system-sounds";
+import { letterSound, wordSound } from "@/lib/game-sounds";
 
 const COUNT = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"];
 

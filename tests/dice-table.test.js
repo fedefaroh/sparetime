@@ -145,8 +145,8 @@ test("the games: saved, damaged, played again and written down", () => {
     assert.equal(all.records[id].best, best);
   }
   assert.deepEqual(parseGames(JSON.stringify(all)), all);
-  const bad = parseGames(JSON.stringify({ sound: false, playing: { pig: { ...newPig("easy"), scores: [1] }, box: { ...newBox("alone"), open: [3, 2] }, five: { ...newFive("nobody") } }, records: { pig: { best: -1, wins: "4" } } }));
-  assert.deepEqual(bad, { ...emptyGames(), sound: false });
+  const bad = parseGames(JSON.stringify({ playing: { pig: { ...newPig("easy"), scores: [1] }, box: { ...newBox("alone"), open: [3, 2] }, five: { ...newFive("nobody") } }, records: { pig: { best: -1, wins: "4" } } }));
+  assert.deepEqual(bad, emptyGames());
   assert.deepEqual(Object.keys(GAMES), Object.keys(bad.playing));
 });
 
