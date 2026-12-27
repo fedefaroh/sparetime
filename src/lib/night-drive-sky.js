@@ -1,12 +1,13 @@
 // The time and the weather in Night Drive: what they let you see, and how the road holds. No React.
 
-// top and low: how light the sky is overhead and at the horizon. dark: what can be seen with no lamp.
+// top and low: how light the sky is overhead and at the horizon. eyes: how much more you make out on the
+// road once you're used to it. dark: what can be seen with no lamp.
 // haze: what the distance turns into. lit: how many windows still have somebody up.
 const TIME = {
-  dusk: { name: "Dusk", about: "The last of the light", top: 0.17, low: 0.62, dark: 0.33, haze: 0.32, stars: 0.12, moon: 0, sun: 0.34, sunAt: 4.1, lit: 0.85 },
-  night: { name: "Night", about: "Your headlights and the lamps", top: 0.05, low: 0.19, dark: 0.115, haze: 0.11, stars: 1, moon: 1, sun: 0, sunAt: 4.1, lit: 0.6 },
-  late: { name: "The small hours", about: "Dark, and nobody up", top: 0.03, low: 0.115, dark: 0.078, haze: 0.07, stars: 1, moon: 0, sun: 0, sunAt: 0.9, lit: 0.14 },
-  dawn: { name: "First light", about: "Gray, and getting lighter", top: 0.3, low: 0.78, dark: 0.46, haze: 0.45, stars: 0.05, moon: 0, sun: 0.32, sunAt: 0.9, lit: 0.3 },
+  dusk: { name: "Dusk", about: "The last of the light", top: 0.2, low: 0.74, eyes: 0.3, dark: 0.33, haze: 0.32, stars: 0.12, moon: 0, sun: 0.34, sunAt: 4.1, lit: 0.85 },
+  night: { name: "Night", about: "Your headlights and the lamps", top: 0.05, low: 0.19, eyes: 0.42, dark: 0.115, haze: 0.11, stars: 1, moon: 1, sun: 0, sunAt: 4.1, lit: 0.6 },
+  late: { name: "The small hours", about: "Dark, and nobody up", top: 0.03, low: 0.115, eyes: 0.36, dark: 0.078, haze: 0.07, stars: 1, moon: 0, sun: 0, sunAt: 0.9, lit: 0.14 },
+  dawn: { name: "First light", about: "Gray, and getting lighter", top: 0.3, low: 0.78, eyes: 0.22, dark: 0.46, haze: 0.45, stars: 0.05, moon: 0, sun: 0.32, sunAt: 0.9, lit: 0.3 },
 };
 // clear: metres before the air hides most of it. cover: how much of the light in the sky gets through.
 const WEATHER = {
@@ -32,7 +33,7 @@ export function airOf(time = "night", weather = "rain") {
   return {
     top: through(at.top, TOP) + sky.thick * 0.3, low: through(at.low, LOW) + sky.thick * 0.55,
     dark: through(at.dark, TIME.night.dark) + sky.snow * 0.09, haze: through(at.haze, TIME.night.haze) + sky.thick * (0.6 + at.low),
-    stars: at.stars * sky.open, moon: at.moon * sky.open, sun: at.sun * sky.cover, sunAt: at.sunAt, lit: at.lit,
+    eyes: at.eyes * (sky.clear < 90 ? 0.8 : 1), stars: at.stars * sky.open, moon: at.moon * sky.open, sun: at.sun * sky.cover, sunAt: at.sunAt, lit: at.lit,
     clear: sky.clear, wet: sky.wet, rain: sky.rain, snow: sky.snow, flash: sky.flash,
   };
 }

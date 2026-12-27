@@ -2,7 +2,7 @@
 import { drawDrive } from "./night-drive-draw";
 import { Light } from "./night-drive-light";
 
-const [TALL, TIMES_LARGER] = [270, 4];
+const [TALL, TIMES_LARGER] = [360, 3];
 
 /** `width` is how many times wider than tall. Resolves once the file is on its way; throws if it can't be made. */
 export async function savePicture({ drive, camera, inside, others, radio, width, name }) {

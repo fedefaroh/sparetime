@@ -11,7 +11,7 @@ import { airBed, engineBed } from "@/lib/game-beds";
 import { carAir, crashSound, lampBreakSound, lapSound, thunderSound } from "@/lib/game-sounds";
 import { KNOCK, carOf } from "@/lib/night-drive";
 import { dashParts } from "@/lib/night-drive-dash";
-import { createCamera, drawDrive, follow } from "@/lib/night-drive-draw";
+import { createCamera, drawDrive, follow, dashGrain } from "@/lib/night-drive-draw";
 import { Light } from "@/lib/night-drive-light";
 import { savePicture } from "@/lib/night-drive-photo";
 import { findRoad, homeOf, nameAt } from "@/lib/night-drive-roads";
@@ -21,7 +21,8 @@ import { changeWorld, gapNow, othersOf, stepTrip, toBeat } from "@/lib/night-dri
 import { recallRadio, selectStation, toggleRadio, useRadio } from "@/lib/playback";
 import { STATIONS, stationIndex } from "@/lib/radio-stations";
 
-const PIXELS = 57_600; // about how many the picture is drawn with, whatever its size on screen
+const PIXELS = [180_000, 100_000, 57_600]; // about how many the picture is drawn with, whatever its size on screen
+const [TIMED, TOO_LONG] = [90, 11]; // so many pictures, taking this many ms each, and it moves on to fewer pixels
 const WORDS_LAST = 5000; // ms a line of news stays
 const AN_HOUR = 60 * 75; // steps before the time moves on, when you've let it
 
@@ -59,7 +60,8 @@ export default function Drive({ trip, startPaused, inside, sky, rules, driver = 
   useEffect(recallRadio, []);
 
   // Whole pixels, as near as they come to the same number of them on any screen.
-  const scale = size ? Math.max(1, Math.round(Math.sqrt((size.width * size.height) / PIXELS))) : 1;
+  const [plain, setPlain] = useState(0); // how much simpler the picture is, on a machine that needs it
+  const scale = size ? Math.max(1, Math.round(Math.sqrt((size.width * size.height) / PIXELS[plain]))) : 1;
   const [width, height] = size ? [Math.max(120, Math.ceil(size.width / scale)), Math.max(120, Math.ceil(size.height / scale))] : [320, 180];
   const picture = useMemo(() => new Light(width, height), [width, height]);
 
@@ -67,11 +69,19 @@ export default function Drive({ trip, startPaused, inside, sky, rules, driver = 
     () => (hasRadio ? { on: radio.playing, name: radio.station.name, dial: stationIndex(radio.stationId) / (STATIONS.length - 1) } : null),
     [hasRadio, radio.playing, radio.station, radio.stationId],
   );
+  const spent = useRef({ count: 0, sum: 0 });
   const draw = useCallback(() => {
     const context = canvasRef.current?.getContext("2d");
     if (!context) return;
+    const from = performance.now();
     drawDrive(picture, drive, camera, { inside, still: reduceMotion, radio: dash, others: othersOf(trip) });
     picture.show(context);
+    const taken = spent.current;
+    taken.sum += performance.now() - from;
+    taken.count += 1;
+    if (taken.count < TIMED) return;
+    if (taken.sum / TIMED > TOO_LONG) setPlain((step) => Math.min(PIXELS.length - 1, step + 1));
+    spent.current = { count: 0, sum: 0 };
   }, [picture, drive, trip, camera, inside, reduceMotion, dash]);
   useEffect(() => {
     follow(camera, drive, reduceMotion);
@@ -186,7 +196,8 @@ export default function Drive({ trip, startPaused, inside, sky, rules, driver = 
     setState("driving");
     canvasRef.current?.focus({ preventScroll: true });
   };
-  const box = dashParts(width, height).radio;
+  const grain = dashGrain(width, height);
+  const box = Object.fromEntries(Object.entries(dashParts(Math.ceil(width / grain), Math.ceil(height / grain)).radio).map(([part, value]) => [part, value * grain]));
   const key = (left, wide) => ({ left: left * scale, top: box.y * scale, width: wide * scale, height: box.height * scale });
 
   return (

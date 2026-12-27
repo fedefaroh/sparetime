@@ -2,8 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CARS, CAR_LIST, createDrive, milesAnHour, speedOf, step } from "../src/lib/night-drive.js";
 import { HALF_ROAD, ROADS, SEG, VERGE, along, nameAt, slopeAt } from "../src/lib/night-drive-roads.js";
-import { createCamera, drawDrive, follow } from "../src/lib/night-drive-draw.js";
+import { createCamera, dashGrain, drawDrive, follow } from "../src/lib/night-drive-draw.js";
 import { KINDS, drawPlace } from "../src/lib/night-drive-places.js";
+import { PLANTS, drawSprite, plant } from "../src/lib/night-drive-scenery.js";
 import { dashParts } from "../src/lib/night-drive-dash.js";
 import { Light } from "../src/lib/night-drive-light.js";
 import { BODY_IDS } from "../src/lib/night-drive-body.js";
@@ -69,10 +70,10 @@ test("every part of every road has a name, and what stands by it stands clear", 
     road.names.forEach(([from], i) => assert.ok(from < road.length && (!i || from > road.names[i - 1][0]), road.id));
     assert.ok(road.checks.length === 3 && road.checks.every((at, i) => at > (road.checks[i - 1] ?? 0) && at < road.length));
     assert.equal(new Set(road.starts.map((at) => nameAt(road, at))).size, 4, `${road.id}: four different places to start`);
-    // Nothing is built on a bank or over a drop.
+    // Nothing is built on a bank or over a drop, but for what stands well out in the sea.
     for (const [i, things] of Object.entries(road.landmarks)) for (const { kind, out } of things) {
       assert.ok(KINDS.includes(kind) && Math.abs(out) > HALF_ROAD + VERGE, `${road.id}: ${kind} is off the road`);
-      assert.ok(Math.abs(road.land[out > 0 ? 1 : 0][i]) < 0.6, `${road.id}: ${kind} at ${i * SEG}`);
+      assert.ok(Math.abs(road.land[out > 0 ? 1 : 0][i]) < 0.6 || (road.sea[out > 0 ? 1 : 0][i] && Math.abs(out) > 30), `${road.id}: ${kind} at ${i * SEG}`);
     }
   }
 });
@@ -133,6 +134,53 @@ test("a careful driver gets round clean; more nerve is quicker, until it's too m
   assert.ok(careful.time > 125_000 && careful.time < 155_000, `${careful.time}`);
   assert.ok(quick.time < careful.time - 15_000 && quick.time > 95_000, `${quick.time}`);
   assert.ok(wild.knocks > 3 && wild.time > quick.time, "the brakes matter");
+});
+
+/** An ordinary person on the arrow keys: a quarter of a second late, never quite sure where they are, and correcting too much. */
+function person(road, car, seed) {
+  const drive = createDrive(road.id, car, 0, worldOf("clear"));
+  const pressed = [];
+  let [chance, knocks, last] = [seed, 0, -99];
+  const about = () => (chance = (chance * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 60 * 400 && drive.laps < 1; i += 1) {
+    if (i % 6 === 0) {
+      const speed = Math.max(3, speedOf(drive));
+      let most = 60;
+      for (let ahead = 0; ahead < (speed * speed) / 14 + 8; ahead += SEG) most = Math.min(most, Math.sqrt((0.75 * 9.8) / Math.max(Math.abs(along(road, road.bend, drive.at + ahead)), 0.0008) + 12 * ahead));
+      const look = speed * 0.7;
+      const miss = drive.across - 1.2 + look * Math.sin(drive.facing) - along(road, road.bend, drive.at + look * 0.6) * look * look * 0.5 + (about() - 0.5) * 0.9;
+      pressed.push({ ...REST, steer: Math.abs(miss) < 0.7 ? 0 : -Math.sign(miss), gas: speed < most * (0.95 + about() * 0.15) ? 1 : 0, brake: speed > most * 1.12 ? 1 : 0 });
+    }
+    step(drive, pressed[Math.max(0, pressed.length - 3)]);
+    if (drive.knock > 1.2 && i - last > 30) [knocks, last] = [knocks + 1, i];
+  }
+  return { knocks, round: drive.laps };
+}
+
+test("an ordinary person on the arrow keys gets round every road without crashing all the time", () => {
+  for (const road of ROADS) for (const car of ["wren", "badger", "cab"]) {
+    const goes = [77, 154, 231].map((seed) => person(road, car, seed));
+    assert.ok(goes.every(({ round }) => round === 1), `${road.id} ${car}`);
+    const knocks = goes.reduce((sum, go) => sum + go.knocks, 0) / 3;
+    assert.ok(knocks <= 6, `${road.id} ${car}: ${knocks} knocks`);
+  }
+});
+
+test("a tap moves you over and it settles straight, but nothing drives for you", () => {
+  for (const speed of [10, 20, 30]) {
+    const drive = Object.assign(createDrive("airfield", "wren", 60, worldOf("clear")), { moved: true, ahead: speed, across: 0 });
+    run(drive, 0.3, { ...REST, steer: 1, gas: 0.4 });
+    run(drive, 1.5, { ...REST, gas: 0.4 });
+    assert.ok(drive.across > 0.6 && drive.across < 2.4 && Math.abs(drive.facing) < 0.04, `${speed}: ${drive.across} ${drive.facing}`);
+  }
+  // Hands off and flat out, the first real bend has you.
+  const drive = createDrive("hill", "wren", 0, worldOf("clear"));
+  let off = 0;
+  run(drive, 60, () => {
+    if (Math.abs(drive.across) > HALF_ROAD) off += 1;
+    return { ...REST, gas: 1 };
+  });
+  assert.ok(off > 600);
 });
 
 test("walls hold, a hard one breaks the lamp on that side, and the last houses mend it", () => {
@@ -202,6 +250,40 @@ test("reduced motion holds everything still but the driving", () => {
   const before = frame();
   drive.ticks += 40;
   assert.equal(frame(), before, "no rain, no blinking");
+});
+
+test("the road can be read at night, with or without lamps", () => {
+  // Down the middle of your own lane and along the painted edge, near and far, on every road.
+  for (const road of ROADS) for (const time of ["night", "late"]) {
+    let [lane, count] = [0, 0];
+    for (let place = 40; place < road.length; place += 260) {
+      const drive = Object.assign(createDrive(road.id, "wren", place, worldOf("clear")), { moved: true, ahead: 15 });
+      const camera = { ...createCamera(), air: airOf(time, "clear") };
+      follow(camera, drive, true);
+      const picture = new Light(320, 180);
+      drawDrive(picture, drive, camera, { still: true, bare: true });
+      for (const row of [92, 100, 110]) for (let x = 130; x < 190; x += 1) [lane, count] = [lane + Math.min(1, picture.level[row * 320 + x]), count + 1];
+    }
+    assert.ok(lane / count > 0.2, `${road.id} ${time}: ${lane / count}`);
+  }
+});
+
+test("there are street lamps to find your way by, and what they stand beside isn't the sea", () => {
+  for (const road of ROADS) {
+    const lamps = [...road.lamps];
+    assert.ok(road.id === "airfield" || lamps.filter(Boolean).length > 8, road.id);
+    lamps.forEach((lamp, i) => assert.ok(!lamp || road.beside[i] === "bridge" || !road.sea[lamp - 1][i], `${road.id} ${i * SEG}`));
+  }
+});
+
+test("every plant and rock draws at any size, and never below the ground in front of it", () => {
+  for (const kind of PLANTS) for (const tall of [2, 30, 400]) {
+    const picture = new Light(100, 80);
+    drawSprite(picture, plant(kind, 6), 50, 70, tall, 1, 0.2, 0.1, 60);
+    assert.ok(picture.level.every(Number.isFinite), kind);
+    assert.ok(picture.level.slice(60 * 100).every((value) => value === 0), kind);
+    assert.ok(tall < 30 || picture.level.some((value) => value > 0.2), kind);
+  }
 });
 
 test("a broken headlight means less to see by", () => {

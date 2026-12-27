@@ -62,6 +62,7 @@ const MAST = [
 ];
 const LAND = { "+": 1, 0: 0, "-": -1, "~": -1 };
 const SHARP = 1 / 60; // a bend tighter than this has arrow boards
+const LAMPS = 1 / 95; // and one tighter than this has a street lamp
 const EASE = 0.28; // the share of a bend spent winding in, and again winding out
 
 function build(id, name, about, stretches, names, places, checks, starts, seed, more) {
@@ -107,6 +108,21 @@ function build(id, name, about, stretches, names, places, checks, starts, seed, 
     for (let near = -3; near <= 3; near += 1) sum += list[(i + near + count) % count];
     return sum / 7;
   }));
+  // Street lamps: turn about where people live, all along a road that's `lamped`, and at the bends everywhere
+  // but the airfield, on the outside where they show you the way round. 1 is the left, 2 the right.
+  const lamps = new Uint8Array(count);
+  let last = -99;
+  for (let i = 0; i < count; i += 1) {
+    if (beside[i] === "houses" || beside[i] === "street") lamps[i] = i % 10 === 0 ? 2 : i % 10 === 5 ? 1 : 0;
+    else if (beside[i] !== "field" && i - last >= 9 && (Math.abs(bend[i]) > LAMPS || (more.lamped && beside[i] !== "wood" && i % 11 === 0))) lamps[i] = sea[1][i] || bend[i] > LAMPS ? 1 : 2;
+    if (lamps[i]) last = i;
+  }
+  // How much of their light falls on each side, all the way along.
+  const lamplit = [1, 2].map((which) => bend.map((_, i) => {
+    let sum = 0;
+    for (let near = -6; near <= 6; near += 1) if (lamps[(i + near + count) % count] === which) sum += Math.exp(-(((near * SEG) / 9.5) ** 2));
+    return sum;
+  }));
   const landmarks = {};
   for (const [kind, metres, out] of places) (landmarks[Math.floor(metres / SEG)] ??= []).push({ kind, out });
   // Rain gathers in some places. You can see them shine.
@@ -114,7 +130,7 @@ function build(id, name, about, stretches, names, places, checks, starts, seed, 
   const puddles = Array.from({ length: Math.round(count * SEG / 260) }, (_, index) => ({
     at: 90 + index * 260 + random() * 120, across: (random() - 0.5) * 5, long: 5 + random() * 6, wide: 1.1 + random() * 0.9,
   }));
-  return Object.freeze({ ...more, id, name, about, count, sea, length: count * SEG, bend, height, heading, beside, boards, land, landmarks, names, checks, starts, puddles, low: Math.min(...height), high: Math.max(...height) });
+  return Object.freeze({ ...more, id, name, about, count, sea, length: count * SEG, bend, height, heading, beside, boards, lamps, lamplit, land, landmarks, names, checks, starts, puddles, low: Math.min(...height), high: Math.max(...height) });
 }
 
 export const ROADS = Object.freeze([
@@ -124,7 +140,7 @@ export const ROADS = Object.freeze([
   ], [["fountain", 90, -10.2], ["phone", 60, 8.6], ["clocktower", 780, -13], ["shelter", 1330, 8.8], ["phone", 1010, -8.4]], [496, 826, 1278], [0, 496, 826, 1278], 21, { kind: "Short, with square corners", view: 210 }),
   build("coast", "The coast road", "The sea on your right all the way out, and the pines on the way home.", COAST, [
     [0, "The harbour"], [200, "The sea wall"], [330, "The cliff road"], [790, "Lighthouse point"], [1120, "The cliffs"], [1400, "Shingle beach"], [1600, "The cove"], [1820, "The causeway"], [1930, "The long climb"], [2310, "The pines"], [2760, "Over the fields"], [3000, "Down to the harbour"], [3340, "The harbour"],
-  ], [["boat", 70, 10], ["boat", 140, 11], ["phone", 170, -8.4], ["lighthouse", 1040, -17], ["shelter", 1500, -9], ["barn", 2900, 18], ["signpost", 2790, 8]], [790, 1820, 2760], [0, 880, 1400, 2310], 33, { kind: "Long sweeping bends", view: 905 }),
+  ], [["boat", 70, 10], ["boat", 140, 11], ["phone", 170, -8.4], ["rocks", 420, 42], ["stack", 560, 70], ["rocks", 700, 34], ["rocks", 800, 55], ["lighthouse", 1040, 38], ["stack", 1220, 75], ["rocks", 1330, 38], ["rocks", 1560, 50], ["stack", 2100, 80], ["rocks", 2160, 40], ["shelter", 1500, -9], ["barn", 2900, 18], ["signpost", 2790, 8]], [790, 1820, 2760], [0, 880, 1400, 2310], 33, { kind: "Long sweeping bends", view: 905, lamped: true, sunset: 2.75 }),
   build("forest", "The forest road", "Bend after bend under the trees, with a few that hide over a rise.", FOREST, [
     [0, "The forest gate"], [120, "The first trees"], [400, "The ride"], [540, "The twist"], [780, "The old oaks"], [1150, "The clearing"], [1300, "The switchbacks"], [1600, "The long drop"], [1780, "Fox bends"], [2080, "The stream"], [2270, "The dark part"], [2520, "The forest gate"],
   ], [["signpost", 24, 8], ["cabin", 1225, -14], ["logs", 1185, 10], ["stone", 1272, 12], ["logs", 70, -9]], [780, 1300, 2080], [0, 780, 1150, 2080], 45, { kind: "Never straight for long", view: 1140 }),

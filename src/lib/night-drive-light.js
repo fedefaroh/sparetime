@@ -1,6 +1,7 @@
 // A picture made of light, for Night Drive. Everything adds up as brightness from 0 to 1, so a
-// headlight can fall on whatever is there, and only at the end becomes Sparetime's nine grays. No React.
-const TONES = [13, 30, 52, 84, 122, 163, 204, 232, 247];
+// headlight can fall on whatever is there, and only at the end becomes Sparetime's nine grays and the ones halfway between them. No React.
+const NINE = [13, 30, 52, 84, 122, 163, 204, 232, 247];
+const TONES = NINE.flatMap((tone, i) => (i ? [Math.round((NINE[i - 1] + tone) / 2), tone] : [tone]));
 const WEAVE = Float32Array.from([0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], (value) => (value + 0.5) / 16);
 const GRAY = Uint32Array.from(TONES, (tone) => 0xff000000 | (tone << 16) | (tone << 8) | tone);
 
@@ -98,7 +99,7 @@ export class Light {
     const out = new Uint32Array(this.image.data.buffer);
     for (let y = 0, i = 0; y < this.height; y += 1) {
       for (let x = 0; x < this.width; x += 1, i += 1) {
-        const level = Math.max(0, Math.min(0.999, this.level[i])) * 8;
+        const level = Math.max(0, Math.min(0.999, this.level[i])) * (TONES.length - 1);
         const step = Math.floor(level);
         out[i] = GRAY[step + (level - step > WEAVE[(y & 3) * 4 + (x & 3)] ? 1 : 0)];
       }

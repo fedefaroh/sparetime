@@ -1,4 +1,5 @@
 // The things you'd know a road by: a chapel, a phone box, a lighthouse, a hangar, the mast, the sheep. Each stands on [x, y] at `s` pixels to a metre. No React.
+import { drawSprite, plant } from "./night-drive-scenery.js";
 
 const DRAWN = {
   chapel(p, x, y, s, tone, floor) {
@@ -53,14 +54,47 @@ const DRAWN = {
       if (s > 17) p.text(Math.min(x, tip) + 0.35 * s, y - up * s + 0.17 * s - 2, words, 0.05);
     }
   },
-  lighthouse(p, x, y, s, tone, floor, eyes, turn, tick) {
-    p.shape([[x - 2 * s, y], [x - 1.2 * s, y - 13 * s], [x + 1.2 * s, y - 13 * s], [x + 2 * s, y]], (at, row) => (Math.floor((y - row) / (3 * s)) % 2 ? tone * 0.55 : tone * 1.7), floor);
-    p.rect(x - 1.7 * s, y - 13.4 * s, 3.4 * s, 0.5 * s, tone, floor);
-    p.rect(x - 0.9 * s, y - 15 * s, 1.8 * s, 1.7 * s, 0.95, floor);
-    p.shape([[x - 1.2 * s, y - 15 * s], [x, y - 16.4 * s], [x + 1.2 * s, y - 15 * s]], tone, floor);
+  lighthouse(p, x, y, size, tone, floor, eyes, turn, tick) {
+    const s = size * 1.5;
+    const night = Math.min(1, 0.4 + tone * 0.9); // it lights its own walls
+    // The rock it's on, with the sea breaking round it, and the keeper's cottage.
+    drawSprite(p, plant("rocks", 1), x + 2 * s, y + 0.6 * s, 7 * s, 0.35 + tone, 0, 0, floor);
+    const ground = y - 3.6 * s;
+    p.shape([[x + 2.4 * s, ground - 2.6 * s], [x + 3.6 * s, ground - 4.4 * s], [x + 8 * s, ground - 4.4 * s], [x + 9.2 * s, ground - 2.6 * s]], (at, row) => tone * (Math.floor(row / Math.max(2, 0.4 * s)) % 2 ? 0.5 : 0.38), floor);
+    p.rect(x + 2.8 * s, ground - 2.6 * s, 6 * s, 2.8 * s, night * 0.82, floor);
+    p.rect(x + 7 * s, ground - 5.4 * s, 0.8 * s, 1.5 * s, night * 0.6, floor);
+    for (const at of [3.5, 7]) {
+      p.rect(x + at * s, ground - 1.9 * s, 1.1 * s, 1.1 * s, 0.95, floor);
+      p.rect(x + (at + 0.5) * s, ground - 1.9 * s, Math.max(1, 0.1 * s), 1.1 * s, 0.2, floor);
+    }
+    p.rect(x + 5.3 * s, ground - 1.9 * s, 0.9 * s, 2 * s, 0.08, floor);
+    // The tower is round: lit down one side.
+    p.shape([[x - 2 * s, ground + 0.4 * s], [x - 1.25 * s, ground - 13 * s], [x + 1.25 * s, ground - 13 * s], [x + 2 * s, ground + 0.4 * s]], (at, row) => {
+      const up = (ground - row) / s;
+      const round = (at - x) / (s * (2 - up * 0.058));
+      return (up > 4 && up < 7 ? 0.3 : 1) * night * (0.95 - Math.max(0, round + 0.2) * 0.6 - Math.max(0, -round - 0.6) * 0.5);
+    }, floor);
+    for (const up of [2.6, 8.6, 11]) p.rect(x - 0.35 * s, ground - up * s, Math.max(1, 0.5 * s), Math.max(1, 0.8 * s), 0.1, floor);
+    p.rect(x - 1.9 * s, ground - 13.4 * s, 3.8 * s, Math.max(1, 0.45 * s), night * 0.7, floor);
+    for (let k = -4; k < 5; k += 1) p.rect(x + k * 0.44 * s, ground - 14.2 * s, Math.max(1, 0.07 * s), 0.8 * s, night * 0.8, floor);
+    p.rect(x - 0.95 * s, ground - 15.4 * s, 1.9 * s, 2 * s, 0.97, floor);
+    p.rect(x - 0.05 * s, ground - 15.4 * s, Math.max(1, 0.1 * s), 2 * s, 0.4, floor);
+    p.shape([[x - 1.25 * s, ground - 15.4 * s], [x - 0.5 * s, ground - 16.5 * s], [x + 0.5 * s, ground - 16.5 * s], [x + 1.25 * s, ground - 15.4 * s]], 0.14 + tone * 0.3, floor);
     // Its beam comes round, and for a moment it's looking at you.
+    const swing = Math.cos(tick * 0.02);
     const round = Math.max(0, Math.sin(tick * 0.02)) ** 6;
-    p.glow(x, y - 14.2 * s, Math.min(120, (4 + round * 9) * s), 0.35 + round * 0.6, floor);
+    const lamp = ground - 14.4 * s;
+    for (const way of [-1, 1]) {
+      const long = Math.abs(swing) * p.width * 0.4;
+      for (let k = 1; k < long; k += 1) for (let half = Math.min(9, 1 + k * 0.035), j = -half; j <= half; j += 1) if (lamp + j < floor) p.add(x + way * k, lamp + j, 0.16 * (1 - k / long) * (1 - Math.abs(j) / (half + 1)));
+    }
+    p.glow(x, lamp, Math.max(6, Math.min(150, (5 + round * 9) * s)), 0.4 + round * 0.55, floor);
+  },
+  rocks(p, x, y, s, tone, floor) {
+    drawSprite(p, plant("rocks", 2), x, y + 0.4 * s, 4 * s, 0.3 + tone * 0.9, 0, 0, floor);
+  },
+  stack(p, x, y, s, tone, floor) {
+    drawSprite(p, plant("rocks", 3), x, y + 0.6 * s, 9 * s, 0.28 + tone * 0.8, 0, 0, floor);
   },
   boat(p, x, y, s, tone, floor) {
     p.shape([[x - 3 * s, y - 1.5 * s], [x - 2.2 * s, y], [x + 2.2 * s, y], [x + 3.4 * s, y - 1.8 * s]], tone * 1.5, floor);

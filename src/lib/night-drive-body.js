@@ -100,7 +100,7 @@ export function drawBody(p, car, eye, pose) {
   const sill = lower[0][1];
   const badge = (sill + belt) / 2 + 0.02;
   const disc = body.fitted ? 0.27 : 0.23; // the round patch the number is painted on
-  flat([[-half - 0.25, 0, rear - 0.17], [half + 0.25, 0, rear - 0.17], [half + 0.2, 0, nose + 0.12], [-half - 0.2, 0, nose + 0.12]], 0.012, true);
+  flat([[-half - 0.1, 0, rear - 0.04], [half + 0.1, 0, rear - 0.04], [half + 0.12, 0, nose + 0.12], [-half - 0.12, 0, nose + 0.12]], 0.03, true);
   const { tread = 0.09, rim } = body;
   const wheel = (right, forward, turn, tone) => {
     const [ts, tc] = [Math.sin(turn), Math.cos(turn)];
