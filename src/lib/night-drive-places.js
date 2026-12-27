@@ -367,33 +367,240 @@ const DRAWN = {
     for (const at of [-0.13, 0.07]) p.rect(x + at * s, top + 0.12 * s, Math.max(1, 0.06 * s), Math.max(1, 0.06 * s), eyes > 0.12 ? 1 : 0.03, floor);
   },
   hangar(p, x, y, s, tone, floor) {
-    const roof = Array.from({ length: 11 }, (_, i) => [x - Math.cos((i / 10) * Math.PI) * 11 * s, y - (3.4 + Math.sin((i / 10) * Math.PI) * 5) * s]);
-    p.shape([[x - 11 * s, y], ...roof, [x + 11 * s, y]], tone, floor);
-    p.rect(x - 7.5 * s, y - 5.4 * s, 15 * s, 5.4 * s, 0.045, floor);
-    p.rect(x - 7.5 * s, y - 5.4 * s, 3.4 * s, 5.4 * s, tone * 0.7, floor);
-    if (s > 2) p.text(x - 3, y - 7.4 * s, "3", tone * 2.4, Math.max(1, Math.round(s / 5)));
-    p.rect(x + 5 * s, y - 6.4 * s, Math.max(1, 0.6 * s), Math.max(1, 0.4 * s), 1, floor);
-    p.glow(x + 5.3 * s, y - 6 * s, Math.min(50, 4 * s), 0.35, floor);
+    // A round iron roof, big doors half open, and a light left on over what's inside.
+    const curve = (wide, high, foot) => Array.from({ length: 15 }, (_, i) => [x - Math.cos((i / 14) * Math.PI) * wide * s, y - (foot + Math.sin((i / 14) * Math.PI) * high) * s]);
+    const iron = (cx, cy) => {
+      const [u, v] = [(cx - x) / s, (y - cy) / s];
+      const rust = 0.82 + speck(u * 0.9 + 60, v * 0.7) * 0.36;
+      return tone * rust * (s > 5 && (((u + 40) % 0.55) < 0.12) ? 0.7 : 1) * (u < -8 ? 1.25 : 1);
+    };
+    p.shape([[x - 12 * s, y], ...curve(12, 5.6, 3.4), [x + 12 * s, y]], iron, floor);
+    p.rect(x - 8.4 * s, y - 6 * s, 16.8 * s, 6 * s, (cx, cy) => {
+      // The back wall, lit from above, and brighter in the middle.
+      const [u, v] = [(cx - x - s) / s, (y - cy) / s];
+      return 0.07 + 0.34 * Math.exp(-((u / 4.2) ** 2)) * (0.45 + v / 9) * ((u + 40) % 2.1 < 0.16 ? 0.6 : 1);
+    }, floor);
+    // Somebody's plane, nose out, under a lamp.
+    p.rect(x - 4.4 * s, y - 2.6 * s, 10.8 * s, Math.max(1, 0.3 * s), 0.6, floor);
+    p.shape([[x + 0.1 * s, y - 1.4 * s], [x + 0.35 * s, y - 2.9 * s], [x + 1.65 * s, y - 2.9 * s], [x + 1.9 * s, y - 1.4 * s], [x + 1 * s, y - 0.9 * s]], 0.5, floor);
+    p.rect(x + 0.5 * s, y - 2.75 * s, s, 0.5 * s, 0.1, floor);
+    p.rect(x + 0.94 * s, y - 3.1 * s, Math.max(1, 0.12 * s), 2.4 * s, 0.1, floor);
+    for (const at of [-0.1, 1.9]) p.rect(x + at * s, y - 1 * s, Math.max(1, 0.2 * s), s, 0.06, floor);
+    p.glow(x + s, y - 5.4 * s, Math.min(80, 4 * s), 0.5, floor);
+    p.rect(x + 0.6 * s, y - 5.5 * s, Math.max(1, 0.8 * s), Math.max(1, 0.2 * s), 1, floor);
+    for (const at of [-8.8, 6.2]) p.rect(x + at * s, y - 6.1 * s, 2.7 * s, 6.1 * s, (cx, cy) => iron(cx, cy) * (((cx - x) / s + 40) % 1.35 < 0.12 || Math.abs((y - cy) / s - 3) < 0.09 ? 0.6 : 1.15), floor);
+    if (s > 2) p.text(x - 3 * Math.max(1, Math.round(s / 5)), y - 8.2 * s, "2", tone * 2.6, Math.max(1, Math.round(s / 5)));
+    for (const at of [-9.6, 9.6]) {
+      p.glow(x + at * s, y - 5.4 * s, Math.min(60, 2.6 * s), 0.4, floor);
+      p.rect(x + (at - 0.2) * s, y - 5.7 * s, Math.max(1, 0.4 * s), Math.max(1, 0.25 * s), 1, floor);
+    }
+    for (const [at, n] of [[-11.6, 1], [10.6, 2]]) grown(p, "bush", n, x + at * s, y, 1.3 * s, tone * 0.9, floor);
   },
-  plane(p, x, y, s, tone, floor) {
-    p.shape([[x - 6 * s, y - 1.7 * s], [x - 5.4 * s, y - 2.5 * s], [x + 3.6 * s, y - 2.9 * s], [x + 5 * s, y - 2.1 * s], [x + 3.6 * s, y - 1.4 * s]], tone * 1.5, floor);
-    p.shape([[x - 6 * s, y - 2.1 * s], [x - 6.4 * s, y - 4.4 * s], [x - 5.3 * s, y - 4.4 * s], [x - 4 * s, y - 2.3 * s]], tone * 1.2, floor);
-    p.shape([[x - 1.4 * s, y - 1.9 * s], [x - 2.6 * s, y - 1 * s], [x + 0.4 * s, y - 1 * s], [x + 1.4 * s, y - 1.9 * s]], tone * 0.8, floor);
-    p.rect(x + 1.8 * s, y - 2.75 * s, 1.3 * s, 0.5 * s, 0.05, floor);
-    for (const leg of [-1, 2.6]) p.rect(x + leg * s, y - 1.2 * s, Math.max(1, 0.14 * s), 1.2 * s, 0.08, floor);
+  biplane(p, x, y, s, tone, floor) {
+    // Two wings, wires and a wooden propeller, tied down against the wind.
+    const [body, wing] = [Math.min(0.9, tone * 1.5), Math.min(0.95, tone * 1.9)];
+    p.shape([[x - 4 * s, y - 1.5 * s], [x - 1 * s, y - 2.1 * s], [x + 2.2 * s, y - 2.2 * s], [x + 2.6 * s, y - 1.7 * s], [x + 2.2 * s, y - 1.1 * s], [x - 1 * s, y - 1 * s]], (cx, cy) => body * (cy > y - 1.4 * s ? 0.55 : 1), floor);
+    p.shape([[x - 4.2 * s, y - 1.6 * s], [x - 4.5 * s, y - 2.8 * s], [x - 3.8 * s, y - 3 * s], [x - 3.1 * s, y - 1.7 * s]], (cx) => (Math.floor(((cx - x) / s) * 2.4 + 40) % 2 ? wing : tone * 0.4), floor);
+    p.rect(x - 0.9 * s, y - 2.5 * s, 0.7 * s, 0.4 * s, 0.05, floor);
+    for (const at of [-0.4, 1.5]) p.rect(x + at * s, y - 3.4 * s, Math.max(1, 0.09 * s), 2.2 * s, tone * 1.2, floor);
+    if (s > 4) for (const [a, b] of [[-0.4, 1.5], [1.5, -0.4]]) if (y - 1.2 * s < floor) p.line(x + a * s, y - 3.3 * s, x + b * s, y - 1.2 * s, tone * 0.9);
+    p.shape([[x - 1.1 * s, y - 3.3 * s], [x - 0.7 * s, y - 3.62 * s], [x + 2.1 * s, y - 3.62 * s], [x + 1.8 * s, y - 3.3 * s]], wing, floor);
+    p.shape([[x - 1.2 * s, y - 1 * s], [x - 0.8 * s, y - 1.3 * s], [x + 2 * s, y - 1.3 * s], [x + 1.7 * s, y - 1 * s]], wing * 0.85, floor);
+    p.rect(x + 2.62 * s, y - 2.8 * s, Math.max(1, 0.12 * s), 2.1 * s, tone * 1.3, floor);
+    for (const at of [0.9, 1.5]) p.disc(x + at * s, Math.min(floor - 1, y - 0.38 * s), 0.38 * s, 0.06);
+    p.rect(x - 4 * s, y - 0.6 * s, Math.max(1, 0.1 * s), 0.6 * s, tone, floor);
+    grown(p, "grass", 1, x - 3 * s, y, 0.6 * s, tone * 1.2, floor);
+  },
+  plane(p, ...rest) {
+    DRAWN.biplane(p, ...rest);
+  },
+  airliner(p, x, y, s, tone, floor) {
+    // One of the old silver ones that sit back on their tails.
+    const skin = (cx, cy) => {
+      const [u, v] = [(cx - x) / s, (y - cy) / s];
+      const middle = 3.1 + u * 0.13;
+      return Math.min(0.95, tone * (v > middle + 0.5 ? 2 : v > middle - 0.3 ? 1.5 : 0.75) * (s > 5 && ((u + 40) % 1.9) < 0.07 ? 0.7 : 1));
+    };
+    p.shape([[x - 9.6 * s, y - 3.5 * s], [x - 10.6 * s, y - 6.6 * s], [x - 9.2 * s, y - 6.8 * s], [x - 6.4 * s, y - 3.6 * s]], (cx, cy) => Math.min(0.95, tone * (cy < y - 5.6 * s ? 2.2 : 1.3)), floor);
+    p.shape([[x - 10 * s, y - 2.2 * s], [x - 6 * s, y - 3.7 * s], [x + 5.6 * s, y - 5.2 * s], [x + 8 * s, y - 4.7 * s], [x + 9 * s, y - 3.7 * s], [x + 8 * s, y - 2.9 * s], [x + 4 * s, y - 2.3 * s], [x - 5 * s, y - 1.6 * s]], skin, floor);
+    for (let k = 0; k < 8; k += 1) p.rect(x + (-3.6 + k * 1.15) * s, y - (3.45 + k * 0.15) * s, Math.max(1, 0.46 * s), Math.max(1, 0.4 * s), k === 5 ? 0.95 : 0.05, floor);
+    p.shape([[x + 6.5 * s, y - 4.5 * s], [x + 7.1 * s, y - 4.95 * s], [x + 8 * s, y - 4.6 * s], [x + 8.1 * s, y - 4.2 * s]], 0.06, floor);
+    p.shape([[x - 2.6 * s, y - 2.2 * s], [x + 3.6 * s, y - 2.9 * s], [x + 5 * s, y - 2.5 * s], [x - 1 * s, y - 1.6 * s]], tone * 2, floor);
+    p.shape([[x + 1.6 * s, y - 2.9 * s], [x + 2.2 * s, y - 3.4 * s], [x + 5 * s, y - 3.4 * s], [x + 5.4 * s, y - 2.7 * s], [x + 4.8 * s, y - 2 * s], [x + 2.4 * s, y - 2 * s]], skin, floor);
+    p.rect(x + 5.5 * s, y - 4.4 * s, Math.max(1, 0.14 * s), 3.4 * s, tone * 1.2, floor);
+    p.rect(x + 3 * s, y - 2 * s, Math.max(1, 0.24 * s), 1.5 * s, tone * 0.8, floor);
+    p.disc(x + 3.1 * s, Math.min(floor - 1, y - 0.62 * s), 0.62 * s, 0.05);
+    p.disc(x - 8.4 * s, Math.min(floor - 1, y - 0.28 * s), 0.26 * s, 0.05);
+    p.rect(x - 8.5 * s, y - 2 * s, Math.max(1, 0.14 * s), 1.6 * s, tone * 0.8, floor);
+    // Steps up to the door, still there.
+    for (let k = 0; k < 6; k += 1) p.rect(x + (-5.2 - k * 0.34) * s, y - (2.5 - k * 0.42) * s, 0.36 * s, (2.5 - k * 0.42) * s, tone * (k % 2 ? 0.9 : 1.2), floor);
+    for (const [at, n] of [[-9, 0], [1.6, 3], [5.6, 2]]) grown(p, "grass", n, x + at * s, y, 0.8 * s, tone * 1.2, floor);
+  },
+  bomber(p, x, y, s, tone, floor) {
+    // Seen from in front: four engines, a glass nose, and one wing down on the ground.
+    const metal = (cx, cy) => Math.min(0.9, (0.05 + tone * 2.3) * (1 - ((cy - (y - 5 * s)) / s) * 0.14) * (s > 5 && (((cx - x) / s + 60) % 1.7) < 0.07 ? 0.7 : 1));
+    p.shape([[x - 15 * s, y - 0.5 * s], [x - 15 * s, y - 0.85 * s], [x, y - 4.4 * s], [x, y - 3 * s]], metal, floor);
+    p.shape([[x, y - 3 * s], [x, y - 4.4 * s], [x + 15 * s, y - 4.9 * s], [x + 15 * s, y - 4.6 * s]], metal, floor);
+    p.shape([[x - 0.35 * s, y - 4.6 * s], [x - 0.12 * s, y - 8.4 * s], [x + 0.12 * s, y - 8.4 * s], [x + 0.35 * s, y - 4.6 * s]], tone * 1.9, floor);
+    p.rect(x - 4 * s, y - 6 * s, 8 * s, Math.max(1, 0.22 * s), tone * 1.9, floor);
+    p.shape([[x - 1.2 * s, y - 1.9 * s], [x - 1.5 * s, y - 3.4 * s], [x - 1 * s, y - 4.8 * s], [x, y - 5.3 * s], [x + 1 * s, y - 4.8 * s], [x + 1.5 * s, y - 3.4 * s], [x + 1.2 * s, y - 1.9 * s], [x, y - 1.4 * s]], metal, floor);
+    const nose = y - 2.75 * s;
+    p.disc(x, Math.min(floor - 1, nose), 0.95 * s, 0.05);
+    for (const turn of [0, 1, 2, 3]) p.line(x - Math.cos(turn * 0.785) * 0.9 * s, Math.min(floor, nose - Math.sin(turn * 0.785) * 0.9 * s), x + Math.cos(turn * 0.785) * 0.9 * s, Math.min(floor, nose + Math.sin(turn * 0.785) * 0.9 * s), tone * 1.5);
+    p.rect(x - 0.8 * s, y - 4.75 * s, 1.6 * s, 0.5 * s, 0.06, floor);
+    for (const at of [-9.4, -5, 5, 9.4]) {
+      const ey = y - (3.7 + (at < 0 ? at * 0.22 : at * 0.05)) * s;
+      p.disc(x + at * s, Math.min(floor - 1, ey), 0.95 * s, tone * 2.4);
+      p.disc(x + at * s, Math.min(floor - 1, ey), 0.7 * s, 0.07);
+      const bent = at < 0 ? 0.5 : 0;
+      for (const turn of [0.4, 2.5, 4.6]) p.line(x + at * s, Math.min(floor, ey), x + (at + Math.cos(turn) * 1.9 + bent) * s, Math.min(floor, ey + Math.sin(turn) * 1.9 * s), tone * 1.9);
+    }
+    p.rect(x + 4.7 * s, y - 3 * s, 0.5 * s, 3 * s, tone * 0.7, floor);
+    p.disc(x + 5 * s, Math.min(floor - 1, y - 0.85 * s), 0.85 * s, 0.05);
+    for (const [at, n] of [[-12, 1], [-6, 3], [2, 0]]) grown(p, "grass", n, x + at * s, y, 1 * s, tone * 1.2, floor);
+  },
+  tail(p, x, y, s, tone, floor) {
+    // The back half of something. Nobody knows about the front.
+    p.shape([[x - 4.6 * s, y - 0.5 * s], [x - 4.2 * s, y - 2.8 * s], [x + 3 * s, y - 1.9 * s], [x + 3.2 * s, y - 1 * s], [x + 2 * s, y]], (cx, cy) => tone * (((cx - x) / s + 40) % 1.3 < 0.08 ? 0.6 : cy < y - 1.7 * s ? 1.6 : 1), floor);
+    p.shape([[x - 4.7 * s, y - 0.3 * s], [x - 4.9 * s, y - 1.6 * s], [x - 4.3 * s, y - 2.8 * s], [x - 3.8 * s, y - 1.6 * s], [x - 4.1 * s, y - 0.3 * s]], 0.04, floor);
+    p.shape([[x + 1 * s, y - 2 * s], [x + 2.5 * s, y - 5.4 * s], [x + 3.9 * s, y - 5.4 * s], [x + 3.3 * s, y - 1.6 * s]], (cx, cy) => (cy < y - 4.2 * s ? 0.85 : 1.4) * Math.min(0.7, tone * 1.3), floor);
+    p.shape([[x + 0.8 * s, y - 1.7 * s], [x + 0.2 * s, y - 1.2 * s], [x + 3 * s, y - 1.2 * s], [x + 3.4 * s, y - 1.6 * s]], tone * 1.7, floor);
+    if (s > 5) p.text(x - 1.8 * s, y - 1.8 * s, "K7", tone * 2.3, Math.max(1, Math.round(s / 6)));
+    for (const [at, n] of [[-4, 1], [-1, 2], [2.4, 3]]) grown(p, "grass", n, x + at * s, y, 0.9 * s, tone * 1.3, floor);
+  },
+  engine(p, x, y, s, tone, floor) {
+    // A fire engine from the days when there was something to put out.
+    p.rect(x - 3.4 * s, y - 2.1 * s, 4.7 * s, 1.6 * s, (cx, cy) => tone * (cy > y - 1 * s ? 0.7 : (((cx - x) / s + 40) % 1.1) < 0.08 ? 0.5 : 1.1), floor);
+    p.shape([[x + 1.2 * s, y - 0.5 * s], [x + 1.2 * s, y - 2.9 * s], [x + 2.8 * s, y - 2.9 * s], [x + 3.4 * s, y - 1.8 * s], [x + 3.4 * s, y - 0.5 * s]], tone * 1.25, floor);
+    p.shape([[x + 2 * s, y - 1.8 * s], [x + 2 * s, y - 2.65 * s], [x + 2.75 * s, y - 2.65 * s], [x + 3.15 * s, y - 1.8 * s]], 0.06, floor);
+    p.rect(x - 3.4 * s, y - 1.35 * s, 6.8 * s, Math.max(1, 0.16 * s), 0.85, floor);
+    for (const up of [2.35, 2.75]) p.rect(x - 3.9 * s, y - up * s, 5.4 * s, Math.max(1, 0.09 * s), tone * 2, floor);
+    if (s > 4) for (let k = 0; k < 11; k += 1) p.rect(x + (-3.8 + k * 0.5) * s, y - 2.75 * s, Math.max(1, 0.07 * s), 0.45 * s, tone * 1.7, floor);
+    p.rect(x + 1.8 * s, y - 3.15 * s, Math.max(1, 0.4 * s), Math.max(1, 0.26 * s), 0.6, floor);
+    for (const at of [-2.3, 2.3]) {
+      p.disc(x + at * s, Math.min(floor - 1, y - 0.5 * s), 0.52 * s, 0.05);
+      p.disc(x + at * s, Math.min(floor - 1, y - 0.5 * s), 0.2 * s, tone * 1.5);
+    }
+  },
+  bowser(p, x, y, s, tone, floor) {
+    p.shape([[x - 3 * s, y - 1.6 * s], [x - 2.7 * s, y - 2.4 * s], [x + 1 * s, y - 2.4 * s], [x + 1.3 * s, y - 1.6 * s], [x + 1 * s, y - 0.8 * s], [x - 2.7 * s, y - 0.8 * s]], (cx, cy) => tone * (cy < y - 2 * s ? 1.9 : cy < y - 1.3 * s ? 1.2 : 0.7), floor);
+    if (s > 5) p.text(x - 2.2 * s, y - 1.85 * s, "FUEL", 0.06, Math.max(1, Math.round(s / 8)));
+    p.shape([[x + 1.4 * s, y - 0.5 * s], [x + 1.4 * s, y - 2.3 * s], [x + 2.4 * s, y - 2.3 * s], [x + 2.7 * s, y - 1.4 * s], [x + 3.3 * s, y - 1.3 * s], [x + 3.3 * s, y - 0.5 * s]], tone * 1.2, floor);
+    p.rect(x + 1.7 * s, y - 2.1 * s, 0.7 * s, 0.6 * s, 0.06, floor);
+    p.rect(x - 3 * s, y - 0.8 * s, 6.2 * s, 0.3 * s, tone * 0.6, floor);
+    for (const at of [-2.2, -1.2, 2.4]) p.disc(x + at * s, Math.min(floor - 1, y - 0.42 * s), 0.43 * s, 0.05);
+  },
+  caravan(p, x, y, s, tone, floor) {
+    // Chequered, so that pilots could see it. Somebody's still in it.
+    const check = (cx, cy) => ((Math.floor((cx - x) / s / 0.5 + 40) + Math.floor((y - cy) / s / 0.5)) % 2 ? Math.min(0.9, tone * 2) : 0.08 + tone * 0.2);
+    p.rect(x - 2 * s, y - 2.5 * s, 4 * s, 2 * s, check, floor);
+    p.shape([[x - 0.9 * s, y - 2.5 * s], [x - 0.7 * s, y - 3.3 * s], [x + 0.7 * s, y - 3.3 * s], [x + 0.9 * s, y - 2.5 * s]], 0.9, floor);
+    p.glow(x, y - 2.9 * s, Math.min(70, 3 * s), 0.3, floor);
+    p.rect(x - 0.05 * s, y - 3.3 * s, Math.max(1, 0.1 * s), 0.8 * s, 0.1, floor);
+    p.rect(x - 0.15 * s, y - 2.95 * s, 0.3 * s, 0.45 * s, 0.05, floor);
+    p.rect(x + 0.7 * s, y - 2.1 * s, 0.7 * s, 1.6 * s, 0.05, floor);
+    for (const at of [-1.2, 0.2]) p.disc(x + at * s, Math.min(floor - 1, y - 0.36 * s), 0.38 * s, 0.05);
+    p.rect(x + 2 * s, y - 0.6 * s, 0.9 * s, Math.max(1, 0.1 * s), tone, floor);
+  },
+  radar(p, x, y, s, tone, floor, eyes, turn, tick) {
+    // It's been listening all this time. It goes round once in fourteen seconds.
+    const face = Math.cos(tick * 0.0075);
+    p.rect(x - 1.7 * s, y - 2.3 * s, 3.4 * s, 2.3 * s, stonework(x, y, s, tone), floor);
+    p.rect(x - 0.4 * s, y - 1.8 * s, 0.8 * s, 1.8 * s, 0.05, floor);
+    for (const [at, to] of [[-1.2, -0.25], [1.2, 0.25]]) p.shape([[x + at * s, y - 2.3 * s], [x + to * s, y - 6 * s], [x + (to + 0.14) * s, y - 6 * s], [x + (at + 0.18) * s, y - 2.3 * s]], tone * 1.2, floor);
+    if (s > 3) for (let k = 0; k < 4; k += 1) p.rect(x - (1.1 - k * 0.24) * s, y - (2.8 + k * 0.85) * s, (2.2 - k * 0.48) * s, Math.max(1, 0.09 * s), tone, floor);
+    const wide = Math.max(0.35, Math.abs(face)) * 3.6;
+    const dish = Array.from({ length: 12 }, (_, i) => [x + Math.cos((i / 12) * Math.PI * 2) * wide * s, y - (7.6 + Math.sin((i / 12) * Math.PI * 2) * 1.7) * s]);
+    p.shape(dish, (cx, cy) => tone * (face > 0 ? 1.7 : 1) * (s > 4 && ((((cx - x) / s + 40) % 0.6) < 0.12 || (((y - cy) / s) % 0.6) < 0.12) ? 0.5 : 1), floor);
+    if (face > 0) p.line(x, Math.min(floor, y - 7.6 * s), x + Math.sin(tick * 0.0075) * 1.6 * s, Math.min(floor, y - 7.6 * s), 0.9);
+    if (tick % 90 < 45) p.glow(x, y - 9.7 * s, Math.max(3, Math.min(24, 1.1 * s)), 0.7, floor);
+  },
+  huts(p, x, y, s, tone, floor) {
+    for (const [at, awake] of [[-7, false], [0, true], [7, false]]) {
+      const arch = Array.from({ length: 9 }, (_, i) => [x + (at - Math.cos((i / 8) * Math.PI) * 2.7) * s, y - Math.sin((i / 8) * Math.PI) * 2.9 * s]);
+      p.shape(arch, (cx) => tone * ((((cx - x) / s + 40) % 0.5) < 0.12 ? 0.65 : 1), floor);
+      p.rect(x + (at - 0.4) * s, y - 1.8 * s, 0.8 * s, 1.8 * s, 0.05, floor);
+      if (awake) p.glow(x + at * s, y - 1.6 * s, Math.min(70, 3 * s), 0.25, floor);
+      for (const w of [-1.7, 0.9]) awake ? lit(p, x + (at + w) * s, y - 1.7 * s, 0.8 * s, 0.7 * s, s, floor) : p.rect(x + (at + w) * s, y - 1.7 * s, 0.8 * s, 0.7 * s, 0.05, floor);
+    }
+  },
+  lights(p, x, y, s, tone, floor, eyes, turn, tick) {
+    // The lights a pilot follows in, one after another, on their poles.
+    p.rect(x - 0.08 * s, y - 2.8 * s, Math.max(1, 0.16 * s), 2.8 * s, tone, floor);
+    p.rect(x - 2.6 * s, y - 2.9 * s, 5.2 * s, Math.max(1, 0.14 * s), tone * 1.3, floor);
+    for (let k = 0; k < 5; k += 1) {
+      const on = Math.floor(tick / 12) % 8 === k;
+      const lx = x + (-2.4 + k * 1.2) * s;
+      p.glow(lx, y - 3.1 * s, Math.min(40, (on ? 1.8 : 0.8) * s), on ? 0.7 : 0.25, floor);
+      p.rect(lx - 0.14 * s, y - 3.24 * s, Math.max(1, 0.28 * s), Math.max(1, 0.28 * s), on ? 1.1 : 0.55, floor);
+    }
+  },
+  searchlight(p, x, y, s, tone, floor, eyes, turn, tick) {
+    // Left on, and still looking.
+    const [aim, foot] = [Math.sin(tick * 0.004) * 0.5, y - 1.9 * s];
+    for (let row = Math.max(0, Math.floor(Math.min(foot, floor))); row >= 0; row -= 1) {
+      const up = foot - row;
+      const [middle, half] = [x + aim * up, 0.7 * s + up * 0.05];
+      for (let cx = Math.max(0, Math.ceil(middle - half)); cx < Math.min(p.width, middle + half); cx += 1) p.level[row * p.width + cx] += 0.13 * Math.exp(-up / (46 * s));
+    }
+    p.shape([[x - 0.9 * s, y], [x - 0.5 * s, y - 1.2 * s], [x + 0.5 * s, y - 1.2 * s], [x + 0.9 * s, y]], tone, floor);
+    p.shape([[x - 0.8 * s, y - 1 * s], [x + (aim - 0.85) * s, y - 2.2 * s], [x + (aim + 0.85) * s, y - 2.2 * s], [x + 0.8 * s, y - 1 * s]], tone * 1.5, floor);
+    p.rect(x + (aim - 0.8) * s, y - 2.3 * s, 1.6 * s, Math.max(1, 0.2 * s), 1.1, floor);
+    p.glow(x + aim * s, y - 2.3 * s, Math.min(60, 2.4 * s), 0.5, floor);
+  },
+  tank(p, x, y, s, tone, floor) {
+    // Water, a long way up.
+    for (const [from, to] of [[-2.4, -1.7], [2.4, 1.7], [-0.8, -0.6], [0.8, 0.6]]) p.shape([[x + (from - 0.1) * s, y], [x + (to - 0.1) * s, y - 10 * s], [x + (to + 0.1) * s, y - 10 * s], [x + (from + 0.1) * s, y]], tone * 0.9, floor);
+    if (s > 2) for (let k = 0; k < 3; k += 1) for (const way of [-1, 1]) if (y - k * 3.2 * s < floor) p.line(x - way * (2.3 - k * 0.22) * s, y - k * 3.2 * s, x + way * (2.1 - k * 0.22) * s, y - (k + 1) * 3.2 * s, tone * 0.8);
+    p.rect(x - 2.7 * s, y - 13.4 * s, 5.4 * s, 3.6 * s, (cx, cy) => tone * (cx < x - 1.4 * s ? 1.6 : cx > x + 1.3 * s ? 0.6 : 1.1) * ((((y - cy) / s) % 0.9) < 0.1 ? 0.65 : 1), floor);
+    p.shape([[x - 3 * s, y - 13.4 * s], [x, y - 14.9 * s], [x + 3 * s, y - 13.4 * s]], tone * 0.7, floor);
+    p.glow(x, y - 15.2 * s, Math.max(3, Math.min(24, 1.2 * s)), 0.6, floor);
+  },
+  hare(p, x, y, s, tone, floor, eyes, turn) {
+    if (s < 3) return;
+    const coat = Math.min(0.9, tone * 1.6);
+    // Up on its back legs, both ears listening.
+    p.shape([[x - 0.2 * s, y], [x - 0.17 * s, y - 0.34 * s], [x - 0.04 * s, y - 0.52 * s], [x + 0.13 * s, y - 0.4 * s], [x + 0.2 * s, y]], coat, floor);
+    p.rect(x - 0.06 * s, y - 0.36 * s, Math.max(1, 0.13 * s), 0.3 * s, Math.min(0.95, coat * 1.4), floor);
+    p.rect(x - 0.13 * s, y - 0.72 * s, 0.24 * s, 0.22 * s, coat * 1.1, floor);
+    for (const at of [-0.12, 0.03]) p.rect(x + at * s, y - 1.12 * s, Math.max(1, 0.07 * s), 0.42 * s, coat, floor);
+    for (const at of [-0.1, 0.04]) p.rect(x + at * s, y - 0.65 * s, Math.max(1, 0.05 * s), Math.max(1, 0.05 * s), 0.98, floor);
   },
   sock(p, x, y, s, tone, floor, eyes, turn, tick) {
-    const lift = Math.sin(tick * 0.05) * 0.25;
-    p.rect(x, y - 6 * s, Math.max(1, 0.14 * s), 6 * s, tone, floor);
-    for (let k = 0; k < 4; k += 1) p.rect(x + k * 0.8 * s, y - (6 - k * (0.16 + lift * 0.4)) * s, 0.8 * s, (0.9 - k * 0.14) * s, k % 2 ? tone * 0.6 : tone * 2, floor);
+    // Striped, on a tall pole, with a lamp above it, filling and falling.
+    const lift = Math.sin(tick * 0.05) * 0.25 + Math.sin(tick * 0.031) * 0.12;
+    p.rect(x - 0.08 * s, y - 7 * s, Math.max(1, 0.16 * s), 7 * s, tone * 1.2, floor);
+    p.glow(x, y - 7.2 * s, Math.min(50, 3 * s), 0.35, floor);
+    p.rect(x - 0.14 * s, y - 7.3 * s, Math.max(1, 0.28 * s), Math.max(1, 0.24 * s), 1, floor);
+    const hang = (k) => (6.5 - k * (0.12 + lift * 0.3) - k * k * 0.035) * s;
+    for (let k = 0; k < 5; k += 1) p.shape([[x + k * 0.75 * s, y - hang(k)], [x + (k + 1) * 0.75 * s, y - hang(k + 1) + 0.04 * s], [x + (k + 1) * 0.75 * s, y - hang(k + 1) + (0.98 - (k + 1) * 0.12) * s], [x + k * 0.75 * s, y - hang(k) + (0.98 - k * 0.12) * s]], k % 2 ? 0.12 + tone * 0.3 : Math.min(0.95, 0.35 + tone * 1.6), floor);
   },
-  tower(p, x, y, s, tone, floor) {
-    p.rect(x - 2.2 * s, y - 8 * s, 4.4 * s, 8 * s, tone, floor);
-    p.shape([[x - 2.6 * s, y - 8 * s], [x - 3.4 * s, y - 10.6 * s], [x + 3.4 * s, y - 10.6 * s], [x + 2.6 * s, y - 8 * s]], 0.5, floor);
-    for (let k = -2; k < 3; k += 1) p.rect(x + k * 1.2 * s, y - 10.6 * s, Math.max(1, 0.12 * s), 2.6 * s, 0.05, floor);
-    p.rect(x - 3.7 * s, y - 11.1 * s, 7.4 * s, 0.6 * s, tone * 1.2, floor);
-    p.rect(x, y - 13 * s, Math.max(1, 0.1 * s), 2 * s, tone, floor);
-    p.rect(x - 0.6 * s, y - 2.2 * s, 1.2 * s, 2.2 * s, 0.04, floor);
+  tower(p, x, y, s, tone, floor, eyes, turn, tick) {
+    // Two floors of concrete and a glass room on top, with somebody in it.
+    const wall = (cx, cy) => {
+      const [u, v] = [(cx - x) / s, (y - cy) / s];
+      return tone * (u < -2.6 ? 1.3 : 0.95) * (0.88 + speck(u * 1.3 + 40, v * 0.8) * 0.24) * (Math.abs(v - 3.4) < 0.1 ? 1.5 : 1);
+    };
+    p.rect(x - 7 * s, y - 3.6 * s, 14 * s, 3.6 * s, wall, floor);
+    p.rect(x - 7.2 * s, y - 3.9 * s, 14.4 * s, Math.max(1, 0.34 * s), tone * 1.5, floor);
+    p.rect(x - 3 * s, y - 8.4 * s, 6 * s, 4.6 * s, wall, floor);
+    for (const at of [-6, -3.9, 3.1, 5.2]) p.rect(x + at * s, y - 2.6 * s, 1.1 * s, 1.1 * s, at === 3.1 ? 0.9 : 0.05, floor);
+    for (const at of [-2.2, 1.2]) p.rect(x + at * s, y - 6.9 * s, s, 1.1 * s, at < 0 ? 0.05 : 0.85, floor);
+    p.rect(x - 0.7 * s, y - 2.3 * s, 1.4 * s, 2.3 * s, 0.05, floor);
+    p.rect(x - 4 * s, y - 8.7 * s, 8 * s, Math.max(1, 0.34 * s), tone * 1.6, floor);
+    // A walkway round it with a rail.
+    p.rect(x - 4 * s, y - 9.6 * s, 8 * s, Math.max(1, 0.08 * s), tone * 1.3, floor);
+    p.glow(x, y - 10 * s, Math.min(130, 8 * s), 0.26, floor);
+    p.shape([[x - 2.5 * s, y - 8.7 * s], [x - 3.2 * s, y - 11.3 * s], [x + 3.2 * s, y - 11.3 * s], [x + 2.5 * s, y - 8.7 * s]], (cx, cy) => (cy > y - 9.5 * s ? tone : 0.78 + speck(((cx - x) / s) * 2, 1) * 0.14), floor);
+    for (let k = -2; k < 3; k += 1) p.shape([[x + (k * 1.05 - 0.06) * s, y - 8.7 * s], [x + (k * 1.32 - 0.06) * s, y - 11.3 * s], [x + (k * 1.32 + 0.09) * s, y - 11.3 * s], [x + (k * 1.05 + 0.09) * s, y - 8.7 * s]], 0.06, floor);
+    p.disc(x + 0.8 * s, Math.min(floor - 1, y - 10.4 * s), 0.27 * s, 0.05);
+    p.rect(x + 0.45 * s, y - 10.2 * s, 0.75 * s, 0.7 * s, 0.05, floor);
+    p.rect(x - 3.6 * s, y - 11.7 * s, 7.2 * s, 0.45 * s, tone * 1.3, floor);
+    for (const [at, tall] of [[-2.4, 2.4], [-1.9, 1.5], [2.2, 3]]) p.rect(x + at * s, y - (11.7 + tall) * s, Math.max(1, 0.08 * s), tall * s, tone * 1.1, floor);
+    // The light on the roof comes round every four seconds.
+    const facing = Math.cos(tick * 0.026) ** 8;
+    p.glow(x, y - 12.4 * s, Math.max(4, Math.min(90, (1.2 + facing * 4) * s)), 0.3 + facing * 0.7, floor);
+    p.rect(x - 0.35 * s, y - 12.6 * s, Math.max(1, 0.7 * s), Math.max(1, 0.9 * s), 0.5 + facing * 0.6, floor);
   },
   mast(p, x, y, s, tone, floor, eyes, turn, tick) {
     const tall = 40;

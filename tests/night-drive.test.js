@@ -5,6 +5,7 @@ import { HALF_ROAD, ROADS, SEG, VERGE, along, findRoad, nameAt, slopeAt } from "
 import { createCamera, dashGrain, drawDrive, follow } from "../src/lib/night-drive-draw.js";
 import { KINDS, drawPlace } from "../src/lib/night-drive-places.js";
 import { PLANTS, drawSprite, plant } from "../src/lib/night-drive-scenery.js";
+import { GROUNDS, fieldTone, planField } from "../src/lib/night-drive-airfield.js";
 import { WOODS } from "../src/lib/night-drive-forest.js";
 import { valleyOf } from "../src/lib/night-drive-valley.js";
 import { SHOPS, planTown } from "../src/lib/night-drive-town.js";
@@ -699,4 +700,34 @@ test("the forest has different woods, and no branch hides the road", () => {
     WOODS.oaks.roof = roof;
   }
   assert.ok(changed > 5000, "the branches are there");
+});
+
+test("the airfield has runways with paint on them, and something to see at the edge of the course", () => {
+  const road = findRoad("airfield");
+  const plan = planField(road);
+  assert.equal(plan.length, road.count);
+  assert.equal(new Set(plan.map(({ from }) => road.grounds[nameAt(road, from + 1)] ?? "grass")).size, Object.keys(GROUNDS).length);
+  for (const here of plan) assert.ok(["rope", "tyres", "drums"].includes(here.edge));
+  // A course only crosses another runway where it's straight, or the two wouldn't meet square.
+  for (const at of road.crossings) for (let i = Math.floor((at - 40) / SEG); i < (at + 40) / SEG; i += 1) assert.ok(Math.abs(road.bend[i]) < 0.002, `${at}`);
+  // The two ends of one runway are eighteen apart; these two aren't the same one.
+  const names = [...new Set(plan.map(({ name }) => name).filter(Boolean))];
+  assert.equal(names.length, 2);
+  for (const name of names) assert.match(name, /^(0[1-9]|[12][0-9]|3[0-6])$/);
+  // Paint and lights never lie on the course itself, where they'd be taken for its own lines.
+  let painted = 0;
+  plan.forEach((here, i) => {
+    for (let m = -30; m <= 30; m += 0.7) {
+      const [tone, paint] = fieldTone(here, m, i * SEG + 1, 20);
+      assert.ok(tone > 0 && tone < 1);
+      if (paint) { painted += 1; assert.ok(Math.abs(m) > HALF_ROAD + VERGE); }
+    }
+  });
+  assert.ok(painted > 500);
+});
+
+test("everything on the airfield stands clear of the course", () => {
+  const road = findRoad("airfield");
+  const half = { hangar: 12, airliner: 11, bomber: 15.1, tower: 7.2, huts: 9.8, biplane: 4.6, engine: 4, bowser: 3.4, caravan: 3, radar: 3.6, tail: 5, lights: 2.7, tank: 3, sock: 3.8, searchlight: 1.5, hare: 0.3 };
+  for (const list of Object.values(road.landmarks)) for (const { kind, out } of list) assert.ok(Math.abs(out) - half[kind] > HALF_ROAD + VERGE, `${kind} ${out}`);
 });

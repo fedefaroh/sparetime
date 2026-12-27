@@ -2,6 +2,7 @@
 // headlamps, the lamps by the houses, and very little else. No React.
 import { drawBody } from "./night-drive-body.js";
 import { drawDash } from "./night-drive-dash.js";
+import { drawField, fieldTone, planField } from "./night-drive-airfield.js";
 import { drawWood } from "./night-drive-forest.js";
 import { HOUSE, drawHouse } from "./night-drive-house.js";
 import { drawPlace } from "./night-drive-places.js";
@@ -146,6 +147,7 @@ export function drawDrive(p, drive, camera, { inside = false, still = false, rad
   let before = null;
   const posts = [];
   // In town, where the road and the pavement are, so the canal keeps to its own side of the railings.
+  const field = fieldOf(road);
   const shore = road.beside.includes("street") ? (land0.length === level.length ? land0.fill(0) : (land0 = new Uint8Array(level.length))) : null;
   // A little of what's behind too, so a wall beside you doesn't stop short.
   for (let n = 3; n > 0; n -= 1) {
@@ -168,7 +170,7 @@ export function drawDrive(p, drive, camera, { inside = false, still = false, rad
       const trees = road.beside[i] === "wood";
       const paved = road.beside[i] === "houses" || road.beside[i] === "street";
       const street = road.beside[i] === "street" || (shore && road.beside[i] === "bridge");
-      const flat = road.beside[i] === "field";
+      const flat = field?.[i];
       const falls = road.land.map((side) => side[i] < DROP);
       const over = road.sea.map((side) => (side[i] ? sea : road.beside[i] === "bridge" ? water : fields));
       const pooled = air.wet > 0.6 ? pool : null;
@@ -225,7 +227,7 @@ export function drawDrive(p, drive, camera, { inside = false, still = false, rad
               if (wet < 1) tone = wet > 0.8 ? 0.6 : 0.82 - speck(Math.floor(m * 5), (tick >> 2) + row) * 0.4;
             }
             if (spot > 0 && spot < 2) tone = (Math.floor(m + 20) + Math.floor(spot)) % 2 ? 0.95 : 0.08;
-          } else if (flat) tone = side < 4.9 ? 0.24 : 0.12 + speck(Math.floor(m * 5), Math.floor(spot * 3)) * 0.12;
+          } else if (flat) [tone, painted] = fieldTone(flat, m, spot, metre);
           else if (street) {
             // A kerb, flagstones, and cobbles where it opens out.
             const [flag, row] = side < 8 ? [spot / 0.9, side / 0.72] : [spot / 0.42 + (Math.floor(side / 0.36) % 2) * 0.5, side / 0.36];
@@ -386,6 +388,14 @@ function drawShine(p, eye, pose, tick, wet) {
   }
 }
 
+const fields0 = new WeakMap();
+/** The airfield's ground, worked out once. Other roads have none. */
+function fieldOf(road) {
+  if (!road.grounds) return null;
+  if (!fields0.has(road)) fields0.set(road, planField(road));
+  return fields0.get(road);
+}
+
 /** Whether something worth seeing stands on this side, here or just beyond, that a tree would hide. */
 const standsBy = (road, i, side) => [0, 1, 2, 3, 4].some((on) => road.landmarks[i + on]?.some(({ out }) => Math.sign(out) === side));
 
@@ -422,6 +432,7 @@ function drawBeside(p, road, eye, posts, { lampsAt, tick, cars, air, dark, shore
   };
   const see = { stretch, seen, glowing, fogAt, shore };
   const town = road.beside.includes("street") ? planTown(road) : null;
+  const field = fieldOf(road);
   let wire = null; // the top of the last telegraph pole
   for (let n = posts.length - 1; n >= 0; n -= 1) {
     const post = posts[n];
@@ -432,6 +443,7 @@ function drawBeside(p, road, eye, posts, { lampsAt, tick, cars, air, dark, shore
     const kind = road.beside[i];
     for (const side of [-1, 1]) {
       const chance = speck(i, side + 5);
+      let later = null; // what stands nearer than the landmarks do
       const which = side > 0 ? 1 : 0;
       const land = road.land[which][i];
       const bank = Math.max(0, land) * BANK;
@@ -466,14 +478,7 @@ function drawBeside(p, road, eye, posts, { lampsAt, tick, cars, air, dark, shore
         }
         if (side > 0 && i % 5 === 2 && town[0][i].kind === "old" && town[1][i].kind === "old") drawString(p, seen(post, 0.6 - town[0][i].line, 5.6), seen(post, town[1][i].line - 0.6, 5.6), fogAt(post.z), floor);
       } else if (kind === "field") {
-        // Edge lights, and the grass beyond them.
-        if (i % 4 === 0) {
-          const [lx, ly, ls, , lz] = seen(post, side * (EDGE - 0.5), 0.25);
-          if (ls) {
-            p.glow(lx, ly, Math.max(2, Math.min(16, 0.6 * ls)), 0.5 * Math.exp(-lz / air.clear), floor);
-            p.rect(lx - 0.08 * ls, ly - 0.1 * ls, Math.max(1, 0.18 * ls), Math.max(1, 0.18 * ls), 1, floor);
-          }
-        }
+        later = () => drawField(p, field[i], { post, next, side, which, edge: EDGE, bend: road.bend[i], floor, air, g: eye.g, see });
       } else if (kind === "bridge" && town) drawCanal(p, road, { post, next, side, which, floor, air, tick, see });
       else if (kind === "wood" && road.woods) drawWood(p, road.woods[i], { post, next, side, which, edge: EDGE, bank, floor, air, tick, clear: standsBy(road, i, side), see });
       else if (!road.sea[which][i] && (land > DROP || kind !== "bridge")) {
@@ -522,6 +527,8 @@ function drawBeside(p, road, eye, posts, { lampsAt, tick, cars, air, dark, shore
         drawPlace(p, what, spot, lit(spot[3], spot[4], 0.42, 0.1), hides, 0, 1, tick);
         if (misty) for (let k = 0; k < under.length; k += 1) if (p.level[k] !== under[k]) p.level[k] = mix(Math.min(1.1, p.level[k]), under[k], misty);
       }
+
+      later?.();
 
       // The hill itself, where the road is cut into it.
       if (next && bank > 0.4) {

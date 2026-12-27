@@ -161,7 +161,14 @@ export const ROADS = Object.freeze([
   }),
   build("airfield", "The old airfield", "Flat, wide and very fast. Nobody has landed here for years.", AIRFIELD, [
     [0, "The main runway"], [420, "Tower corner"], [670, "The chicane"], [830, "The taxiway"], [1130, "The big bend"], [1480, "The hangars"], [1640, "The long runway"], [2160, "The far end"], [2440, "The barrels"], [2720, "The last turn"], [2820, "The main runway"],
-  ], [["hangar", 110, 27], ["tower", 385, -19], ["sock", 560, -12], ["plane", 905, -19], ["hangar", 1500, 25], ["hangar", 1600, 27], ["plane", 1880, 20], ["sock", 2310, 12], ["plane", 2900, -20]], [830, 1640, 2440], [0, 830, 1640, 2440], 57, { kind: "Flat out, then hard on the brakes", view: 330 }),
+  ], [
+    ["caravan", 26, -12], ["airliner", 150, 22], ["sock", 214, -27], ["engine", 330, 14], ["tower", 404, -22], ["huts", 452, -40], ["radar", 610, 18], ["sock", 660, -13], ["biplane", 868, -17], ["bomber", 930, 25], ["bowser", 1010, -15], ["tail", 1072, 17],
+    ["hare", 1180, -9.5], ["hare", 1196, -12], ["hare", 1330, 9], ["hangar", 1500, 25], ["engine", 1532, 15], ["hangar", 1560, 27], ["bowser", 1590, 14], ["hangar", 1622, 25], ["caravan", 1652, -13], ["biplane", 1772, 15], ["airliner", 1980, -22], ["bomber", 2100, 25],
+    ["lights", 2196, -13], ["lights", 2196, 13], ["lights", 2232, -13], ["lights", 2232, 13], ["sock", 2310, 12], ["tail", 2500, -20], ["searchlight", 2600, -14], ["tank", 2735, 17], ["biplane", 2880, 19], ["airliner", 2960, -22],
+  ], [830, 1640, 2440], [0, 830, 1640, 2440], 57, {
+    kind: "Flat out, then hard on the brakes", view: 330, crossings: [262, 1000, 1900],
+    grounds: { "The main runway": "runway", "Tower corner": "tower", "The taxiway": "taxiway", "The hangars": "hangars", "The long runway": "runway", "The barrels": "barrels" },
+  }),
   build("mast", "The mast road", "The long way up to the red light, and the longer way down.", MAST, [
     [0, "The bottom gate"], [150, "The farm walls"], [310, "Under the trees"], [490, "The first turn"], [750, "The second turn"], [1040, "The third turn"], [1310, "The fourth turn"], [1630, "The shoulder"], [1780, "The top"], [2040, "By the mast"], [2160, "Over the edge"], [2520, "The long descent"], [2760, "The elbow"], [2850, "The shelf"], [3110, "The hook"], [3210, "Into the trees"], [3780, "The lower walls"], [4110, "The bottom gate"],
   ], [["signpost", 130, 8], ["stone", 1850, -12], ["stone", 1866, -15], ["cabin", 1960, 14], ["mast", 2110, -17], ["barn", 3880, 18]], [1040, 2040, 3210], [0, 1040, 2040, 3210], 69, { kind: "The longest and highest", view: 2020 }),
