@@ -12,7 +12,8 @@ import { paceRound } from "../src/lib/night-drive-pace.js";
 import { addTime, drivesText, parseDrives } from "../src/lib/night-drive-saved.js";
 import { parsePlayers } from "../src/lib/night-drive-friends.js";
 import { drawWorkshop, partAt } from "../src/lib/night-drive-workshop.js";
-import { BENCH, LONGEST_CAR_NAME, LOOKS, MOST_CARS, anyPlan, buildCar, carWords, changeCar, garageText, nameFor, parseGarage, parsePlan, partOf, tidyCarName, tidyPlate, tryOut } from "../src/lib/night-drive-garage.js";
+import { garageText, parseGarage } from "../src/lib/night-drive-bench.js";
+import { BENCH, LONGEST_CAR_NAME, LOOKS, MOST_CARS, anyPlan, buildCar, carWords, nameFor, parsePlan, partOf, tidyCarName, tidyPlate, tryOut } from "../src/lib/night-drive-garage.js";
 
 const addCar = (cars, plan = {}) => [...cars, { id: cars.length + 1, name: nameFor(cars), plan: parsePlan(plan) }];
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -133,7 +134,7 @@ test("built cars are only for Just Drive", () => {
 test("the Garage is kept, and damage is put right", () => {
   let cars = addCar([]);
   cars = addCar(cars, { ...cars[0].plan, shape: "van", number: 42 });
-  cars = changeCar(cars, 2, { name: "The Bread" });
+  cars = cars.map((car) => (car.id === 2 ? { ...car, name: "The Bread" } : car));
   assert.deepEqual(parseGarage(garageText(cars)), cars);
   for (const raw of [null, "", "{", "[]", '{"version":1}', '{"version":9,"cars":[]}', '{"version":1,"cars":[null,1,{"id":0,"plan":{}},{"id":3}]}']) assert.deepEqual(parseGarage(raw), [], String(raw));
   const [mended, ...rest] = parseGarage('{"version":1,"cars":[{"id":3,"name":"   ","plan":{"shape":"toString","engine":"big","number":900}},{"id":3,"plan":{}}]}');

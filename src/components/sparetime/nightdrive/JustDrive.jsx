@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { CarAbout, CarGrid } from "@/components/sparetime/nightdrive/CarGrid";
 import Picture from "@/components/sparetime/nightdrive/Picture";
-import RoadGrid from "@/components/sparetime/nightdrive/RoadGrid";
+import RoadGrid, { OwnRoads } from "@/components/sparetime/nightdrive/RoadGrid";
 import { RuleChoices, ShownChoice, SkyGrid } from "@/components/sparetime/nightdrive/SkyChoices";
 import Tabs from "@/components/sparetime/nightdrive/Tabs";
 import ViewButton from "@/components/sparetime/nightdrive/View";
 import { CARS, carOf } from "@/lib/night-drive";
 import { LONGEST_NIGHT_NAME, MOST_NIGHTS, changeNight, elsewhere, keepNight, sameNight, tidyNightName } from "@/lib/night-drive-nights";
-import { findRoad, nameAt, outlineOf, roadId } from "@/lib/night-drive-roads";
+import { findRoad, nameAt, outlineOf } from "@/lib/night-drive-roads";
+import { sameOwn, wayId } from "@/lib/night-drive-table";
 import { TRAFFIC, skyName } from "@/lib/night-drive-sky";
 
 const [SIZE, SPACE] = [56, 6];
@@ -52,14 +53,16 @@ function Keeping({ night, full, onKeep, onRename, onLetGo }) {
 /**
  * Before setting off in Just Drive. It opens as you last had it, so Drive is all there is to press; everything else
  * can be changed, and the picture shows it. `mine` is the car from the Garage that's chosen, or null, and `left` the
- * drive you left part of the way round, or null. `working` is whether a car in the Garage isn't saved yet.
+ * drive you left part of the way round, or null. `roads` are the ones you've saved in the Road Maker. `working` says
+ * whether anything isn't saved yet, { cars, roads }.
  */
-export default function JustDrive({ drives, nights, left, garage, working, mine, onChange, onNights, onCarryOn, onGarage, onBack, onDrive }) {
-  const { road, back, start, time, weather, car: carId, rules } = drives;
+export default function JustDrive({ drives, nights, left, garage, roads, working, mine, onChange, onNights, onCarryOn, onGarage, onRoads, onBack, onDrive }) {
+  const { road, own, back, start, time, weather, car: carId, rules } = drives;
   const [tab, setTab] = useState("road");
   const [all, setAll] = useState(false);
   const [gone, setGone] = useState(null); // the nights as they were before one was let go
-  const way = findRoad(roadId(road, back));
+  const way = findRoad(wayId(drives));
+  const still = !own || roads.some((one) => sameOwn(one, own));
   const chosen = mine ?? carId;
   const car = carOf(chosen);
   const at = start ? way.starts[start] : null;
@@ -100,7 +103,7 @@ export default function JustDrive({ drives, nights, left, garage, working, mine,
       ) : null}
       {left ? (
         <div className="flex items-center justify-between gap-3 border-t border-[var(--st-line)] pt-3">
-          <p className="text-[15px]">You left {inside(left.built?.name ?? CARS[left.car].name)} on {inside(findRoad(left.road).name)}, at {inside(nameAt(findRoad(roadId(left.road, left.back)), left.at))}.</p>
+          <p className="text-[15px]">You left {inside(left.built?.name ?? CARS[left.car].name)} on {inside(findRoad(wayId(left)).name)}, at {inside(nameAt(findRoad(wayId(left)), left.at))}.</p>
           <button type="button" onClick={onCarryOn} className="st-hand st-button">Carry on</button>
         </div>
       ) : null}
@@ -109,7 +112,7 @@ export default function JustDrive({ drives, nights, left, garage, working, mine,
           <h3 className="text-[15px] font-semibold">Nights you kept</h3>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {nights.slice(0, all ? undefined : FIRST).map((each) => {
-              const there = findRoad(roadId(each.road, each.back));
+              const there = findRoad(wayId(each));
               const taken = carIn(each);
               return (
                 <ViewButton
@@ -118,7 +121,7 @@ export default function JustDrive({ drives, nights, left, garage, working, mine,
                   name={each.name}
                   lines={[carOf(taken).name]}
                   pressed={each.id === night?.id}
-                  onClick={() => change({ road: each.road, back: each.back, start: each.start, time: each.time, weather: each.weather, car: each.car, built: typeof taken === "string" ? null : taken.id, rules: each.rules })}
+                  onClick={() => change({ road: each.road, own: each.own, back: each.back, start: each.start, time: each.time, weather: each.weather, car: each.car, built: typeof taken === "string" ? null : taken.id, rules: each.rules })}
                 />
               );
             })}
@@ -131,18 +134,24 @@ export default function JustDrive({ drives, nights, left, garage, working, mine,
         {tab === "road" ? (
           <>
             <p className="text-[15px]">{way.about}</p>
-            <RoadGrid drives={drives} car={chosen} onChange={(id) => change({ road: id, start: 0 })} />
+            <RoadGrid drives={drives} car={chosen} value={own ? null : road} onChange={(id) => change({ road: id, own: null, start: 0 })} />
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <h3 className="text-[15px] font-semibold">From your Road Maker</h3>
+              <button type="button" onClick={onRoads} className="st-hand st-button">{roads.length || working.roads ? "Open the Road Maker" : "Make a road"}</button>
+            </div>
+            {still ? null : <p className="text-[15px]">This is {inside(own.name)} as it was the night you kept it.</p>}
+            {roads.length ? <OwnRoads roads={roads} value={own} time={time} weather={weather} car={chosen} onChange={(one) => change({ own: one, start: 0 })} /> : <p className="text-[15px] text-[var(--st-ink-soft)]">Make a road of your own from pieces. It’s only for Just Drive.</p>}
             <div role="group" aria-label="Which way round" className="space-y-2">
               <h3 className="text-[15px] font-semibold">Which way round</h3>
               <div className="grid gap-2 sm:grid-cols-2">
                 {[false, true].map((other) => {
-                  const one = findRoad(roadId(road, other));
+                  const one = findRoad(wayId({ road, own, back: other }));
                   return (
                     <button key={String(other)} type="button" aria-pressed={back === other} onClick={() => change({ back: other, start: 0 })} className={`st-hand flex min-w-0 items-center gap-3 rounded-[var(--st-radius-lg)] border p-2.5 text-left ${back === other ? "st-on" : "border-[var(--st-border-strong)] bg-[var(--st-surface)] hover:bg-[var(--st-hover)]"}`}>
                       <Shape way={one} />
                       <span className="min-w-0">
                         <span className="block text-[15px] font-semibold">{other ? "The other way" : "The usual way"}</span>
-                        <span className="block text-sm font-normal text-[var(--st-ink-soft)]">{one.names[1][1]}, then {inside(one.names[2][1])}</span>
+                        <span className="block text-sm font-normal text-[var(--st-ink-soft)]">{one.names.slice(1, 3).map(([, called], i) => (i ? inside(called) : called)).join(", then ") || "Round, and home again"}</span>
                       </span>
                     </button>
                   );
@@ -152,7 +161,7 @@ export default function JustDrive({ drives, nights, left, garage, working, mine,
             <div role="group" aria-label="Where from" className="space-y-2">
               <h3 className="text-[15px] font-semibold">Where from</h3>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {way.starts.map((place, i) => <ViewButton key={place} view={{ road: way.id, at: place, time, weather, car: chosen }} name={nameAt(way, place)} pressed={i === start} onClick={() => change({ start: i })} />)}
+                {way.starts.map((place, i) => <ViewButton key={place} view={{ road: way.id, at: place, time, weather, car: chosen }} name={nameAt(way, place)} lines={own && i ? [`${(place / 1609.3).toFixed(1)} miles round`] : []} pressed={i === start} onClick={() => change({ start: i })} />)}
               </div>
             </div>
           </>
@@ -163,7 +172,7 @@ export default function JustDrive({ drives, nights, left, garage, working, mine,
             <CarGrid label="The six" value={mine ? null : carId} onChange={(id) => change({ car: id, built: null })} />
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <h3 className="text-[15px] font-semibold">From your Garage</h3>
-              <button type="button" onClick={onGarage} className="st-hand st-button">{garage.length || working ? "Open the Garage" : "Build a car"}</button>
+              <button type="button" onClick={onGarage} className="st-hand st-button">{garage.length || working.cars ? "Open the Garage" : "Build a car"}</button>
             </div>
             {garage.length ? <CarGrid label="From your Garage" cars={garage} value={mine?.id} onChange={(id) => change({ built: id })} /> : <p className="text-[15px] text-[var(--st-ink-soft)]">Make a car of your own from parts. It’s only for Just Drive.</p>}
             <CarAbout car={car} />

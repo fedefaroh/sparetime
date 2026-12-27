@@ -31,7 +31,7 @@ export const SAVED_DATA = {
   lamplight: { keys: ["sparetime.lamplight"] },
   "music-box": { keys: ["sparetime.music-box"] },
   windowsill: { keys: ["sparetime.windowsill"] },
-  "night-drive": { keys: ["sparetime.night-drive", "sparetime.night-drive.ghosts", "sparetime.night-drive.match", "sparetime.night-drive.attempts", "sparetime.night-drive.garage", "sparetime.night-drive.bench", "sparetime.night-drive.nights", "sparetime.night-drive.left"] },
+  "night-drive": { keys: ["sparetime.night-drive", "sparetime.night-drive.ghosts", "sparetime.night-drive.match", "sparetime.night-drive.attempts", "sparetime.night-drive.garage", "sparetime.night-drive.bench", "sparetime.night-drive.roads", "sparetime.night-drive.table", "sparetime.night-drive.nights", "sparetime.night-drive.left"] },
   "night-post": { keys: ["sparetime.night-post"] },
   chess: { keys: ["sparetime.chess", "sparetime.chess.records"] },
   roundhouse: { keys: ["sparetime.roundhouse.records"] },

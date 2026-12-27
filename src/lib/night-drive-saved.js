@@ -5,6 +5,7 @@ import { createMatch, namesProblem, nextTurn, parsePlayers } from "./night-drive
 import { packDrive, unpackDrive } from "./night-drive-ghost.js";
 import { PACERS } from "./night-drive-pace.js";
 import { ROADS } from "./night-drive-roads.js";
+import { packOwn, parseOwn } from "./night-drive-table.js";
 import { interrupt } from "./night-drive-trip.js";
 import { GRAVITIES, GRIPS, TRAFFIC, isRule, isTime as isHour, isWeather } from "./night-drive-sky.js";
 
@@ -87,6 +88,7 @@ export function parseDrives(raw) {
     car: typeof saved?.car === "string" && Object.hasOwn(CARS, saved.car) ? saved.car : "wren",
     built: Number.isSafeInteger(saved?.built) && saved.built > 0 ? saved.built : null, // the car from the Garage you last took out in Just Drive
     road: ROADS.some(({ id }) => id === saved?.road) ? saved.road : "hill",
+    own: parseOwn(saved?.own), // a road from the Road Maker, when that's where Just Drive goes, whole
     time: isHour(saved?.time) ? saved.time : "night",
     weather: isWeather(saved?.weather) ? saved.weather : "rain",
     beside: BESIDE.includes(saved?.beside) ? saved.beside : saved?.alone === true ? "nobody" : "best",
@@ -97,7 +99,7 @@ export function parseDrives(raw) {
     best, parts,
   };
 }
-export const drivesText = (drives) => JSON.stringify({ version: 3, ...drives });
+export const drivesText = ({ own, ...drives }) => JSON.stringify({ version: 3, ...drives, ...(own ? { own: packOwn(own) } : {}) });
 export const hasTime = ({ best }) => Object.keys(best).length > 0;
 export const bestOf = ({ best }, road, car, weather) => best[roundName(road, car, weather)] ?? null;
 /** Every best time on a road, quickest first: [{ road, car, weather, time }]. */

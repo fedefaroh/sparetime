@@ -12,6 +12,7 @@ import { drawSprite, drawStone, plant } from "./night-drive-scenery.js";
 import { plannedAs, stretchAs } from "./night-drive-back.js";
 import { drawCanal, drawLantern, drawStreet, drawString, planTown } from "./night-drive-town.js";
 import { TERRACES, drawHomes, drawTurf, overValley, riverPaint, valleyPaint } from "./night-drive-valley.js";
+import { drawnAs, isPaved, shakeOf } from "./night-drive-laid.js";
 import { airOf } from "./night-drive-sky.js";
 import { Light } from "./night-drive-light.js";
 import { KNOCK, carOf, createDrive, milesAnHour, speedOf } from "./night-drive.js";
@@ -55,7 +56,7 @@ export function follow(camera, drive, still) {
   // What the tyres leave in the wet when they let go.
   if (drive.slide > 0.3 || (drive.braking && drive.ahead > 12)) camera.tracks.push([drive.at, drive.across, drive.facing]);
   while (camera.tracks.length > 120 || (camera.tracks.length && camera.tracks[0][0] < drive.at - 12)) camera.tracks.shift();
-  const rough = drive.surface === "grass" ? speedOf(drive) * 0.03 : 0;
+  const rough = drive.surface === "grass" ? speedOf(drive) * 0.03 : speedOf(drive) * shakeOf(drive.surface);
   camera.shake = still ? 0 : Math.max(camera.shake * 0.86, rough, drive.knock > KNOCK ? Math.min(5, drive.knock * 0.5) : 0);
 }
 
@@ -180,10 +181,12 @@ export function drawDrive(p, drive, camera, { view = "behind", still = false, ra
       const pool = road.puddles.find(({ at, long }) => Math.abs(((metres - at + road.length * 1.5) % road.length) - road.length / 2) < long + SEG);
       const trees = road.beside[i] === "wood";
       const paved = road.beside[i] === "houses" || road.beside[i] === "street";
-      const street = road.beside[i] === "street" || (shore && road.beside[i] === "bridge");
+      const canal = shore && road.beside[i] === "bridge" && (!road.canal || road.canal[i]);
+      const street = road.beside[i] === "street" || canal;
+      const surface = road.laid?.[i] ?? "tar";
       const flat = field?.[i];
       const falls = road.land.map((side) => side[i] < DROP);
-      const over = road.sea.map((side) => (side[i] ? sea : road.beside[i] === "bridge" ? water : fields));
+      const over = road.sea.map((side) => (side[i] ? sea : road.beside[i] === "bridge" ? (road.canal?.[i] ? river : water) : fields));
       const pooled = air.wet > 0.6 ? pool : null;
       for (let row = top; row < Math.min(clip, Math.ceil(before.row)); row += 1) {
         const share = clamp((row - now.row) / (before.row - now.row));
@@ -206,7 +209,7 @@ export function drawDrive(p, drive, camera, { view = "behind", still = false, ra
           const side = Math.abs(m);
           if (side > EDGE && falls[m > 0 ? 1 : 0]) {
             if (row >= level0) level[at] = over[m > 0 ? 1 : 0](row, column); // above that it's all sky
-            if (open) open[at] = road.beside[i] === "bridge" ? 0 : 1;
+            if (open) open[at] = road.beside[i] === "bridge" || road.sea[m > 0 ? 1 : 0][i] ? 0 : 1;
             continue;
           }
           if (shore) shore[at] = 1;
@@ -228,14 +231,16 @@ export function drawDrive(p, drive, camera, { view = "behind", still = false, ra
             const worn = Math.abs(side - 2.1);
             if (worn > 0.6 && worn < 1) tone -= 0.05;
             if (speck(Math.floor(spot / 7), m > 0 ? 3 : 4) > 0.9 && side > 0.7 && side < 3.4) tone *= 0.88;
+            if (surface !== "tar") tone = drawnAs(surface, m, spot, metre);
             // Paint throws the lamps straight back at you, so the lines show the way before the road does.
-            if (side < 0.1 + thin && ((spot % 9) + 9) % 9 < 4.2) [tone, painted] = [0.95, 1];
+            if (!isPaved(surface)) painted = 0;
+            else if (side < 0.1 + thin && ((spot % 9) + 9) % 9 < 4.2) [tone, painted] = [0.95, 1];
             else if (Math.abs(side - 4.05) < 0.09 + thin) [tone, painted] = [0.92, 1];
             if (air.snow > 0.05) tone = mix(tone, worn < 0.62 ? 0.36 + speck(Math.floor(m * 6), Math.floor(spot * 2)) * 0.1 : 0.66 + speck(Math.floor(m * 7), Math.floor(spot * 3)) * 0.12, air.snow * (tone > 0.8 ? 0.55 : 0.92));
             if (pooled) {
               const [a, b] = [(((spot - pool.at + road.length * 1.5) % road.length) - road.length / 2) / pool.long, (m - pool.across) / pool.wide];
               const wet = a * a + b * b;
-              if (wet < 1) tone = wet > 0.8 ? 0.6 : 0.82 - speck(Math.floor(m * 5), (tick >> 2) + row) * 0.4;
+              if (wet < 1) tone = (wet > 0.8 ? 0.6 : 0.82 - speck(Math.floor(m * 5), (tick >> 2) + row) * 0.4) * (isPaved(surface) ? 1 : 0.62); // muddier off the tar
             }
             if (spot > 0 && spot < 2) tone = (Math.floor(m + 20) + Math.floor(spot)) % 2 ? 0.95 : 0.08;
           } else if (flat) [tone, painted] = fieldTone(flat, m, spot, metre);
@@ -412,7 +417,7 @@ function drawShine(p, eye, pose, tick, wet) {
 const fields0 = new WeakMap();
 /** The airfield's ground, worked out once. Other roads have none. */
 function fieldOf(road) {
-  if (!road.grounds) return null;
+  if (!road.grounds && !road.plots) return null;
   if (!fields0.has(road)) fields0.set(road, planField(road));
   return fields0.get(road);
 }
@@ -462,6 +467,7 @@ function drawBeside(p, road, eye, posts, { lampsAt, tick, cars, air, dark, shore
     const { i, clip } = post;
     const floor = clip + 1;
     const kind = road.beside[i];
+    const quay = town && (!road.canal || road.canal[i]);
     for (const side of [-1, 1]) {
       const [own, was] = plannedAs(road, i, side); // the same trees, whichever way you come
       const chance = speck(own, was + 5);
@@ -504,7 +510,7 @@ function drawBeside(p, road, eye, posts, { lampsAt, tick, cars, air, dark, shore
         if (side > 0 && i % 5 === 2 && town[0][i].kind === "old" && town[1][i].kind === "old") drawString(p, seen(post, 0.6 - town[0][i].line, 5.6), seen(post, town[1][i].line - 0.6, 5.6), fogAt(post.z), floor);
       } else if (kind === "field") {
         later = () => drawField(p, field[i], { post, next, side, which, edge: EDGE, bend: road.bend[i], floor, air, g: eye.g, see });
-      } else if (kind === "bridge" && town) drawCanal(p, road, { post, next, side, which, floor, air, tick, see });
+      } else if (kind === "bridge" && quay) drawCanal(p, road, { post, next, side, which, floor, air, tick, see });
       else if (kind === "wood" && road.woods) drawWood(p, road.woods[i], { post, next, side, which, edge: EDGE, bank: above, floor, air, tick, clear: standsBy(road, i, side), own, was, see });
       else if (!road.sea[which][i] && (land > DROP || kind !== "bridge")) {
         const thick = kind === "wood" ? 0.96 : road.bare?.[i] ? 0.05 : road.valley && land < DROP ? 0.16 : kind === "open" ? 0.4 : kind === "wall" ? 0.26 : 0;
@@ -523,7 +529,7 @@ function drawBeside(p, road, eye, posts, { lampsAt, tick, cars, air, dark, shore
       }
       // Bushes along the top of a bank, in under the trees, and over the edge above the sea.
       if (road.sea[which][i] && kind === "open" && speck(own, was + 51) > 0.25) grows(speck(own, 52) > 0.7 ? "conifer" : "bush", own + 9, post, side * (EDGE + 2 + chance * 3), -2.4 - chance, 2.4 + speck(own, 53) * 1.3, i, which, floor, 0.55);
-      else if (bank > 0.8 && !road.woods) {
+      else if (bank > 0.8 && (road.made ? kind !== "wood" : !road.woods)) {
         for (const k of [1, 0]) grows(speck(own * 2 + k, was + 54) > 0.86 ? "flowers" : "bush", own * 2 + k, post, side * (EDGE + (road.turf?.[i] ? 3 : 0.9) + k * 1.7), above - 0.35, 1.7 + speck(own + k, was + 55) * 1.3, i, which, floor, 0.95 - k * 0.25);
       } else if (road.bare?.[i]) {
         // Up on the top there's only heather and long grass.
@@ -575,7 +581,7 @@ function drawBeside(p, road, eye, posts, { lampsAt, tick, cars, air, dark, shore
       const ends = next && stretch(post, next, side * EDGE);
       if (ends && ends[0][2] > 1.2 && kind !== "street" && (BARRIER[kind] || bank < 1)) {
         const [[x, y, scale, atX, atZ], [nx, ny, ns, nextX, nextZ]] = ends;
-        if (town) {
+        if (quay) {
           // Iron railings, so you see the water through them.
           const iron = mix(0.1 + glowing(atX, atZ, i, which) * 0.3, air.haze, fogAt(atZ));
           for (const [low, high] of [[0, 0.14], [0.5, 0.56], [0.98, 1.08]]) p.shape([[x, y - low * scale], [x, y - high * scale - 0.6], [nx, ny - high * ns - 0.6], [nx, ny - low * ns]], iron * (high > 1 ? 2 : 1.1), floor);
@@ -630,7 +636,7 @@ function drawBeside(p, road, eye, posts, { lampsAt, tick, cars, air, dark, shore
         if (air.wet > 0.3) drawSmear(p, spot, tick, eye.g);
       } else if (road.lamps[i] === which + 1) drawLamp(p, seen(post, side * 5.7, 0), side, floor, tick, air, eye.g, dark);
       // Cats' eyes, down the middle, further than the lamps themselves can show you.
-      if (side < 0 && i % 2 === 0) {
+      if (side < 0 && i % 2 === 0 && isPaved(road.laid?.[i])) {
         const [ex, ey, es, wx, wz] = seen(post, 0, 0.03);
         const shine = clamp(lampsAt(wz, wx) * 9);
         if (es && shine > 0.12) p.rect(ex - 0.06 * es, ey - 1, Math.max(1, 0.12 * es), Math.max(1, 0.06 * es), shine, floor);

@@ -35,6 +35,14 @@ export function valleyOf(road) {
   const first = road.beside.indexOf("bridge");
   const middle = first < 0 ? null : first + Math.floor((road.beside.lastIndexOf("bridge") - first + 1) / 2);
   const bridge = middle === null ? null : { x: x[middle], z: z[middle], sin: Math.sin(road.heading[middle]), cos: Math.cos(road.heading[middle]), floor: road.height[middle] - GORGE };
+  // A made road can have more than one, each with a river of its own.
+  const bridges = !road.made ? [] : road.beside.flatMap((kind, i) => {
+    if (kind !== "bridge" || road.beside[(i + road.count - 1) % road.count] === "bridge") return [];
+    let on = i;
+    while (on - i < road.count && road.beside[(on + 1) % road.count] === "bridge") on += 1;
+    const half = Math.floor((i + on + 1) / 2) % road.count;
+    return [{ i: half, x: x[half], z: z[half], sin: Math.sin(road.heading[half]), cos: Math.cos(road.heading[half]), floor: road.height[half] - GORGE }];
+  });
   const homes = [];
   const random = seeded(47);
   const [left, right, near, far] = [Math.min(...x) - 520, Math.max(...x) + 520, Math.min(...z) - 520, Math.max(...z) + 520];
@@ -56,15 +64,17 @@ export function valleyOf(road) {
     for (let n = which * 40; n < which * 40 + (which ? 16 : 34); n += 1) add(vx + (random() - 0.5) * 210, vz + (random() - 0.5) * 210, "house", n);
   });
   if (road.valley?.length) for (let n = 0; n < 90; n += 1) add(mix(left, right, random()), mix(near, far, random()), n % 3 ? "house" : "farm", n + 90);
-  const made = { x, z, bridge, homes, lake, floor: road.low - BELOW };
+  const made = { x, z, bridge, bridges, homes, lake, floor: road.low - BELOW };
   known.set(road, made);
   return made;
 }
 
 /** Where the camera is over the map, and a way to find the place on the ground under any pixel. */
 export function overValley(road, { start, across, facing, eye }) {
-  const map = valleyOf(road);
+  const all = valleyOf(road);
   const i = Math.floor(start / SEG) % road.count;
+  const far = (one) => { const gap = Math.abs((road.back ? road.count - one.i : one.i) - i); return Math.min(gap, road.count - gap); };
+  const map = all.bridges.length ? { ...all, bridge: all.bridges.reduce((near, one) => (far(one) < far(near) ? one : near)) } : all;
   const [h, on] = [road.heading[i], (start % SEG) / SEG];
   const camera = { x: mix(map.x[i], map.x[i + 1], on) + across * Math.cos(h), z: mix(map.z[i], map.z[i + 1], on) - across * Math.sin(h), sin: Math.sin(facing), cos: Math.cos(facing) };
   const under = (row, column, floor) => {

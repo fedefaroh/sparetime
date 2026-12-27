@@ -1,10 +1,12 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import Choice from "@/components/sparetime/game/Choice";
 import { CarAbout, CarGrid, CarSide } from "@/components/sparetime/nightdrive/CarGrid";
+import Earlier, { whenText } from "@/components/sparetime/nightdrive/Earlier";
 import Tabs from "@/components/sparetime/nightdrive/Tabs";
 import Workshop from "@/components/sparetime/nightdrive/Workshop";
-import { clearCar, differs, fit, isFull, onBench, redo, saveCar, startCar, undo } from "@/lib/night-drive-bench";
-import { BENCH, LONGEST_CAR_NAME, LONGEST_PLATE, anyPlan, buildCar, carWords, earlierOf, nameFor, partLabel, partName, partOf, tidyCarName, tidyPlate, tryOut } from "@/lib/night-drive-garage";
+import { useEditKeys } from "@/components/sparetime/nightdrive/useEditKeys";
+import { clearCar, differs, earlierOf, fit, isFull, onBench, redo, saveCar, startCar, undo } from "@/lib/night-drive-bench";
+import { BENCH, LONGEST_CAR_NAME, LONGEST_PLATE, anyPlan, buildCar, carWords, nameFor, partLabel, partName, partOf, tidyCarName, tidyPlate, tryOut } from "@/lib/night-drive-garage";
 
 // Which way the car turns to show what's being worked on.
 const [FACE, SIDE, TAIL] = [2.35, Math.PI / 2, 0.75];
@@ -15,31 +17,6 @@ const SAID = { driven: "what pushes it", top: "whatâ€™s on top", behind: "whatâ€
 /** What a step changed, in words: "the headlights", or "a few things". */
 const stepText = (parts) => (parts.length > 2 ? "a few things" : parts.map((part) => SAID[part] ?? `the ${partLabel(part).toLowerCase()}`).join(" and "));
 
-/** "on Saturday, December 27, at 8:30 AM" */
-const whenText = (at) => `on ${new Date(at).toLocaleString(undefined, { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }).replace(" at ", ", at ")}`;
-
-/** How a car was each time it went out, to go back to. */
-function Earlier({ name, versions, onChoose }) {
-  return (
-    <div className="space-y-2 border-t border-[var(--st-line)] pt-4">
-      <h3 className="text-[15px] font-semibold">Earlier versions</h3>
-      <p className="text-[15px] text-[var(--st-ink-soft)]">{name} is kept as it was each time you save something new.</p>
-      <ul className="grid gap-2 sm:grid-cols-2">
-        {versions.map((version) => (
-          <li key={version.at}>
-            <button type="button" onClick={() => onChoose(version)} className="st-hand flex w-full items-center gap-3 rounded-[var(--st-radius-lg)] border border-[var(--st-border-strong)] bg-[var(--st-surface)] p-1.5 pr-3 text-left hover:bg-[var(--st-hover)]">
-              <span className="w-24 shrink-0"><EarlierSide plan={version.plan} /></span>
-              <span className="min-w-0 text-sm">
-                <span className="block font-semibold">Go back to this</span>
-                <span className="block text-[var(--st-ink-soft)]">As it was {whenText(version.at)}</span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
 function EarlierSide({ plan }) {
   const car = useMemo(() => buildCar({ id: 0, name: "", plan }), [plan]);
   return <CarSide car={car} />;
@@ -179,26 +156,7 @@ export default function Garage({ cars, bench, back = null, time, weather, onBenc
     setName({ id: null, text: "" });
   };
 
-  // The usual keys, unless you're typing.
-  const onKey = (event) => {
-    if (!(event.metaKey || event.ctrlKey) || event.altKey || !work) return;
-    const key = event.key.toLowerCase();
-    if (key === "s") saveIt();
-    else if (event.target.tagName === "INPUT") return;
-    else if (key === "y" || (key === "z" && event.shiftKey)) go(redo, "Put back");
-    else if (key === "z") go(undo, "Undid");
-    else return;
-    event.preventDefault();
-  };
-  const latest = useRef(onKey);
-  useEffect(() => {
-    latest.current = onKey;
-  });
-  useEffect(() => {
-    const listen = (event) => latest.current(event);
-    window.addEventListener("keydown", listen);
-    return () => window.removeEventListener("keydown", listen);
-  }, []);
+  useEditKeys({ on: Boolean(work), onSave: () => saveIt(), onUndo: () => go(undo, "Undid"), onRedo: () => go(redo, "Put back") });
 
   const pieces = gone ? (
     <div role="status" className="flex items-center justify-between gap-3 border-y border-[var(--st-line)] py-3">
@@ -280,7 +238,7 @@ export default function Garage({ cars, bench, back = null, time, weather, onBenc
           </p>
         </CarAbout>
       </div>
-      {earlier.length ? <Earlier name={work.name} versions={earlier} onChoose={goBack} /> : null}
+      {earlier.length ? <Earlier name={work.name} versions={earlier} picture={(plan) => <EarlierSide plan={plan} />} onChoose={goBack} /> : null}
       <div className="space-y-3 border-t border-[var(--st-line)] pt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-[15px] font-semibold">Your cars</h3>

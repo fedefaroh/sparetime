@@ -20,9 +20,10 @@ export function turnRound(road) {
   // What lies between one reading and the next is counted from its other end.
   const along = (list) => list && list.map((_, i) => list[count - 1 - i]);
   return Object.freeze({
-    ...road, id: `${road.id}-back`, back: true, from: road, about: ABOUT[road.id],
+    ...road, id: `${road.id}-back`, back: true, from: road, about: ABOUT[road.id] ?? "The same road from its other end.",
     bend: flip(road.bend, (bend) => -bend), height: flip(road.height), heading: flip(road.heading, (heading) => heading + Math.PI),
     beside: along(road.beside), turf: along(road.turf), bare: along(road.bare), woods: along(road.woods), sea: [along(road.sea[1]), along(road.sea[0])],
+    ...(road.made ? { laid: along(road.laid), canal: along(road.canal), plots: road.plots?.map(({ from, to, ground }) => ({ from: length - to, to: length - from, ground })).reverse() } : {}),
     boards: flip(road.boards, (side) => -side), lamps: flip(road.lamps, (side) => (side ? 3 - side : 0)),
     lamplit: swap(road.lamplit), land: swap(road.land),
     landmarks: Object.fromEntries(Object.entries(road.landmarks).map(([i, all]) => [(count - i) % count, all.map(({ kind, out }) => ({ kind, out: -out }))])),

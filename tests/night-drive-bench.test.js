@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { MOST_STEPS, benchText, clearCar, differs, emptyBench, fit, isFull, onBench, parseBench, redo, saveCar, startCar, undo } from "../src/lib/night-drive-bench.js";
-import { FIRST, MOST_CARS, MOST_EARLIER, earlierOf, garageText, parseGarage, parsePlan } from "../src/lib/night-drive-garage.js";
+import { MOST_STEPS, benchText, clearCar, differs, earlierOf, emptyBench, garageText, parseGarage, fit, isFull, onBench, parseBench, redo, saveCar, startCar, undo } from "../src/lib/night-drive-bench.js";
+import { FIRST, MOST_CARS, MOST_EARLIER, parsePlan } from "../src/lib/night-drive-garage.js";
 
 const on = (bench, cars = []) => onBench(bench, cars).find(({ id }) => id === bench.on);
 const put = (bench, plan, cars) => fit(bench, on(bench, cars), { plan });

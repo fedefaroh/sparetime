@@ -30,10 +30,12 @@ const laid = (road, ground) => (road.back ? { ...ground, reach: [...ground.reach
 const numberOf = (heading) => String((Math.round(((heading * 18) / Math.PI + 27 + 72) % 36) || 36)).padStart(2, "0");
 /** The parts of the airfield by reading: its ground, the runways that cross it, and where paint begins. */
 export function planField(road) {
-  const grounds = road.names.map(([from, name], n) => ({ from, to: road.names[n + 1]?.[0] ?? road.length, ...laid(road, GROUNDS[road.grounds[name] ?? "grass"]) }));
+  // A made road says which parts are airfield; the rest of it isn't.
+  const grounds = road.plots ? road.plots.map(({ from, to, ground }) => ({ from, to, ...laid(road, GROUNDS[ground]) })) : road.names.map(([from, name], n) => ({ from, to: road.names[n + 1]?.[0] ?? road.length, ...laid(road, GROUNDS[road.grounds[name] ?? "grass"]) }));
   return Array.from({ length: road.count }, (_, i) => {
-    const here = grounds.findLast(({ from }) => from <= i * 4);
-    return { ...here, name: here.painted ? numberOf(road.heading[Math.min(road.count - 1, Math.round(here.from / 4) + 4)]) : null, crossing: road.crossings.find((at) => Math.abs(i * 4 + 2 - at) < CROSSING + 4) ?? null };
+    const here = road.plots ? grounds.find(({ from, to }) => from <= i * 4 && i * 4 < to) : grounds.findLast(({ from }) => from <= i * 4);
+    if (!here) return null;
+    return { ...here, name: here.painted ? numberOf(road.heading[Math.min(road.count - 1, Math.round(here.from / 4) + 4)]) : null, crossing: road.crossings?.find((at) => Math.abs(i * 4 + 2 - at) < CROSSING + 4) ?? null };
   });
 }
 

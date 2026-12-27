@@ -1532,6 +1532,8 @@ button.st-score-row:hover { background: var(--st-hover); }
   .st-night-drive [role="alertdialog"] { gap: 0.3rem; padding: 0.375rem; }
   .st-night-drive table { line-height: 1.2; }
 }
+/* Tall enough to work on, and never so tall the buttons under it are out of sight. */
+.st-night-map { height: clamp(15rem, 44dvh, 26rem); }
 .st-night-parked { height: clamp(8rem, 32dvh, 17rem); }
 /* The three ways to drive: side by side with room, then a picture beside its words, then one under another. */
 .st-night-front { container-type: inline-size; }

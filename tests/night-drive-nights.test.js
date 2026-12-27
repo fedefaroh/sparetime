@@ -113,7 +113,7 @@ test("somewhere else is another road, and leaves your car and rules alone", () =
   const chance = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
   for (let i = 0; i < 200; i += 1) {
     const part = elsewhere({ road: "town" }, chance);
-    assert.deepEqual(Object.keys(part), ["road", "back", "start", "time", "weather"]);
+    assert.deepEqual(Object.keys(part), ["own", "road", "back", "start", "time", "weather"]);
     assert.ok(part.road !== "town" && [0, 1, 2, 3].includes(part.start) && parseDrives(drivesText({ ...USUAL, ...part })).weather === part.weather);
   }
 });

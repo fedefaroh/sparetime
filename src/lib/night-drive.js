@@ -2,6 +2,7 @@
 // Everything is measured along the road: `at` metres on, `across` metres right of the middle,
 // and `facing`, how far the car is turned from the way the road goes. No React.
 import { worldOf } from "./night-drive-sky.js";
+import { holdOn, rollOn } from "./night-drive-laid.js";
 import { HALF_ROAD, VERGE, along, bowAt, findRoad, inPuddle, slopeAt } from "./night-drive-roads.js";
 
 const STEP = 1 / 60;
@@ -133,9 +134,12 @@ function handsOn(drive, car, road, speed) {
   const lean = drive.steer * clamp(4.2 / Math.max(speed, 6), 0.1, 0.55); // about this many metres a second across
   const bend = along(road, road.bend, drive.at + speed * 0.12) * FEEL + drive.steer * 0.004;
   const turn = bend * speed + (lean - goes) * 4; // radians a second it should be turning
-  const holds = (car.grip * drive.world.grip * GRAVITY * 0.95) / Math.max(speed, 3);
+  const holds = (car.grip * drive.world.grip * GRAVITY * 0.95 * holdOn(laidAt(road, drive.at), car, drive.world)) / Math.max(speed, 3);
   return (clamp(turn, -holds, holds) * (car.front + car.rear)) / Math.max(speed, 3) + (clamp(turn, -holds, holds) * 0.35 - drive.turning * 0.35) * 0.3;
 }
+
+/** What the road's made of here. Only roads from the Road Maker are ever anything but tar. */
+export const laidAt = (road, at) => road.laid?.[Math.floor((((at % road.length) + road.length) % road.length) / 4)] ?? "tar";
 
 /** How the road holds this car. Tyres made for it get some of their hold back on snow and ice. */
 export const holdOf = (car, { grip }) => (grip < 1 ? grip + (1 - grip) * car.sure : grip);
@@ -147,8 +151,10 @@ function move(drive, car, road, { gas, brake, hand }, dt) {
   const speed = Math.abs(drive.ahead);
   const rough = Math.abs(drive.across) > HALF_ROAD + 0.2;
   drive.surface = rough ? "grass" : world.puddles && inPuddle(road, drive.at, drive.across) ? "puddle" : "road";
+  const laid = rough ? "tar" : laidAt(road, drive.at);
+  if (laid !== "tar" && drive.surface === "road") drive.surface = laid;
   drive.weight = clamp(1 + (drive.ahead ** 2 * bowAt(road, drive.at)) / gravity, 0.4, 1.5);
-  const kept = { road: 1, puddle: car.wet, grass: car.rough }[drive.surface];
+  const kept = ({ puddle: car.wet, grass: car.rough }[drive.surface] ?? 1) * holdOn(laid, car, world);
   const holds = holdOf(car, world);
   const grip = car.grip * holds * kept * drive.weight * gravity * (1 + car.wing * Math.min(1, (speed / 48) ** 2));
   // What the tyres can put down or stop with, on ice and on the Moon.
@@ -166,7 +172,7 @@ function move(drive, car, road, { gas, brake, hand }, dt) {
   const stopping = Math.min(1, brake + (hand ? 0.35 : 0)) * car.brakes * bite * weight * Math.min(1, kept + 0.25);
   if (drive.ahead > 0.3) force -= stopping;
   else if (brake) force -= Math.min(car.pull * 0.5 * weight, 3000) * (drive.reversing > 0.25 && drive.ahead > -5 ? 1 : 0);
-  const rolling = (rough ? 3750 * (1 - car.rough) : 150) * Math.min(1, speed) * Math.sign(drive.ahead);
+  const rolling = (rough ? 3750 * (1 - car.rough) : 150 + rollOn(laid)) * Math.min(1, speed) * Math.sign(drive.ahead);
   force -= rolling + car.drag * drive.ahead * speed;
   force -= weight * gravity * slopeAt(road, drive.at) * Math.cos(drive.facing) * (speed < 0.4 && !gas ? 0 : 1);
 

@@ -200,7 +200,7 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
   });
 
   const photo = () => {
-    savePicture({ drive, camera, view, others: othersOf(trip), radio: dash, width: width / height, name: `night-drive-${drive.road}.png` })
+    savePicture({ drive, camera, view, others: othersOf(trip), radio: dash, width: width / height, name: `night-drive-${road.made ? road.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") : drive.road}.png` })
       .then(() => setNews({ text: "Saved as a picture." }), () => setNews({ text: "That picture couldn’t be saved." }));
   };
   const changeSky = (part) => {

@@ -70,7 +70,8 @@ const SHARP = 1 / 60; // a bend tighter than this has arrow boards
 const LAMPS = 1 / 95; // and one tighter than this has a street lamp
 const EASE = 0.28; // the share of a bend spent winding in, and again winding out
 
-function build(id, name, about, stretches, names, places, checks, starts, seed, more) {
+/** Turns stretches into a road. `more.made` is for one from the Road Maker (night-drive-maker.js): its bends come to exactly what was asked, it can be `loose` while its ends don't meet, and it says for itself where its lamps are. */
+export function build(id, name, about, stretches, names, places, checks, starts, seed, more) {
   const length = stretches.reduce((sum, [metres]) => sum + metres, 0);
   const count = Math.round(length / SEG);
   const bend = new Float32Array(count);
@@ -78,12 +79,14 @@ function build(id, name, about, stretches, names, places, checks, starts, seed, 
   const heading = new Float32Array(count);
   const beside = new Array(count);
   const boards = new Int8Array(count); // which side an arrow board stands on
+  const { made = false, turns = 1, tilt = 0, lit = null } = more;
   const lies = [new Float32Array(count), new Float32Array(count)]; // left and right
   const sea = [new Uint8Array(count), new Uint8Array(count)];
   let at = 0;
   let from = 0;
   let base = 0;
   for (const [metres, degrees, climb, side, lie] of stretches) {
+    const began = at;
     const sharpest = (degrees * Math.PI) / 180 / (metres * (1 - EASE));
     for (; at < count && at * SEG < from + metres; at += 1) {
       const t = (at * SEG - from) / metres;
@@ -96,6 +99,10 @@ function build(id, name, about, stretches, names, places, checks, starts, seed, 
       sea.forEach((list, which) => (list[at] = lie[which] === "~" ? 1 : 0));
       if (Math.abs(sharpest) > SHARP && eased > 0.4 && at % 3 === 0) boards[at] = -Math.sign(sharpest);
     }
+    if (made && degrees) {
+      const sum = bend.subarray(began, at).reduce((total, value) => total + value * SEG, 0);
+      if (sum) for (let i = began; i < at; i += 1) bend[i] *= (degrees * Math.PI) / 180 / sum;
+    }
     from += metres;
     base += climb;
   }
@@ -103,7 +110,8 @@ function build(id, name, about, stretches, names, places, checks, starts, seed, 
   const turned = bend.reduce((sum, value) => sum + value * SEG, 0);
   let facing = 0;
   for (let i = 0; i < count; i += 1) {
-    bend[i] += (Math.PI * 2 - turned) / (count * SEG);
+    if (!more.loose) bend[i] += (Math.PI * 2 * turns - turned) / (count * SEG);
+    height[i] -= tilt * i * SEG;
     heading[i] = facing;
     facing += bend[i] * SEG;
   }
@@ -118,8 +126,10 @@ function build(id, name, about, stretches, names, places, checks, starts, seed, 
   const lamps = new Uint8Array(count);
   let last = -99;
   for (let i = 0; i < count; i += 1) {
-    if (beside[i] === "houses" || beside[i] === "street") lamps[i] = i % 10 === 0 ? 2 : i % 10 === 5 ? 1 : 0;
-    else if (beside[i] !== "field" && i - last >= 9 && (Math.abs(bend[i]) > LAMPS || (more.lamped && beside[i] !== "wood" && i % 11 === 0))) lamps[i] = sea[1][i] || bend[i] > LAMPS ? 1 : 2;
+    if (lit?.[i] === "none") continue;
+    if (lit?.[i] === "all") lamps[i] = i % 10 === 0 ? 2 : i % 10 === 5 ? 1 : 0;
+    else if (beside[i] === "houses" || beside[i] === "street") lamps[i] = i % 10 === 0 ? 2 : i % 10 === 5 ? 1 : 0;
+    else if (beside[i] !== "field" && i - last >= 9 && (Math.abs(bend[i]) > LAMPS || ((more.lamped || lit?.[i] === "some") && beside[i] !== "wood" && i % 11 === 0))) lamps[i] = sea[1][i] || bend[i] > LAMPS ? 1 : 2;
     if (lamps[i]) last = i;
   }
   // How much of their light falls on each side, all the way along.
@@ -134,24 +144,33 @@ function build(id, name, about, stretches, names, places, checks, starts, seed, 
   const turf = more.stony ? called(more.stony).map((stony) => 1 - stony) : null;
   const bare = more.open ? called(more.open) : null;
   const woods = more.trees ? Array.from({ length: count }, (_, i) => more.trees[names.findLast(([from]) => from <= i * SEG)[1]] ?? "mixed") : null;
+  const grown = more.grown ?? { turf, bare, woods };
   for (const [kind, metres, out] of places) (landmarks[Math.floor(metres / SEG)] ??= []).push({ kind, out });
   // Rain gathers in some places. You can see them shine.
   const random = seeded(seed);
   const puddles = Array.from({ length: Math.round(count * SEG / 260) }, (_, index) => ({
     at: 90 + index * 260 + random() * 120, across: (random() - 0.5) * 5, long: 5 + random() * 6, wide: 1.1 + random() * 0.9,
   }));
-  return Object.freeze({ ...more, turf, bare, woods, id, name, about, count, sea, length: count * SEG, bend, height, heading, beside, boards, lamps, lamplit, land, landmarks, names, checks, starts, puddles, low: Math.min(...height), high: Math.max(...height) });
+  return Object.freeze({ ...more, ...grown, id, name, about, count, sea, length: count * SEG, bend, height, heading, beside, boards, lamps, lamplit, land, landmarks, names, checks, starts, puddles, low: Math.min(...height), high: Math.max(...height) });
 }
 
+const written = {};
+const write = (id, name, about, stretches, names, places, ...rest) => {
+  written[id] = { stretches, names, places, more: rest.at(-1) };
+  return build(id, name, about, stretches, names, places, ...rest);
+};
+/** How one of the six was written down, for a copy to be made from: { stretches, names, places, more }. */
+export const writtenAs = (id) => written[id];
+
 export const ROADS = Object.freeze([
-  build("hill", "The hill road", "Up from the last houses, round the two hairpins, through the wood and down past the farm walls.", HILL, HILL_NAMES, HILL_PLACES, HILL_CHECKS, HILL_STARTS, 7, { parts: { at: [0, 1], names: ["The hairpins", "The wood", "The way down"] }, kind: "Hairpins and a fast way down", view: 772, valley: [[640, 130, 290], [1800, -130, 330]], stony: ["The first hairpin", "The second hairpin", "The wood", "The lower wood"], open: ["The top, by the stones"] }),
-  build("town", "The town", "Square corners and lit windows. Everyone’s in bed but the lamps.", TOWN, [
+  write("hill", "The hill road", "Up from the last houses, round the two hairpins, through the wood and down past the farm walls.", HILL, HILL_NAMES, HILL_PLACES, HILL_CHECKS, HILL_STARTS, 7, { parts: { at: [0, 1], names: ["The hairpins", "The wood", "The way down"] }, kind: "Hairpins and a fast way down", view: 772, valley: [[640, 130, 290], [1800, -130, 330]], stony: ["The first hairpin", "The second hairpin", "The wood", "The lower wood"], open: ["The top, by the stones"] }),
+  write("town", "The town", "Square corners and lit windows. Everyone’s in bed but the lamps.", TOWN, [
     [0, "The square"], [198, "Market Street"], [368, "The narrows"], [496, "Station Road"], [686, "The dog-leg"], [826, "The canal bridge"], [978, "Mill Lane"], [1138, "The arcade"], [1278, "Long Row"], [1492, "The square"],
   ], [["fountain", 92, -15], ["phone", 60, 6.95], ["clocktower", 780, -14], ["chimney", 1046, -17], ["phone", 1018, 6.95]], [496, 826, 1278], [0, 496, 826, 1278], 21, { parts: { at: [0, 2], names: ["The square", "The canal", "Long Row"] }, kind: "Short, with square corners", view: 210 }),
-  build("coast", "The coast road", "The sea on your right all the way out, and the pines on the way home.", COAST, [
+  write("coast", "The coast road", "The sea on your right all the way out, and the pines on the way home.", COAST, [
     [0, "The harbour"], [200, "The sea wall"], [330, "The cliff road"], [790, "Lighthouse point"], [1120, "The cliffs"], [1400, "Shingle beach"], [1600, "The cove"], [1820, "The causeway"], [1930, "The long climb"], [2310, "The pines"], [2760, "Over the fields"], [3000, "Down to the harbour"], [3340, "The harbour"],
   ], [["boat", 70, 10], ["boat", 140, 11], ["phone", 170, -8.4], ["rocks", 420, 42], ["stack", 560, 70], ["rocks", 700, 34], ["rocks", 800, 55], ["lighthouse", 1040, 38], ["stack", 1220, 75], ["rocks", 1330, 38], ["rocks", 1560, 50], ["stack", 2100, 80], ["rocks", 2160, 40], ["shelter", 1500, -9], ["barn", 2900, 18], ["signpost", 2790, 8]], [790, 1820, 2760], [0, 880, 1400, 2310], 33, { parts: { at: [0, 1], names: ["The cliff road", "The lighthouse", "The pines"] }, kind: "Long sweeping bends", view: 905, lamped: true, sunset: 2.75 }),
-  build("forest", "The forest road", "Bend after bend under the trees, with a few that hide over a rise.", FOREST, [
+  write("forest", "The forest road", "Bend after bend under the trees, with a few that hide over a rise.", FOREST, [
     [0, "The forest gate"], [120, "The first trees"], [400, "The ride"], [540, "The twist"], [780, "The old oaks"], [1150, "The clearing"], [1300, "The switchbacks"], [1600, "The long drop"], [1780, "Fox bends"], [2080, "The stream"], [2270, "The dark part"], [2520, "The forest gate"],
   ], [
     ["gatepost", 12, -7.6], ["gatepost", 12, 7.6], ["signpost", 28, 8.4], ["logs", 76, -10], ["stump", 176, 8.6], ["hide", 480, 11], ["stump", 590, -8.6], ["hollow", 980, -12], ["mushrooms", 1052, 8.4],
@@ -161,7 +180,7 @@ export const ROADS = Object.freeze([
     parts: { at: [1, 2], names: ["The old oaks", "The switchbacks", "The stream"] }, kind: "Never straight for long", view: 960, valley: [], stony: [],
     trees: { "The first trees": "birch", "The ride": "pines", "The old oaks": "oaks", "The switchbacks": "pines", "The long drop": "pines", "Fox bends": "birch", "The dark part": "dark" },
   }),
-  build("airfield", "The old airfield", "Flat, wide and very fast. Nobody has landed here for years.", AIRFIELD, [
+  write("airfield", "The old airfield", "Flat, wide and very fast. Nobody has landed here for years.", AIRFIELD, [
     [0, "The main runway"], [420, "Tower corner"], [670, "The chicane"], [830, "The taxiway"], [1130, "The big bend"], [1480, "The hangars"], [1640, "The long runway"], [2160, "The far end"], [2440, "The barrels"], [2720, "The last turn"], [2820, "The main runway"],
   ], [
     ["caravan", 26, -12], ["airliner", 150, 22], ["sock", 214, -27], ["engine", 330, 14], ["tower", 404, -22], ["huts", 452, -40], ["radar", 610, 18], ["sock", 660, -13], ["biplane", 868, -17], ["bomber", 930, 25], ["bowser", 1010, -15], ["tail", 1072, 17],
@@ -171,7 +190,7 @@ export const ROADS = Object.freeze([
     parts: { at: [0, 1], names: ["The runway", "The hangars", "The far end"] }, kind: "Flat out, then hard on the brakes", view: 330, crossings: [262, 1000, 1900],
     grounds: { "The main runway": "runway", "Tower corner": "tower", "The taxiway": "taxiway", "The hangars": "hangars", "The long runway": "runway", "The barrels": "barrels" },
   }),
-  build("mast", "The mast road", "The long way up to the red light, and the longer way down.", MAST, [
+  write("mast", "The mast road", "The long way up to the red light, and the longer way down.", MAST, [
     [0, "The bottom gate"], [150, "The farm walls"], [310, "Under the trees"], [490, "The first turn"], [750, "The second turn"], [1040, "The third turn"], [1310, "The fourth turn"], [1630, "The shoulder"], [1780, "The top"], [2040, "By the mast"], [2160, "Over the edge"], [2520, "The long descent"], [2760, "The elbow"], [2850, "The shelf"], [3110, "The hook"], [3210, "Into the trees"], [3780, "The lower walls"], [4110, "The bottom gate"],
   ], [
     ["barrier", 6, -7.8], ["signpost", 130, 8], ["farmhouse", 196, -18], ["gate", 216, 7.6], ["barn", 262, 20], ["tractor", 286, 12], ["logs", 352, 10], ["deer", 640, 10],
@@ -187,9 +206,33 @@ export const ROADS = Object.freeze([
     trees: { "Under the trees": "pines", "The first turn": "firs", "Into the trees": "firs" },
   }),
 ]);
+// Roads from the Road Maker, by an id that belongs to one exact plan, so a drive you left is still on the road as it was.
+const made = new Map();
+const MOST_MADE = 80;
+let latest = null; // the last one asked for, which is most of the asking
+/** Keeps a made road where findRoad can find it. The ones nobody's asked for in a while are forgotten, and made again when they're wanted. */
+export function keepRoad(road) {
+  made.delete(road.id);
+  made.set(road.id, road);
+  if (made.size > MOST_MADE) made.delete(made.keys().next().value);
+  return road;
+}
+function findMade(id) {
+  if (latest?.id === id) return latest;
+  const usual = id.replace(/-back$/, "");
+  const road = made.get(usual);
+  if (!road) return null;
+  keepRoad(road);
+  if (id !== usual && !made.has(id)) made.set(id, turnRound(road));
+  latest = id === usual ? road : keepRoad(made.get(id));
+  return latest;
+}
+export const isMade = (id) => typeof id === "string" && id.startsWith("own-");
+
 const turned = Object.fromEntries(ROADS.map((road) => [`${road.id}-back`, road]));
 /** A road by its id, or the other way round with "-back" on the end. That way is only for Just Drive. */
 export function findRoad(id) {
+  if (isMade(id)) return findMade(id) ?? ROADS[0];
   if (!Object.hasOwn(turned, id)) return ROADS.find((road) => road.id === id) ?? ROADS[0];
   if (!turned[id].back) turned[id] = turnRound(turned[id]);
   return turned[id];

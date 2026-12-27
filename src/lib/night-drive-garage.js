@@ -255,33 +255,10 @@ export function tryOut(car) {
 // The cars you've made.
 const NAMES = ["Heron", "Lantern", "Kettle", "Comet", "Thistle", "Otter", "Biscuit", "Anvil", "Plum", "Tinker", "Lark", "Bramble"].map((name) => `The ${name}`);
 export const tidyCarName = (name) => String(name ?? "").replace(/\s+/g, " ").trim().slice(0, LONGEST_CAR_NAME).trim();
-const isId = (id) => Number.isSafeInteger(id) && id > 0;
-
-const isWhen = (at) => Number.isSafeInteger(at) && at > 0;
 export const samePlan = (one, other) => Object.keys(FIRST).every((part) => one[part] === other[part]);
 
-/** The cars you've saved: [{ id, name, plan, at, earlier }], `at` being when, with anything damaged put right or left out. */
-export function parseGarage(raw) {
-  let saved = null;
-  try {
-    saved = JSON.parse(raw);
-  } catch {
-    return []; // unreadable: an empty garage
-  }
-  const seen = new Set();
-  return (saved?.version === 1 && Array.isArray(saved.cars) ? saved.cars : []).flatMap((car) => {
-    if (!isId(car?.id) || seen.has(car.id) || !car.plan || typeof car.plan !== "object") return [];
-    seen.add(car.id);
-    const earlier = (Array.isArray(car.earlier) ? car.earlier : []).filter((one) => one?.plan && typeof one.plan === "object" && isWhen(one.at)).slice(-MOST_EARLIER).map(({ at, plan }) => ({ at, plan: parsePlan(plan) }));
-    return [{ id: car.id, name: tidyCarName(typeof car.name === "string" ? car.name : "") || nameFor([]), plan: parsePlan(car.plan), ...(isWhen(car.at) ? { at: car.at } : {}), ...(earlier.length ? { earlier } : {}) }];
-  }).slice(0, MOST_CARS);
-}
-export const garageText = (cars) => JSON.stringify({ version: 1, cars });
 /** A name nobody in the garage has. */
 export function nameFor(cars) {
   const free = NAMES.find((name) => !cars.some((car) => car.name === name));
   return free ?? `Car ${cars.length + 1}`;
 }
-/** The versions a car could go back to, the latest first: every one that isn't how it is now. */
-export const earlierOf = (car) => (car.earlier ?? []).filter(({ plan }) => !samePlan(plan, car.plan)).reverse();
-export const changeCar = (cars, id, part) => cars.map((car) => (car.id === id ? { ...car, ...part, ...(part.earlier ? { earlier: part.earlier.slice(-MOST_EARLIER) } : {}) } : car));

@@ -13,9 +13,10 @@ import { GAMES_KEY, parseGames } from "./dice-games.js";
 import { HOUSES } from "./lamplight-houses.js";
 import { MUSIC_BOX_KEY, parseBox } from "./music-box-saved.js";
 import { NIGHT_DRIVE_ATTEMPTS_KEY, parseAttempts } from "./night-drive-attempts.js";
-import { NIGHT_DRIVE_BENCH_KEY, onBench, parseBench } from "./night-drive-bench.js";
-import { NIGHT_DRIVE_GARAGE_KEY, parseGarage } from "./night-drive-garage.js";
+import { NIGHT_DRIVE_BENCH_KEY, parseGarage, onBench, parseBench } from "./night-drive-bench.js";
+import { NIGHT_DRIVE_GARAGE_KEY } from "./night-drive-garage.js";
 import { NIGHT_DRIVE_NIGHTS_KEY, parseNights } from "./night-drive-nights.js";
+import { NIGHT_DRIVE_ROADS_KEY, NIGHT_DRIVE_TABLE_KEY, parseRoads, roads } from "./night-drive-table.js";
 import { NIGHT_DRIVE_KEY, hasTime, parseDrives } from "./night-drive-saved.js";
 import { WINDOWSILL_KEY, parseSill } from "./windowsill.js";
 import { NIGHT_POST_KEY, doneCount, isSorted, isStarted as isUnderway, nightOf, parsePost } from "./night-post-saved.js";
@@ -131,8 +132,10 @@ const LINES = {
     const built = onBench(parseBench(read(NIGHT_DRIVE_BENCH_KEY)), parseGarage(read(NIGHT_DRIVE_GARAGE_KEY))).length;
     const times = hasTime(parseDrives(read(NIGHT_DRIVE_KEY))) ? "your best times" : parseAttempts(read(NIGHT_DRIVE_ATTEMPTS_KEY)).length > 0 && "your times";
     const kept = parseNights(read(NIGHT_DRIVE_NIGHTS_KEY)).length;
-    const mine = [built > 0 && `${some(built, "car", "cars")} you built`, kept > 0 && `${some(kept, "night", "nights")} you kept`].filter(Boolean);
-    return mine.length > 1 && times ? both(`${times}, ${mine[0]}`, mine[1]) : both(times, ...mine);
+    const made = roads.all(roads.parse(read(NIGHT_DRIVE_TABLE_KEY)), parseRoads(read(NIGHT_DRIVE_ROADS_KEY))).length;
+    const mine = [made > 0 && `${some(made, "road", "roads")} you made`, built > 0 && `${some(built, "car", "cars")} you built`, kept > 0 && `${some(kept, "night", "nights")} you kept`].filter(Boolean);
+    const all = [times, ...mine].filter(Boolean);
+    return all.length > 2 ? both(all.slice(0, -1).join(", "), all.at(-1)) : both(...all);
   },
   windowsill(read) {
     const { pots, pressed, given } = parseSill(read(WINDOWSILL_KEY));

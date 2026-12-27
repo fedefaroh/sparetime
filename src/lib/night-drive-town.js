@@ -92,6 +92,7 @@ export function planTown(road) {
     const list = Array(road.count).fill(null);
     const about = (i) => {
       if (road.beside[i] !== "street") return null;
+      if (road.streets) return road.streets[i][side > 0 ? 1 : 0];
       const special = APART.find(([which, from, to]) => which === side && i * BAY >= from && i * BAY < to);
       return special ? [special[3], special[4]] : [PARTS[road.names.findLast(([at]) => at <= i * BAY)?.[1]] ?? "market", LINE];
     };

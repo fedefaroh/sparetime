@@ -138,6 +138,7 @@ const ENTRIES = [
       "Six cars, and no two drive alike: a small light one, a big old one, a fast wild one, a bakery van, a rally car and the last taxi home. They slide if you ask too much of them, and come back if you let them. Brake before the bend, not in it. Hit a wall hard and you lose a headlight, until you’re back where you started.",
       "Go against the clock beside your own best, or somebody steady, or somebody quick, with a best time for each part of the road as well as the whole of it. Take turns with up to four of you on one device, with everyone’s car still out there. Or just drive, either way round, keep the nights you like, and change the hour, the weather, the traffic, the grip and even the gravity as you go. Your times are kept on this device.",
       "In the Garage you can build cars of your own from parts, down to the exhaust, the number plate and what hangs from the mirror. The parts that ought to change how it drives do. Undo and redo as you like, take it out to try it and come straight back to it, and save it when it’s right. Keep up to twelve. They’re only for Just Drive: everywhere else it’s the six.",
+      "In the Road Maker you can make roads of your own from pieces: bends, hills, bridges, streets, woods and the edge of the sea. Begin with one piece, a road that’s half made or a copy of one in the valley, lay it with tar, cobbles, gravel or dirt, and put things beside it. When it comes back to where it started you can drive it. Keep up to twelve. They’re only for Just Drive too.",
     ],
   },
   {
