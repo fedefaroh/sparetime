@@ -253,17 +253,14 @@ function drawAll(p, drive, camera, { view = "behind", still = false, radio = nul
           if (side < HALF_ROAD) {
             tone = fresh ? 0.3 + speck(Math.floor(m * 30), Math.floor(spot * 7)) * 0.1 : 0.33 + speck(Math.floor(m * 24), Math.floor(spot * 11)) * 0.075;
             light *= mix(1, ripple * 1.05, Math.min(1, air.wet));
-            // Two lanes worn smooth, and here and there a square of newer tar.
-            const worn = Math.abs(side - 2.1);
-            if (fresh) tone += 0.035 * Math.exp(-((worn / 0.5) ** 2));
-            else if (worn > 0.6 && worn < 1) tone -= 0.05;
+            // The same from edge to edge, but for a square of newer tar here and there. Nothing on it says where to drive.
             if (speck(Math.floor(spot / 7), m > 0 ? 3 : 4) > (fresh ? 0.93 : 0.9) && side > 0.7 && side < 3.4) tone *= fresh ? 0.92 : 0.88;
             if (surface !== "tar") tone = drawnAs(surface, m, spot, metre);
             // Paint throws the lamps straight back at you, so the lines show the way before the road does.
             if (!isPaved(surface)) painted = 0;
             else if (side < 0.1 + thin && ((spot % 9) + 9) % 9 < 4.2) [tone, painted] = fresh ? [0.86, 0.9] : [0.95, 1];
             else if (fresh ? Math.abs(side - 4.02) < 0.075 + thin : Math.abs(side - 4.05) < 0.09 + thin) [tone, painted] = fresh ? [0.8, 0.8] : [0.92, 1];
-            if (air.snow > 0.05) tone = mix(tone, worn < 0.62 ? 0.36 + speck(Math.floor(m * 6), Math.floor(spot * 2)) * 0.1 : 0.66 + speck(Math.floor(m * 7), Math.floor(spot * 3)) * 0.12, air.snow * (tone > 0.8 ? 0.55 : 0.92));
+            if (air.snow > 0.05) tone = mix(tone, 0.5 + speck(Math.floor(m * 7), Math.floor(spot * 3)) * 0.14, air.snow * (tone > 0.8 || painted ? 0.55 : 0.92));
             if (pooled) {
               const [a, b] = [(((spot - pool.at + road.length * 1.5) % road.length) - road.length / 2) / pool.long, (m - pool.across) / pool.wide];
               const wet = a * a + b * b;
@@ -277,8 +274,8 @@ function drawAll(p, drive, camera, { view = "behind", still = false, radio = nul
             const joint = metre > 14 && (row - Math.floor(row) < 0.09 || flag + 9 - Math.floor(flag + 9) < 0.08);
             tone = side < 4.55 ? 0.62 : (0.3 + speck(Math.floor(flag), Math.floor(row) + (m > 0 ? 60 : 0)) * (side < 8 ? 0.1 : 0.18)) * (joint ? 0.62 : 1);
           } else if (bay && bay[m > 0 ? 1 : 0] > 0.3 && side < EDGE + bay[m > 0 ? 1 : 0]) {
-            // A lay-by: stones rolled flat, with two worn tracks.
-            tone = 0.46 + (speck(Math.floor(m * 13), Math.floor(spot * 8)) - 0.5) * 0.24 - (Math.abs(((side - 6.2) % 2.4) - 0.6) < 0.35 ? 0.05 : 0);
+            // A lay-by: stones rolled flat.
+            tone = 0.46 + (speck(Math.floor(m * 13), Math.floor(spot * 8)) - 0.5) * 0.24;
           } else if (paved && side < 6.2) tone = side < 4.55 ? 0.6 : 0.36 + (Math.floor(spot) % 3 ? 0 : 0.05);
           else tone = (trees ? 0.12 : 0.14) + speck(Math.floor(m * 12), Math.floor(spot * 6)) * 0.16 + speck(Math.floor(m * 1.6), Math.floor(spot * 0.8)) * 0.07;
           if (air.snow > 0.05 && side >= HALF_ROAD) tone = mix(tone, 0.78 + speck(Math.floor(m * 5), Math.floor(spot * 3)) * 0.14, air.snow * 0.92);

@@ -192,3 +192,50 @@ test("someone careful gets round the hill clean in any car, either way, but nobo
   const held = round("hill", "wren", "clear", () => ({ ...REST, gas: 1 }));
   assert.ok(held.time > 220_000 && held.knocks > 20, `${held.time} ${held.knocks}`);
 });
+
+test("turn into a bend and the car comes round, even when it's running wide, and it comes straight off the edge", () => {
+  for (const { id, half, grip } of CAR_LIST) {
+    // A little too fast for the bend, already near the outside, with the key held into it.
+    const wide = Object.assign(createDrive("hill", id, 1140, worldOf("clear")), { moved: true, across: -2, ahead: Math.sqrt((grip * 9.8 * 1.05) / 0.0091) });
+    let most = 0;
+    for (let i = 0; i < 90; i += 1) {
+      step(wide, { ...REST, steer: 1, gas: 1 });
+      most = Math.max(most, -wide.across);
+    }
+    assert.ok(most < 6.9 - half - 0.1 && wide.across > -most + 0.3, `${id} went ${most} wide, ${wide.across}`);
+    // Against the outside of each hairpin, steering away.
+    for (const [at, steer] of [[712, 1], [897, -1]]) {
+      const drive = Object.assign(createDrive("hill", id, at, worldOf("clear")), { moved: true, across: -steer * (6.85 - half), facing: -steer * 0.05, ahead: 12 });
+      let steps = 0;
+      while (steps < 400 && drive.across * steer < half - 5.9) {
+        step(drive, { ...REST, steer, gas: 0.6 });
+        steps += 1;
+      }
+      assert.ok(steps < 120, `${id} took ${steps / 60} s to leave the edge at ${at}`);
+    }
+  }
+});
+
+test("nothing on the road says where to drive: it's as light down the lanes as between them", () => {
+  for (const road of ["hill", "coast", "town"]) for (const weather of ["clear", "snow"]) {
+    const picture = new Light(640, 360);
+    const drive = Object.assign(createDrive(road, "wren", { hill: 1540, coast: 1440, town: 60 }[road]), { moved: true, across: 0 });
+    const camera = { ...createCamera(), air: airOf("dawn", weather) };
+    for (let i = 0; i < 60; i += 1) follow(camera, drive, true);
+    drive.lamps = [false, false];
+    drawDrive(picture, drive, camera, { view: "bonnet", still: true, shown: "nothing" });
+    // A strip of road well in front, between the middle line and the edge, in eight pieces.
+    const pieces = Array.from({ length: 8 }, () => [0, 0]);
+    for (let y = 196; y < 214; y += 1) {
+      const metre = ((y - 139) / 1.5) * 1.02;
+      for (let x = 0; x < 640; x += 1) {
+        const m = (x - 320) / metre;
+        const which = Math.floor((m - 0.6) / 0.4);
+        if (which >= 0 && which < 8) pieces[which] = [pieces[which][0] + picture.level[y * 640 + x], pieces[which][1] + 1];
+      }
+    }
+    const tones = pieces.map(([sum, count]) => sum / count);
+    // A street lamp can light one side more, but no strip stands out from the road on both sides of it.
+    for (let k = 1; k < 6; k += 1) assert.ok(Math.abs(tones[k] - (tones[k - 1] + tones[k + 1]) / 2) < 0.03, `${road} ${weather}: ${tones.map((tone) => tone.toFixed(3))}`);
+  }
+});

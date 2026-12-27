@@ -82,8 +82,7 @@ function hillRoad(p, { eye, to }, { bends, climbs, floor, car, carAt, dark, haze
       const light = lamps(mix(nx, x, share) + m, metres);
       if (Math.abs(Math.abs(m) - 4.02) < 0.1 + thin) return mix(0.42 + light * 0.6, haze, fog);
       if (Math.abs(m) < 0.09 + thin && metres % 9 < 4.4) return mix(0.4 + light * 0.6, haze, fog);
-      const worn = Math.abs(Math.abs(m) - 2.1);
-      const grain = 0.34 + speck((m * 16) | 0, (metres * 9) | 0) * 0.09 - (worn > 0.6 && worn < 1 ? 0.04 : 0);
+      const grain = 0.34 + speck((m * 16) | 0, (metres * 9) | 0) * 0.09;
       return mix(grain * (dark * 1.7 + 0.2 + light * 1.5), haze, fog);
     });
     if (i % 2) for (const out of [-HALF - 0.9, HALF + 1]) drawSprite(p, plant("grass", i), ...to(x + out - 0.4, y, z).slice(0, 2), 0.6 * eye.reach / z, lit(out), haze, fog);

@@ -135,7 +135,7 @@ test("the handbrake throws the tail out, and letting go brings it back", () => {
 });
 
 test("a careful driver gets round clean; more nerve is quicker, until it's too much", () => {
-  const [careful, quick, wild] = [0.5, 1, 1.4].map((nerve) => lap(nerve));
+  const [careful, quick, wild] = [0.5, 1, 2.2].map((nerve) => lap(nerve));
   assert.deepEqual([careful.knocks, quick.knocks], [0, 0]);
   assert.ok(careful.time > 125_000 && careful.time < 155_000, `${careful.time}`);
   assert.ok(quick.time < careful.time - 15_000 && quick.time > 95_000, `${quick.time}`);
