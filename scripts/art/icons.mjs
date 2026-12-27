@@ -21,6 +21,10 @@ export const ICONS = {
     p.rect(8, 4, 16, 20, O); p.rect(9, 5, 14, 19, I); p.rect(10, 6, 12, 17, L); p.rect(11, 7, 1, 4, I); p.rect(13, 7, 1, 4, I); p.rect(12, 7, 1, 1, I); p.rect(12, 9, 1, 1, I);
     ["....#....", "...###...", "..#####..", ".#######.", "#########", "#########", ".##.#.##.", "...###..."].forEach((row, j) => [...row].forEach((c, i) => c === "#" && p.set(12 + i, 13 + j, I))); p.rect(16, 6, 6, 1, M); p.rect(21, 7, 1, 5, M);
   },
+  "music-box"(p) {
+    p.rect(1, 13, 18, 10, I); p.rect(2, 14, 16, 8, L); p.rect(2, 19, 16, 1, M); p.rect(0, 11, 20, 3, I); p.rect(3, 0, 13, 12, I); p.rect(4, 0, 11, 11, O); for (const [x, y] of [[5, 1], [8, 3], [12, 2], [6, 6], [10, 7], [12, 5]]) p.rect(x, y, 2, 2, I);
+    p.rect(19, 17, 3, 2, I); p.rect(21, 11, 2, 8, I); p.rect(20, 8, 4, 4, I); p.rect(21, 9, 2, 2, M); p.rect(8, 16, 4, 2, I);
+  },
   "night-post"(p) {
     p.rect(1, 7, 22, 16, I); p.rect(2, 8, 20, 14, L); for (let i = 0; i < 10; i++) { p.rect(2 + i, 8 + Math.round(i * 0.8), 1, 2, I); p.rect(21 - i, 8 + Math.round(i * 0.8), 1, 2, I); } for (let i = 0; i < 6; i++) { p.set(3 + i, 21 - i, M); p.set(20 - i, 21 - i, M); }
     p.disc(12, 16, 4, I); p.disc(12, 16, 2, O); p.disc(13, 15, 2, I); for (const [x, y] of [[4, 3], [12, 2], [20, 3]]) { p.rect(x - 1, y, 3, 1, I); p.rect(x, y - 1, 1, 3, I); } p.set(8, 5, M); p.set(16, 5, M);

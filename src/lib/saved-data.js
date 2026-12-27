@@ -29,6 +29,7 @@ export const SAVED_DATA = {
   dice: { keys: ["sparetime.dice", "sparetime.dice.games"] },
   cards: { keys: ["sparetime.cards"] },
   lamplight: { keys: ["sparetime.lamplight"] },
+  "music-box": { keys: ["sparetime.music-box"] },
   "night-post": { keys: ["sparetime.night-post"] },
   chess: { keys: ["sparetime.chess", "sparetime.chess.records"] },
   roundhouse: { keys: ["sparetime.roundhouse.records"] },
@@ -41,7 +42,7 @@ export const SAVED_DATA = {
 
 // Programs holding things a person made. They have their own ways to delete and clear, so
 // resetting the whole program is offered in Settings, not beside the work itself.
-const MADE = new Set(["notes", "calendar", "pixel-draw", "pattern-maker", "bulletin"]);
+const MADE = new Set(["notes", "calendar", "pixel-draw", "pattern-maker", "music-box", "bulletin"]);
 export const isMade = (id) => MADE.has(id);
 export const resetsInside = (id) => Object.hasOwn(SAVED_DATA, id) && !isMade(id);
 
