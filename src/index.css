@@ -1522,11 +1522,12 @@ button.st-score-row:hover { background: var(--st-hover); }
 
 /* Night Drive: the picture fills the space there is, and the radio's keys lie over the one on the dashboard. */
 .st-night-drive { height: clamp(14rem, calc(100dvh - 17rem), 52rem); }
+.st-night-drive.st-night-drive-low { height: clamp(11rem, 42dvh, 30rem); }
 /* On a phone held sideways the time and the buttons go onto the sky, so the road gets the room. */
 @media (max-height: 500px) {
-  .st-night-drive { height: max(9rem, calc(100dvh - 10.5rem)); }
+  .st-night-drive, .st-night-drive.st-night-drive-low { height: max(9rem, calc(100dvh - 10.5rem)); }
   .st-night-drive-top { position: absolute; inset: 0.75rem 0.75rem auto; z-index: 1; pointer-events: none; }
-  .st-night-drive-top p { color: #f3f3f3; }
+  .st-night-drive-top p { width: fit-content; padding-inline: 0.375rem; color: #f3f3f3; background: #0d0d0d; }
   .st-night-drive-top button { pointer-events: auto; }
   .st-night-drive [role="alertdialog"] { gap: 0.3rem; padding: 0.375rem; }
   .st-night-drive table { line-height: 1.2; }

@@ -1,5 +1,4 @@
-// The things you'd know the hill road by: a chapel, a phone box, a bus shelter, barns, standing
-// stones, a signpost, and the sheep. Each stands on [x, y] at `s` pixels to a metre. No React.
+// The things you'd know a road by: a chapel, a phone box, a lighthouse, a hangar, the mast, the sheep. Each stands on [x, y] at `s` pixels to a metre. No React.
 
 const DRAWN = {
   chapel(p, x, y, s, tone, floor) {
@@ -54,6 +53,96 @@ const DRAWN = {
       if (s > 17) p.text(Math.min(x, tip) + 0.35 * s, y - up * s + 0.17 * s - 2, words, 0.05);
     }
   },
+  lighthouse(p, x, y, s, tone, floor, eyes, turn, tick) {
+    p.shape([[x - 2 * s, y], [x - 1.2 * s, y - 13 * s], [x + 1.2 * s, y - 13 * s], [x + 2 * s, y]], (at, row) => (Math.floor((y - row) / (3 * s)) % 2 ? tone * 0.55 : tone * 1.7), floor);
+    p.rect(x - 1.7 * s, y - 13.4 * s, 3.4 * s, 0.5 * s, tone, floor);
+    p.rect(x - 0.9 * s, y - 15 * s, 1.8 * s, 1.7 * s, 0.95, floor);
+    p.shape([[x - 1.2 * s, y - 15 * s], [x, y - 16.4 * s], [x + 1.2 * s, y - 15 * s]], tone, floor);
+    // Its beam comes round, and for a moment it's looking at you.
+    const round = Math.max(0, Math.sin(tick * 0.02)) ** 6;
+    p.glow(x, y - 14.2 * s, Math.min(120, (4 + round * 9) * s), 0.35 + round * 0.6, floor);
+  },
+  boat(p, x, y, s, tone, floor) {
+    p.shape([[x - 3 * s, y - 1.5 * s], [x - 2.2 * s, y], [x + 2.2 * s, y], [x + 3.4 * s, y - 1.8 * s]], tone * 1.5, floor);
+    p.rect(x - 1.6 * s, y - 2.6 * s, 1.8 * s, 1.2 * s, tone, floor);
+    p.rect(x - 1.2 * s, y - 2.3 * s, 0.6 * s, 0.5 * s, 0.85, floor);
+    p.rect(x + 0.7 * s, y - 5.4 * s, Math.max(1, 0.12 * s), 4 * s, tone, floor);
+  },
+  cabin(p, x, y, s, tone, floor) {
+    p.shape([[x - 4 * s, y - 2.6 * s], [x, y - 5.6 * s], [x + 4 * s, y - 2.6 * s]], tone * 0.55, floor);
+    p.rect(x - 3.3 * s, y - 2.8 * s, 6.6 * s, 2.8 * s, (at, row) => (Math.floor((y - row) / Math.max(2, 0.4 * s)) % 2 ? tone : tone * 0.75), floor);
+    p.rect(x - 2.4 * s, y - 2.1 * s, 1.5 * s, 1.1 * s, 0.92, floor);
+    p.rect(x - 1.7 * s, y - 2.1 * s, Math.max(1, 0.1 * s), 1.1 * s, 0.1, floor);
+    p.rect(x + 0.7 * s, y - 2 * s, 1.1 * s, 2 * s, 0.04, floor);
+    p.glow(x - 1.6 * s, y - 1.6 * s, Math.min(40, 2.6 * s), 0.25, floor);
+  },
+  logs(p, x, y, s, tone, floor) {
+    for (const [row, count] of [[0, 4], [1, 3], [2, 2]]) for (let k = 0; k < count; k += 1) {
+      const [lx, ly] = [x + (k - (count - 1) / 2) * 0.9 * s, y - (0.45 + row * 0.75) * s];
+      if (ly + 0.4 * s < floor) p.disc(lx, ly, 0.43 * s, tone * 1.5);
+      if (s > 4 && ly < floor) p.disc(lx, ly, 0.18 * s, tone * 0.6);
+    }
+  },
+  hangar(p, x, y, s, tone, floor) {
+    const roof = Array.from({ length: 11 }, (_, i) => [x - Math.cos((i / 10) * Math.PI) * 11 * s, y - (3.4 + Math.sin((i / 10) * Math.PI) * 5) * s]);
+    p.shape([[x - 11 * s, y], ...roof, [x + 11 * s, y]], tone, floor);
+    p.rect(x - 7.5 * s, y - 5.4 * s, 15 * s, 5.4 * s, 0.045, floor);
+    p.rect(x - 7.5 * s, y - 5.4 * s, 3.4 * s, 5.4 * s, tone * 0.7, floor);
+    if (s > 2) p.text(x - 3, y - 7.4 * s, "3", tone * 2.4, Math.max(1, Math.round(s / 5)));
+    p.rect(x + 5 * s, y - 6.4 * s, Math.max(1, 0.6 * s), Math.max(1, 0.4 * s), 1, floor);
+    p.glow(x + 5.3 * s, y - 6 * s, Math.min(50, 4 * s), 0.35, floor);
+  },
+  plane(p, x, y, s, tone, floor) {
+    p.shape([[x - 6 * s, y - 1.7 * s], [x - 5.4 * s, y - 2.5 * s], [x + 3.6 * s, y - 2.9 * s], [x + 5 * s, y - 2.1 * s], [x + 3.6 * s, y - 1.4 * s]], tone * 1.5, floor);
+    p.shape([[x - 6 * s, y - 2.1 * s], [x - 6.4 * s, y - 4.4 * s], [x - 5.3 * s, y - 4.4 * s], [x - 4 * s, y - 2.3 * s]], tone * 1.2, floor);
+    p.shape([[x - 1.4 * s, y - 1.9 * s], [x - 2.6 * s, y - 1 * s], [x + 0.4 * s, y - 1 * s], [x + 1.4 * s, y - 1.9 * s]], tone * 0.8, floor);
+    p.rect(x + 1.8 * s, y - 2.75 * s, 1.3 * s, 0.5 * s, 0.05, floor);
+    for (const leg of [-1, 2.6]) p.rect(x + leg * s, y - 1.2 * s, Math.max(1, 0.14 * s), 1.2 * s, 0.08, floor);
+  },
+  sock(p, x, y, s, tone, floor, eyes, turn, tick) {
+    const lift = Math.sin(tick * 0.05) * 0.25;
+    p.rect(x, y - 6 * s, Math.max(1, 0.14 * s), 6 * s, tone, floor);
+    for (let k = 0; k < 4; k += 1) p.rect(x + k * 0.8 * s, y - (6 - k * (0.16 + lift * 0.4)) * s, 0.8 * s, (0.9 - k * 0.14) * s, k % 2 ? tone * 0.6 : tone * 2, floor);
+  },
+  tower(p, x, y, s, tone, floor) {
+    p.rect(x - 2.2 * s, y - 8 * s, 4.4 * s, 8 * s, tone, floor);
+    p.shape([[x - 2.6 * s, y - 8 * s], [x - 3.4 * s, y - 10.6 * s], [x + 3.4 * s, y - 10.6 * s], [x + 2.6 * s, y - 8 * s]], 0.5, floor);
+    for (let k = -2; k < 3; k += 1) p.rect(x + k * 1.2 * s, y - 10.6 * s, Math.max(1, 0.12 * s), 2.6 * s, 0.05, floor);
+    p.rect(x - 3.7 * s, y - 11.1 * s, 7.4 * s, 0.6 * s, tone * 1.2, floor);
+    p.rect(x, y - 13 * s, Math.max(1, 0.1 * s), 2 * s, tone, floor);
+    p.rect(x - 0.6 * s, y - 2.2 * s, 1.2 * s, 2.2 * s, 0.04, floor);
+  },
+  mast(p, x, y, s, tone, floor, eyes, turn, tick) {
+    const tall = 40;
+    for (let j = 0; j < tall * s; j += 1) {
+      const row = Math.floor(y - j);
+      if (row < 0) break;
+      if (row >= floor) continue;
+      const half = 1.3 * (1 - j / (tall * s)) * s + 0.4;
+      const cross = ((j / Math.max(3, 1.6 * s)) % 1) * 2 - 1;
+      for (const at of [-half, half, half * cross, -half * cross]) p.set(x + at, row, tone * (Math.abs(at) === half ? 1.4 : 0.9));
+    }
+    for (const up of [tall, tall * 0.62, tall * 0.3]) if (y - up * s < floor && tick % 100 < 60) p.glow(x, y - up * s, Math.max(4, Math.min(30, 1.6 * s)), 0.8, floor);
+    p.rect(x + 2 * s, y - 2.4 * s, 3 * s, 2.4 * s, tone * 1.2, floor);
+    p.rect(x + 3.8 * s, y - 1.8 * s, 0.7 * s, 0.7 * s, 0.9, floor);
+  },
+  fountain(p, x, y, s, tone, floor) {
+    p.rect(x - 2.2 * s, y - 0.7 * s, 4.4 * s, 0.7 * s, tone * 1.3, floor);
+    p.rect(x - 0.3 * s, y - 2.2 * s, 0.6 * s, 1.6 * s, tone, floor);
+    p.rect(x - 1.1 * s, y - 2.4 * s, 2.2 * s, 0.35 * s, tone * 1.4, floor);
+    p.rect(x - 0.15 * s, y - 3.4 * s, 0.35 * s, 1.1 * s, tone * 1.8, floor);
+  },
+  clocktower(p, x, y, s, tone, floor) {
+    p.rect(x - 1.8 * s, y - 13 * s, 3.6 * s, 13 * s, tone, floor);
+    p.shape([[x - 2.2 * s, y - 13 * s], [x, y - 17 * s], [x + 2.2 * s, y - 13 * s]], tone * 0.6, floor);
+    p.glow(x, y - 11 * s, Math.min(50, 3.4 * s), 0.35, floor);
+    if (y - 9.6 * s < floor) p.disc(x, y - 11 * s, 1.3 * s, 0.95);
+    if (s > 2) {
+      p.line(x, y - 11 * s, x, y - 11.9 * s, 0.03);
+      p.line(x, y - 11 * s, x + 0.6 * s, y - 10.7 * s, 0.03);
+    }
+    p.rect(x - 0.8 * s, y - 2.6 * s, 1.6 * s, 2.6 * s, 0.04, floor);
+  },
   sheep(p, x, y, s, tone, floor, eyes, turn) {
     if (s < 1.4) return;
     const wool = Math.min(0.95, tone * 2);
@@ -69,6 +158,6 @@ const DRAWN = {
 
 export const KINDS = Object.keys(DRAWN);
 /** `eyes` is how much of the lamps an animal's eyes send back; `turn`, which way it faces. */
-export const drawPlace = (p, kind, [x, y, s], tone, floor, eyes = 0, turn = 1) => {
-  if (s > 0.6 && x > -14 * s && x < p.width + 14 * s) DRAWN[kind](p, x, y, s, tone, floor, eyes, turn);
+export const drawPlace = (p, kind, [x, y, s], tone, floor, eyes = 0, turn = 1, tick = 0) => {
+  if (s > 0.6 && x > -15 * s && x < p.width + 15 * s) DRAWN[kind](p, x, y, s, tone, floor, eyes, turn, tick);
 };

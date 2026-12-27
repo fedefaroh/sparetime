@@ -1,0 +1,69 @@
+// The time and the weather in Night Drive: what they let you see, and how the road holds. No React.
+
+// top and low: how light the sky is overhead and at the horizon. dark: what can be seen with no lamp.
+// haze: what the distance turns into. lit: how many windows still have somebody up.
+const TIME = {
+  dusk: { name: "Dusk", about: "The last of the light", top: 0.17, low: 0.62, dark: 0.33, haze: 0.32, stars: 0.12, moon: 0, sun: 0.34, sunAt: 4.1, lit: 0.85 },
+  night: { name: "Night", about: "Your headlights and the lamps", top: 0.05, low: 0.19, dark: 0.115, haze: 0.11, stars: 1, moon: 1, sun: 0, sunAt: 4.1, lit: 0.6 },
+  late: { name: "The small hours", about: "Dark, and nobody up", top: 0.03, low: 0.115, dark: 0.078, haze: 0.07, stars: 1, moon: 0, sun: 0, sunAt: 0.9, lit: 0.14 },
+  dawn: { name: "First light", about: "Gray, and getting lighter", top: 0.3, low: 0.78, dark: 0.46, haze: 0.45, stars: 0.05, moon: 0, sun: 0.32, sunAt: 0.9, lit: 0.3 },
+};
+// clear: metres before the air hides most of it. cover: how much of the light in the sky gets through.
+const WEATHER = {
+  clear: { name: "Clear", about: "Dry road, and you can see for miles", clear: 420, cover: 1, thick: 0, wet: 0, rain: 0, snow: 0, flash: 0, open: 1, grip: 1.1, puddles: false },
+  rain: { name: "Rain", about: "Wet, with water lying in places", clear: 185, cover: 0.62, thick: 0, wet: 1, rain: 1, snow: 0, flash: 0, open: 0, grip: 1, puddles: true },
+  storm: { name: "Storm", about: "Heavy rain, and lightning", clear: 115, cover: 0.34, thick: 0, wet: 1.4, rain: 2.3, snow: 0, flash: 1, open: 0, grip: 0.9, puddles: true },
+  fog: { name: "Fog", about: "You see one bend at a time", clear: 34, cover: 0.7, thick: 0.34, wet: 0.35, rain: 0, snow: 0, flash: 0, open: 0, grip: 1.03, puddles: false },
+  snow: { name: "Snow", about: "Bright, quiet and very slippery", clear: 125, cover: 0.8, thick: 0.05, wet: 0, rain: 0, snow: 1, flash: 0, open: 0, grip: 0.64, puddles: false },
+};
+const listOf = (all) => Object.freeze(Object.entries(all).map(([id, { name, about }]) => Object.freeze({ id, name, about })));
+export const TIMES = listOf(TIME);
+export const WEATHERS = listOf(WEATHER);
+export const isTime = (id) => typeof id === "string" && Object.hasOwn(TIME, id);
+export const isWeather = (id) => typeof id === "string" && Object.hasOwn(WEATHER, id);
+export const skyName = (time, weather) => `${TIME[time].name}, ${WEATHER[weather].name.toLowerCase()}`;
+export const timeAfter = (id) => TIMES[(TIMES.findIndex((time) => time.id === id) + 1) % TIMES.length].id;
+
+const { top: TOP, low: LOW } = TIME.night;
+/** Everything the picture needs to know about the air, as plain numbers. */
+export function airOf(time = "night", weather = "rain") {
+  const [at, sky] = [TIME[time], WEATHER[weather]];
+  const through = (light, night) => (light > night ? night + (light - night) * sky.cover : light);
+  return {
+    top: through(at.top, TOP) + sky.thick * 0.3, low: through(at.low, LOW) + sky.thick * 0.55,
+    dark: through(at.dark, TIME.night.dark) + sky.snow * 0.09, haze: through(at.haze, TIME.night.haze) + sky.thick * (0.6 + at.low),
+    stars: at.stars * sky.open, moon: at.moon * sky.open, sun: at.sun * sky.cover, sunAt: at.sunAt, lit: at.lit,
+    clear: sky.clear, wet: sky.wet, rain: sky.rain, snow: sky.snow, flash: sky.flash,
+  };
+}
+/** Moves one air a sixtieth of a second toward another, so the weather comes in and not on. */
+export function easeAir(air, goal) {
+  for (const key of Object.keys(goal)) air[key] += (goal[key] - air[key]) * 0.02;
+  air.sunAt = air.sun < 0.05 ? goal.sunAt : air.sunAt;
+}
+
+// What Just Drive lets you change about the road itself.
+export const GRIPS = Object.freeze([["ice", "Ice", 0.42], ["less", "Slippery", 0.75], ["usual", "As it is", 1], ["more", "Sticky", 1.45]]);
+export const GRAVITIES = Object.freeze([["moon", "Light", 0.5], ["usual", "As it is", 1], ["heavy", "Heavy", 1.6]]);
+export const TRAFFIC = Object.freeze([["none", "Empty", 0], ["some", "A few cars", 5], ["busy", "Busy", 14]]);
+const valueOf = (list, id) => list.find(([each]) => each === id)?.[2] ?? null;
+export const isRule = (list, id) => valueOf(list, id) !== null;
+export const trafficOf = (id) => valueOf(TRAFFIC, id) ?? 0;
+
+/** How the road holds: { grip, puddles, gravity }. */
+export function worldOf(weather = "rain", { grip = "usual", gravity = "usual" } = {}) {
+  const sky = WEATHER[weather];
+  return { grip: sky.grip * (valueOf(GRIPS, grip) ?? 1), puddles: sky.puddles, gravity: valueOf(GRAVITIES, gravity) ?? 1 };
+}
+
+const chance = (n) => {
+  let h = Math.imul(n + 1, 374761393);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
+/** In a storm: { since, place } for the few steps lightning lasts, or null. */
+export function lightningAt(ticks) {
+  const strike = Math.floor(ticks / 260);
+  const since = (ticks % 260) - Math.floor(chance(strike * 3) * 180);
+  return since >= 0 && since < 14 && chance(strike * 3 + 1) > 0.35 ? { since, place: chance(strike * 3 + 2) } : null;
+}

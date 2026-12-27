@@ -17,7 +17,7 @@ export function dashParts(width, height) {
   };
 }
 
-export function drawDash(p, drive, { radio, still, passing = 0 }) {
+export function drawDash(p, drive, { radio, still, passing = 0, air }) {
   const { width, height } = p;
   const { wheel, dials, lift, radio: box } = dashParts(width, height);
   const body = 0.045;
@@ -30,9 +30,10 @@ export function drawDash(p, drive, { radio, still, passing = 0 }) {
   drawMirror(p, width / 2, 4, drive);
 
   // Drops gather, and the wipers take them away.
-  const sweep = still ? 0 : (drive.ticks % 96) / 96;
+  const falling = Math.min(1.6, air.rain + air.snow * 0.7);
+  const sweep = still || falling < 0.1 ? 0 : (drive.ticks % 96) / 96;
   const swing = sweep < 0.5 ? sweep * 2 : 2 - sweep * 2;
-  if (!still) for (let i = 0; i < 40; i += 1) {
+  if (!still) for (let i = 0; i < Math.round(40 * falling); i += 1) {
     const seed = Math.sin(i * 91.7 + Math.floor((drive.ticks + i * 7) / 48) * 3.1) * 43758.5;
     const [x, y] = [(seed - Math.floor(seed)) * width, (((i * 37) % 100) / 100) * (top - 6)];
     p.disc(x, y, 1, 0.12);

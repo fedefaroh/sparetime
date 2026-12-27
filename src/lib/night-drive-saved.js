@@ -1,12 +1,17 @@
-// What Night Drive keeps: the best time round each road in each car, the drive that set it, the car you
-// took last, and which way you like to see it.
-import { CARS, CAR_LIST } from "./night-drive.js";
-import { unpackDrive } from "./night-drive-ghost.js";
+// What Night Drive keeps: the best time round each road, in each car, in each weather, and the drive that
+// set it; and how you last had everything. No React.
+import { CARS } from "./night-drive.js";
+import { createMatch, namesProblem, nextTurn, parsePlayers } from "./night-drive-friends.js";
+import { packDrive, unpackDrive } from "./night-drive-ghost.js";
+import { PACERS } from "./night-drive-pace.js";
 import { ROADS } from "./night-drive-roads.js";
+import { GRAVITIES, GRIPS, TRAFFIC, isRule, isTime as isHour, isWeather } from "./night-drive-sky.js";
 
 export const NIGHT_DRIVE_KEY = "sparetime.night-drive";
 export const NIGHT_DRIVE_GHOSTS_KEY = "sparetime.night-drive.ghosts";
+export const NIGHT_DRIVE_MATCH_KEY = "sparetime.night-drive.match";
 const [SHORTEST, LONGEST] = [20_000, 3_600_000]; // ms; anything outside was never driven
+const MOST_GHOSTS = 40; // drives remembered; the ones set longest ago go first, but never their times
 
 const readJson = (raw) => {
   try {
@@ -17,50 +22,85 @@ const readJson = (raw) => {
 };
 const isTime = (value) => Number.isSafeInteger(value) && value >= SHORTEST && value <= LONGEST;
 
-function parseBest(saved, road) {
+/** A time's name: which road, which car and which weather. The time of day changes nothing about the road. */
+export const roundName = (road, car, weather) => `${road}/${car}/${weather}`;
+/** The first versions had only rain, so a name without a weather was in the rain. */
+const fullName = (name) => (name.split("/").length === 2 ? `${name}/rain` : name);
+const splitName = (name) => {
+  const [road, car, weather, more] = name.split("/");
+  return more === undefined && ROADS.some(({ id }) => id === road) && Object.hasOwn(CARS, car) && isWeather(weather) ? { road, car, weather } : null;
+};
+
+function parseBest(saved, roadId) {
+  const { checks } = ROADS.find(({ id }) => id === roadId);
   const splits = Array.isArray(saved?.splits) ? saved.splits : [];
   if (!isTime(saved?.time)) return null;
-  const rising = splits.length === road.checks.length && splits.every((split, i) => Number.isSafeInteger(split) && split > (splits[i - 1] ?? 0) && split < saved.time);
+  const rising = splits.length === checks.length && splits.every((split, i) => Number.isSafeInteger(split) && split > (splits[i - 1] ?? 0) && split < saved.time);
   return { time: saved.time, splits: rising ? splits : null };
 }
+/** Every version's times, by name. */
+function timesIn(saved) {
+  if (saved?.version === 3) return Object.entries(saved.best ?? {});
+  if (saved?.version === 2) return Object.entries(saved.best ?? {}).flatMap(([road, cars]) => Object.entries(cars ?? {}).map(([car, best]) => [`${road}/${car}/rain`, best]));
+  return saved?.version === 1 ? Object.entries(saved.best ?? {}).map(([road, time]) => [`${road}/wren/rain`, { time }]) : [];
+}
 
-/** { inside, car, alone, best: { road: { car: { time, splits } or null } } }, with anything missing or damaged left out. */
+const BESIDE = ["best", ...PACERS.map(({ id }) => id), "nobody"];
+/** Everything as it was left, with anything missing or damaged put right. `best` is { "hill/wren/rain": { time, splits } }. */
 export function parseDrives(raw) {
-  let saved = readJson(raw);
-  // The first version had one car, so its times were all the Wren's.
-  if (saved?.version === 1) saved = { version: 2, inside: saved.inside, best: Object.fromEntries(Object.entries(saved.best ?? {}).map(([road, time]) => [road, { wren: { time } }])) };
-  if (saved?.version !== 2) saved = null;
+  const saved = readJson(raw);
+  const best = {};
+  for (const [name, value] of timesIn(saved)) {
+    const about = splitName(name);
+    const kept = about && parseBest(value, about.road);
+    if (kept) best[name] = kept;
+  }
+  const rule = (list, id) => (typeof id === "string" && isRule(list, id) ? id : null);
   return {
     inside: saved?.inside === true,
     car: typeof saved?.car === "string" && Object.hasOwn(CARS, saved.car) ? saved.car : "wren",
-    alone: saved?.alone === true, // without your best time beside you
-    best: Object.fromEntries(ROADS.map((road) => [road.id, Object.fromEntries(CAR_LIST.map(({ id }) => [id, parseBest(saved?.best?.[road.id]?.[id], road)]))])),
+    road: ROADS.some(({ id }) => id === saved?.road) ? saved.road : "hill",
+    time: isHour(saved?.time) ? saved.time : "night",
+    weather: isWeather(saved?.weather) ? saved.weather : "rain",
+    beside: BESIDE.includes(saved?.beside) ? saved.beside : saved?.alone === true ? "nobody" : "best",
+    rules: {
+      grip: rule(GRIPS, saved?.rules?.grip) ?? "usual", gravity: rule(GRAVITIES, saved?.rules?.gravity) ?? "usual",
+      traffic: rule(TRAFFIC, saved?.rules?.traffic) ?? "some", passing: saved?.rules?.passing === true,
+    },
+    players: parsePlayers(saved?.players),
+    rounds: [1, 2, 3].includes(saved?.rounds) ? saved.rounds : 1,
+    best,
   };
 }
-export const drivesText = ({ inside, car, alone, best }) => JSON.stringify({ version: 2, inside, car, alone, best });
-export const hasTime = ({ best }) => Object.values(best).some((cars) => Object.values(cars).some(Boolean));
-
-/** Adds a time round a road. Returns the same drives when it didn't beat the one there. */
-export function addTime(drives, road, car, time, splits = null) {
-  const before = drives.best[road][car];
-  if (!isTime(time) || (before && before.time <= time)) return drives;
-  return { ...drives, best: { ...drives.best, [road]: { ...drives.best[road], [car]: { time, splits } } } };
+export const drivesText = (drives) => JSON.stringify({ version: 3, ...drives });
+export const hasTime = ({ best }) => Object.keys(best).length > 0;
+export const bestOf = ({ best }, road, car, weather) => best[roundName(road, car, weather)] ?? null;
+/** The quickest there is on a road, in any car and weather: { car, weather, time } or null. */
+export function quickestOn({ best }, road) {
+  return Object.entries(best).map(([name, { time }]) => ({ ...splitName(name), time })).filter((each) => each.road === road).sort((a, b) => a.time - b.time)[0] ?? null;
 }
 
-const ghostName = (road, car) => `${road}/${car}`;
-/** The remembered drives, as { "hill/wren": { time, drive } }. */
+/** Adds a time. Returns the same drives when it didn't beat the one there. */
+export function addTime(drives, road, car, weather, time, splits = null) {
+  const before = bestOf(drives, road, car, weather);
+  if (!isTime(time) || (before && before.time <= time)) return drives;
+  return { ...drives, best: { ...drives.best, [roundName(road, car, weather)]: { time, splits } } };
+}
+
+/** The remembered drives, as { "hill/wren/rain": { time, drive } }. */
 const parseGhosts = (raw) => {
   const saved = readJson(raw);
-  return saved?.version === 1 && saved.drives && typeof saved.drives === "object" ? saved.drives : {};
+  const drives = saved?.version === 1 && saved.drives && typeof saved.drives === "object" ? saved.drives : {};
+  return Object.fromEntries(Object.entries(drives).filter(([, kept]) => typeof kept?.drive === "string").map(([name, kept]) => [fullName(name), kept]));
 };
 /** The drive that set this very time, ready to be raced, or null. */
-export function findGhost(raw, road, car, time) {
-  const kept = parseGhosts(raw)[ghostName(road, car)];
+export function findGhost(raw, name, time) {
+  const kept = parseGhosts(raw)[name];
   return kept?.time === time ? unpackDrive(kept.drive) : null;
 }
-export function addGhost(raw, road, car, time, drive) {
-  const drives = Object.fromEntries(Object.entries(parseGhosts(raw)).filter(([, kept]) => typeof kept?.drive === "string"));
-  return JSON.stringify({ version: 1, drives: { ...drives, [ghostName(road, car)]: { time, drive } } });
+export function addGhost(raw, name, time, drive) {
+  const { [name]: _, ...others } = parseGhosts(raw);
+  return JSON.stringify({ version: 1, drives: Object.fromEntries([...Object.entries(others), [name, { time, drive }]].slice(-MOST_GHOSTS)) });
 }
 
 /** 111340 → "1:51.3" */
@@ -74,9 +114,30 @@ export function gapText(ms) {
   return tenths ? `${(Math.abs(tenths) / 10).toFixed(1)} ${tenths < 0 ? "ahead" : "behind"}` : "level";
 }
 
+/** The same, next to somebody: "0.4 ahead of Sam", "level with your best". */
+export const gapTo = (ms, who) => `${gapText(ms)} ${Math.round(ms / 100) ? (ms < 0 ? "of " : "") : "with "}${who}`;
+
+/** Turns with friends, kept between goes, so a closed window loses at most the go you were on. */
+export const matchText = (match) => JSON.stringify({ version: 1, ...match, turns: match.turns.map(({ player, time, splits, notes }) => ({ player, time, splits, drive: notes ? packDrive({ notes }) : null })) });
+/** The match back, or null if there's none, it's over, or it's damaged. */
+export function parseMatch(raw) {
+  const saved = readJson(raw);
+  const road = ROADS.find(({ id }) => id === saved?.road);
+  if (saved?.version !== 1 || !road || !isHour(saved.time) || !isWeather(saved.weather) || ![1, 2, 3].includes(saved.rounds) || !Array.isArray(saved.turns)) return null;
+  const players = parsePlayers(saved.players);
+  if (namesProblem(players)) return null;
+  const turns = saved.turns.map((turn, i) => {
+    const best = parseBest(turn, road.id);
+    const notes = unpackDrive(turn?.drive);
+    return { player: i % players.length, time: best && notes ? best.time : null, splits: best?.splits ?? [], notes: best && notes };
+  });
+  const match = { ...createMatch({ players, rounds: saved.rounds, road: road.id, time: saved.time, weather: saved.weather }), turns };
+  return turns.length && nextTurn(match) ? match : null;
+}
+
 // A drive left part of the way round, kept in memory so opening the window again returns to it.
 let kept = null;
-export const keepDrive = (trip) => {
-  kept = trip?.drive.moved ? trip : null;
+export const keepDrive = (out) => {
+  kept = out?.trip.drive.moved && out.trip.time === null ? out : null;
 };
 export const keptDrive = () => kept;

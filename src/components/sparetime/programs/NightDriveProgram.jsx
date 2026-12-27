@@ -1,34 +1,61 @@
-import { useEffect, useState } from "react";
-import CarChoice from "@/components/sparetime/nightdrive/CarChoice";
+import { useEffect, useMemo, useState } from "react";
 import Drive from "@/components/sparetime/nightdrive/Drive";
 import Front from "@/components/sparetime/nightdrive/Front";
+import Setup from "@/components/sparetime/nightdrive/Setup";
+import Times from "@/components/sparetime/nightdrive/Times";
+import Turns from "@/components/sparetime/nightdrive/Turns";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
+import { addTurn, createMatch, nextTurn, rivalsIn } from "@/lib/night-drive-friends";
 import { packDrive } from "@/lib/night-drive-ghost";
-import { NIGHT_DRIVE_GHOSTS_KEY, NIGHT_DRIVE_KEY, addGhost, addTime, drivesText, findGhost, keepDrive, keptDrive, parseDrives } from "@/lib/night-drive-saved";
+import { PACERS, paceRound } from "@/lib/night-drive-pace";
+import {
+  NIGHT_DRIVE_GHOSTS_KEY, NIGHT_DRIVE_KEY, NIGHT_DRIVE_MATCH_KEY, addGhost, addTime, bestOf, drivesText, findGhost, keepDrive, keptDrive,
+  matchText, parseDrives, parseMatch, roundName,
+} from "@/lib/night-drive-saved";
+import { worldOf } from "@/lib/night-drive-sky";
 import { createTrip } from "@/lib/night-drive-trip";
 import { readStoredString, writeStoredString } from "@/lib/storage";
 
-const ROAD = "hill";
 const readDrives = () => parseDrives(readStoredString(NIGHT_DRIVE_KEY));
-const ghostOf = (drives, car) => {
-  const best = drives.best[ROAD][car];
-  return best ? findGhost(readStoredString(NIGHT_DRIVE_GHOSTS_KEY), ROAD, car, best.time) : null;
-};
+const readMatch = () => parseMatch(readStoredString(NIGHT_DRIVE_MATCH_KEY));
+/** The drive behind your best time on this road, in this car and weather, or null. */
+function ghostOf(drives) {
+  const { road, car, weather } = drives;
+  const best = bestOf(drives, road, car, weather);
+  return best && findGhost(readStoredString(NIGHT_DRIVE_GHOSTS_KEY), roundName(road, car, weather), best.time);
+}
+/** Your best can only come along if there is one and it's remembered; until then it's somebody steady. */
+const companyOf = ({ beside }, ghost) => (beside === "best" && !ghost ? "steady" : beside);
 
-/** Night Drive. Being built: against the clock and Just Drive work, on the hill road, in any of six cars. */
+/** Who drives beside you against the clock, as createTrip takes them. */
+function besideYou(drives) {
+  const { road, car, weather } = drives;
+  const ghost = ghostOf(drives);
+  const company = companyOf(drives, ghost);
+  if (company === "best") return [{ ...bestOf(drives, road, car, weather), notes: ghost, car, name: "Your best", who: "your best" }];
+  const pacer = PACERS.find(({ id }) => id === company);
+  const round = pacer && paceRound(road, car, worldOf(weather), pacer.nerve);
+  return round ? [{ ...round, car, name: pacer.tag, who: pacer.who }] : [];
+}
+
+/** A finished go with friends. The trip changes as it's driven, so ask only once it's over. */
+const goOf = ({ time, splits, recorder }) => ({ time, splits, notes: recorder.notes });
+
+/** Night Drive: against the clock, with friends, or Just Drive, on six roads, in six cars, under any sky. */
 export default function NightDriveProgram() {
   const closeProgram = useCloseProgram();
   const [drives, setDrives] = useState(readDrives);
-  // The front, choosing a car (with a mode), or out on the road (with a trip).
-  const [at, setAt] = useState(() => (keptDrive() ? { screen: "drive", mode: keptDrive().mode, trip: keptDrive(), resumed: true, number: 0 } : { screen: "front" }));
-  const { screen, mode, trip } = at;
+  // Which screen, and what it needs: front, times, setup (mode), turns (match), or drive (mode, trip, sky, from, match).
+  const [at, setAt] = useState(() => (keptDrive() ? { ...keptDrive(), resumed: true } : { screen: "front" }));
+  const { screen, mode, match } = at;
+  const ghost = useMemo(() => ghostOf(drives), [drives]);
 
   // Closing the window keeps the car where it was.
   useEffect(() => {
     keepDrive(null);
-    return () => keepDrive(trip?.time === null ? trip : null);
-  }, [trip]);
+    return () => keepDrive(at.screen === "drive" ? at : null);
+  }, [at]);
 
   // Another tab may have saved since this one opened.
   const save = (change) => {
@@ -36,39 +63,86 @@ export default function NightDriveProgram() {
     const next = change(before);
     setDrives(next);
     if (next !== before) writeStoredString(NIGHT_DRIVE_KEY, drivesText(next));
-    return next !== before;
+    return next;
+  };
+  const choose = (part) => save((now) => ({ ...now, ...part }));
+  const front = () => setAt({ screen: "front" });
+  const setUp = (chosen) => setAt({ screen: "setup", mode: chosen });
+  const goOut = (more) => setAt((before) => ({ screen: "drive", resumed: false, number: (before.number ?? 0) + 1, ...more }));
+
+  const setOffAlone = (chosen, from, part = {}) => {
+    const now = choose(part);
+    const { road, car, time, weather, rules } = now;
+    const clock = chosen === "clock";
+    const trip = createTrip({ mode: chosen, road, car, at: from, weather, rules, best: clock ? bestOf(now, road, car, weather) : null, rivals: clock ? besideYou(now) : [] });
+    goOut({ mode: chosen, trip, from, sky: { time, weather } });
+  };
+  const setOffNext = (now) => {
+    const { road, time, weather, players } = now;
+    const trip = createTrip({ mode: "friends", road, car: players[nextTurn(now).player].car, weather, rivals: rivalsIn(now) });
+    goOut({ mode: "friends", trip, match: now, sky: { time, weather } });
+  };
+  const keepMatch = (next) => {
+    writeStoredString(NIGHT_DRIVE_MATCH_KEY, matchText(next));
+    return next;
+  };
+  const startMatch = ({ players, rounds, road, time, weather }) => setAt({ screen: "turns", match: createMatch({ players, rounds, road, time, weather }) });
+
+  const finish = () => {
+    const { drive, time, splits, recorder } = at.trip;
+    if (mode === "friends") {
+      keepMatch(addTurn(match, goOf(at.trip)));
+      return;
+    }
+    const { weather } = at.sky;
+    const before = bestOf(readDrives(), drive.road, drive.car, weather);
+    save((now) => addTime(now, drive.road, drive.car, weather, time, splits));
+    const drove = !before || time < before.time ? packDrive(recorder) : null;
+    if (drove) writeStoredString(NIGHT_DRIVE_GHOSTS_KEY, addGhost(readStoredString(NIGHT_DRIVE_GHOSTS_KEY), roundName(drive.road, drive.car, weather), time, drove));
   };
 
-  const setOff = ({ car, alone, at: from }) => {
-    save((now) => ({ ...now, car, alone }));
-    const now = readDrives();
-    const made = createTrip({ mode, road: ROAD, car, at: from, best: now.best[ROAD][car], ghost: alone ? null : ghostOf(now, car) });
-    setAt((before) => ({ screen: "drive", mode, trip: made, from, resumed: false, number: (before.number ?? 0) + 1 }));
-  };
-  const finish = () => {
-    const { drive, time, splits, recorder } = trip;
-    if (!save((now) => addTime(now, ROAD, drive.car, time, splits))) return;
-    const drove = packDrive(recorder);
-    if (drove) writeStoredString(NIGHT_DRIVE_GHOSTS_KEY, addGhost(readStoredString(NIGHT_DRIVE_GHOSTS_KEY), ROAD, drive.car, time, drove));
+  const again = () => setOffAlone(mode, at.from);
+  const change = { label: "Change something", onClick: () => setUp(mode) };
+  const leave = { label: "Leave", onClick: front };
+  const turnOver = (turn) => setAt({ screen: "turns", match: keepMatch(addTurn(match, turn)) });
+  const buttons = () => {
+    if (mode !== "friends") return { leave: [{ label: "Start again", onClick: again }, change, leave], after: [{ label: "Go again", onClick: again }, change, leave] };
+    const last = match.turns.length + 1 === match.players.length * match.rounds;
+    return {
+      leave: [{ label: "Give up this go", onClick: () => turnOver({ time: null, splits: [], notes: null }) }, leave],
+      after: [{ label: last ? "See how it ended" : "Next driver", onClick: () => turnOver(goOf(at.trip)) }],
+    };
   };
 
   return (
     <ProgramWindow title="Night Drive" onClose={closeProgram}>
-      {screen === "front" ? <Front drives={drives} onChoose={(chosen) => setAt({ screen: "cars", mode: chosen })} /> : null}
-      {screen === "cars" ? (
-        <CarChoice mode={mode} drives={drives} hasGhost={(car) => Boolean(ghostOf(drives, car))} onBack={() => setAt({ screen: "front" })} onDrive={setOff} />
+      {screen === "front" ? <Front drives={drives} match={readMatch()} onChoose={setUp} onCarryOn={() => setAt({ screen: "turns", match: readMatch() })} onTimes={() => setAt({ screen: "times" })} /> : null}
+      {screen === "times" ? <Times drives={drives} onBack={front} onBeat={(part) => setOffAlone("clock", 0, part)} /> : null}
+      {screen === "setup" ? (
+        <Setup
+          mode={mode}
+          drives={drives}
+          company={companyOf(drives, ghost)}
+          hasGhost={Boolean(ghost)}
+          onChange={choose}
+          onBack={front}
+          onDrive={({ at: from }) => (mode === "friends" ? startMatch(drives) : setOffAlone(mode, from))}
+        />
       ) : null}
+      {screen === "turns" ? <Turns match={match} onDrive={() => setOffNext(match)} onAgain={() => startMatch(match)} onChange={() => setUp("friends")} onLeave={front} /> : null}
       {screen === "drive" ? (
         <Drive
           key={at.number}
-          trip={trip}
+          trip={at.trip}
           startPaused={at.resumed}
           inside={drives.inside}
-          onView={() => save((now) => ({ ...now, inside: !drives.inside }))}
+          sky={mode === "free" ? drives : at.sky}
+          rules={drives.rules}
+          driver={mode === "friends" ? match.players[nextTurn(match).player].name : null}
+          {...buttons()}
+          onView={() => choose({ inside: !drives.inside })}
           onFinish={finish}
-          onAgain={() => setOff({ car: trip.drive.car, alone: drives.alone, at: at.from ?? 0 })}
-          onCars={() => setAt({ screen: "cars", mode })}
-          onFront={() => setAt({ screen: "front" })}
+          onChange={choose}
         />
       ) : null}
     </ProgramWindow>

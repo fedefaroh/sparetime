@@ -31,11 +31,40 @@ const HILL_PLACES = [
 // Where the clock is read on the way round, and where Just Drive can set off from.
 const HILL_CHECKS = [960, 1690, 2890];
 const HILL_STARTS = [0, 960, 1470, 2890];
-const LAND = { "+": 1, 0: 0, "-": -1 };
+// The other places, written the same way. "~" is the sea.
+const TOWN = [
+  [160, 0, 0, "street", "00"], [38, 90, 0, "street", "00"], [130, 0, 3, "street", "00"], [40, 90, 2, "street", "00"], [90, 0, 0, "street", "00"], [38, -90, -1, "street", "00"],
+  [150, 0, 0, "street", "00"], [40, 90, -2, "street", "00"], [70, -60, 0, "street", "00"], [70, 60, 0, "street", "00"], [110, 0, 0, "bridge", "--"], [42, 90, 0, "street", "00"],
+  [120, 0, -1, "street", "00"], [40, -90, 0, "street", "00"], [100, 0, 0, "street", "00"], [40, 90, -1, "street", "00"], [170, 0, 0, "street", "00"], [44, 90, 0, "street", "00"], [130, 0, 0, "street", "00"],
+];
+const COAST = [
+  [200, 0, 0, "houses", "00"], [130, 50, 4, "wall", "+~"], [180, -35, 9, "open", "+~"], [120, 60, 6, "open", "+~"], [160, -55, 8, "open", "+~"], [90, 110, 3, "open", "+~"],
+  [240, 0, 2, "open", "0~"], [150, -70, -4, "open", "+~"], [130, 75, -6, "open", "+~"], [200, 0, -6, "wall", "0~"], [80, -95, -4, "open", "+~"], [140, 60, -3, "open", "+~"],
+  [110, 0, 0, "bridge", "~~"], [120, 80, 3, "open", "+~"], [260, -20, 8, "wall", "+~"], [130, 90, 4, "wood", "00"], [220, 0, -4, "wood", "00"], [100, -60, -5, "wood", "00"],
+  [240, 10, -6, "open", "00"], [140, 85, -5, "wall", "00"], [200, 0, -4, "wall", "00"], [110, 75, 0, "houses", "00"], [140, 0, 0, "houses", "00"],
+];
+const FOREST = [
+  [120, 0, 0, "wood", "00"], [90, 70, 3, "wood", "00"], [80, -80, 3, "wood", "00"], [110, 50, 4, "wood", "+0"], [140, 0, 8, "wood", "00"], [80, -100, -3, "wood", "00"], [70, 95, -5, "wood", "0+"],
+  [90, -60, 3, "wood", "00"], [160, 25, 9, "wood", "0+"], [90, 90, 4, "wood", "00"], [120, -70, -6, "wood", "00"], [150, 0, -9, "open", "00"], [80, 110, -4, "wood", "00"], [100, -85, 3, "wood", "+0"],
+  [120, 60, 6, "wood", "+0"], [180, 0, -10, "wood", "00"], [90, 80, -3, "wood", "00"], [80, -90, -2, "wood", "00"], [130, 70, -4, "wood", "0+"], [100, 45, 0, "bridge", "--"], [90, 80, 1, "wood", "00"],
+  [160, -30, -2, "wood", "00"], [90, 100, 4, "wood", "00"], [130, 0, 0, "wood", "00"],
+];
+const AIRFIELD = [
+  [420, 0, 0, "field", "00"], [90, 90, 0, "field", "00"], [160, 0, 0, "field", "00"], [80, -70, 0, "field", "00"], [80, 70, 0, "field", "00"], [300, 0, 0, "field", "00"], [110, 130, 0, "field", "00"],
+  [240, -20, 0, "field", "00"], [70, -80, 0, "field", "00"], [90, 100, 0, "field", "00"], [520, 0, 0, "field", "00"], [100, 80, 0, "field", "00"], [180, 0, 0, "field", "00"], [60, -60, 0, "field", "00"],
+  [60, 60, 0, "field", "00"], [160, 0, 0, "field", "00"], [100, 60, 0, "field", "00"], [240, 0, 0, "field", "00"],
+];
+const MAST = [
+  [150, 0, 2, "houses", "00"], [160, 40, 8, "wall", "00"], [180, -30, 12, "wood", "+0"], [90, 140, 6, "wood", "+0"], [170, 0, 12, "wood", "+0"], [90, -150, 6, "open", "-+"], [200, 20, 14, "open", "-+"],
+  [80, 150, 5, "open", "-+"], [190, -15, 14, "open", "+-"], [80, -150, 5, "open", "+-"], [240, 30, 16, "open", "-+"], [150, 60, 8, "open", "-0"], [260, 0, 8, "open", "00"], [120, 60, 0, "open", "00"],
+  [200, 0, -6, "open", "0-"], [160, -50, -12, "open", "+-"], [240, 20, -20, "open", "+-"], [90, 130, -6, "open", "+-"], [260, 0, -20, "open", "+-"], [100, -110, -7, "open", "+-"], [210, 40, -15, "wood", "0+"],
+  [120, 80, -8, "wood", "0+"], [240, -30, -14, "wood", "00"], [150, 70, -6, "wall", "00"], [180, 0, -4, "wall", "00"], [110, 55, 0, "houses", "00"], [180, 0, 2, "houses", "00"],
+];
+const LAND = { "+": 1, 0: 0, "-": -1, "~": -1 };
 const SHARP = 1 / 60; // a bend tighter than this has arrow boards
 const EASE = 0.28; // the share of a bend spent winding in, and again winding out
 
-function build(id, name, about, stretches, names, places, checks, starts, seed) {
+function build(id, name, about, stretches, names, places, checks, starts, seed, more) {
   const length = stretches.reduce((sum, [metres]) => sum + metres, 0);
   const count = Math.round(length / SEG);
   const bend = new Float32Array(count);
@@ -44,6 +73,7 @@ function build(id, name, about, stretches, names, places, checks, starts, seed) 
   const beside = new Array(count);
   const boards = new Int8Array(count); // which side an arrow board stands on
   const lies = [new Float32Array(count), new Float32Array(count)]; // left and right
+  const sea = [new Uint8Array(count), new Uint8Array(count)];
   let at = 0;
   let from = 0;
   let base = 0;
@@ -54,9 +84,10 @@ function build(id, name, about, stretches, names, places, checks, starts, seed) 
       const eased = Math.min(1, t / EASE, (1 - t) / EASE);
       bend[at] = sharpest * eased;
       const round = (at / count) * Math.PI * 2;
-      height[at] = base + climb * t * t * (3 - 2 * t) + Math.sin(round * 41) * 0.28 + Math.sin(round * 23 + 1) * 0.45;
+      height[at] = base + climb * t * t * (3 - 2 * t) + (Math.sin(round * 41) * 0.28 + Math.sin(round * 23 + 1) * 0.45) * Math.min(1, length / 3500);
       beside[at] = side;
       lies.forEach((list, which) => (list[at] = LAND[lie[which]]));
+      sea.forEach((list, which) => (list[at] = lie[which] === "~" ? 1 : 0));
       if (Math.abs(sharpest) > SHARP && eased > 0.4 && at % 3 === 0) boards[at] = -Math.sign(sharpest);
     }
     from += metres;
@@ -83,11 +114,26 @@ function build(id, name, about, stretches, names, places, checks, starts, seed) 
   const puddles = Array.from({ length: Math.round(count * SEG / 260) }, (_, index) => ({
     at: 90 + index * 260 + random() * 120, across: (random() - 0.5) * 5, long: 5 + random() * 6, wide: 1.1 + random() * 0.9,
   }));
-  return Object.freeze({ id, name, about, count, length: count * SEG, bend, height, heading, beside, boards, land, landmarks, names, checks, starts, puddles, low: Math.min(...height), high: Math.max(...height) });
+  return Object.freeze({ ...more, id, name, about, count, sea, length: count * SEG, bend, height, heading, beside, boards, land, landmarks, names, checks, starts, puddles, low: Math.min(...height), high: Math.max(...height) });
 }
 
 export const ROADS = Object.freeze([
-  build("hill", "The hill road", "Up from the last houses, round the two hairpins, through the wood and down past the farm walls.", HILL, HILL_NAMES, HILL_PLACES, HILL_CHECKS, HILL_STARTS, 7),
+  build("hill", "The hill road", "Up from the last houses, round the two hairpins, through the wood and down past the farm walls.", HILL, HILL_NAMES, HILL_PLACES, HILL_CHECKS, HILL_STARTS, 7, { kind: "Hairpins and a fast way down", view: 772 }),
+  build("town", "The town", "Square corners and lit windows. Everyone’s in bed but the lamps.", TOWN, [
+    [0, "The square"], [198, "Market Street"], [368, "The narrows"], [496, "Station Road"], [686, "The dog-leg"], [826, "The canal bridge"], [978, "Mill Lane"], [1138, "The arcade"], [1278, "Long Row"], [1492, "The square"],
+  ], [["fountain", 90, -10.2], ["phone", 60, 8.6], ["clocktower", 780, -13], ["shelter", 1330, 8.8], ["phone", 1010, -8.4]], [496, 826, 1278], [0, 496, 826, 1278], 21, { kind: "Short, with square corners", view: 210 }),
+  build("coast", "The coast road", "The sea on your right all the way out, and the pines on the way home.", COAST, [
+    [0, "The harbour"], [200, "The sea wall"], [330, "The cliff road"], [790, "Lighthouse point"], [1120, "The cliffs"], [1400, "Shingle beach"], [1600, "The cove"], [1820, "The causeway"], [1930, "The long climb"], [2310, "The pines"], [2760, "Over the fields"], [3000, "Down to the harbour"], [3340, "The harbour"],
+  ], [["boat", 70, 10], ["boat", 140, 11], ["phone", 170, -8.4], ["lighthouse", 1040, -17], ["shelter", 1500, -9], ["barn", 2900, 18], ["signpost", 2790, 8]], [790, 1820, 2760], [0, 880, 1400, 2310], 33, { kind: "Long sweeping bends", view: 905 }),
+  build("forest", "The forest road", "Bend after bend under the trees, with a few that hide over a rise.", FOREST, [
+    [0, "The forest gate"], [120, "The first trees"], [400, "The ride"], [540, "The twist"], [780, "The old oaks"], [1150, "The clearing"], [1300, "The switchbacks"], [1600, "The long drop"], [1780, "Fox bends"], [2080, "The stream"], [2270, "The dark part"], [2520, "The forest gate"],
+  ], [["signpost", 24, 8], ["cabin", 1225, -14], ["logs", 1185, 10], ["stone", 1272, 12], ["logs", 70, -9]], [780, 1300, 2080], [0, 780, 1150, 2080], 45, { kind: "Never straight for long", view: 1140 }),
+  build("airfield", "The old airfield", "Flat, wide and very fast. Nobody has landed here for years.", AIRFIELD, [
+    [0, "The main runway"], [420, "Tower corner"], [670, "The chicane"], [830, "The taxiway"], [1130, "The big bend"], [1480, "The hangars"], [1640, "The long runway"], [2160, "The far end"], [2440, "The barrels"], [2720, "The last turn"], [2820, "The main runway"],
+  ], [["hangar", 110, 27], ["tower", 385, -19], ["sock", 560, -12], ["plane", 905, -19], ["hangar", 1500, 25], ["hangar", 1600, 27], ["plane", 1880, 20], ["sock", 2310, 12], ["plane", 2900, -20]], [830, 1640, 2440], [0, 830, 1640, 2440], 57, { kind: "Flat out, then hard on the brakes", view: 330 }),
+  build("mast", "The mast road", "The long way up to the red light, and the longer way down.", MAST, [
+    [0, "The bottom gate"], [150, "The farm walls"], [310, "Under the trees"], [490, "The first turn"], [750, "The second turn"], [1040, "The third turn"], [1310, "The fourth turn"], [1630, "The shoulder"], [1780, "The top"], [2040, "By the mast"], [2160, "Over the edge"], [2520, "The long descent"], [2760, "The elbow"], [2850, "The shelf"], [3110, "The hook"], [3210, "Into the trees"], [3780, "The lower walls"], [4110, "The bottom gate"],
+  ], [["signpost", 130, 8], ["stone", 1850, -12], ["stone", 1866, -15], ["cabin", 1960, 14], ["mast", 2110, -17], ["barn", 3880, 18]], [1040, 2040, 3210], [0, 1040, 2040, 3210], 69, { kind: "The longest and highest", view: 2020 }),
 ]);
 export const findRoad = (id) => ROADS.find((road) => road.id === id) ?? ROADS[0];
 
@@ -113,3 +159,22 @@ export function inPuddle(road, metres, across) {
 
 /** What the part of the road you're on is called. */
 export const nameAt = (road, metres) => road.names.findLast(([from]) => from <= wrap(metres, road.length))[1];
+/** The first place on it, for the middle of a sentence: "the last houses". */
+export const homeOf = (road) => road.names[0][1].replace(/^The/, "the");
+
+/** The road seen from above, as [x, y] points that fit a box this big with the first at the start. */
+export function outlineOf(road, size) {
+  let [x, y] = [0, 0];
+  const points = [];
+  for (let i = 0; i < road.count; i += 1) {
+    if (i % 4 === 0) points.push([x, y]);
+    x += Math.sin(road.heading[i]) * SEG;
+    y -= Math.cos(road.heading[i]) * SEG;
+  }
+  // The end is brought back to the beginning a little at a time.
+  const closed = points.map(([px, py], i) => [px - (x * i) / points.length, py - (y * i) / points.length]);
+  const [xs, ys] = [closed.map(([px]) => px), closed.map(([, py]) => py)];
+  const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const scale = size / Math.max(right - left, bottom - top);
+  return closed.map(([px, py]) => [(px - (left + right) / 2) * scale + size / 2, (py - (top + bottom) / 2) * scale + size / 2]);
+}

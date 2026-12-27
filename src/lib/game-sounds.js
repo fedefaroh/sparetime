@@ -168,6 +168,11 @@ export function crashSound(hard) {
   rustle({ length: 0.12 + hard * 0.16, pitch: 240, sharp: 0.8, level: 0.16 + hard * 0.34, fade: 5 });
   note(72, { length: 0.16, level: 0.05 + hard * 0.09 });
 }
+/** Thunder, a while after the light. `away` from 0 to 1. */
+export const thunderSound = (away) => {
+  rustle({ after: 0.5 + away * 1.6, length: 1.5, pitch: 110, sharp: 0.6, level: 0.2 - away * 0.09, fade: 2 });
+  rustle({ after: 0.9 + away * 1.6, length: 2, pitch: 70, sharp: 0.7, level: 0.15 - away * 0.06, fade: 1.6 });
+};
 /** A headlamp breaks: a little glass, after the knock. */
 export const lampBreakSound = () => [0.04, 0.09, 0.17].forEach((after, i) => rustle({ after, length: 0.05, pitch: 4200 + i * 900, sharp: 6, level: 0.09 - i * 0.02 }));
 /** Over the line: the two bells of a filling-station forecourt, run over by the wheels. */

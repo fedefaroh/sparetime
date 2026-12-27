@@ -1,6 +1,7 @@
 // How a car drives in Night Drive: weight, tyres, slides and walls, sixty steps a second.
 // Everything is measured along the road: `at` metres on, `across` metres right of the middle,
 // and `facing`, how far the car is turned from the way the road goes. No React.
+import { worldOf } from "./night-drive-sky.js";
 import { HALF_ROAD, VERGE, along, bowAt, findRoad, inPuddle, slopeAt } from "./night-drive-roads.js";
 
 const STEP = 1 / 60;
@@ -47,10 +48,10 @@ const LOOSE = 0.07; // radians of slide before the car starts to steer into it f
 const HARD = 6.5; // metres a second into a wall that breaks a lamp
 export const KNOCK = 1.2; // and what can be felt
 
-/** A car waiting to set off. `at` is how far round the road it stands. */
-export function createDrive(roadId = "hill", carId = "wren", at = 0) {
+/** A car waiting to set off. `at` is how far round the road it stands, and `world` how the road holds. */
+export function createDrive(roadId = "hill", carId = "wren", at = 0, world = worldOf()) {
   return {
-    road: roadId, car: carId,
+    road: roadId, car: carId, world,
     at, across: 1.9, facing: 0, // on the right of the line, by the last houses
     ahead: 0, side: 0, turning: 0, // metres and radians a second, from the driver's seat
     steer: 0, wheel: 0, gear: 0, revs: 0.14, shifting: 0, reversing: 0,
@@ -92,14 +93,37 @@ function meetWall(drive, edge, forward, out) {
   drive.side = -kept * Math.sin(drive.facing) + back * Math.cos(drive.facing);
 }
 
+/** Another car, `gap` metres ahead and `aside` metres to the right, is touching this one. Both give way. */
+export function hitCar(drive, other, gap, aside, long) {
+  const theirs = other.way * other.speed;
+  const into = Math.abs(drive.ahead - theirs);
+  const beside = Math.abs(gap) < long * 0.72 && Math.abs(drive.ahead - theirs) < 12;
+  drive.knock = Math.max(drive.knock, beside ? Math.min(2, into) : into);
+  if (beside) {
+    // Door to door: pushed apart.
+    drive.side -= Math.sign(aside) * 1.4;
+    drive.across -= Math.sign(aside) * 0.06;
+    return;
+  }
+  if (into > HARD && gap > 0) drive.lamps[aside > 0 ? 1 : 0] = false;
+  drive.at -= Math.sign(gap) * Math.min(0.6, long - Math.abs(gap));
+  drive.ahead = gap > 0 ? theirs * 0.7 - into * 0.12 : Math.max(drive.ahead, theirs + 0.5);
+  drive.turning += Math.sign(aside || 1) * Math.min(1, into * 0.04);
+  other.speed *= 0.4;
+}
+
 function move(drive, car, road, { gas, brake, hand }, dt) {
+  const { world } = drive;
+  const gravity = GRAVITY * world.gravity;
   const { weight, front, rear } = car;
   const speed = Math.abs(drive.ahead);
   const rough = Math.abs(drive.across) > HALF_ROAD + 0.2;
-  drive.surface = rough ? "grass" : inPuddle(road, drive.at, drive.across) ? "puddle" : "road";
-  drive.weight = clamp(1 + (drive.ahead ** 2 * bowAt(road, drive.at)) / GRAVITY, 0.4, 1.5);
+  drive.surface = rough ? "grass" : world.puddles && inPuddle(road, drive.at, drive.across) ? "puddle" : "road";
+  drive.weight = clamp(1 + (drive.ahead ** 2 * bowAt(road, drive.at)) / gravity, 0.4, 1.5);
   const kept = { road: 1, puddle: car.wet, grass: car.rough }[drive.surface];
-  const grip = car.grip * kept * drive.weight * GRAVITY;
+  const grip = car.grip * world.grip * kept * drive.weight * gravity;
+  // What the tyres can put down or stop with, on ice and on the Moon.
+  const bite = clamp(world.grip * world.gravity, 0.3, 1.15);
 
   // The quicker it goes, the less the wheels turn. Once the tail is out they turn into the slide by themselves.
   const drift = Math.atan2(drive.side, Math.max(speed, 3));
@@ -107,13 +131,13 @@ function move(drive, car, road, { gas, brake, hand }, dt) {
   drive.wheel = clamp((drive.steer * car.lock) / (1 + speed * 0.062 + (speed / 34) ** 2) + help, -0.7, 0.7);
 
   const push = drive.shifting > 0 ? 0.25 : 1;
-  let force = gas * push * Math.min(car.pull * weight, car.power / Math.max(speed, 4));
-  const stopping = Math.min(1, brake + (hand ? 0.35 : 0)) * car.brakes * weight * Math.min(1, kept + 0.25);
+  let force = gas * push * Math.min(car.pull * Math.min(1, bite + 0.12) * weight, car.power / Math.max(speed, 4));
+  const stopping = Math.min(1, brake + (hand ? 0.35 : 0)) * car.brakes * bite * weight * Math.min(1, kept + 0.25);
   if (drive.ahead > 0.3) force -= stopping;
   else if (brake) force -= Math.min(car.pull * 0.5 * weight, 3000) * (drive.reversing > 0.25 && drive.ahead > -5 ? 1 : 0);
   const rolling = (rough ? 3750 * (1 - car.rough) : 150) * Math.min(1, speed) * Math.sign(drive.ahead);
   force -= rolling + car.drag * drive.ahead * speed;
-  force -= weight * GRAVITY * slopeAt(road, drive.at) * Math.cos(drive.facing) * (speed < 0.4 && !gas ? 0 : 1);
+  force -= weight * gravity * slopeAt(road, drive.at) * Math.cos(drive.facing) * (speed < 0.4 && !gas ? 0 : 1);
 
   // Sideways: what each pair of tyres holds. Braking and the handbrake loosen the back, and so does a boot of power.
   const base = Math.max(speed, 3);
