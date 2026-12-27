@@ -176,3 +176,24 @@ test("1B text: no text-[10px] or text-[11px] remains in Sparetime components", (
   walk(fileURLToPath(new URL("../src/components/sparetime", import.meta.url)));
   assert.deepEqual(offenders, []);
 });
+
+test("home: the radio on the sill lights up when it plays, its needle follows the station, and it stands in every size of window", () => {
+  for (const [w, h] of SIZES) {
+    for (const row of [false, true]) {
+      const size = sceneSize(w, h, row);
+      if (size.small && row) assert.ok(h - size.sill * size.scale >= Math.min(190, h * 0.6), `${w}x${h} has room for the row`);
+      const home = createHome(size, "night");
+      const draw = (radio, still = true) => {
+        const target = new Uint32Array(home.width * home.height);
+        home.frame(target, 7, still, radio);
+        return Buffer.from(target.buffer).toString("base64");
+      };
+      const off = draw({ on: false, place: 0, level: 0 });
+      assert.notEqual(draw({ on: true, place: 0, level: 0.3 }), off);
+      assert.notEqual(draw({ on: true, place: 0, level: 0.3 }), draw({ on: true, place: 1, level: 0.3 }));
+      assert.equal(draw(null), off, "nothing said is off");
+    }
+  }
+  const desktop = read("src/components/sparetime/Desktop.jsx");
+  assert.match(desktop, /hideRadio=\{!activeId \|\| activeId === "radio"\}/, "never two radio controls at once");
+});
