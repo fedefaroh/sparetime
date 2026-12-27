@@ -5,6 +5,7 @@ import { HALF_ROAD, ROADS, SEG, VERGE, along, findRoad, nameAt, slopeAt } from "
 import { createCamera, dashGrain, drawDrive, follow } from "../src/lib/night-drive-draw.js";
 import { KINDS, drawPlace } from "../src/lib/night-drive-places.js";
 import { PLANTS, drawSprite, plant } from "../src/lib/night-drive-scenery.js";
+import { WOODS } from "../src/lib/night-drive-forest.js";
 import { valleyOf } from "../src/lib/night-drive-valley.js";
 import { SHOPS, planTown } from "../src/lib/night-drive-town.js";
 import { COVERS, drawCover } from "../src/lib/night-drive-covers.js";
@@ -662,4 +663,40 @@ test("the hill draws the same way twice, everywhere along it", () => {
       assert.deepEqual(one, two);
     }
   }
+});
+
+test("the forest has different woods, and no branch hides the road", () => {
+  const road = findRoad("forest");
+  assert.ok(new Set(road.woods).size >= 5);
+  for (const wood of road.woods) assert.ok(WOODS[wood], wood);
+  for (const { trees } of Object.values(WOODS)) {
+    assert.ok(Math.abs(trees.reduce((sum, [, share]) => sum + share, 0) - 1) < 1e-9);
+    for (const [kind] of trees) assert.ok(PLANTS.includes(kind), kind);
+  }
+  // Drawn with the branches and again without them, the lower half, where the road is, comes out the same.
+  const { roof } = WOODS.oaks;
+  const drawn = (at, time, weather, cover) => {
+    WOODS.oaks.roof = cover;
+    const picture = new Light(320, 180);
+    const drive = createDrive("forest", "wren", at);
+    const camera = { ...createCamera(), air: airOf(time, weather) };
+    follow(camera, drive, true);
+    drawDrive(picture, drive, camera, { still: true, bare: true });
+    assert.ok(picture.level.every(Number.isFinite), `${time} ${weather} ${at}`);
+    return picture.level;
+  };
+  let changed = 0;
+  try {
+    for (const [time, weather] of [["night", "clear"], ["dusk", "snow"], ["late", "fog"]]) for (let at = 700; at < 1150; at += 45) {
+      const [open, covered] = [drawn(at, time, weather, 0), drawn(at, time, weather, roof)];
+      covered.forEach((value, n) => {
+        if (value === open[n]) return;
+        changed += 1;
+        assert.ok(n < 320 * 90, `${time} ${weather} ${at}: row ${Math.floor(n / 320)}`);
+      });
+    }
+  } finally {
+    WOODS.oaks.roof = roof;
+  }
+  assert.ok(changed > 5000, "the branches are there");
 });

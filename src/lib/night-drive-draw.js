@@ -2,6 +2,7 @@
 // headlamps, the lamps by the houses, and very little else. No React.
 import { drawBody } from "./night-drive-body.js";
 import { drawDash } from "./night-drive-dash.js";
+import { drawWood } from "./night-drive-forest.js";
 import { HOUSE, drawHouse } from "./night-drive-house.js";
 import { drawPlace } from "./night-drive-places.js";
 import { MOON, drawFar } from "./night-drive-far.js";
@@ -474,6 +475,7 @@ function drawBeside(p, road, eye, posts, { lampsAt, tick, cars, air, dark, shore
           }
         }
       } else if (kind === "bridge" && town) drawCanal(p, road, { post, next, side, which, floor, air, tick, see });
+      else if (kind === "wood" && road.woods) drawWood(p, road.woods[i], { post, next, side, which, edge: EDGE, bank, floor, air, tick, clear: standsBy(road, i, side), see });
       else if (!road.sea[which][i] && (land > DROP || kind !== "bridge")) {
         const thick = kind === "wood" ? 0.96 : road.bare?.[i] ? 0.05 : road.valley && land < DROP ? 0.16 : kind === "open" ? 0.4 : kind === "wall" ? 0.26 : 0;
         for (let k = kind === "wood" ? 2 : 0; k >= 0; k -= 1) {
@@ -491,12 +493,12 @@ function drawBeside(p, road, eye, posts, { lampsAt, tick, cars, air, dark, shore
       }
       // Bushes along the top of a bank, in under the trees, and over the edge above the sea.
       if (road.sea[which][i] && kind === "open" && speck(i, side + 51) > 0.25) grows(speck(i, 52) > 0.7 ? "conifer" : "bush", i + 9, post, side * (EDGE + 2 + chance * 3), -2.4 - chance, 2.4 + speck(i, 53) * 1.3, i, which, floor, 0.55);
-      else if (bank > 0.8) {
+      else if (bank > 0.8 && !road.woods) {
         for (const k of [1, 0]) grows(speck(i * 2 + k, side + 54) > 0.86 ? "flowers" : "bush", i * 2 + k, post, side * (EDGE + (road.turf?.[i] ? 3 : 0.9) + k * 1.7), bank - 0.35, 1.7 + speck(i + k, side + 55) * 1.3, i, which, floor, 0.95 - k * 0.25);
       } else if (road.bare?.[i]) {
         // Up on the top there's only heather and long grass.
         for (const k of [2, 1, 0]) if (speck(i * 3 + k, side + 61) > 0.35) grows(speck(i + k, side + 62) > 0.45 ? "grass" : speck(i, k) > 0.5 ? "flowers" : "bush", i * 3 + k, post, side * (EDGE + 1 + k * 3.4 + chance * 2), 0, 0.45 + speck(i, k + 63) * 0.45, i, which, floor, 0.8);
-      } else if (kind === "wood") grows("bush", i, post, side * (EDGE + 0.7), -0.1, 1 + chance * 0.9, i, which, floor, 0.85);
+      } else if (kind === "wood" && !road.woods) grows("bush", i, post, side * (EDGE + 0.7), -0.1, 1 + chance * 0.9, i, which, floor, 0.85);
       else if (kind === "open" && !road.sea[which][i] && land > DROP && chance > 0.45) grows(chance > 0.9 ? "flowers" : "bush", i, post, side * (EDGE + 1.4 + chance * 3), 0, 0.9 + chance, i, which, floor, 0.85);
       if (kind === "wall" && !road.sea[which][i] && speck(i, side + 31) > 0.84) {
         const spot = seen(post, side * (EDGE + 2.5 + chance * 9), bank);

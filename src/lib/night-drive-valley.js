@@ -43,7 +43,7 @@ export function valleyOf(road) {
     if (!which) add(vx, vz, "church", 1);
     for (let n = which * 40; n < which * 40 + (which ? 16 : 34); n += 1) add(vx + (random() - 0.5) * 210, vz + (random() - 0.5) * 210, "house", n);
   });
-  for (let n = 0; n < 90; n += 1) add(mix(left, right, random()), mix(near, far, random()), n % 3 ? "house" : "farm", n + 90);
+  if (road.valley?.length) for (let n = 0; n < 90; n += 1) add(mix(left, right, random()), mix(near, far, random()), n % 3 ? "house" : "farm", n + 90);
   const made = { x, z, bridge, homes, floor: road.low - BELOW };
   known.set(road, made);
   return made;

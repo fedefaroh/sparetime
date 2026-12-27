@@ -137,8 +137,126 @@ function rocks(seed) {
   return sizesOf(plate);
 }
 
+/** An oak that was old when the road was built: a trunk as wide as a door, and branches that go out as far as up. */
+function oak(seed) {
+  const [random, plate] = [seeded(seed), new Plate(210, 170)];
+  const limb = (x, y, turn, long, thick) => {
+    for (let k = 0; k < long; k += 1) {
+      const half = (thick * (1 - (k / long) * 0.55)) / 2;
+      x += Math.cos(turn);
+      y += Math.sin(turn);
+      turn += (random() - 0.5) * 0.16;
+      for (let w = -half; w <= half; w += 1) plate.put(x + w, y, clamp(0.3 - (w / Math.max(1, half)) * 0.17 + (random() - 0.5) * 0.16, 0.06, 0.7));
+    }
+    if (thick > 4) for (const way of [-0.55, 0.5]) limb(x, y, turn + way + (random() - 0.5) * 0.4, long * 0.66, thick * 0.62);
+  };
+  for (let y = 169; y > 96; y -= 1) {
+    const up = (169 - y) / 73;
+    const half = 11 - up * 3 + Math.max(0, y - 156) * 0.9;
+    for (let x = -half; x <= half; x += 1) {
+      const bark = Math.sin(x * 1.3 + Math.sin(y * 0.09) * 3) * 0.09;
+      plate.put(105 + x + Math.sin(y * 0.05) * 3, y, clamp(0.31 - (x / half) * 0.19 + bark + (random() - 0.5) * 0.1, 0.05, 0.75));
+    }
+  }
+  for (const [turn, long] of [[-2.75, 58], [-2.1, 52], [-1.5, 44], [-1.0, 52], [-0.4, 58]]) limb(105, 104, turn, long, 9);
+  const clumps = Array.from({ length: 46 }, () => {
+    const [turn, out] = [random() * Math.PI * 2, Math.sqrt(random())];
+    return [105 + Math.cos(turn) * out * 90, 50 + Math.sin(turn) * out * 38];
+  }).sort((a, b) => a[1] - b[1]);
+  for (const [x, y] of clumps) if (random() > 0.35) clump(plate, random, x + 2, y + 6, 15, 8, 0.34);
+  for (const [x, y] of clumps) clump(plate, random, x, y, 11 + random() * 6, 6 + random() * 3, 0.55 + (1 - y / 100) * 0.3);
+  return sizesOf(plate);
+}
+
+/** A birch: thin, white and marked with black, with small light leaves. */
+function birch(seed) {
+  const [random, plate] = [seeded(seed), new Plate(84, 190)];
+  const lean = (random() - 0.5) * 16;
+  const at = (y) => 42 + lean * ((189 - y) / 189) ** 1.6;
+  for (let y = 189; y > 22; y -= 1) {
+    const half = 3.3 - ((189 - y) / 189) * 2.2;
+    const mark = random() > 0.86;
+    for (let x = -half; x <= half; x += 1) plate.put(at(y) + x, y, mark && x > -half * random() ? 0.12 : clamp(0.94 - ((x + half) / (half * 2)) * 0.42 + (random() - 0.5) * 0.1, 0.1, 1));
+  }
+  for (let i = 0; i < 9; i += 1) {
+    const [side, from] = [i % 2 ? 1 : -1, 112 - i * 9];
+    for (let k = 0; k < 24 - i; k += 1) plate.put(at(from) + side * k, from - k * 0.9, 0.34);
+  }
+  const clumps = Array.from({ length: 26 }, () => {
+    const y = 14 + random() * 96;
+    return [at(y) + (random() - 0.5) * (22 + Math.sin((y / 110) * Math.PI) * 44), y];
+  }).sort((a, b) => a[1] - b[1]);
+  for (const [x, y] of clumps) clump(plate, random, x, y, 6 + random() * 4, 5 + random() * 3, 0.66 + random() * 0.2);
+  return sizesOf(plate);
+}
+
+/** A tall pine: a long bare trunk with broken stubs, and all its needles at the top. */
+function pine(seed) {
+  const [random, plate] = [seeded(seed), new Plate(90, 260)];
+  const lean = (random() - 0.5) * 8;
+  for (let y = 259; y > 30; y -= 1) {
+    const up = (259 - y) / 259;
+    const half = 4.6 - up * 2.7 + Math.max(0, y - 250) * 0.4;
+    for (let x = -half; x <= half; x += 1) plate.put(45 + lean * up + x, y, clamp(0.44 - (x / half) * 0.24 + ((y >> 2) + Math.round(x)) % 5 * 0.025 + (random() - 0.5) * 0.12, 0.08, 0.85));
+  }
+  for (let i = 0; i < 9; i += 1) {
+    const [side, from, long] = [random() > 0.5 ? 1 : -1, 216 - i * 13, 5 + random() * 9];
+    for (let k = 0; k < long; k += 1) plate.put(45 + side * (2 + k), from - k * 0.3, 0.28);
+  }
+  const clumps = Array.from({ length: 17 }, () => {
+    const y = 12 + random() * 78;
+    return [45 + lean * 0.8 + (random() - 0.5) * (26 + y * 0.55), y];
+  }).sort((a, b) => a[1] - b[1]);
+  for (const [x, y] of clumps) clump(plate, random, x, y + 3, 14, 5, 0.34);
+  for (const [x, y] of clumps) clump(plate, random, x, y, 12 + random() * 5, 4 + random() * 2, 0.6);
+  return sizesOf(plate);
+}
+
+/** A dead tree, all branches. */
+function dead(seed) {
+  const [random, plate] = [seeded(seed), new Plate(130, 170)];
+  const limb = (x, y, turn, long, thick) => {
+    for (let k = 0; k < long; k += 1) {
+      const half = Math.max(0.5, (thick * (1 - (k / long) * 0.5)) / 2);
+      x += Math.cos(turn);
+      y += Math.sin(turn);
+      turn += (random() - 0.5) * 0.24;
+      for (let w = -half; w <= half; w += 1) plate.put(x + w, y, clamp(0.46 - (w / half) * 0.24 + (random() - 0.5) * 0.14, 0.08, 0.85));
+    }
+    if (long > 11) for (const way of [-0.6, 0.5]) limb(x, y, turn + way * (0.7 + random() * 0.6), long * (0.6 + random() * 0.16), thick * 0.62);
+  };
+  limb(65, 169, -Math.PI / 2 + (random() - 0.5) * 0.12, 62, 9);
+  return sizesOf(plate);
+}
+
+/** A fern: fronds that go up and over. */
+function fern(seed) {
+  const [random, plate] = [seeded(seed), new Plate(96, 46)];
+  for (let i = 0; i < 15; i += 1) {
+    const [out, tall, tone] = [((i / 14) * 2 - 1) * (30 + random() * 14), 24 + random() * 18, 0.4 + random() * 0.4];
+    for (let k = 0; k < 44; k += 1) {
+      const t = k / 43;
+      const [x, y] = [48 + out * t, 45 - tall * Math.sin(t * Math.PI * 0.78)];
+      const leaf = (1 - t) * 5 + 1;
+      for (let d = 0; d < leaf; d += 1) if (k % 2) plate.put(x + d * 0.3 * Math.sign(out), y + d, tone * (1.05 - (d / leaf) * 0.5) * (0.6 + t * 0.4));
+      plate.put(x, y, tone * 0.7);
+    }
+  }
+  return sizesOf(plate);
+}
+
+/** A bough seen from underneath, with leaves hanging along it. */
+function bough(seed) {
+  const [random, plate] = [seeded(seed), new Plate(220, 66)];
+  for (let x = 6; x < 214; x += 1) for (let w = 0; w < 4 - Math.abs(x - 110) / 45; w += 1) plate.put(x, 34 + Math.sin(x * 0.045 + seed) * 7 + w, 0.17);
+  const clumps = Array.from({ length: 34 }, () => [16 + random() * 188, 22 + random() * 32 + Math.sin(random() * 6) * 8]).sort((a, b) => a[1] - b[1]);
+  for (const [x, y] of clumps) clump(plate, random, x, y + 4, 15, 9, 0.28);
+  for (const [x, y] of clumps) if (random() > 0.25) clump(plate, random, x, y, 10 + random() * 5, 6 + random() * 4, 0.5);
+  return sizesOf(plate);
+}
+
 const made = {};
-const MAKES = { broadleaf, conifer, bush, flowers: (seed) => bush(seed, 0.14), grass, rocks };
+const MAKES = { broadleaf, conifer, bush, flowers: (seed) => bush(seed, 0.14), grass, rocks, oak, birch, pine, dead, fern, bough };
 const KINDS_OF = 4; // each, so no two together look the same
 /** One of a kind of plant, by any whole number. They're made the first time they're wanted. */
 export function plant(kind, which) {

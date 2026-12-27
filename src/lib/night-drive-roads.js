@@ -131,13 +131,14 @@ function build(id, name, about, stretches, names, places, checks, starts, seed, 
   const called = (list) => Uint8Array.from({ length: count }, (_, i) => (list.includes(names.findLast(([from]) => from <= i * SEG)[1]) ? 1 : 0));
   const turf = more.stony ? called(more.stony).map((stony) => 1 - stony) : null;
   const bare = more.open ? called(more.open) : null;
+  const woods = more.trees ? Array.from({ length: count }, (_, i) => more.trees[names.findLast(([from]) => from <= i * SEG)[1]] ?? "mixed") : null;
   for (const [kind, metres, out] of places) (landmarks[Math.floor(metres / SEG)] ??= []).push({ kind, out });
   // Rain gathers in some places. You can see them shine.
   const random = seeded(seed);
   const puddles = Array.from({ length: Math.round(count * SEG / 260) }, (_, index) => ({
     at: 90 + index * 260 + random() * 120, across: (random() - 0.5) * 5, long: 5 + random() * 6, wide: 1.1 + random() * 0.9,
   }));
-  return Object.freeze({ ...more, turf, bare, id, name, about, count, sea, length: count * SEG, bend, height, heading, beside, boards, lamps, lamplit, land, landmarks, names, checks, starts, puddles, low: Math.min(...height), high: Math.max(...height) });
+  return Object.freeze({ ...more, turf, bare, woods, id, name, about, count, sea, length: count * SEG, bend, height, heading, beside, boards, lamps, lamplit, land, landmarks, names, checks, starts, puddles, low: Math.min(...height), high: Math.max(...height) });
 }
 
 export const ROADS = Object.freeze([
@@ -150,7 +151,14 @@ export const ROADS = Object.freeze([
   ], [["boat", 70, 10], ["boat", 140, 11], ["phone", 170, -8.4], ["rocks", 420, 42], ["stack", 560, 70], ["rocks", 700, 34], ["rocks", 800, 55], ["lighthouse", 1040, 38], ["stack", 1220, 75], ["rocks", 1330, 38], ["rocks", 1560, 50], ["stack", 2100, 80], ["rocks", 2160, 40], ["shelter", 1500, -9], ["barn", 2900, 18], ["signpost", 2790, 8]], [790, 1820, 2760], [0, 880, 1400, 2310], 33, { kind: "Long sweeping bends", view: 905, lamped: true, sunset: 2.75 }),
   build("forest", "The forest road", "Bend after bend under the trees, with a few that hide over a rise.", FOREST, [
     [0, "The forest gate"], [120, "The first trees"], [400, "The ride"], [540, "The twist"], [780, "The old oaks"], [1150, "The clearing"], [1300, "The switchbacks"], [1600, "The long drop"], [1780, "Fox bends"], [2080, "The stream"], [2270, "The dark part"], [2520, "The forest gate"],
-  ], [["signpost", 24, 8], ["cabin", 1225, -14], ["logs", 1185, 10], ["stone", 1272, 12], ["logs", 70, -9]], [780, 1300, 2080], [0, 780, 1150, 2080], 45, { kind: "Never straight for long", view: 1140 }),
+  ], [
+    ["gatepost", 12, -7.6], ["gatepost", 12, 7.6], ["signpost", 28, 8.4], ["logs", 76, -10], ["stump", 176, 8.6], ["hide", 480, 11], ["stump", 590, -8.6], ["hollow", 980, -12], ["mushrooms", 1052, 8.4],
+    ["logs", 1180, 10.5], ["cabin", 1222, -14], ["tent", 1256, 14], ["slab", 1284, -12], ["deer", 1640, -10.5], ["fox", 1812, 8.6], ["fox", 1900, -8.8], ["fox", 1912, -11],
+    ["lantern", 2072, -7.4], ["lantern", 2192, 7.4], ["mushrooms", 2318, -8.4], ["hollow", 2392, 12], ["stump", 2470, 8.8], ["logs", 2560, 10], ["gatepost", 2636, -7.6], ["gatepost", 2636, 7.6],
+  ], [780, 1300, 2080], [0, 780, 1150, 2080], 45, {
+    kind: "Never straight for long", view: 960, valley: [], stony: [],
+    trees: { "The first trees": "birch", "The ride": "pines", "The old oaks": "oaks", "The switchbacks": "pines", "The long drop": "pines", "Fox bends": "birch", "The dark part": "dark" },
+  }),
   build("airfield", "The old airfield", "Flat, wide and very fast. Nobody has landed here for years.", AIRFIELD, [
     [0, "The main runway"], [420, "Tower corner"], [670, "The chicane"], [830, "The taxiway"], [1130, "The big bend"], [1480, "The hangars"], [1640, "The long runway"], [2160, "The far end"], [2440, "The barrels"], [2720, "The last turn"], [2820, "The main runway"],
   ], [["hangar", 110, 27], ["tower", 385, -19], ["sock", 560, -12], ["plane", 905, -19], ["hangar", 1500, 25], ["hangar", 1600, 27], ["plane", 1880, 20], ["sock", 2310, 12], ["plane", 2900, -20]], [830, 1640, 2440], [0, 830, 1640, 2440], 57, { kind: "Flat out, then hard on the brakes", view: 330 }),
