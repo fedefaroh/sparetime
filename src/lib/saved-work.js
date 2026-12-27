@@ -11,6 +11,8 @@ import { CLOCK_KEY, parseClock } from "./clock-core.js";
 import { CARDS_KEY, isUnderWay as isCardsUnderWay, parseCards } from "./cards-saved.js";
 import { GAMES_KEY, parseGames } from "./dice-games.js";
 import { HOUSES } from "./lamplight-houses.js";
+import { NIGHT_POST_KEY, doneCount, isSorted, isStarted as isUnderway, nightOf, parsePost } from "./night-post-saved.js";
+import { NIGHTS as POST_NIGHTS } from "./night-post-letters.js";
 import { LAMPLIGHT_KEY, isBegun, litCount, parseValley } from "./lamplight-saved.js";
 import { DICE_KEY, parseDice } from "./dice-logic.js";
 import { normalizeSimulation } from "./exchange-simulation.js";
@@ -117,6 +119,12 @@ const LINES = {
     const open = Object.entries(games).filter(([kind, game]) => isCardsUnderWay(kind, game)).length;
     const results = Object.values(records).some(({ won = 0, lost = 0, best = null }) => won + lost > 0 || best !== null);
     return both(open > 0 && some(open, "game in progress", "games in progress"), results && "your results");
+  },
+  "night-post"(read) {
+    const post = parsePost(read(NIGHT_POST_KEY));
+    const done = doneCount(post);
+    const begun = POST_NIGHTS.filter((night) => isUnderway(nightOf(post, night.id)) && !isSorted(night, nightOf(post, night.id))).length;
+    return both(done > 0 && `${some(done, "night", "nights")} sorted`, begun > 0 && `${done ? `${begun}` : some(begun, "night", "nights")} begun`);
   },
   lamplight(read) {
     const valley = parseValley(read(LAMPLIGHT_KEY));

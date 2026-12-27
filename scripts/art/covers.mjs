@@ -174,6 +174,30 @@ export const COVERS = {
     lay(face, [16, 95], [30, 99], [5, 112]); pip(p, 3, 15, 102); lay(back, [133, 95], [147, 99], [122, 112]);
     land(p, (x) => 116 + Math.sin(x * 0.09) * 1.5, 0.05, 0); for (let x = 0; x < W; x += 2) p.line(x, 117, x + (r() - 0.5) * 3, 111 + r() * 4, 13);
   },
+  "night-post"(p) {
+    // the sorting room at some small hour: one bulb, a wall of pigeonholes, and a letter held up to the light
+    const r = seeded(41), BX = 74, BY = 27;
+    p.wash(0, 0, W, H, (x, y) => 0.1 + Math.max(0, 0.42 - Math.hypot(x - BX, (y - BY) * 1.1) / 190));
+    // the window, with the valley asleep in it
+    p.rect(4, 8, 34, 48, 13); p.wash(6, 10, 30, 44, (x, y) => 0.04 + y / 260); for (let i = 0; i < 20; i++) p.set(7 + r() * 28, 11 + r() * 22, r() > 0.6 ? 247 : 122); p.disc(14, 18, 4, 204); p.disc(12, 17, 4, 30); for (let x = 6; x < 36; x++) for (let y = (44 + Math.sin(x * 0.2) * 2.4) | 0; y < 54; y++) p.shade(x, y, 0.14); mast(p, 28, 46, 23, 163, 4); p.rect(10, 45, 5, 4, 13); p.rect(9, 44, 7, 1, 13); p.set(12, 47, 247); p.rect(20, 10, 2, 44, 13); p.rect(6, 30, 30, 2, 13); p.rect(2, 55, 38, 3, 84); p.rect(2, 58, 38, 1, 13);
+    // the frame of pigeonholes
+    const X = 92, Y = 6, CW = 13, CH = 13; p.rect(X - 3, Y - 3, CW * 5 + 6, CH * 5 + 7, 13); p.rect(X - 2, Y - 2, CW * 5 + 4, 1, 122);
+    for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) { const x = X + i * CW, y = Y + j * CH, near = 0.34 - i * 0.05 - Math.abs(j - 2) * 0.03; p.wash(x, y, CW - 2, CH - 3, (a, b) => near * (0.45 + b / 14)); p.rect(x, y + CH - 3, CW - 2, 1, 163 - i * 16 > 122 ? 163 : 122); p.rect(x + 3, y + CH - 3, 5, 2, 204);
+      const n = [2, 0, 3, 1, 2, 1, 3, 0, 2, 0, 3, 1, 1, 0, 2, 0, 2, 3, 1, 1, 2, 1, 0, 3, 0][j * 5 + i]; for (let k = 0; k < n; k++) { const h = 6 + ((i * 3 + j + k * 2) % 3); p.rect(x + 1 + k * 3, y + CH - 3 - h, 2, h, k % 2 ? 163 : 232); p.set(x + 2 + k * 3, y + CH - 2 - h, 84); } }
+    // the bulb on its cord
+    p.rect(BX, 0, 1, 13, 13); poly(p, [[BX - 3, 13], [BX + 4, 13], [BX + 12, 21], [BX - 11, 21]], 13); p.rect(BX - 11, 21, 24, 1, 204); p.disc(BX, 23, 3, 247);
+    for (let y = 26; y < 92; y++) for (let x = 40; x < 90; x++) if (Math.abs(x - BX) < 10 + (y - 24) * 0.5 && ((x + y * 3) % 7 === 0)) p.set(x, y, 163);
+    // whoever has the night shift, holding one up
+    limb(p, 60, 66, 69, 49, 3, 2.4, 13); limb(p, 48, 66, 44, 82, 4, 3, 13); poly(p, [[43, 63], [51, 59], [58, 60], [64, 66], [64, 94], [41, 94]], 13); p.line(58, 61, 63, 66, 122); p.disc(55, 51, 6, 13); p.rect(52, 55, 6, 6, 13); poly(p, [[48, 47], [50, 43], [59, 42], [62, 46], [66, 48], [48, 49]], 30); p.rect(49, 47, 13, 1, 122); p.set(61, 51, 163); p.set(61, 52, 163);
+    // the letter, with the light through it and a key showing inside
+    poly(p, [[66, 32], [90, 30], [91, 46], [67, 48]], 13); poly(p, [[67, 33], [89, 31], [90, 45], [68, 47]], 247); p.line(67, 33, 78, 41, 163); p.line(78, 41, 89, 31, 163); ring(p, 74, 41, 2, 84); p.line(77, 41, 84, 40, 84); p.set(82, 42, 84); p.set(84, 42, 84); p.rect(68, 45, 4, 5, 13);
+    // the bench: the tray, the ink, the stamp, the sack
+    p.rect(0, 88, W, 4, 163); p.rect(0, 88, W, 1, 247); p.wash(0, 92, W, 28, (x, y) => 0.2 - y / 220); p.rect(0, 92, W, 1, 13); for (let x = 6; x < W; x += 39) p.rect(x, 93, 1, 27, 13); for (const x of [25, 64, 103]) { p.rect(x - 4, 101, 9, 2, 122); p.rect(x - 4, 103, 9, 1, 13); }
+    for (let i = 0; i < 7; i++) p.rect(8 + ((i * 5) % 3), 85 - i * 2, 26, 2, i % 2 ? 204 : 247), p.rect(8 + ((i * 5) % 3), 86 - i * 2, 26, 1, 84); p.rect(10, 71, 24, 2, 247); p.rect(29, 71, 3, 2, 84);
+    p.rect(76, 80, 10, 8, 13); p.rect(79, 72, 4, 8, 13); p.disc(81, 71, 3, 13); p.rect(76, 86, 10, 1, 122); p.set(80, 70, 163); p.rect(90, 84, 14, 4, 13); p.rect(91, 84, 12, 1, 122);
+    p.disc(112, 82, 5, 13); p.disc(112, 82, 4, 232); p.line(112, 82, 112, 79, 13); p.line(112, 82, 114, 83, 13); p.rect(108, 87, 9, 1, 13);
+    poly(p, [[128, 88], [125, 104], [128, 119], [156, 119], [158, 102], [152, 88], [146, 81], [133, 81]], 13); poly(p, [[130, 89], [127, 104], [130, 117], [154, 117], [156, 102], [151, 89]], (x, y) => 0.5 - (x - 128) / 90); for (const [x, y, g] of [[133, 77, 247], [138, 74, 204], [143, 78, 232]]) { p.rect(x, y, 9, 10, 13); p.rect(x + 1, y + 1, 7, 9, g); p.rect(x + 5, y + 2, 2, 2, 84); } p.rect(130, 86, 22, 3, 13); p.line(131, 87, 150, 87, 163); text(p, 134, 99, "POST", 13);
+  },
   lamplight(p) {
     // one tall dark house, somebody on the stairs with a lamp, and the light going ahead of them
     p.wash(0, 0, W, H, (x, y) => 0.03 + (y / 95) * 0.2); const r = seeded(27); for (let i = 0; i < 60; i++) p.set(r() * W, r() * 60, r() > 0.5 ? 247 : 122);
