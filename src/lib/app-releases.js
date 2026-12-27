@@ -77,6 +77,7 @@ const APPS = {
   },
   bulletin: { saves: "Your pins, answers, pocket and who you follow, when you use it without an account", releases: [release("1.0", "2026-12-25", FIRST)] },
   cards: { saves: "Your games, results and the back you chose", releases: [release("1.0", "2026-12-26", "Klondike, FreeCell, Golf, Crazy Eights and Rummy.", "A deck drawn for Sparetime, with four backs.")] },
+  "night-post": { saves: "Your sorting, and the nights you’ve finished", releases: [release("1.0", "2026-12-26", "Ten nights, and what came of every letter.")] },
   lamplight: { saves: "Your lamps, and the houses you’ve lit", releases: [release("1.0", "2026-12-26", "Thirty houses in five places, and a valley that lights up as you go.")] },
   dice: { saves: "Your dice, recent rolls, games and best results", releases: [release("2.0", "2026-12-26", "A real table: shake the dice, throw them, and watch them settle.", "Keep some back and roll the rest.", "Four games: Pig, The Point, Shut the Box and Five Dice, on your own, against the computer or with a friend.", "A soft wooden sound as the dice land."), release("1.0", "2026-12-24", FIRST)] },
   chess: {

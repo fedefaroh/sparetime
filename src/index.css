@@ -381,7 +381,32 @@
 .st-cards .st-card:focus-visible, .st-card-slot:focus-visible { outline: 3px solid var(--st-focus, var(--st-ink)); outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) { .st-cards .st-card { transition: none; } }
 [data-reduce-motion="true"] .st-cards .st-card { transition: none; }
-.st-cards-app [aria-disabled="true"].st-button, .st-lamplight [aria-disabled="true"].st-button { opacity: 0.45; cursor: default; }
+.st-cards-app [aria-disabled="true"].st-button, .st-lamplight [aria-disabled="true"].st-button, .st-night-post [aria-disabled="true"].st-button { opacity: 0.45; cursor: default; }
+
+/* Night Post: the sorting room, an envelope that keeps its own paper in light and dark, and the pigeonholes. */
+.st-sorting { display: block; width: 100%; aspect-ratio: 240 / 84; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); image-rendering: pixelated; }
+.st-post-desk { display: grid; gap: 1rem; }
+.st-post-now { position: sticky; top: -20px; z-index: 2; align-self: start; background: var(--st-surface); box-shadow: 0 0 0 2px var(--st-surface); padding-block: 6px; }
+.st-envelope { position: relative; overflow: hidden; width: 100%; aspect-ratio: 8 / 4.1; border: 1px solid #171717; border-radius: 3px; background: #f3f3f3; color: #171717; container-type: inline-size; }
+.st-envelope[data-side="lamp"] { background: #fff; box-shadow: inset 0 0 0 10px #d0d0d0; }
+.st-envelope-flap { position: absolute; inset: 0; width: 100%; height: 100%; }
+.st-hand-ink { font-family: "Bradley Hand", "Segoe Print", "Chalkboard SE", cursive; font-weight: 700; }
+.st-hand-ink.is-typed { font-family: "Courier New", Courier, monospace; font-weight: 700; }
+.st-envelope-address { position: absolute; left: 9%; right: 4%; bottom: 13%; font-size: clamp(18px, 6.6cqw, 27px); line-height: 1.45; white-space: nowrap; }
+.st-smudge { display: inline-block; margin-inline: 0.12em; height: 0.95em; vertical-align: -0.15em; }
+.st-envelope-back { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 7% 9%; text-align: center; font-size: clamp(16px, 5cqw, 21px); line-height: 1.35; }
+.st-post-tab { display: inline-flex; min-width: var(--st-touch); min-height: var(--st-touch); align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius); padding-inline: 10px; background: var(--st-surface); font-weight: 600; }
+.st-post-number { min-width: 0; max-width: 3.25rem; flex: 1 1 0; padding-inline: 0; }
+.st-post-tab:hover:not(.st-on) { background: var(--st-paper-deep); }
+.st-holes { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+.st-hole { display: grid; width: 100%; height: 100%; min-height: 4.5rem; grid-template-columns: minmax(0, 1fr) 3.25rem; align-items: center; gap: 10px; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius); background: var(--st-surface); padding: 8px 8px 8px 12px; text-align: left; line-height: 1.3; }
+.st-hole:hover:not([aria-disabled="true"]) { background: var(--st-paper-deep); }
+.st-hole-box { display: flex; height: 2.75rem; align-items: flex-end; justify-content: center; border: 1px solid var(--st-border-strong); border-radius: 2px; background: #2b2b2b; padding: 0 5px 4px; }
+.st-hole-letter { display: flex; width: 100%; height: 1.75rem; align-items: center; justify-content: center; background: #f3f3f3; color: #171717; font-weight: 700; }
+@media (min-width: 900px) {
+  .st-post-desk { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 1.5rem; }
+  .st-post-desk.is-wide .st-holes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 /* Lamplight: the valley, and a house seen from above. A house keeps its own grays in light and dark, because the dark is the puzzle. */
 .st-valley { display: block; width: 100%; aspect-ratio: 240 / 104; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); image-rendering: pixelated; }

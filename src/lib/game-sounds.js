@@ -60,6 +60,16 @@ export function switchSound(on) {
 /** Every room of a house lit. */
 export const houseSound = () => [329.6, 440, 554.4].forEach((pitch, index) => note(pitch, { after: 0.15 + index * 0.16, length: 1.3, level: 0.028 }));
 
+/** A letter in Night Post: slid into its pigeonhole, or picked up and turned. */
+export function postSound(inHole) {
+  stroke({ length: 0.09, pitch: inHole ? 1500 : 2300, to: inHole ? 1000 : 2700, level: 0.1, soft: true });
+  if (inHole) rustle({ after: 0.08, length: 0.03, pitch: 700, sharp: 1.2, level: 0.16, fade: 5 });
+}
+/** The round goes out: the rubber stamp, twice. */
+export const stampSound = () => [0, 0.24].forEach((after) => rustle({ after, length: 0.05, pitch: 320, sharp: 1.2, level: 0.34, fade: 5 }));
+/** Every letter delivered: morning. */
+export const dawnSound = () => [293.7, 440, 587.3].forEach((pitch, index) => note(pitch, { after: 0.55 + index * 0.18, length: 1.4, level: 0.026 }));
+
 /** A mark in pencil: two strokes for an X, one round one for an O. */
 export function pencilSound(mark) {
   if (mark === "X") {

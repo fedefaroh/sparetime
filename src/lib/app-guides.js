@@ -22,6 +22,10 @@ export const APP_GUIDES = {
     steps: ["Choose a house and press a room to put a lamp in it. Press again for a mark that says no lamp.", "Light every room without two lamps shining on each other. A wall with a number has that many lamps beside it.", "Stuck? Press Hint and it tells you what follows, and why."],
     goesWith: { radio: "Rain at the window while you think.", "signal-room": "Another quiet thing to work out." },
   },
+  "night-post": {
+    steps: ["Read what’s left of the address, then turn the letter over or hold it against the lamp.", "Press the house you think it’s for. Under each one is who lives there and what they’re known for.", "When every letter has a house, send the round. By morning you’ll hear what came of them."],
+    goesWith: { lamplight: "Light the same houses you deliver to.", radio: "Something low, for a night shift." },
+  },
   chess: {
     steps: ["Choose the computer or a friend.", "Choose a piece to see everywhere it can go, then choose where it goes.", "Press Undo to take a move back."],
     goesWith: { radio: "Something quiet to think to.", "tic-tac-toe": "For when a whole game is too long." },

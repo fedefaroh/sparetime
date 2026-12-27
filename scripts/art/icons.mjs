@@ -21,6 +21,10 @@ export const ICONS = {
     p.rect(8, 4, 16, 20, O); p.rect(9, 5, 14, 19, I); p.rect(10, 6, 12, 17, L); p.rect(11, 7, 1, 4, I); p.rect(13, 7, 1, 4, I); p.rect(12, 7, 1, 1, I); p.rect(12, 9, 1, 1, I);
     ["....#....", "...###...", "..#####..", ".#######.", "#########", "#########", ".##.#.##.", "...###..."].forEach((row, j) => [...row].forEach((c, i) => c === "#" && p.set(12 + i, 13 + j, I))); p.rect(16, 6, 6, 1, M); p.rect(21, 7, 1, 5, M);
   },
+  "night-post"(p) {
+    p.rect(1, 7, 22, 16, I); p.rect(2, 8, 20, 14, L); for (let i = 0; i < 10; i++) { p.rect(2 + i, 8 + Math.round(i * 0.8), 1, 2, I); p.rect(21 - i, 8 + Math.round(i * 0.8), 1, 2, I); } for (let i = 0; i < 6; i++) { p.set(3 + i, 21 - i, M); p.set(20 - i, 21 - i, M); }
+    p.disc(12, 16, 4, I); p.disc(12, 16, 2, O); p.disc(13, 15, 2, I); for (const [x, y] of [[4, 3], [12, 2], [20, 3]]) { p.rect(x - 1, y, 3, 1, I); p.rect(x, y - 1, 1, 3, I); } p.set(8, 5, M); p.set(16, 5, M);
+  },
   lamplight(p) {
     p.rect(10, 1, 4, 1, I); p.rect(9, 2, 1, 3, I); p.rect(14, 2, 1, 3, I); poly(p, [[8, 5], [16, 5], [18, 8], [6, 8]], I); p.rect(6, 8, 12, 11, I); p.rect(7, 9, 10, 9, O); p.rect(7, 9, 10, 9, L); p.rect(5, 19, 14, 3, I); p.rect(6, 20, 12, 1, M);
     ["..#...", "..##..", ".###..", ".####.", "######", "##O###", "##OO##", ".#OO#."].forEach((row, j) => [...row].forEach((c, i) => c !== "." && p.set(9 + i, 10 + j, c === "O" ? O : I))); p.rect(8, 9, 1, 9, M);

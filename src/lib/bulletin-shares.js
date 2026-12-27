@@ -4,6 +4,7 @@ import { SHARED_TEXT, SHARED_TITLE, lengthOf } from "./bulletin.js";
 import { CHESS_RECORDS_KEY, parseRecords as parseChess } from "./chess-records.js";
 import { LEVEL_NAMES } from "./chess-logic.js";
 import { CARDS_KEY, GAMES as CARD_GAMES, parseCards } from "./cards-saved.js";
+import { NIGHT_POST_KEY, doneCount, parsePost } from "./night-post-saved.js";
 import { LAMPLIGHT_KEY, litCount, parseValley } from "./lamplight-saved.js";
 import { DICE_KEY, parseDice, total } from "./dice-logic.js";
 import { accountValue, normalizeSimulation } from "./exchange-simulation.js";
@@ -67,6 +68,10 @@ const RESULTS = {
     const { records } = parseCards(read(CARDS_KEY));
     const { best } = records.golf;
     return [...Object.keys(records).filter((kind) => kind !== "golf" && records[kind].won > 0).map((kind) => `Won ${records[kind].won} ${records[kind].won === 1 ? "game" : "games"} of ${CARD_GAMES[kind]}`), ...(best === null ? [] : [best === 0 ? "Cleared a round of Golf" : `Golf, ${best} left`])];
+  },
+  "night-post"(read) {
+    const done = doneCount(parsePost(read(NIGHT_POST_KEY)));
+    return done ? [`Sorted ${done} ${done === 1 ? "night" : "nights"} of post`] : [];
   },
   lamplight(read) {
     const lit = litCount(parseValley(read(LAMPLIGHT_KEY)));

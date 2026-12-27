@@ -46,6 +46,15 @@ export const INSIDES = {
     put(4, 4, -1); put(21, 4, 1, 9); for (const [i, suit] of [[0, 0], [1, 1], [2, 2]]) put(55 + i * 17, 4, suit, 2); p.rect(106, 4, 14, 20, SOFT); p.rect(107, 5, 12, 18, DIM);
     [[0, [[0, 7]]], [1, [[1, 8], [2, 7]]], [2, [[2, 10]]], [2, [[3, 9], [0, 8], [1, 7]]], [3, [[1, 11]]], [3, [[0, 9], [3, 8]]], [4, [[2, 12]]]].forEach(([down, up], i) => { let y = 30; for (let k = 0; k < down; k += 1) { put(4 + i * 17, y, -1); y += 4; } for (const [suit, rank] of up) { put(4 + i * 17, y, suit, rank); y += 10; } });
   },
+  "night-post"(p) {
+    // one smudged letter, and the holes it might belong in
+    p.wash(0, 0, W, H, 0.97); p.rect(7, 13, 64, 42, INK); p.rect(8, 14, 62, 40, PAPER);
+    p.rect(58, 17, 9, 11, INK); p.rect(59, 18, 7, 9, MID); p.disc(63, 21, 2, PAPER); p.disc(64, 20, 1, MID);
+    for (let a = 0; a < 6.3; a += 0.06) p.set(49 + Math.cos(a) * 6, 23 + Math.sin(a) * 6, MID); p.rect(45, 22, 9, 1, MID);
+    text(p, 14, 33, "THE", INK); text(p, 14, 43, "ALDER ST", INK); text(p, 46, 33, "RY", INK); const r = seeded(8); for (let i = 0; i < 60; i++) p.disc(29 + r() * 13, 33 + r() * 5, r() > 0.6 ? 1 : 0, r() > 0.35 ? INK : DIM);
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) { const x = 79 + i * 19, y = 7 + j * 18; p.rect(x, y, 17, 14, INK); p.rect(x + 1, y + 1, 15, 9, DIM); p.rect(x + 4, y + 11, 9, 2, PAPER); if ((i + j * 2) % 3 === 0) { p.rect(x + 4, y + 3, 9, 7, PAPER); p.rect(x + 10, y + 4, 2, 2, INK); } }
+    p.rect(16, 62, 46, 12, INK); text(p, 21, 65, "TURN OVER", PAPER);
+  },
   lamplight(p) {
     // the first cottage, with one lamp still to find
     p.wash(0, 0, W, H, 0.97); const S = 12, X = 25, Y = 6, house = openHouse(HOUSES[0].plan), marks = solve(house).marks.replace(LAMP, "."), { lit } = lookAt(house, marks);
