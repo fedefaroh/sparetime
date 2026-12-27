@@ -35,6 +35,7 @@ export const PROGRAM_META = [
   { id: "pixel-draw", category: "make", layout: "stage" },
   { id: "photo-booth", category: "make", layout: "stage" },
   { id: "pattern-maker", category: "make", layout: "stage" },
+  { id: "music-box", category: "make", layout: "page", description: "Paper strips to punch, and a crank to play them." },
   { id: "tic-tac-toe", category: "play", layout: "pocket" },
   { id: "mothlight", category: "play", layout: "stage" },
   { id: "falcon", category: "play", layout: "stage", description: "Fly through an ever-tightening sky." },

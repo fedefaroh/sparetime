@@ -13,14 +13,14 @@ const BUILT_INS = ids(RESERVED_PROGRAMS);
 const OPTIONAL = APP_STORE_IDS.filter((id) => !BUILT_IN_ID_SET.has(id));
 
 test("App Store catalog has the private-preview programs, every paid-catalog program and every built-in", () => {
-  assert.deepEqual(APP_STORE_IDS.slice(0, 9), ["falcon", "hangman", "dice", "cards", "lamplight", "night-post", "chess", "roundhouse", "exchange"]);
-  assert.deepEqual(OPTIONAL.slice(9).sort(), [...PAID_IDS, "bulletin"].sort());
+  assert.deepEqual(APP_STORE_IDS.slice(0, 10), ["falcon", "hangman", "dice", "cards", "lamplight", "night-post", "music-box", "chess", "roundhouse", "exchange"]);
+  assert.deepEqual(OPTIONAL.slice(10).sort(), [...PAID_IDS, "bulletin"].sort());
   assert.deepEqual([...BUILT_IN_ID_SET].sort(), [...BUILT_INS].sort());
   assert.equal(APP_STORE_PROGRAMS[0].name, "Falcon");
   assert.equal(APP_STORE_PROGRAMS[0].category, "play");
   assert.equal(APP_STORE_PROGRAMS[1].name, "Hangman");
   assert.equal(APP_STORE_PROGRAMS[2].name, "Dice");
-  assert.equal(APP_STORE_PROGRAMS[8].name, "Sparetime Exchange");
+  assert.equal(APP_STORE_PROGRAMS[9].name, "Sparetime Exchange");
 });
 
 test("Falcon stays hidden until installed, while built-in programs remain visible", () => {

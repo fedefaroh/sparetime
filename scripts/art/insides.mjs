@@ -46,6 +46,13 @@ export const INSIDES = {
     put(4, 4, -1); put(21, 4, 1, 9); for (const [i, suit] of [[0, 0], [1, 1], [2, 2]]) put(55 + i * 17, 4, suit, 2); p.rect(106, 4, 14, 20, SOFT); p.rect(107, 5, 12, 18, DIM);
     [[0, [[0, 7]]], [1, [[1, 8], [2, 7]]], [2, [[2, 10]]], [2, [[3, 9], [0, 8], [1, 7]]], [3, [[1, 11]]], [3, [[0, 9], [3, 8]]], [4, [[2, 12]]]].forEach(([down, up], i) => { let y = 30; for (let k = 0; k < down; k += 1) { put(4 + i * 17, y, -1); y += 4; } for (const [suit, rank] of up) { put(4 + i * 17, y, suit, rank); y += 10; } });
   },
+  "music-box"(p) {
+    // a strip going under the comb, and the crank that pulls it
+    p.wash(0, 0, W, H, 0.97); p.rect(6, 7, 110, 47, INK); p.rect(8, 9, 14, 43, DIM); for (let i = 0; i < 7; i++) p.rect(9, 11 + i * 6, 14 - i, 4, PALE);
+    p.rect(23, 9, 91, 43, PAPER); for (let i = 1; i < 7; i++) p.rect(23, 9 + i * 6, 91, 1, PALE); for (let i = 1; i < 4; i++) p.rect(23 + i * 24, 9, 1, 43, MID);
+    [[0, 5], [1, 5], [2, 2], [3, 2], [4, 1], [5, 1], [6, 2], [8, 3], [9, 3], [10, 4], [11, 4], [0, 6], [4, 6], [8, 5], [12, 5], [14, 2], [13, 0]].forEach(([x, y]) => x < 15 && p.rect(26 + x * 6, 10 + y * 6, 4, 4, INK));
+    key(p, 10, 61, 36, 14, true); text(p, 20, 65, "PLAY", PAPER); p.disc(94, 68, 11, INK); p.disc(94, 68, 9, PALE); limb(p, 94, 68, 102, 62, 1.8, 1.8, INK); p.disc(103, 61, 3, INK); p.set(103, 61, PAPER);
+  },
   "night-post"(p) {
     // one smudged letter, and the holes it might belong in
     p.wash(0, 0, W, H, 0.97); p.rect(7, 13, 64, 42, INK); p.rect(8, 14, 62, 40, PAPER);

@@ -101,6 +101,19 @@ const ENTRIES = [
     ],
   },
   {
+    id: "music-box",
+    name: "Music Box",
+    icon: "/icons/music-box.svg",
+    category: "make",
+    blurb: "Punch holes in a paper strip, turn the crank, hear your tune.",
+    note: "Free",
+    details: [
+      "A comb with fifteen teeth, and a strip of paper that runs under it. Punch a hole and that tooth sounds when the hole goes by. You don’t need to know any music: every note belongs with the others.",
+      "Turn the crank by hand, as fast or as slow as you like, or let it play by itself. Copy a bar and use it again, add more paper, or join the ends so the tune goes round.",
+      "Seven strips come in the lid, old tunes and two new ones. Yours are kept on this device, up to thirty of them.",
+    ],
+  },
+  {
     id: "chess",
     name: "Chess",
     icon: "/icons/chess.svg",
@@ -305,13 +318,13 @@ export const SHELVES = [
   { id: "five", name: "Five minutes", line: "Quick to start, easy to leave.", apps: ["falcon", "dice", "mothlight", "last-kick"] },
   { id: "friend", name: "With a friend", line: "Pull up a chair. They’re good alone, too.", apps: ["chess", "tic-tac-toe", "roundhouse", "hangman"] },
   { id: "settle", name: "Settle in", line: "Something to stay with.", apps: ["cards", "lamplight", "night-post", "signal-room", "exchange", "internet", "radio", "video"] },
-  { id: "make", name: "Make something", line: "Small things, made by you.", apps: ["pixel-draw", "pattern-maker", "photo-booth", "camera"] },
+  { id: "make", name: "Make something", line: "Small things, made by you.", apps: ["pixel-draw", "music-box", "pattern-maker", "photo-booth", "camera"] },
   { id: "everyday", name: "Everyday", line: "For keeping track of things.", apps: ["notes", "calendar", "clock", "calculator"] },
   { id: "together", name: "Together", line: "Other people, at an easy pace.", apps: ["bulletin"] },
 ];
 
 // Today's pick goes round these, a day each.
-const PICKS = ["mothlight", "cards", "chess", "lamplight", "night-post", "signal-room", "last-kick", "pixel-draw", "hangman", "radio", "exchange", "roundhouse", "internet", "pattern-maker", "tic-tac-toe", "clock"];
+const PICKS = ["mothlight", "cards", "chess", "lamplight", "night-post", "signal-room", "last-kick", "pixel-draw", "music-box", "hangman", "radio", "exchange", "roundhouse", "internet", "pattern-maker", "tic-tac-toe", "clock"];
 
 /** The app put forward on a day, by the visitor's own calendar, among the ones that can be opened. */
 export function pickFor(date, programs) {

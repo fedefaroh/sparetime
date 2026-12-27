@@ -174,6 +174,26 @@ export const COVERS = {
     lay(face, [16, 95], [30, 99], [5, 112]); pip(p, 3, 15, 102); lay(back, [133, 95], [147, 99], [122, 112]);
     land(p, (x) => 116 + Math.sin(x * 0.09) * 1.5, 0.05, 0); for (let x = 0; x < W; x += 2) p.line(x, 117, x + (r() - 0.5) * 3, 111 + r() * 4, 13);
   },
+  "music-box"(p) {
+    // the paper comes out of the box, over the table and away up the valley, and its holes go up as stars
+    const r = seeded(63); p.wash(0, 0, W, H, (x, y) => 0.03 + (y / 70) * 0.2);
+    land(p, (x) => 47 + Math.sin(x * 0.045 + 2) * 6, 0.2, 0); mast(p, 34, 47, 36, 122); land(p, (x) => 58 + Math.sin(x * 0.05) * 4, 0.13, 0); for (const [x, y, w, h] of [[8, 60, 9, 6], [24, 63, 8, 6], [140, 60, 10, 7]]) house(p, x, y, w, h, 30, 13, 247); for (let i = 0; i < 14; i++) { const x = r() * W; if (x < 52 || x > 134) tree(p, x | 0, 64 + r() * 4, 6 + r() * 7, 13); }
+    // the table
+    p.rect(0, 84, W, 36, 13); p.wash(0, 85, W, 35, (x, y) => 0.34 - y / 190 + (((x + y * 3) % 23) < 1 ? -0.08 : 0)); p.rect(0, 84, W, 1, 163);
+    // the paper: a ribbon that narrows as it goes
+    const at = (t) => { const e = t ** 0.8; return { x: 76 + Math.sin(t * 5.6) * (30 * (1 - e * 0.55)) + e * 26, y: 88 - e * 46, w: 13 * (1 - e) ** 1.25 + 1.3 }; };
+    for (let t = 1; t >= 0; t -= 0.0015) { const { x, y, w } = at(t), f = 0.98 - t * 0.35; p.shade(x - w - 1, y + 1, 0); p.shade(x + w + 1, y + 1, 0); for (let a = -w; a <= w; a += 0.5) p.shade(x + a, y, f - (a > w - 1.4 ? 0.3 : 0)); }
+    const tune = [2, 4, 6, 5, 3, 4, 1, 3, 5, 6, 4, 2, 3, 5, 1, 4, 6, 3, 2, 5]; tune.forEach((n, i) => { const { x, y, w } = at((i + 0.5) / 22); const X = x + (n / 3.5 - 1) * w * 0.74; if (w > 7) { p.rect(X - 1, y - 1, 3, 2, 13); } else if (w > 3) p.rect(X, y, 2, 1, 13); else p.set(X, y, 30); });
+    // and where it ends, the same tune goes on up
+    [3, 5, 2, 4, 6, 1, 3, 5, 4, 2, 6, 3, 5, 1, 4].forEach((n, i) => { const X = 104 + i * 3.2 + Math.sin(i * 0.9) * 4, Y = 38 - i * 2.4 + (n - 3) * 2.2; p.set(X, Y, 247); if (i % 3 === 0) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) p.set(X + a, Y + b, 122); }); for (let i = 0; i < 40; i++) p.set(r() * W, r() * 34, r() > 0.7 ? 163 : 84);
+    // the box
+    poly(p, [[16, 82], [88, 82], [98, 90], [6, 90]], 13); poly(p, [[18, 83], [86, 83], [94, 89], [10, 89]], 122); p.rect(44, 84, 40, 4, 13); p.rect(46, 85, 36, 2, 247); for (let i = 0; i < 12; i++) p.rect(46 + i * 3, 87, 2, 2, i % 2 ? 204 : 163);
+    p.rect(6, 90, 92, 26, 13); p.wash(8, 91, 88, 23, (x, y) => 0.62 - x / 330 - y / 90 - ((y * 5 + Math.sin(x * 0.12) * 5) % 9 < 1.3 ? 0.12 : 0)); p.rect(8, 91, 88, 1, 204); for (const [x, y] of [[8, 91], [92, 91], [8, 110], [92, 110]]) p.rect(x, y, 4, 4, 13), p.rect(x + 1, y + 1, 2, 2, 204);
+    p.rect(39, 96, 26, 13, 13); p.rect(40, 97, 24, 11, 204); p.line(41, 106, 46, 101, 13); for (let i = 0; i < 5; i++) p.rect(44 + i * 4, 99 + [4, 2, 3, 0, 2][i], 2, 2, 13); p.rect(4, 116, 6, 3, 13); p.rect(94, 116, 6, 3, 13);
+    // the crank, and a hand on it
+    p.rect(98, 101, 9, 4, 13); p.rect(98, 102, 9, 1, 204); limb(p, 107, 103, 118, 93, 2.6, 2.6, 13); limb(p, 107, 103, 118, 93, 1.2, 1.2, 204); p.disc(107, 103, 3, 13); p.set(107, 103, 247); p.rect(116, 86, 7, 10, 13); p.rect(118, 87, 3, 8, 122);
+    limb(p, 164, 112, 130, 95, 9, 6, 13); limb(p, 164, 112, 131, 95, 8, 5, 84); limb(p, 140, 99, 126, 91, 6, 5, 13); limb(p, 140, 99, 126, 91, 5, 4, 232); for (const [a, b] of [[88, 120], [91.5, 119], [95, 120]]) { limb(p, 127, a + 1.5, b, a, 2.3, 2, 13); limb(p, 127, a + 1.5, b, a, 1.4, 1.2, 247); } limb(p, 144, 101, 146, 103, 7, 7, 13); limb(p, 145, 102, 147, 103, 6, 6, 163);
+  },
   "night-post"(p) {
     // the sorting room at some small hour: one bulb, a wall of pigeonholes, and a letter held up to the light
     const r = seeded(41), BX = 74, BY = 27;
