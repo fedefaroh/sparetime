@@ -127,6 +127,22 @@ const ENTRIES = [
     ],
   },
   {
+    id: "night-drive",
+    name: "Night Drive",
+    icon: "/icons/night-drive.svg",
+    category: "play",
+    blurb: "Six roads, six cars, and whatever the sky is doing.",
+    note: "Free",
+    details: [
+      "Six roads: the town, the hill, the coast, the forest, the old airfield, and the long way up to the mast. Take them at dusk, at night, in the small hours or at first light, in clear air, rain, a storm, fog or snow. The weather changes what you can see and how the road holds.",
+      "Six cars, and no two drive alike: a small light one, a big old one, a fast wild one, a bakery van, a rally car and the last taxi home. They slide if you ask too much of them, and come back if you let them. Brake before the bend, not in it. Hit a wall hard and you lose a headlight, until you’re back where you started.",
+      "Night Shift is twelve jobs to do before morning, two on each road: milk for three farms, the last train, a new bulb for the lighthouse, a doctor for the cabin in the snow. Each has its places to go and a time to do it in, and once it’s done you can drive it again beside your own best. Just Drive has no clock at all: go either way round, keep the nights you like, and change the hour, the weather, the traffic, the grip and even the gravity. Your times are kept on this device.",
+      "In the Garage you can build cars of your own from parts, down to the exhaust, the number plate and what hangs from the mirror. The parts that ought to change how it drives do. Undo and redo as you like, take it out to try it and come straight back to it, and save it when it’s right. Keep up to twelve. They’re only for Just Drive: everywhere else it’s the six.",
+      "Photograph what you’ve built: in the Garage, on paper, or at one of six places in the valley, in any light and under any sky. The Garage keeps up to twenty-four, pins the latest on its wall, and saves any of them as a picture.",
+      "In the Road Maker you can make roads of your own from pieces: bends, hills, bridges, streets, woods and the edge of the sea. Begin with one piece, a road that’s half made or a copy of one in the valley, lay it with tar, cobbles, gravel or dirt, and put things beside it. When it comes back to where it started you can drive it. Keep up to twelve. They’re only for Just Drive too.",
+    ],
+  },
+  {
     id: "chess",
     name: "Chess",
     icon: "/icons/chess.svg",
@@ -328,7 +344,7 @@ export const BUILT_IN_ID_SET = new Set(APP_STORE_PROGRAMS.filter((program) => pr
 
 /** The App Store's front page, by what someone feels like doing. Every app sits on one shelf. */
 export const SHELVES = [
-  { id: "five", name: "Five minutes", line: "Quick to start, easy to leave.", apps: ["falcon", "dice", "mothlight", "last-kick"] },
+  { id: "five", name: "Five minutes", line: "Quick to start, easy to leave.", apps: ["falcon", "dice", "mothlight", "last-kick", "night-drive"] },
   { id: "friend", name: "With a friend", line: "Pull up a chair. They’re good alone, too.", apps: ["chess", "tic-tac-toe", "roundhouse", "hangman"] },
   { id: "settle", name: "Settle in", line: "Something to stay with.", apps: ["cards", "lamplight", "night-post", "windowsill", "signal-room", "exchange", "internet", "radio", "video"] },
   { id: "make", name: "Make something", line: "Small things, made by you.", apps: ["pixel-draw", "music-box", "pattern-maker", "photo-booth", "camera"] },

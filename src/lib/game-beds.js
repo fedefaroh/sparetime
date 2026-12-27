@@ -77,3 +77,31 @@ export function cricketBed() {
     [2.1, 3.4, 4.5, 8.1].forEach((at) => chirp(at, 3350, 0.6));
   }));
 }
+
+/** A small engine: two low tones a little rough, that rise together. `pitch` is in turns a second. */
+export function engineBed() {
+  const audio = wakeSound("games");
+  if (!audio) return NOTHING;
+  const [firing, body, filter, volume] = [audio.createOscillator(), audio.createOscillator(), audio.createBiquadFilter(), audio.createGain()];
+  firing.type = "sawtooth";
+  body.type = "triangle";
+  filter.type = "lowpass";
+  filter.frequency.value = 220;
+  volume.gain.value = 0;
+  for (const tone of [firing, body]) tone.connect(filter);
+  filter.connect(volume).connect(outFor(audio, "games"));
+  for (const tone of [firing, body]) tone.start();
+  return {
+    set({ level, pitch, open }) {
+      const now = audio.currentTime;
+      firing.frequency.setTargetAtTime(pitch, now, 0.04);
+      body.frequency.setTargetAtTime(pitch / 2, now, 0.04);
+      filter.frequency.setTargetAtTime(open, now, 0.08);
+      volume.gain.setTargetAtTime(level, now, 0.08);
+    },
+    stop() {
+      volume.gain.setTargetAtTime(0, audio.currentTime, 0.06);
+      for (const tone of [firing, body]) tone.stop(audio.currentTime + 0.5);
+    },
+  };
+}

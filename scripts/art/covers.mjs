@@ -2,6 +2,7 @@
 // window, 160 by 120. The Alder Street mast is somewhere in each one.
 import { pip } from "./deck.mjs";
 import { drawPlant, drawPot } from "../../src/lib/windowsill-draw.js";
+import { toneOf } from "../../src/lib/pixel-buffer.js";
 import { PixelBuffer, limb, mast, poly, ring, seeded, text } from "./kit.mjs";
 const W = 160, H = 120;
 const land = (p, f, light, haze = 0.2) => { for (let x = 0; x < W; x++) { const t = f(x); for (let y = Math.round(t); y < H; y++) p.shade(x, y, light + ((y - t) / H) * haze); } };
@@ -174,6 +175,27 @@ export const COVERS = {
     // the ones still to go up
     lay(face, [16, 95], [30, 99], [5, 112]); pip(p, 3, 15, 102); lay(back, [133, 95], [147, 99], [122, 112]);
     land(p, (x) => 116 + Math.sin(x * 0.09) * 1.5, 0.05, 0); for (let x = 0; x < W; x += 2) p.line(x, 117, x + (r() - 0.5) * 3, 111 + r() * 4, 13);
+  },
+  "night-drive"(p) {
+    // the hill road from across the valley: one car, on its way to the hairpin, and everything its lamps can find
+    const r = seeded(41), ridge = (x) => 27 + Math.abs(x - 101) * 0.17 + Math.sin(x * 0.09) * 2.2;
+    const way = [[-8, 114, 7], [52, 109, 6.4], [120, 99, 5.6], [139, 92, 5], [128, 86, 4.6], [84, 81, 4.2], [40, 73, 3.6], [29, 66, 3.1], [42, 60, 2.7], [92, 56, 2.3], [113, 50, 2], [106, 45, 1.7], [82, 42, 1.5], [74, 37, 1.3], [84, 32, 1.1], [99, 26, 1]];
+    const [carX, carY] = [82, 79], near = (x, y) => { let best = [99, 1]; for (let i = 1; i < way.length; i++) { const [ax, ay, aw] = way[i - 1], [bx, by, bw] = way[i], t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay) * 4) / ((bx - ax) ** 2 + (by - ay) ** 2 * 4))), w = aw + (bw - aw) * t, d = Math.hypot((x - ax - (bx - ax) * t) * 0.6, y - ay - (by - ay) * t) / (w / 2); if (d < best[0]) best = [d, w]; } return best; };
+    const beam = (x, y) => { const d = carX - 8 - x; if (d < 0) return 0; const m = y - (carY - 1 - d * 0.19); return Math.exp(-((m / (2.2 + d * 0.2)) ** 2)) * Math.exp(-d / 52); };
+    p.wash(0, 0, W, H, (x, y) => 0.2 + y / 210 + Math.max(0, 0.16 - Math.hypot(x - 101, y - 6) / 150));
+    for (const [x, y, s] of [[20, 9, 7], [32, 7, 9], [45, 10, 7], [130, 14, 6], [140, 12, 8], [151, 15, 6]]) p.disc(x, y, s, 52);
+    mast(p, 101, 29, 24, 13);
+    for (let x = 0; x < W; x++) for (let y = Math.round(ridge(x)); y < H; y++) { const [d, w] = near(x, y), lamp = beam(x, y); let v = 0.07 + r() * 0.07 + ((y * 0.5 + x * 0.12) % 9 < 1 ? 0.03 : 0) + lamp * 0.45; if (d < 1) v = (d > 0.78 && w > 1.8 ? 0.62 : 0.36) + lamp * 0.7; else if (d < 1.35) v = 0.03 + lamp * 0.2; p.shade(x, y, v); }
+    // posts on the outside of the bends, and arrow boards where the lamps are pointing
+    for (const [x, y] of [[60, 71], [70, 74], [100, 78], [112, 81], [124, 83], [60, 53], [76, 52], [134, 104], [112, 107], [90, 110]]) { p.rect(x, y - 3, 1, 4, 204); p.set(x, y - 4, 247); }
+    for (const [x, y] of [[21, 72], [18, 65]]) { p.rect(x - 1, y - 7, 9, 6, 13); p.rect(x, y - 6, 7, 4, 247); for (let i = 0; i < 4; i++) p.rect(x + 2 + (i < 2 ? i : 3 - i), y - 6 + i, 2, 1, 13); p.rect(x + 3, y - 1, 1, 3, 163); }
+    for (const [x, y, h] of [[8, 80, 17], [15, 86, 14], [3, 91, 15], [50, 97, 13], [64, 99, 11], [150, 84, 15], [156, 90, 14], [146, 76, 11], [120, 72, 9], [128, 74, 11], [136, 70, 10], [66, 49, 6], [58, 48, 7], [48, 50, 7], [126, 41, 5], [132, 43, 6], [88, 71, 8], [98, 72, 7]]) tree(p, x, y, h, x < 40 ? toneOf(0.14 + beam(x, y - h / 2) * 1.2) : 13);
+    // the car
+    p.rect(carX - 9, carY + 2, 21, 2, 13); poly(p, [[carX - 5, carY - 4], [carX - 2, carY - 8], [carX + 6, carY - 8], [carX + 9, carY - 4]], 13); poly(p, [[carX - 3, carY - 4], [carX - 1, carY - 7], [carX + 1, carY - 7], [carX + 1, carY - 4]], 122); poly(p, [[carX + 3, carY - 4], [carX + 3, carY - 7], [carX + 5, carY - 7], [carX + 7, carY - 4]], 122);
+    p.rect(carX - 9, carY - 4, 20, 6, 13); p.rect(carX - 8, carY - 3, 18, 3, 204); p.rect(carX - 8, carY - 3, 18, 1, 247); p.rect(carX - 10, carY - 3, 2, 2, 247); p.rect(carX + 10, carY - 3, 2, 2, 247); for (const x of [carX - 5, carX + 6]) { p.disc(x, carY + 1, 2, 13); p.set(x, carY + 1, 163); }
+    // the last houses, and the rain over everything
+    house(p, 6, 118, 15, 9, 30, 13, 247, 204); house(p, 27, 119, 12, 7, 30, 13, 232); house(p, 143, 118, 14, 9, 30, 13, 247, 13);
+    for (let i = 0; i < 95; i++) { const x = r() * W, y = r() * H, l = 2 + r() * 3; for (let k = 0; k < l; k++) p.set(Math.round(x - k * 0.4), Math.round(y + k), beam(x, y) > 0.2 ? 247 : 84); }
   },
   windowsill(p) {
     // from the street at night: one lit window, somebody watering, and a vine that has got out and is coming down the wall

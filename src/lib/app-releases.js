@@ -77,6 +77,7 @@ const APPS = {
   },
   bulletin: { saves: "Your pins, answers, pocket and who you follow, when you use it without an account", releases: [release("1.0", "2026-12-25", FIRST)] },
   cards: { saves: "Your games, results and the back you chose", releases: [release("1.0", "2026-12-26", "Klondike, FreeCell, Golf, Crazy Eights and Rummy.", "A deck drawn for Sparetime, with four backs.")] },
+  "night-drive": { saves: "Your best times, the drives that set them, your latest times round, a game with friends, the cars and roads you’ve made and the ones you’re still working on, the photographs you’ve taken, the nights you’ve kept, the drive you left, and how you left everything", releases: [release("1.0", "2026-12-26", "Six roads, six cars, and whatever the sky is doing.")] },
   windowsill: { saves: "Your plants, the book, and who you gave them to", releases: [release("1.0", "2026-12-26", "Eight plants, five pots, and a book to press them in.")] },
   "music-box": { saves: "The strips you’ve punched", releases: [release("1.0", "2026-12-26", "Fifteen notes, a crank, and seven strips in the lid.")] },
   "night-post": { saves: "Your sorting, and the nights you’ve finished", releases: [release("1.0", "2026-12-26", "Ten nights, and what came of every letter.")] },

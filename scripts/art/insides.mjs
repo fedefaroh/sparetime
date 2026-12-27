@@ -47,6 +47,13 @@ export const INSIDES = {
     put(4, 4, -1); put(21, 4, 1, 9); for (const [i, suit] of [[0, 0], [1, 1], [2, 2]]) put(55 + i * 17, 4, suit, 2); p.rect(106, 4, 14, 20, SOFT); p.rect(107, 5, 12, 18, DIM);
     [[0, [[0, 7]]], [1, [[1, 8], [2, 7]]], [2, [[2, 10]]], [2, [[3, 9], [0, 8], [1, 7]]], [3, [[1, 11]]], [3, [[0, 9], [3, 8]]], [4, [[2, 12]]]].forEach(([down, up], i) => { let y = 30; for (let k = 0; k < down; k += 1) { put(4 + i * 17, y, -1); y += 4; } for (const [suit, rank] of up) { put(4 + i * 17, y, suit, rank); y += 10; } });
   },
+  "night-drive"(p) {
+    // the road from the seat: as far as the lamps reach, and no further
+    p.wash(0, 0, W, H, (x, y) => (y < 30 ? 0.1 + y / 400 : 0.12)); const cx = 61;
+    for (let y = 30; y < 62; y += 1) { const d = y - 28, half = d * 1.75; for (let x = 0; x < W; x += 1) { const u = Math.abs(x - cx - 3) / half, lamp = Math.exp(-(((x - cx) / (9 + d * 1.1)) ** 2)) * (1 - Math.abs(d - 19) / 34); if (u < 1) p.shade(x, y, 0.12 + lamp * 0.62); else p.shade(x, y, 0.08 + lamp * 0.24); if (Math.abs(u - 0.95) < 0.04) p.set(x, y, lamp > 0.1 ? PAPER : MID); } if ([31, 32, 35, 36, 37, 43, 44, 45, 46, 56, 57, 58, 59, 60, 61].includes(y)) p.rect(cx + 2, y, Math.max(1, Math.round(d / 9)), 1, PAPER); }
+    for (const [x, y, h] of [[24, 40, 9], [101, 40, 9], [42, 33, 4], [83, 33, 4]]) p.rect(x, y - h, h > 5 ? 2 : 1, h, PAPER);
+    p.rect(0, 62, W, H - 62, INK); p.rect(0, 62, W, 1, DIM); ring(p, 30, 88, 21, PALE, 3); p.rect(66, 68, 42, 11, DIM); p.rect(68, 70, 38, 5, PAPER); p.rect(82, 70, 2, 5, INK);
+  },
   windowsill(p) {
     // three pots at the window: one in flower, one on its way, one just begun
     p.wash(0, 0, W, H, 0.97); p.rect(6, 5, 110, 56, INK); p.wash(7, 6, 108, 54, (x, y) => 0.88 - y / 400); hill(p, 7, 115, 42, 3, 0.6, 1); p.rect(7, 60, 108, 24, PAPER); p.rect(6, 60, 110, 1, INK); p.rect(41, 6, 3, 54, PAPER); p.rect(40, 6, 1, 54, INK); p.rect(44, 6, 1, 54, INK); p.rect(78, 6, 3, 54, PAPER); p.rect(77, 6, 1, 54, INK); p.rect(81, 6, 1, 54, INK);
