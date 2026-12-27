@@ -1,10 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CARS, CAR_LIST, createDrive, milesAnHour, speedOf, step } from "../src/lib/night-drive.js";
-import { HALF_ROAD, ROADS, SEG, VERGE, along, nameAt, slopeAt } from "../src/lib/night-drive-roads.js";
+import { HALF_ROAD, ROADS, SEG, VERGE, along, findRoad, nameAt, slopeAt } from "../src/lib/night-drive-roads.js";
 import { createCamera, dashGrain, drawDrive, follow } from "../src/lib/night-drive-draw.js";
 import { KINDS, drawPlace } from "../src/lib/night-drive-places.js";
 import { PLANTS, drawSprite, plant } from "../src/lib/night-drive-scenery.js";
+import { SHOPS, planTown } from "../src/lib/night-drive-town.js";
 import { COVERS, drawCover } from "../src/lib/night-drive-covers.js";
 import { dashParts } from "../src/lib/night-drive-dash.js";
 import { Light } from "../src/lib/night-drive-light.js";
@@ -593,5 +594,41 @@ test("the three pictures on the front draw at any shape, with any car, and are a
     });
     assert.equal(one, two);
     assert.notEqual(one, other, `${which}: your own car is in it`);
+  }
+});
+
+test("the town is planned once: every street is built, each part its own way, and the square opens out", () => {
+  const road = findRoad("town");
+  const plan = planTown(road);
+  assert.equal(planTown(road), plan);
+  for (const [which, side] of plan.entries()) {
+    for (let i = 0; i < road.count; i += 1) assert.equal(Boolean(side[i]), road.beside[i] === "street", `${which} ${i}`);
+    const buildings = [...new Set(side.filter(Boolean))];
+    assert.ok(buildings.length > 30, `${buildings.length}`);
+    for (const { from, bays, eaves, line } of buildings) {
+      assert.ok(from + bays <= road.count && eaves > 4 && eaves < 16 && line > 7);
+      for (let k = 0; k < bays; k += 1) assert.equal(side[from + k].from, from);
+    }
+  }
+  const at = (metres, which) => plan[which][Math.floor(metres / 4)];
+  assert.deepEqual([at(90, 0).kind, at(420, 0).kind, at(580, 1).kind, at(1040, 0).kind, at(1200, 1).kind, at(1400, 0).kind], ["grand", "old", "station", "mill", "arcade", "terrace"]);
+  assert.ok(at(90, 0).line > 20 && at(240, 0).line < 8);
+  for (const [name] of SHOPS) assert.match(name, /^[A-Z ]{4,11}$/);
+});
+
+test("the town draws the same way twice, everywhere along it", () => {
+  for (const [time, weather] of [["night", "clear"], ["dawn", "snow"], ["dusk", "fog"]]) {
+    for (let at = 0; at < 1620; at += 45) {
+      const [one, two] = [0, 1].map(() => {
+        const picture = new Light(200, 112);
+        const drive = createDrive("town", "wren", at);
+        const camera = { ...createCamera(), air: airOf(time, weather) };
+        follow(camera, drive, true);
+        drawDrive(picture, drive, camera, { still: true, bare: true });
+        return picture.level;
+      });
+      assert.ok(one.every(Number.isFinite), `${time} ${weather} ${at}`);
+      assert.deepEqual(one, two);
+    }
   }
 });

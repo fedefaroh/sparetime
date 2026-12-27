@@ -160,22 +160,48 @@ const DRAWN = {
     p.rect(x + 2 * s, y - 2.4 * s, 3 * s, 2.4 * s, tone * 1.2, floor);
     p.rect(x + 3.8 * s, y - 1.8 * s, 0.7 * s, 0.7 * s, 0.9, floor);
   },
-  fountain(p, x, y, s, tone, floor) {
-    p.rect(x - 2.2 * s, y - 0.7 * s, 4.4 * s, 0.7 * s, tone * 1.3, floor);
-    p.rect(x - 0.3 * s, y - 2.2 * s, 0.6 * s, 1.6 * s, tone, floor);
-    p.rect(x - 1.1 * s, y - 2.4 * s, 2.2 * s, 0.35 * s, tone * 1.4, floor);
-    p.rect(x - 0.15 * s, y - 3.4 * s, 0.35 * s, 1.1 * s, tone * 1.8, floor);
+  fountain(p, x, y, s, tone, floor, eyes, turn, tick) {
+    const light = 0.3 + tone * 0.9;
+    p.glow(x, y - 1.6 * s, Math.min(90, 4.5 * s), 0.22, floor);
+    // Water coming down all round, a basin, and a wide pool with a stone rim.
+    p.rect(x - 0.28 * s, y - 3 * s, 0.56 * s, 2.6 * s, (cx) => light * (cx < x ? 0.8 : 0.5), floor);
+    p.shape([[x - 1.5 * s, y - 2.3 * s], [x - 0.5 * s, y - 1.75 * s], [x + 0.5 * s, y - 1.75 * s], [x + 1.5 * s, y - 2.3 * s]], light * 0.8, floor);
+    p.rect(x - 1.6 * s, y - 2.42 * s, 3.2 * s, Math.max(1, 0.16 * s), light * 1.3, floor);
+    p.shape([[x - 0.6 * s, y - 3 * s], [x, y - 3.5 * s], [x + 0.6 * s, y - 3 * s]], light, floor);
+    for (let k = 0; k < 26; k += 1) {
+      const [fall, out] = [(tick * 0.022 + k * 0.618) % 1, ((k % 7) - 3) / 3];
+      p.rect(x + out * (1.45 + fall * 0.5) * s, y - (2.3 - fall * fall * 1.6) * s, Math.max(1, 0.07 * s), Math.max(1, 0.34 * s), 0.55 + (k % 3) * 0.2, floor);
+    }
+    p.shape([[x - 3.3 * s, y - 0.75 * s], [x - 3 * s, y], [x + 3 * s, y], [x + 3.3 * s, y - 0.75 * s]], (cx, cy) => light * (Math.floor((cx - x) / s / 0.8 + 90) % 2 ? 0.72 : 0.62) * (cy > y - 0.12 * s ? 0.6 : 1), floor);
+    p.rect(x - 3.45 * s, y - 0.92 * s, 6.9 * s, Math.max(1, 0.2 * s), light * 1.35, floor);
+  },
+  chimney(p, x, y, s, tone, floor) {
+    p.shape([[x - 1.5 * s, y], [x - 0.95 * s, y - 25 * s], [x + 0.95 * s, y - 25 * s], [x + 1.5 * s, y]], (cx) => tone * (cx < x - 0.4 * s ? 0.9 : 0.55), floor);
+    for (const up of [25, 23.6]) p.rect(x - 1.15 * s, y - up * s, 2.3 * s, Math.max(1, 0.4 * s), tone * 1.2, floor);
   },
   clocktower(p, x, y, s, tone, floor) {
-    p.rect(x - 1.8 * s, y - 13 * s, 3.6 * s, 13 * s, tone, floor);
-    p.shape([[x - 2.2 * s, y - 13 * s], [x, y - 17 * s], [x + 2.2 * s, y - 13 * s]], tone * 0.6, floor);
-    p.glow(x, y - 11 * s, Math.min(50, 3.4 * s), 0.35, floor);
-    if (y - 9.6 * s < floor) p.disc(x, y - 11 * s, 1.3 * s, 0.95);
-    if (s > 2) {
-      p.line(x, y - 11 * s, x, y - 11.9 * s, 0.03);
-      p.line(x, y - 11 * s, x + 0.6 * s, y - 10.7 * s, 0.03);
+    const wall = (cx, cy) => {
+      const [u, v] = [(cx - x) / s, (y - cy) / s];
+      const row = Math.floor(v / 0.6);
+      const block = u / 1.1 + (row % 2) * 0.5 + 9;
+      return tone * (u < -1.2 ? 1.35 : u > 1.3 ? 0.65 : 1) * (s > 7 && (v / 0.6 - row < 0.1 || block - Math.floor(block) < 0.06) ? 0.7 : 1);
+    };
+    p.rect(x - 2.1 * s, y - 17 * s, 4.2 * s, 17 * s, wall, floor);
+    for (const up of [17.3, 13, 9]) p.rect(x - 2.4 * s, y - up * s, 4.8 * s, Math.max(1, 0.35 * s), tone * 1.6, floor);
+    // Where the bell hangs, a pointed roof, and a weathercock.
+    for (const out of [-1.1, 0.35]) p.rect(x + out * s, y - 16.4 * s, 0.75 * s, 2.7 * s, (cx, cy) => (Math.floor((cy - y) / s / 0.3 + 99) % 2 ? 0.05 : tone * 0.5), floor);
+    p.shape([[x - 2.5 * s, y - 17.2 * s], [x, y - 23 * s], [x + 2.5 * s, y - 17.2 * s]], (cx) => tone * (cx < x ? 0.75 : 0.4), floor);
+    p.rect(x - 0.05 * s, y - 24.4 * s, Math.max(1, 0.1 * s), 1.6 * s, tone, floor);
+    p.rect(x - 0.5 * s, y - 24.2 * s, Math.max(1, s), Math.max(1, 0.12 * s), tone, floor);
+    p.glow(x, y - 11 * s, Math.min(60, 4 * s), 0.35, floor);
+    if (y - 9.4 * s < floor) {
+      p.disc(x, y - 11 * s, 1.6 * s, tone * 1.5);
+      p.disc(x, y - 11 * s, 1.38 * s, 0.96);
+      if (s > 2) {
+        p.line(x, y - 11 * s, x, y - 12.1 * s, 0.03);
+        p.line(x, y - 11 * s, x + 0.7 * s, y - 10.6 * s, 0.03);
+      }
     }
-    p.rect(x - 0.8 * s, y - 2.6 * s, 1.6 * s, 2.6 * s, 0.04, floor);
   },
   sheep(p, x, y, s, tone, floor, eyes, turn) {
     if (s < 1.4) return;
