@@ -58,7 +58,7 @@ export function drawParked(p, car, { turn = 2.55, tick = 0, still = false, lamps
   const z = 7.6;
   const eye = { middle, horizon: height * 0.8 - (1.5 * reach) / z, reach, up: 1.5 };
   const pose = { x: 0, z, ground: 0, yaw: turn, roll: 0, pitch: 0, steer: 0.3, light: 0.55 + air.dark * 0.55, braking: false, reversing: false, lamps };
-  drawBody(p, car.id, eye, pose);
+  drawBody(p, car.built ? car : car.id, eye, pose);
   const line = Math.round(height * 0.8 + 6 * wide);
   for (let y = line; y < height; y += 1) {
     const from = 2 * line - y;
@@ -86,7 +86,7 @@ export function drawParked(p, car, { turn = 2.55, tick = 0, still = false, lamps
 export function drawSide(p, car) {
   p.level.fill(0.52);
   p.rect(0, p.height - 5, p.width, 5, 0.3);
-  const reach = p.width * 1.68;
   const z = 9;
-  drawBody(p, car.id, { middle: p.width / 2, horizon: p.height - 5 - (0.7 * reach) / z, reach, up: 0.7 }, { x: 0, z, ground: 0, yaw: Math.PI / 2, roll: 0, pitch: 0, steer: 0, light: 0.7, braking: false, lamps: [true, true], dark: true });
+  const reach = Math.min(p.width * 1.68, ((p.height - 8) * z) / car.tall);
+  drawBody(p, car.built ? car : car.id, { middle: p.width / 2, horizon: p.height - 5 - (0.7 * reach) / z, reach, up: 0.7 }, { x: 0, z, ground: 0, yaw: Math.PI / 2, roll: 0, pitch: 0, steer: 0, light: 0.7, braking: false, lamps: [true, true], dark: true });
 }

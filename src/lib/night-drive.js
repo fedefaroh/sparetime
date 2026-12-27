@@ -14,7 +14,9 @@ const toward = (value, goal, most) => value + clamp(goal - value, -most, most);
 // power loosens the back; `rough` and `wet` are what it keeps of its grip on grass and in standing
 // water; `eye` is how high you sit, `tall` how high it is, and `voice` how its engine sounds.
 const make = (id, name, kind, about, parts) => Object.freeze({
-  id, name, kind, about, tail: 0.16, rough: 0.6, wet: 0.5, eye: 1.16, tall: 1.42, voice: 1, ...parts,
+  id, name, kind, about, tail: 0.16, rough: 0.6, wet: 0.5, eye: 1.16, tall: 1.42, voice: 1,
+  // These are the same for all six, and are for cars from the Garage to change.
+  loud: 1, sure: 0, wing: 0, beam: 1, spread: 1, row: 0, guard: 1, snub: false, ...parts,
 });
 export const CARS = Object.freeze(Object.fromEntries([
   make("wren", "The Wren", "Small and light", "Honest. It tells you before it lets go.", {
@@ -31,7 +33,7 @@ export const CARS = Object.freeze(Object.fromEntries([
   }),
   make("parcel", "The Parcel", "A bakery van", "Tall, steady and in no hurry. You see over the walls.", {
     weight: 1300, front: 1.2, rear: 1.35, swing: 2100, power: 88_000, pull: 5.4, brakes: 9.4, drag: 1.02,
-    grip: 1.13, bite: 7.6, lock: 0.62, gears: [11, 18, 27, 37, 48], half: 0.86, eye: 1.62, tall: 2.12, tail: 0.08, voice: 0.84,
+    grip: 1.13, bite: 7.6, lock: 0.62, gears: [11, 18, 27, 37, 48], half: 0.86, eye: 1.62, tall: 2.12, tail: 0.08, voice: 0.84, snub: true,
   }),
   make("badger", "The Badger", "Built for rallies", "At home on wet grass, where the others give up.", {
     weight: 1080, front: 1.12, rear: 1.2, swing: 1420, power: 128_000, pull: 7.4, brakes: 10.6, drag: 0.72,
@@ -43,15 +45,17 @@ export const CARS = Object.freeze(Object.fromEntries([
   }),
 ].map((car) => [car.id, car])));
 export const CAR_LIST = Object.freeze(Object.values(CARS));
+/** One of the six by its id, or a car from the Garage as it is. */
+export const carOf = (car) => (typeof car === "string" ? CARS[car] : car);
 
 const LOOSE = 0.07; // radians of slide before the car starts to steer into it for you
 const HARD = 6.5; // metres a second into a wall that breaks a lamp
 export const KNOCK = 1.2; // and what can be felt
 
 /** A car waiting to set off. `at` is how far round the road it stands, and `world` how the road holds. */
-export function createDrive(roadId = "hill", carId = "wren", at = 0, world = worldOf()) {
+export function createDrive(roadId = "hill", car = "wren", at = 0, world = worldOf()) {
   return {
-    road: roadId, car: carId, world,
+    road: roadId, car, world, // `car` is one of the six by its id, or one from the Garage
     at, across: 1.9, facing: 0, // on the right of the line, by the last houses
     ahead: 0, side: 0, turning: 0, // metres and radians a second, from the driver's seat
     steer: 0, wheel: 0, gear: 0, revs: 0.14, shifting: 0, reversing: 0,
@@ -83,7 +87,7 @@ function meetWall(drive, edge, forward, out) {
   const into = out * side;
   if (into <= 0) return;
   drive.knock = Math.max(drive.knock, into);
-  if (into > HARD) drive.lamps[side > 0 ? 1 : 0] = false;
+  if (into > HARD * carOf(drive.car).guard) drive.lamps[side > 0 ? 1 : 0] = false;
   // Along the wall it scrapes; into the wall it bounces a little, and the nose is turned along it.
   const kept = forward * (1 - clamp(into * 0.035, 0.004, 0.5));
   const back = -out * 0.22;
@@ -105,12 +109,15 @@ export function hitCar(drive, other, gap, aside, long) {
     drive.across -= Math.sign(aside) * 0.06;
     return;
   }
-  if (into > HARD && gap > 0) drive.lamps[aside > 0 ? 1 : 0] = false;
+  if (into > HARD * carOf(drive.car).guard && gap > 0) drive.lamps[aside > 0 ? 1 : 0] = false;
   drive.at -= Math.sign(gap) * Math.min(0.6, long - Math.abs(gap));
   drive.ahead = gap > 0 ? theirs * 0.7 - into * 0.12 : Math.max(drive.ahead, theirs + 0.5);
   drive.turning += Math.sign(aside || 1) * Math.min(1, into * 0.04);
   other.speed *= 0.4;
 }
+
+/** How the road holds this car. Tyres made for it get some of their hold back on snow and ice. */
+export const holdOf = (car, { grip }) => (grip < 1 ? grip + (1 - grip) * car.sure : grip);
 
 function move(drive, car, road, { gas, brake, hand }, dt) {
   const { world } = drive;
@@ -121,9 +128,10 @@ function move(drive, car, road, { gas, brake, hand }, dt) {
   drive.surface = rough ? "grass" : world.puddles && inPuddle(road, drive.at, drive.across) ? "puddle" : "road";
   drive.weight = clamp(1 + (drive.ahead ** 2 * bowAt(road, drive.at)) / gravity, 0.4, 1.5);
   const kept = { road: 1, puddle: car.wet, grass: car.rough }[drive.surface];
-  const grip = car.grip * world.grip * kept * drive.weight * gravity;
+  const holds = holdOf(car, world);
+  const grip = car.grip * holds * kept * drive.weight * gravity * (1 + car.wing * Math.min(1, (speed / 48) ** 2));
   // What the tyres can put down or stop with, on ice and on the Moon.
-  const bite = clamp(world.grip * world.gravity, 0.3, 1.15);
+  const bite = clamp(holds * world.gravity, 0.3, 1.15);
 
   // The quicker it goes, the less the wheels turn. Once the tail is out they turn into the slide by themselves.
   const drift = Math.atan2(drive.side, Math.max(speed, 3));
@@ -177,7 +185,7 @@ function move(drive, car, road, { gas, brake, hand }, dt) {
 
 /** One sixtieth of a second. `input`: { steer from -1 to 1, gas and brake from 0 to 1, hand }. Returns true when the line is crossed. */
 export function step(drive, input) {
-  const car = CARS[drive.car];
+  const car = carOf(drive.car);
   const road = findRoad(drive.road);
   drive.ticks += 1;
   drive.knock = 0;

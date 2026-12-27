@@ -35,7 +35,7 @@ export const APP_GUIDES = {
     goesWith: { "night-post": "The same people. You’ll know them when they write.", radio: "Something on while you water." },
   },
   "night-drive": {
-    steps: ["Choose the clock, your friends or Just Drive, then the road, the sky and a car. Up goes, Down brakes, Left and Right steer. Space is the handbrake. On a phone the left thumb steers, the right side brakes, and the car goes by itself.", "Slow down before a bend, then turn, then go. If the back slides out, steer the way you want to end up. Snow and storms need more room.", "In Just Drive, press The night to change the weather while you’re out. From inside, press the dashboard for Radio."],
+    steps: ["Choose the clock, your friends or Just Drive, then the road, the sky and a car. Up goes, Down brakes, Left and Right steer. Space is the handbrake. On a phone the left thumb steers, the right side brakes, and the car goes by itself.", "Slow down before a bend, then turn, then go. If the back slides out, steer the way you want to end up. Snow and storms need more room.", "In Just Drive, press The night to change the weather while you’re out. From inside, press the dashboard for Radio. Build your own car in the Garage: press a part of it to change that part."],
     goesWith: { radio: "Night Train was made for this.", "last-kick": "Another one that’s all about timing." },
   },
   chess: {

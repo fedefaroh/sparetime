@@ -1,5 +1,5 @@
 // The inside of the car: the pillars, the wipers, the dials, the wheel in your hands, and the radio. No React.
-import { milesAnHour } from "./night-drive.js";
+import { carOf, milesAnHour } from "./night-drive.js";
 
 /** Where things sit on the dashboard, in the picture's own pixels. The radio's keys are laid over it. */
 export function dashParts(width, height) {
@@ -48,11 +48,22 @@ export function drawDash(p, drive, { radio, still, passing = 0, air }) {
   }
 
   // The bonnet, with whatever light there is lying along it.
-  if (height > 150 && drive.car !== "parcel") {
+  if (height > 150 && !carOf(drive.car).snub) {
     p.shape([[width * 0.03, top + 4], [width * 0.1, top - 4], [width * 0.3, top - 8], [width * 0.62, top - 8], [width * 0.88, top - 4], [width * 0.97, top + 4]], 0.07 + passing * 0.12);
     p.line(width * 0.3, top - 8, width * 0.62, top - 8, 0.3 + passing * 0.4);
     p.line(width * 0.1, top - 4, width * 0.3, top - 8, 0.2 + passing * 0.3);
     p.line(width * 0.62, top - 8, width * 0.88, top - 4, 0.2 + passing * 0.3);
+  }
+
+  if (carOf(drive.car).block) {
+    // An engine this big stands in the view.
+    const [x, shake] = [width * 0.47, still || !drive.moved ? 0 : drive.ticks % 4 < 2 ? 1 : 0];
+    p.rect(x - 25, top - 19 + shake, 50, 13, 0.1 + passing * 0.15);
+    p.rect(x - 28, top - 21 + shake, 56, 3, 0.42 + passing * 0.3);
+    for (let k = 0; k < 4; k += 1) {
+      p.rect(x - 22 + k * 12, top - 29 + shake, 8, 8, 0.3 + passing * 0.3);
+      p.rect(x - 21 + k * 12, top - 29 + shake, 6, 2, 0.02);
+    }
   }
 
   p.shape([[0, edge - 41], [width * 0.13, edge - 49], [width * 0.45, edge - 54], [width * 0.82, edge - 50], [width, edge - 43], [width, height], [0, height]], (x, y) => body + passing * 0.05 + (y < edge - 45 ? 0.05 : 0));

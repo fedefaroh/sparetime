@@ -6,13 +6,14 @@ import { trafficOf, worldOf } from "./night-drive-sky.js";
 import { createTraffic, seeTraffic, stepTraffic } from "./night-drive-traffic.js";
 
 /**
- * `mode` is "clock", "friends" or "free". `at` is where it sets off from; the clock always starts at the start.
+ * `mode` is "clock", "friends" or "free". `car` is one of the six, or in Just Drive one from the Garage. `at` is where it sets off from; the clock always starts at the start.
  * `rivals` are remembered drives, [{ name, who, car, time, splits, notes }], and the first is the one to beat.
  * `rules` are Just Drive's: { grip, gravity, traffic }.
  */
-export function createTrip({ mode, road = "hill", car, at = 0, weather = "rain", best = null, rivals = [], rules = {} }) {
+export function createTrip({ mode, road = "hill", car: chosen, at = 0, weather = "rain", best = null, rivals = [], rules = {} }) {
   const timed = mode !== "free";
   const from = timed ? 0 : at;
+  const car = timed && typeof chosen !== "string" ? "wren" : chosen; // built cars are only for Just Drive
   return {
     mode, timed, best: timed ? best : null, rivals: timed ? rivals : [],
     drive: createDrive(road, car, from, worldOf(weather, timed ? {} : rules)),

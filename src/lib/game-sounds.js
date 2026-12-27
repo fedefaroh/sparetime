@@ -153,12 +153,12 @@ export function sillSound(what) {
   else if (what === "turn") stroke({ length: 0.3, pitch: 420, to: 360, level: 0.1, soft: true });
 }
 
-/** What a car sounds like from what it is doing (`voice` is how high its engine runs): { engine, tyres, slide }, for the beds under Night Drive. */
-export function carAir({ revs, ahead, slide, surface }, gas, inside, voice = 1) {
+/** What a car sounds like from what it is doing (`voice` is how high its engine runs, `loud` how much of it you hear): { engine, tyres, slide }, for the beds under Night Drive. */
+export function carAir({ revs, ahead, slide, surface }, gas, inside, { voice, loud }) {
   const speed = Math.min(1, Math.abs(ahead) / 42);
   const rough = surface === "grass" ? 1 : 0;
   return {
-    engine: { level: (0.026 + gas * 0.016) * (inside ? 1.15 : 1), pitch: (34 + revs * 118) * voice, open: 150 + revs * 330 + gas * 240 },
+    engine: { level: (0.026 + gas * 0.016) * (inside ? 1.15 : 1) * loud, pitch: (34 + revs * 118) * voice, open: 150 + revs * 330 + gas * 240 },
     tyres: { level: speed * (0.045 + rough * 0.05) * (inside ? 0.75 : 1), pitch: rough ? 420 : surface === "puddle" ? 1500 : 2100 },
     slide: { level: slide * 0.075, pitch: 760 + speed * 260 },
   };

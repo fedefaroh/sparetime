@@ -4,7 +4,7 @@ import { drawBody } from "./night-drive-body.js";
 import { drawDash } from "./night-drive-dash.js";
 import { drawPlace } from "./night-drive-places.js";
 import { airOf, lightningAt } from "./night-drive-sky.js";
-import { CARS, KNOCK, milesAnHour, speedOf } from "./night-drive.js";
+import { KNOCK, carOf, milesAnHour, speedOf } from "./night-drive.js";
 import { HALF_ROAD, SEG, VERGE, along, findRoad, slopeAt } from "./night-drive-roads.js";
 
 const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, value));
@@ -129,7 +129,7 @@ export function drawDrive(p, drive, camera, { inside = false, still = false, rad
   const road = findRoad(drive.road);
   const speed = speedOf(drive);
   const tick = still ? 0 : drive.ticks;
-  const car = CARS[drive.car];
+  const car = carOf(drive.car);
   const wide = Math.min(1.25, Math.sqrt(width / 320), (height / 180) * 1.05);
   const reach = (inside ? 186 : 174 - (still ? 0 : Math.min(26, speed * 0.55))) * wide;
   const jolt = camera.shake * (speck(drive.ticks) - 0.5);
@@ -139,7 +139,7 @@ export function drawDrive(p, drive, camera, { inside = false, still = false, rad
   const from = drive.at - (inside ? 0 : BACK * Math.cos(yaw));
   const across = inside ? drive.across - 0.3 : clamp(camera.across - BACK * Math.sin(yaw), 0.4 - EDGE, EDGE - 0.4);
   const base = along(road, road.height, from);
-  const up = Math.max(base, inside ? 0 : along(road, road.height, drive.at) - 0.3) + (inside ? car.eye : 2.85 + Math.max(0, car.tall - 1.46) * 1.7);
+  const up = Math.max(base, inside ? 0 : along(road, road.height, drive.at) - 0.3) + (inside ? car.eye : 2.85 + clamp((car.tall - 1.46) * 1.7, 0, 1.2));
   const eye = { middle: width / 2, horizon, reach, up };
   const start = ((from % road.length) + road.length) % road.length;
   const first = Math.floor(start / SEG);
@@ -172,16 +172,18 @@ export function drawDrive(p, drive, camera, { inside = false, still = false, rad
   const carZ = inside ? 0 : gap * Math.cos(yaw) + offset * Math.sin(yaw);
   const aim = Math.tan(clamp(carAngle, -1.1, 1.1));
   const lampZ = carZ + 1.6;
-  const beams = drive.lamps.map((works, i) => (works ? 1.35 : 0) * (inside ? 0.85 : 1) && [carX + (i ? 0.55 : -0.55), i ? 0.022 : -0.022]);
+  const beams = drive.lamps.map((works, i) => works && [carX + (i ? 0.55 : -0.55), i ? 0.022 : -0.022]);
   /** How much of the headlamps falls at a depth and distance across. */
   const lampsAt = (z, x) => {
     const away = z - lampZ;
     if (away < 0) return 0;
-    const spread = 2.5 + away * 0.27;
+    const spread = (2.5 + away * 0.27) * car.spread;
     const fall = 1.4 * Math.exp(-away / 34) * Math.min(1, away / 3 + 0.22);
     let sum = 0;
     for (const beam of beams) if (beam) sum += Math.exp(-(((x - beam[0] - (aim + beam[1]) * away) / spread) ** 2));
-    return sum * fall;
+    // Lights on the roof reach much further, and no wall can break them.
+    const far = car.row ? car.row * Math.exp(-away / 95) * Math.min(1, away / 14) * Math.exp(-(((x - carX - aim * away) / (2 + away * 0.13)) ** 2)) : 0;
+    return sum * fall * car.beam + far;
   };
 
   // The road itself, near to far, each reading a little further off and turned a little more.
@@ -314,10 +316,10 @@ export function drawDrive(p, drive, camera, { inside = false, still = false, rad
   if (inside) drawDash(p, drive, { radio, still, passing, air });
   else {
     const ground = along(road, road.height, drive.at);
-    const pose = { x: carX, z: carZ, ground, yaw: carAngle, roll: camera.roll, pitch: camera.pitch, steer: drive.wheel, light: 0.35 + Math.min(0.6, air.dark * 0.6) + passing * 0.5, braking: drive.braking && drive.moved, reversing: drive.ahead < -0.3 };
+    const pose = { x: carX, z: carZ, ground, yaw: carAngle, roll: camera.roll, pitch: camera.pitch, steer: drive.wheel, light: 0.35 + Math.min(0.6, air.dark * 0.6) + passing * 0.5, braking: drive.braking && drive.moved, reversing: drive.ahead < -0.3, tick: still ? null : drive.ticks };
 
     drawSpray(p, eye, pose, drive, tick, air);
-    drawBody(p, car.id, eye, pose);
+    drawBody(p, drive.car, eye, pose);
     for (const near of cars) if (!beyond.includes(near)) near.draw();
     if (air.wet > 0.3) drawShine(p, eye, pose, tick, Math.min(1.2, air.wet));
     if (bare) return;
@@ -359,7 +361,7 @@ function drawOther(p, { car, faint, name }, eye, pose, floor, seen) {
   if (!name) return;
   const words = name.toUpperCase().slice(0, 12);
   const x = eye.middle + (pose.x * eye.reach) / pose.z - words.length * 2;
-  const y = eye.horizon + ((eye.up - pose.ground - CARS[car].tall - 0.45) * eye.reach) / pose.z - 5;
+  const y = eye.horizon + ((eye.up - pose.ground - carOf(car).tall - 0.45) * eye.reach) / pose.z - 5;
   p.rect(x - 2, y - 2, words.length * 4 + 3, 9, 0.02);
   p.text(x, y, words, 0.95);
 }

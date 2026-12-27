@@ -1534,6 +1534,8 @@ button.st-score-row:hover { background: var(--st-hover); }
 }
 .st-night-parked { height: clamp(8rem, 32dvh, 17rem); }
 @media (max-width: 640px) { .st-night-parked { height: clamp(8rem, 24dvh, 12rem); } }
+.st-night-workshop { height: min(clamp(11rem, 38dvh, 23rem), 66vw); }
+.st-night-workshop canvas { touch-action: pan-y; }
 .st-night-drive canvas:focus-visible { box-shadow: inset 0 0 0 2px #f3f3f3; }
 .st-dash-key { position: absolute; border-radius: 2px; }
 .st-dash-key:hover { background: rgb(255 255 255 / 0.08); }

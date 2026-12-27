@@ -20,11 +20,11 @@ export function CarSide({ car }) {
   return <canvas ref={ref} width={WIDTH} height={HEIGHT} aria-hidden="true" className="block w-full rounded-[var(--st-radius)]" style={{ imageRendering: "pixelated" }} />;
 }
 
-/** All six, one chosen. */
-export function CarGrid({ label, value, onChange }) {
+/** A row of cars, one chosen: the six, unless it's given others. */
+export function CarGrid({ label, cars = CAR_LIST, value, onChange }) {
   return (
     <div role="group" aria-label={label} className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-      {CAR_LIST.map((car) => (
+      {cars.map((car) => (
         <button
           key={car.id}
           type="button"
@@ -48,12 +48,12 @@ export function CarAbout({ car, children }) {
       <div aria-live="polite">
         <h2 className="font-display text-[1.25rem] leading-tight">{car.name}</h2>
         <p className="mt-1 text-[15px] text-[var(--st-ink-soft)]">{car.kind}</p>
-        <p className="mt-2 text-[15px]">{car.about}</p>
+        {car.about ? <p className="mt-2 text-[15px]">{car.about}</p> : null}
         {children}
       </div>
       <dl className="grid grid-cols-[auto_1fr] content-start items-center gap-x-4 gap-y-1.5 text-[15px]">
         {MEASURES.map(({ name, of, least, most }) => {
-          const marks = 1 + Math.round(((of(car) - least) / (most - least)) * (MARKS - 1));
+          const marks = Math.max(1, Math.min(MARKS, 1 + Math.round(((of(car) - least) / (most - least)) * (MARKS - 1))));
           return (
             <div key={name} className="contents">
               <dt className="text-[var(--st-ink-soft)]">{name}</dt>

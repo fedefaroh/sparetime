@@ -59,6 +59,7 @@ export function parseDrives(raw) {
   return {
     inside: saved?.inside === true,
     car: typeof saved?.car === "string" && Object.hasOwn(CARS, saved.car) ? saved.car : "wren",
+    built: Number.isSafeInteger(saved?.built) && saved.built > 0 ? saved.built : null, // the car from the Garage you last took out in Just Drive
     road: ROADS.some(({ id }) => id === saved?.road) ? saved.road : "hill",
     time: isHour(saved?.time) ? saved.time : "night",
     weather: isWeather(saved?.weather) ? saved.weather : "rain",

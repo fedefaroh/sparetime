@@ -5,7 +5,7 @@ import Drivers from "@/components/sparetime/nightdrive/Drivers";
 import Picture from "@/components/sparetime/nightdrive/Picture";
 import RoadGrid from "@/components/sparetime/nightdrive/RoadGrid";
 import { RuleChoices, SkyChoices } from "@/components/sparetime/nightdrive/SkyChoices";
-import { CARS } from "@/lib/night-drive";
+import { carOf } from "@/lib/night-drive";
 import { namesProblem } from "@/lib/night-drive-friends";
 import { PACERS } from "@/lib/night-drive-pace";
 import { findRoad, nameAt } from "@/lib/night-drive-roads";
@@ -18,20 +18,24 @@ export const MODE_NAMES = { clock: "Against the clock", friends: "With friends",
  * Everything there is to choose before setting off. Each part's tab says what it's set to, and the
  * picture shows it. `onChange` saves; `onDrive({ at })` goes.
  */
-export default function Setup({ mode, drives, company, hasGhost, onChange, onBack, onDrive }) {
+export default function Setup({ mode, drives, company, hasGhost, garage, mine, onGarage, onChange, onBack, onDrive }) {
+  const free = mode === "free";
   const { road: roadId, time, weather, car: carId, rules, players, rounds } = drives;
-  const [tab, setTab] = useState(mode === "friends" ? "drivers" : "road");
+  const [tab, setTab] = useState(mode === "friends" ? "drivers" : free ? "car" : "road");
   const [from, setFrom] = useState(0);
   const road = findRoad(roadId);
-  const car = CARS[carId];
+  const chosen = free && mine ? mine : carId;
+  const car = carOf(chosen);
   const best = bestOf(drives, roadId, carId, weather);
   const problem = mode === "friends" ? namesProblem(players) : null;
   const pacer = PACERS.find(({ id }) => id === company);
   const start = road.starts.includes(from) ? from : 0;
+  const carTab = ["car", "Car", car.name];
   const tabs = [
+    ...(free ? [carTab] : []),
     ["road", "Road", road.name],
     ["sky", "Sky", skyName(time, weather)],
-    ...(mode === "friends" ? [["drivers", "Drivers", players.map(({ name }) => name.trim()).filter(Boolean).join(", ") || "Nobody yet"]] : [["car", "Car", car.name]]),
+    ...(mode === "friends" ? [["drivers", "Drivers", players.map(({ name }) => name.trim()).filter(Boolean).join(", ") || "Nobody yet"]] : free ? [] : [carTab]),
     ...(mode === "clock" ? [["beside", "Beside you", pacer?.name ?? (company === "best" ? "Your best" : "Nobody")]] : []),
     ...(mode === "free" ? [["rules", "The night", TRAFFIC.find(([id]) => id === rules.traffic)[1]]] : []),
   ];
@@ -42,7 +46,7 @@ export default function Setup({ mode, drives, company, hasGhost, onChange, onBac
         <h2 className="min-w-0 text-center text-[15px] font-semibold">{MODE_NAMES[mode]}</h2>
         <button type="button" disabled={Boolean(problem)} onClick={() => onDrive({ at: start })} className="st-hand st-button st-button-primary min-w-[6rem]">Drive</button>
       </div>
-      <Picture car={mode === "friends" ? players[0].car : carId} road={tab === "car" ? null : roadId} at={tab === "rules" ? start : null} time={time} weather={weather} />
+      <Picture car={mode === "friends" ? players[0].car : chosen} road={tab === "car" ? null : roadId} at={tab === "rules" ? start : null} time={time} weather={weather} />
       <div role="tablist" aria-label="What to choose" className={`grid grid-cols-2 gap-2 ${tabs.length > 3 ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
         {tabs.map(([id, label, value]) => (
           <button key={id} type="button" role="tab" id={`night-tab-${id}`} aria-selected={tab === id} aria-controls="night-panel" onClick={() => setTab(id)} className={`st-hand min-h-[3.25rem] min-w-0 rounded-[var(--st-radius)] border px-3 py-1.5 text-left ${tab === id ? "st-on" : "border-[var(--st-border-strong)] bg-[var(--st-surface)] hover:bg-[var(--st-hover)]"}`}>
@@ -61,7 +65,15 @@ export default function Setup({ mode, drives, company, hasGhost, onChange, onBac
         {tab === "sky" ? <SkyChoices time={time} weather={weather} onChange={onChange} /> : null}
         {tab === "car" ? (
           <>
-            <CarGrid label="Car" value={carId} onChange={(id) => onChange({ car: id })} />
+            <CarGrid label={free ? "The six" : "Car"} value={chosen === mine ? null : carId} onChange={(id) => onChange(free ? { car: id, built: null } : { car: id })} />
+            {free ? (
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <h3 className="text-[15px] font-semibold">From your Garage</h3>
+                <button type="button" onClick={() => onGarage()} className="st-hand st-button">{garage.length ? "Open the Garage" : "Build a car"}</button>
+              </div>
+            ) : null}
+            {free && garage.length ? <CarGrid label="From your Garage" cars={garage} value={mine?.id} onChange={(id) => onChange({ built: id })} /> : null}
+            {free && !garage.length ? <p className="text-[15px] text-[var(--st-ink-soft)]">Make a car of your own from parts. It’s only for Just Drive.</p> : null}
             <CarAbout car={car}>
               {mode === "clock" ? <p className="mt-2 text-[15px] tabular-nums">{best ? `Your best here is ${timeText(best.time)}.` : "You haven’t timed it here in this weather yet."}</p> : null}
             </CarAbout>

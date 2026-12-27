@@ -9,7 +9,7 @@ import { useSize } from "@/hooks/use-size";
 import { useGameLoop } from "@/hooks/useGameLoop";
 import { airBed, engineBed } from "@/lib/game-beds";
 import { carAir, crashSound, lampBreakSound, lapSound, thunderSound } from "@/lib/game-sounds";
-import { CARS, KNOCK } from "@/lib/night-drive";
+import { KNOCK, carOf } from "@/lib/night-drive";
 import { dashParts } from "@/lib/night-drive-dash";
 import { createCamera, drawDrive, follow } from "@/lib/night-drive-draw";
 import { Light } from "@/lib/night-drive-light";
@@ -36,7 +36,7 @@ export default function Drive({ trip, startPaused, inside, sky, rules, driver = 
   const { drive, timed } = trip;
   const { time: hour, weather } = sky;
   const [beat] = useState(() => toBeat(trip));
-  const car = CARS[drive.car];
+  const car = carOf(drive.car);
   const { reduceMotion } = useSparetime();
   const { isInstalled } = useInstalledPrograms();
   const radio = useRadio();
@@ -148,7 +148,7 @@ export default function Drive({ trip, startPaused, inside, sky, rules, driver = 
         onChange({ time: timeAfter(hour) });
       }
       if (!moved) setMoved(true);
-      const air = carAir(drive, input.gas, inside, car.voice);
+      const air = carAir(drive, input.gas, inside, car);
       for (const name of ["engine", "tyres", "slide"]) beds.current?.[name].set(air[name]);
       quiet.current -= 1;
       if (drive.knock > KNOCK && quiet.current <= 0) {

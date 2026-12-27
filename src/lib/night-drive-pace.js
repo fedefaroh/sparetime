@@ -1,6 +1,6 @@
 // Somebody else at the wheel: a driver who looks at the road ahead, brakes for the bends and uses the
 // same car, the same tyres and the same pedals as you. No React.
-import { CARS, createDrive, speedOf, step } from "./night-drive.js";
+import { carOf, createDrive, holdOf, speedOf, step } from "./night-drive.js";
 import { createRecorder, record } from "./night-drive-ghost.js";
 import { SEG, along, findRoad } from "./night-drive-roads.js";
 
@@ -14,9 +14,10 @@ const LONGEST = 60 * 480; // steps
 /** What they do with the pedals and the wheel at this moment. */
 export function driveLike(drive, nerve) {
   const road = findRoad(drive.road);
-  const { grip, gravity } = drive.world;
+  const { gravity } = drive.world;
+  const car = carOf(drive.car);
   const speed = Math.max(3, speedOf(drive));
-  const hold = Math.min(1.3, grip * gravity * (CARS[drive.car].grip / 1.24));
+  const hold = Math.min(1.3, holdOf(car, drive.world) * gravity * (car.grip / 1.24));
   const slow = 7 * Math.min(1, hold);
   let most = 66;
   for (let ahead = 0; ahead < (speed * speed) / (2 * slow) + 12; ahead += SEG) {

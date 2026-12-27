@@ -12,6 +12,7 @@ import { CARDS_KEY, isUnderWay as isCardsUnderWay, parseCards } from "./cards-sa
 import { GAMES_KEY, parseGames } from "./dice-games.js";
 import { HOUSES } from "./lamplight-houses.js";
 import { MUSIC_BOX_KEY, parseBox } from "./music-box-saved.js";
+import { NIGHT_DRIVE_GARAGE_KEY, parseGarage } from "./night-drive-garage.js";
 import { NIGHT_DRIVE_KEY, hasTime, parseDrives } from "./night-drive-saved.js";
 import { WINDOWSILL_KEY, parseSill } from "./windowsill.js";
 import { NIGHT_POST_KEY, doneCount, isSorted, isStarted as isUnderway, nightOf, parsePost } from "./night-post-saved.js";
@@ -123,7 +124,10 @@ const LINES = {
     const results = Object.values(records).some(({ won = 0, lost = 0, best = null }) => won + lost > 0 || best !== null);
     return both(open > 0 && some(open, "game in progress", "games in progress"), results && "your results");
   },
-  "night-drive": (read) => (hasTime(parseDrives(read(NIGHT_DRIVE_KEY))) ? "Your best times" : ""),
+  "night-drive"(read) {
+    const built = parseGarage(read(NIGHT_DRIVE_GARAGE_KEY)).length;
+    return both(hasTime(parseDrives(read(NIGHT_DRIVE_KEY))) && "your best times", built > 0 && `${some(built, "car", "cars")} you built`);
+  },
   windowsill(read) {
     const { pots, pressed, given } = parseSill(read(WINDOWSILL_KEY));
     // The geranium that came with the sill counts once it's been watered.
