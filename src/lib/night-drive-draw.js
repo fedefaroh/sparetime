@@ -488,6 +488,7 @@ function drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars, air, dark
   const see = { stretch, seen, glowing, fogAt, shore };
   const town = road.beside.includes("street") ? planTown(road) : null;
   const field = fieldOf(road);
+  const built = road.fresh && !road.falls; // its banks are held back with stone; where there are waterfalls it's the mountain's own rock
   let wire = null; // the top of the last telegraph pole
   for (let n = posts.length - 1; n >= 0; n -= 1) {
     const post = posts[n];
@@ -506,7 +507,7 @@ function drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars, air, dark
       const edge = EDGE + extra;
       const land = road.land[which][i];
       const bank = Math.max(0, land) * BANK;
-      const above = bank > 0.8 && road.valley && !road.turf[i] ? bank * cragTop(i * SEG) * (road.fresh ? STONEWORK : 1) : bank; // what grows on a cliff grows on top of it
+      const above = bank > 0.8 && road.valley && !road.turf[i] ? bank * cragTop(i * SEG) * (built ? STONEWORK : 1) : built && bank > 0.8 && !road.turf?.[i] ? bank * cragTop(i * SEG) * STONEWORK : bank; // what grows on a cliff grows on top of it
 
       // Behind the barrier: trees, or the last houses.
       if (kind === "houses") {
@@ -542,7 +543,7 @@ function drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars, air, dark
       } else if (kind === "field") {
         later = () => drawField(p, field[i], { post, next, side, which, edge: EDGE, bend: road.bend[i], floor, air, g: eye.g, see });
       } else if (kind === "bridge" && quay) drawCanal(p, road, { post, next, side, which, floor, air, tick, see });
-      else if (kind === "wood" && road.woods) drawWood(p, road.woods[i], { post, next, side, which, edge: EDGE, bank: above, floor, air, tick, clear: standsBy(road, i, side), own, was, see });
+      else if (kind === "wood" && road.woods) drawWood(p, road.woods[i], { post, next, side, which, edge, bank: above, floor, air, tick, clear: standsBy(road, i, side), own, was, see });
       else if (!road.sea[which][i] && (land > DROP || kind !== "bridge")) {
         const thick = kind === "wood" ? 0.96 : road.bare?.[i] ? 0.05 : road.valley && land < DROP ? 0.16 : kind === "open" ? 0.4 : kind === "wall" ? 0.26 : 0;
         for (let k = kind === "wood" ? 2 : 0; k >= 0; k -= 1) {
@@ -559,7 +560,7 @@ function drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars, air, dark
         }
       }
       // Bushes along the top of a bank, in under the trees, and over the edge above the sea.
-      if (road.fresh && bank > 0.8 && kind === "open" && speck(own, 88) > 0.45) grows("broadleaf", own, post, side * (edge + 1.4 + chance * 2), above - 0.3, 6 + chance * 4, i, which, floor, 0.95);
+      if (road.fresh && bank > 0.8 && kind === "open" && speck(own, 88) > 0.45) grows(road.summit ? "conifer" : "broadleaf", own, post, side * (edge + 1.4 + chance * 2), above - 0.3, 6 + chance * 4, i, which, floor, 0.95);
       if (road.sea[which][i] && kind === "open" && speck(own, was + 51) > 0.25) grows(speck(own, 52) > 0.7 ? "conifer" : "bush", own + 9, post, side * (edge + 2 + chance * 3), -2.4 - chance, 2.4 + speck(own, 53) * 1.3, i, which, floor, 0.55);
       else if (bank > 0.8 && (road.made ? kind !== "wood" : !road.woods)) {
         for (const k of [1, 0]) grows(speck(own * 2 + k, was + 54) > 0.86 ? "flowers" : "bush", own * 2 + k, post, side * (edge + (road.turf?.[i] ? 3 : 0.9) + k * 1.7), above - 0.35, 1.7 + speck(own + k, was + 55) * 1.3, i, which, floor, 0.95 - k * 0.25);
@@ -604,7 +605,7 @@ function drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars, air, dark
             const slope = row ? stretch(post, next, side * (EDGE + row * 0.45)) : foot;
             if (slope) drawTurf(p, row, slope[0], slope[1], bank, over, i * SEG, SEG, shades, [air.haze, fogAt(near[4])], air.snow, floor);
           }
-          else if (road.valley && road.fresh) {
+          else if (built) {
             const lid = bank * cragTop(i * SEG) * STONEWORK;
             drawStone(p, "cut", near, far, lid, over * cragTop(next.i * SEG) * STONEWORK, i * SEG, SEG, shades, [air.haze, fogAt(near[4])], floor, air.snow);
             // What hangs over the top of it, grows out of the joints and leans out from its foot, furthest first. Far off, a few will do.
@@ -639,7 +640,7 @@ function drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars, air, dark
         } else if (BARRIER[kind] && kind !== "wood" && kind !== "field") {
           const [tall, tone] = BARRIER[kind];
           drawStone(p, "wall", ends[0], ends[1], tall, tall, i * SEG, SEG, [glowing(atX, atZ, i, which) * tone * 1.9, glowing(nextX, nextZ, next.i, which) * tone * 1.9], [air.haze, fogAt(atZ)], floor);
-        } else if (!BARRIER[kind] && road.fresh) {
+        } else if (!BARRIER[kind] && road.fresh && !road.fenced) {
           const metal = (at, z) => mix(Math.min(0.95, 0.66 * glowing(at, z, i, which)), air.haze, fogAt(z));
           const shade = metal(atX, atZ);
           const half = ns / (scale + ns);
@@ -667,9 +668,9 @@ function drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars, air, dark
       }
       // Grass, up against whatever's there.
       if (road.fresh) {
-        if (kind !== "bridge" && kind !== "houses" && post.z < 75) {
+        if (!["bridge", "houses", "street", "field"].includes(kind) && post.z < 75 && !(road.sea[which][i] && chance < 0.3)) {
           for (const k of post.z > 40 ? [0] : [0, 1, 2]) grows(speck(own + k, 81) > 0.8 ? "fern" : "grass", own * 3 + k, post, side * (edge - 0.1 - speck(own, k + 82) * 1.1), 0, 0.3 + speck(own * 3 + k, 83) * 0.5, i, which, floor);
-          if (land < DROP && speck(own, 84) > 0.35) grows("bush", own + 2, post, side * (EDGE + 1.1), -1, 1.5 + chance * 1.2, i, which, floor, 0.95);
+          if (land < DROP && !road.sea[which][i] && speck(own, 84) > 0.35) grows("bush", own + 2, post, side * (EDGE + 1.1), -1, 1.5 + chance * 1.2, i, which, floor, 0.95);
         }
       } else if (kind !== "street" && kind !== "field" && kind !== "bridge" && kind !== "houses" && post.z < 60 && !(road.sea[which][i] && chance < 0.3)) grows("grass", own, post, side * (EDGE - 0.15 - chance * 0.7), 0, 0.34 + chance * 0.4, i, which, floor, 0.8);
 
@@ -681,7 +682,12 @@ function drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars, air, dark
           p.rect(top[0], top[1], Math.max(1, 0.16 * top[2]), 6.4 * top[2], shade, floor);
           p.rect(top[0] - 0.6 * top[2], top[1] + 0.3 * top[2], 1.3 * top[2], Math.max(1, 0.1 * top[2]), shade, floor);
           if (wire) for (let k = 0; k < 8; k += 1) {
-            const hang = (share) => [mix(wire[0], top[0], share), mix(wire[1], top[1], share) + 0.35 * top[2] + Math.sin(share * Math.PI) * mix(wire[2], top[2], share) * 0.7];
+            const hang = (share) => {
+              // Along the wire itself, and not along the picture of it, so a near pole doesn't bring it down to the road.
+              const size = 1 / mix(1 / wire[2], 1 / top[2], share);
+              const seen = (share * size) / top[2];
+              return [mix(wire[0], top[0], seen), mix(wire[1], top[1], seen) + (0.35 + Math.sin(share * Math.PI) * 0.7) * size];
+            };
             p.line(...hang(k / 8), ...hang((k + 1) / 8), mix(0.028, air.haze, fogAt(top[4])));
           }
         }

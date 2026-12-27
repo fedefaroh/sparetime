@@ -115,6 +115,7 @@ function meetThing(drive, { at, out, round }, road, half) {
   if (long < wide) {
     drive.at -= Math.sign(ahead) * long;
     if (drive.ahead * ahead <= 0) return;
+    if (ahead > 0 && drive.ahead < 1) drive.across += drive.steer * 0.012; // nose to it and steering away: it slides off, and never sticks
     drive.knock = Math.max(drive.knock, Math.abs(drive.ahead));
     if (ahead > 0 && drive.ahead > HARD * carOf(drive.car).guard) drive.lamps[aside > 0 ? 1 : 0] = false;
     drive.ahead *= -0.15;

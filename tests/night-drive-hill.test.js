@@ -25,8 +25,7 @@ const hold = (trip, seconds, input) => {
   for (let i = 0; i < seconds * 60; i += 1) stepTrip(trip, { ...REST, ...input });
 };
 
-test("the hill is the only road of the newer kind, and it has places to pull off, both ways round", () => {
-  assert.deepEqual(ROADS.filter(({ fresh }) => fresh).map(({ id }) => id), ["hill"]);
+test("the hill has places to pull off, both ways round", () => {
   for (const road of [HILL, BACK]) {
     const opens = [0, 1].flatMap((which) => [...road.wide[which]].flatMap((wide, i) => (wide > 3 ? [[which, i]] : [])));
     for (const [which, i] of opens) {
@@ -73,7 +72,7 @@ test("stopped, Down and a direction turns you round, past the same places", () =
   }
 });
 
-test("it never turns by itself: not braking into a bend, not on the verge, not on another road, and not in Night Shift", () => {
+test("it never turns by itself: not braking into a bend, not on the verge, and not in Night Shift", () => {
   const braked = out(1540, { ahead: 12 });
   hold(braked, 5, { brake: 1, steer: 1 });
   assert.equal(braked.drive.road, "hill", "both held before it stopped");
@@ -82,7 +81,7 @@ test("it never turns by itself: not braking into a bend, not on the verge, not o
   hold(verge, 1, { brake: 1, steer: 1 });
   assert.deepEqual([verge.drive.road, verge.drive.turn], ["hill", null]);
   assert.ok(verge.drive.ahead < -1, "it backs away from the edge as it always did");
-  for (const [mode, road] of [["free", "coast"], ["clock", "hill"], ["friends", "hill"]]) {
+  for (const [mode, road] of [["clock", "coast"], ["clock", "hill"], ["friends", "hill"]]) {
     const trip = out(300, {}, { mode, road });
     hold(trip, 0.1, {});
     hold(trip, 3, { brake: 1, steer: 1 });
@@ -237,5 +236,63 @@ test("nothing on the road says where to drive: it's as light down the lanes as b
     const tones = pieces.map(([sum, count]) => sum / count);
     // A street lamp can light one side more, but no strip stands out from the road on both sides of it.
     for (let k = 1; k < 6; k += 1) assert.ok(Math.abs(tones[k] - (tones[k - 1] + tones[k + 1]) / 2) < 0.03, `${road} ${weather}: ${tones.map((tone) => tone.toFixed(3))}`);
+  }
+});
+
+const EACH_WAY = ROADS.flatMap(({ id }) => [findRoad(id), findRoad(`${id}-back`)]);
+
+test("all six roads are of the newer kind, and you can turn round on every one of them", () => {
+  for (const road of EACH_WAY) {
+    assert.ok(road.fresh, road.id);
+    const trip = out(300, {}, { road: road.id });
+    hold(trip, 0.1, {});
+    hold(trip, 2.6, { brake: 1, steer: 1 });
+    assert.equal(trip.drive.road, road.back ? road.from.id : `${road.id}-back`);
+  }
+});
+
+test("places to pull off are level and clear of the bends' boards, and the town and the airfield have none", () => {
+  for (const road of EACH_WAY.filter(({ id }) => !id.startsWith("hill"))) {
+    let widest = 0;
+    for (const which of [0, 1]) for (let i = 0; i < road.count; i += 1) {
+      const wide = road.wide?.[which][i] ?? 0;
+      widest = Math.max(widest, wide);
+      if (wide < 0.1) continue;
+      assert.ok(Math.abs(road.land[which][i]) < 0.2, `${road.id}: level at ${i * SEG}`);
+      assert.ok(!["street", "field", "bridge", "houses"].includes(road.beside[i]), `${road.id}: room at ${i * SEG}`);
+    }
+    assert.equal(widest > 3, !/^(town|airfield)/.test(road.id), road.id);
+  }
+});
+
+test("nose to something solid in a lay-by, steering away slides the car off it", () => {
+  let met = 0;
+  for (const road of EACH_WAY) for (const thing of road.solid ?? []) for (const { id, half } of CAR_LIST) {
+    const inward = -Math.sign(thing.out);
+    const edge = edgeAt(road, thing.at, thing.out) - half;
+    const across = Math.sign(thing.out) * Math.min(edge, Math.abs(thing.out));
+    const drive = Object.assign(createDrive(road.id, id, thing.at - 4 - thing.round, worldOf("rain")), { moved: true, across, ahead: 3 });
+    for (let i = 0; i < 600 && drive.at < thing.at + 8; i += 1) step(drive, { ...REST, gas: 1, steer: inward });
+    assert.ok(drive.at >= thing.at + 8, `${road.id}: ${id} stuck at ${drive.at}, ${drive.across}`);
+    met += 1;
+  }
+  assert.ok(met >= 60, `${met}`);
+});
+
+test("on every road, turning into a bend that's a little too quick brings the car round and not into the edge", () => {
+  for (const road of EACH_WAY) {
+    // The tightest place on it, met at about what the tyres can hold.
+    let at = 0;
+    for (let i = 0; i < road.count; i += 1) if (Math.abs(road.bend[i]) > Math.abs(road.bend[at])) at = i;
+    const way = Math.sign(road.bend[at]);
+    for (const { id, half, grip } of CAR_LIST) {
+      const drive = Object.assign(createDrive(road.id, id, (at * SEG - 12 + road.length) % road.length, worldOf("clear")), { moved: true, across: 0, ahead: Math.sqrt((grip * 9.8) / Math.abs(road.bend[at])) });
+      let hardest = 0;
+      for (let i = 0; i < 75; i += 1) {
+        step(drive, { ...REST, steer: way, gas: 0.5 });
+        if (drive.across * way < 0) hardest = Math.max(hardest, drive.knock);
+      }
+      assert.ok(hardest < 1.2, `${road.id}: ${id} hit the outside at ${hardest}`);
+    }
   }
 });
