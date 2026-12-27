@@ -1,7 +1,9 @@
 import { useEffect, useRef } from "react";
 import { useMinute } from "@/hooks/useMinute";
 import { dayPart } from "@/lib/day-part";
-import { FRAME_MS, createHome, sceneSize } from "@/lib/home-scene";
+import { FRAME_MS, createHome, radioAt, sceneSize } from "@/lib/home-scene";
+import { radioLevel, useRadio } from "@/lib/playback";
+import { STATIONS, stationIndex } from "@/lib/radio-stations";
 
 // The last view drawn, and how far its rain has fallen. Opening a small program over
 // the view, or coming home, carries on with the same rain instead of starting again.
@@ -16,13 +18,21 @@ function homeFor(size, part) {
 /**
  * The window at home in the light of the hour, filling its box. Nothing is drawn until
  * the clock is known. Still with reduced motion, and while the page is
- * hidden. Decoration only: hidden from screen readers.
+ * hidden. The radio on the sill shows whether Radio is on. Only a picture, hidden from
+ * screen readers: HomeRadio puts the controls on it, where `onFit` says the radio stands.
  */
-export default function HomeView({ moving }) {
+export default function HomeView({ moving, row = false, onFit }) {
   const now = useMinute();
   const part = now ? dayPart(now) : null;
   const boxRef = useRef(null);
   const canvasRef = useRef(null);
+  const paintRef = useRef(null);
+  const { playing, stationId } = useRadio();
+  const radio = useRef(null);
+  useEffect(() => {
+    radio.current = { on: playing, place: stationIndex(stationId) / (STATIONS.length - 1) };
+    paintRef.current?.();
+  }, [playing, stationId]);
 
   useEffect(() => {
     const box = boxRef.current;
@@ -32,7 +42,8 @@ export default function HomeView({ moving }) {
     let paint = null;
     const fit = () => {
       if (!box.clientWidth || !box.clientHeight) return;
-      const size = sceneSize(box.clientWidth, box.clientHeight);
+      const size = sceneSize(box.clientWidth, box.clientHeight, row);
+      onFit?.({ small: size.small, scale: size.scale, sill: size.sill * size.scale, radio: radioAt(size) * size.scale, middle: box.clientWidth / 2 });
       const home = homeFor(size, part);
       canvas.width = home.width;
       canvas.height = home.height;
@@ -41,9 +52,10 @@ export default function HomeView({ moving }) {
       const image = ctx.createImageData(home.width, home.height);
       const target = new Uint32Array(image.data.buffer);
       paint = () => {
-        home.frame(target, kept.frame, !moving);
+        home.frame(target, kept.frame, !moving, { ...radio.current, level: moving ? Math.min(1, radioLevel()) : 0.3 });
         ctx.putImageData(image, 0, 0);
       };
+      paintRef.current = paint;
       paint();
     };
     const observer = new ResizeObserver(fit);
@@ -60,7 +72,7 @@ export default function HomeView({ moving }) {
       observer.disconnect();
       clearInterval(timer);
     };
-  }, [part, moving]);
+  }, [part, moving, row, onFit]);
 
   return (
     <div ref={boxRef} aria-hidden="true" className="st-home-view">

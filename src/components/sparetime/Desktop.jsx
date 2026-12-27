@@ -119,7 +119,7 @@ export default function Desktop({ activeId = null, children }) {
         />
       }
       workspace={workspace}
-      bar={<SystemBar hint={hint} hideRadio={activeId === "radio"} onOpenClock={activeId === "clock" ? undefined : () => openProgram(programEntry("clock"), { view: "timers" })} />}
+      bar={<SystemBar hint={hint} hideRadio={!activeId || activeId === "radio"} onOpenClock={activeId === "clock" ? undefined : () => openProgram(programEntry("clock"), { view: "timers" })} />}
       library={activeId ? (
         <ProgramLibrary
           programs={programs}

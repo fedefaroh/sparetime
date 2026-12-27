@@ -760,8 +760,19 @@ button.st-score-row:hover { background: var(--st-hover); }
 .st-shelf-system { --st-glyph-size: 24px; display: grid; grid-template-columns: 1fr 1fr; padding-top: 4px; }
 .st-shelf-system .st-nav-item { min-height: var(--st-touch); justify-content: center; }
 
+.st-radio-dock { display: flex; min-width: 0; align-items: center; gap: 10px; }
+.st-radio-dock-key { min-width: 58px; min-height: 26px; flex: none; border-radius: var(--st-radius); background: var(--st-ink); padding: 0 8px; color: var(--st-nav); font-weight: 600; }
+.st-radio-dock-key:hover { background: var(--st-ink-soft); }
+@media (pointer: coarse) { .st-radio-dock-key { min-width: 72px; min-height: 44px; } }
+
+@media (max-width: 599px) {
+  /* The radio's row needs a little more room under the window. */
+  .st-machine[data-layout="home"]:has(.st-home-radio) { grid-template-rows: auto minmax(0, 53%) minmax(0, 1fr) auto; }
+  /* While Radio is in the bar, there's no room to say that all is well. */
+  .st-machine-bar:has(.st-radio-dock) .st-bar-rest { display: none; }
+}
 @media (max-width: 899px) {
-  /* Nothing is hovered on a phone, so at home the bar appears only for Radio. */
+  /* Nothing is hovered on a phone, so at home the bar appears only for a timer. */
   .st-machine[data-layout="home"] .st-machine-bar:not(:has(button)) { display: none; }
 }
 @media (min-width: 600px) and (max-width: 899px) and (min-height: 501px) {
@@ -1267,6 +1278,29 @@ button.st-score-row:hover { background: var(--st-hover); }
   inset: auto 18px 14px;
 }
 .st-home-wordmark { font-size: min(10.6cqi, 3.5rem); white-space: nowrap; }
+/* The radio on the sill, and its controls: a panel standing beside it, or a row over the wordmark. */
+.st-sill-radio { position: absolute; border-radius: var(--st-radius); }
+@media (hover: hover) { .st-sill-radio:hover { outline: 2px solid var(--st-display-text); } }
+.st-home-radio { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.st-home-radio-words { min-width: 0; flex: 1; text-align: left; }
+.st-home-radio-words:hover .st-home-radio-name { text-decoration: underline; text-underline-offset: 3px; }
+.st-home-radio-name { display: block; font-size: 16px; font-weight: 600; line-height: 1.3; }
+.st-home-radio-line { display: block; overflow: hidden; color: #c4c4c4; font-size: 14px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.st-home-radio-keys { display: flex; align-items: center; gap: 8px; }
+.st-home-radio-key { min-width: 44px; min-height: 44px; padding: 0 10px; border: 1px solid #6b6b6b; border-radius: var(--st-radius); color: var(--st-display-text); font-size: 15px; font-weight: 600; }
+.st-home-radio-key:hover { background: #2b2b2b; }
+.st-home-radio-key.is-main { min-width: 74px; border-color: var(--st-display-text); background: var(--st-display-text); color: var(--st-view); }
+.st-home-radio-key.is-main:hover { background: #d9d9d9; }
+.st-home-radio-volume { display: none; }
+.st-home-radio.is-panel { position: absolute; display: block; width: 236px; margin: 0; padding: 10px 14px 12px; border: 1px solid #545454; border-bottom: 0; border-radius: var(--st-radius) var(--st-radius) 0 0; background: var(--st-view); }
+.is-panel .st-home-radio-words { display: block; width: 100%; }
+.is-panel .st-home-radio-name { font-size: 17px; }
+.is-panel .st-home-radio-keys { margin-top: 8px; }
+@container (min-width: 880px) {
+  .st-home-radio.is-panel { width: clamp(372px, var(--to-middle), 460px); }
+  .st-home-radio-volume { display: flex; min-width: 0; flex: 1; align-items: center; gap: 8px; margin-left: 6px; font-size: 14px; }
+  .st-home-radio-volume input { width: 100%; min-width: 0; height: 44px; accent-color: var(--st-display-text); }
+}
 .st-home-line { margin-top: 6px; color: #c4c4c4; font-size: 15px; line-height: 1.45; }
 .st-home-link {
   min-height: 32px;

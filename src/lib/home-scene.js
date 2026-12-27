@@ -9,12 +9,13 @@ const WALL = 22;
 /**
  * How the view fits a space, in CSS pixels: how large one drawn pixel is, the
  * small arrangement for narrow spaces, and where the sill sits so the words
- * below it always have room.
+ * below it always have room. With `row`, a small space also keeps room under the
+ * sill for the radio's controls.
  */
-export function sceneSize(width, height) {
+export function sceneSize(width, height, row = false) {
   const small = width < 560;
-  const scale = small || height < 520 ? 2 : width >= 1600 ? 4 : 3;
-  const words = small ? 136 : Math.max(150, Math.min(230, height * 0.28));
+  const scale = width < 760 || height < 520 ? 2 : width >= 1600 ? 4 : 3;
+  const words = small ? (row ? 194 : 136) : Math.max(150, Math.min(230, height * 0.28));
   const h = Math.max(1, Math.ceil(height / scale));
   return { small, scale, width: Math.max(1, Math.ceil(width / scale)), height: h, sill: Math.max(Math.round(h * 0.3), Math.round((height - words) / scale)) };
 }
@@ -46,6 +47,9 @@ export function drawPlant(p, x, sill, pot, leaf) {
     p.line(x0, y0, x0 + a * 0.9, y0 + (b + 12) * 0.9, index % 2 ? pot : leaf);
   });
 }
+
+/** Where the radio stands: its left edge, in line with the wordmark under it. */
+export const radioAt = ({ small }) => (small ? 9 : 11);
 
 export function drawRadio(p, x, sill, edge, face, mesh) {
   p.line(x + 38, sill - 26, x + 48, sill - 42, edge);
@@ -93,12 +97,13 @@ export function drawHome({ width, height, sill, small }, part) {
   p.rect(0, sill, width, 1, 163);
   p.rect(0, sill + 1, width, small ? 2 : 3, 84);
   p.outdoors(0, sill, width, height - sill, false);
+  const radio = radioAt({ small });
+  drawRadio(p, radio, sill, night ? 84 : 13, night ? 30 : 84, night ? 122 : 204);
+  p.outdoors(radio - 1, sill - 27, 49, 27, false);
   if (small) return { picture: p, beacon, steam: drawMug(p, width - 24, sill, 204) };
   drawPlant(p, width - 62, sill, night ? 84 : 30, night ? 52 : 13);
   const steam = drawMug(p, width - 92, sill, part === "day" || part === "morning" ? 247 : 163);
-  drawRadio(p, 30, sill, night ? 84 : 13, night ? 30 : 84, night ? 122 : 204);
   p.outdoors(width - 94, sill - 40, 80, 40, false);
-  p.outdoors(28, sill - 27, 50, 27, false);
   return { picture: p, beacon, steam };
 }
 
@@ -107,7 +112,8 @@ const gray = (value) => (255 << 24) | (value << 16) | (value << 8) | value;
 /**
  * The living picture. `frame(target, n)` fills a Uint32Array with frame n: the still
  * picture, the rain over whatever is outdoors, the mast light and the mug's steam.
- * With `still` the rain hangs in place and the light stays on.
+ * With `still` the rain hangs in place and the light stays on. `radio` is what the radio
+ * is doing: { on, place, level }, its place on the dial and how loud it is from 0 to 1.
  */
 export function createHome(size, part) {
   const { picture, beacon, steam } = drawHome(size, part);
@@ -117,12 +123,15 @@ export function createHome(size, part) {
   const drops = Array.from({ length: Math.round((w * h) / 330) }, () => ({ x: (random() * w) | 0, y: random() * h, speed: 2.4 + random() * 2.2, long: 2 + ((random() * 3) | 0) }));
   const rain = gray(LIGHT[part].rain);
   const lamp = gray(247);
+  const x = radioAt(size);
+  const { sill } = size;
+  const lit = part === "day" || part === "morning" ? { off: 122, mesh: 163, wave: 232, spill: [247, 204] } : { off: 52, mesh: part === "night" ? 84 : 163, wave: 163, spill: [204, 163] };
   const vapor = gray(part === "day" || part === "morning" ? 232 : 122);
 
   return {
     width: w,
     height: h,
-    frame(target, n, still = false) {
+    frame(target, n, still = false, radio = null) {
       target.set(base);
       const time = still ? 0 : n;
       const put = (x, y, value) => {
@@ -137,6 +146,22 @@ export function createHome(size, part) {
       }
       for (let j = 0; j < 9; j += 1) {
         if ((j + (time >> 2)) % 3) put(Math.round(steam.x + Math.sin((j + time * 0.35) * 0.8) * 1.6), steam.y - j, vapor);
+      }
+      // The radio: its dial and needle, the speaker, and while it's on its light along the sill.
+      const on = Boolean(radio?.on);
+      for (let j = 0; j < 5; j += 1) for (let i = 0; i < 14; i += 1) put(x + 27 + i, sill - 21 + j, gray(on ? 247 : lit.off));
+      if (on) for (let i = 1; i < 14; i += 3) put(x + 27 + i, sill - 17, gray(122));
+      for (let j = 0; j < 5; j += 1) put(x + 28 + Math.round((radio?.place ?? 0) * 11), sill - 21 + j, gray(on ? 13 : 30));
+      const reach = 0.45 + (radio?.level ?? 0) * 0.5;
+      for (let j = 0; j < 16; j += 2) {
+        for (let i = (j & 2) / 2; i < 18; i += 2) {
+          const wave = on && Math.sin(time * 0.55 - Math.hypot(i - 8.5, j - 7.5) * 0.8) * 0.5 + 0.5 > 1 - reach;
+          put(x + 4 + i, sill - 22 + j, gray(wave ? 247 : on ? lit.wave : lit.mesh));
+        }
+      }
+      if (on) {
+        for (let i = 21; i < 47; i += 2) put(x + i, sill + 1, gray(lit.spill[0]));
+        for (let i = 26; i < 44; i += 2) put(x + i, sill + 2, gray(lit.spill[1]));
       }
     },
   };
