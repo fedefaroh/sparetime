@@ -2,21 +2,21 @@
 import { createDrive, step } from "./night-drive.js";
 import { createRecorder, ghostAt, record, secondsTo } from "./night-drive-ghost.js";
 import { findRoad } from "./night-drive-roads.js";
-import { trafficOf, worldOf } from "./night-drive-sky.js";
+import { hourOf, later, trafficOf, worldOf } from "./night-drive-sky.js";
 import { createTraffic, seeTraffic, stepTraffic } from "./night-drive-traffic.js";
 
 /**
  * `mode` is "clock", "friends" or "free". `car` is one of the six, or in Just Drive one from the Garage. `at` is where it sets off from; the clock always starts at the start.
  * `rivals` are remembered drives, [{ name, who, car, time, splits, notes }], and the first is the one to beat.
  * `parts` are your best times for the road's three parts, or null, for the clock.
- * `rules` are Just Drive's: { grip, gravity, traffic }.
+ * `time` is how late it is, one of the four. `rules` are Just Drive's: { grip, gravity, traffic, passing }.
  */
-export function createTrip({ mode, road = "hill", car: chosen, at = 0, weather = "rain", best = null, parts = null, rivals = [], rules = {} }) {
+export function createTrip({ mode, road = "hill", car: chosen, at = 0, time = "night", weather = "rain", best = null, parts = null, rivals = [], rules = {} }) {
   const timed = mode !== "free";
   const from = timed ? 0 : at;
   const car = timed && typeof chosen !== "string" ? "wren" : chosen; // built cars are only for Just Drive
   return {
-    mode, timed, best: timed ? best : null, rivals: timed ? rivals : [],
+    mode, timed, hour: hourOf(time), best: timed ? best : null, rivals: timed ? rivals : [],
     drive: createDrive(road, car, from, worldOf(weather, timed ? {} : rules)),
     traffic: timed ? [] : createTraffic(road, trafficOf(rules.traffic), from),
     recorder: timed ? createRecorder() : null, splits: [], time: null, topSpeed: 0,
@@ -32,6 +32,11 @@ export function changeWorld(trip, weather, rules) {
   trip.drive.world = worldOf(weather, rules);
   const count = trafficOf(rules.traffic);
   if (trip.traffic.length !== count) trip.traffic = createTraffic(trip.drive.road, count, trip.drive.at);
+}
+
+/** Just Drive: a sixtieth of a second of the night goes by, if you've let it. The hour you chose before setting off stays chosen. */
+export function passTime(trip, rules) {
+  if (!trip.timed && rules.passing && trip.drive.moved) trip.hour = later(trip.hour);
 }
 
 function partDone({ drive, splits, parts }) {

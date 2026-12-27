@@ -77,7 +77,7 @@ test("every road can be driven and drawn the other way, in about the same time",
       const drive = Object.assign(createDrive(back.id, "cab", at), { moved: true, ahead: 20, ticks: at });
       const camera = { ...createCamera(), air: airOf(TIMES[n % 4].id, WEATHERS[n % 5].id) };
       follow(camera, drive, true);
-      drawDrive(picture, drive, camera, { inside: n % 3 === 0 });
+      drawDrive(picture, drive, camera, { view: ["behind", "bonnet", "inside"][n % 3] });
       assert.ok(picture.level.every(Number.isFinite), `${id} ${at}`);
     }
   }
@@ -124,14 +124,19 @@ test("a drive you left waits where you were, in the car as it was", () => {
     const trip = createTrip({ mode: "free", road: roadId("coast", back), car, at: 700, weather: "fog", rules: { ...USUAL.rules, grip: "ice" } });
     for (let i = 0; i < 400; i += 1) stepTrip(trip, GO);
     trip.drive.lamps = [false, true];
+    trip.hour = 1.25;
     const left = parseLeft(leftText(trip, { time: "dawn", weather: "fog", rules: { ...USUAL.rules, grip: "ice" } }));
+    assert.equal(left.hour, 1.25);
     assert.deepEqual([left.road, left.back, left.time, left.weather, left.rules.grip, left.built?.plan], ["coast", back, "dawn", "fog", "ice", back ? plan.plan : undefined]);
-    const { drive } = carryOn(left);
+    const { drive, hour } = carryOn(left);
+    assert.equal(hour, 1.25, "as late as it was");
     assert.deepEqual([drive.at, drive.across, drive.travelled, drive.lamps, drive.ahead, drive.moved], [trip.drive.at, trip.drive.across, trip.drive.travelled, [false, true], 0, false]);
     assert.equal(drive.road, trip.drive.road);
     for (let i = 0; i < 120; i += 1) step(drive, GO);
     assert.ok(drive.travelled > trip.drive.travelled + 3, "and off you go");
   }
+  const early = leftText(createTrip({ mode: "free", road: "town", car: "wren", time: "late" }), { ...USUAL, time: "late" });
+  assert.deepEqual([/"hour":2,/.test(early), ...[early.replace('"hour":2,', ""), early.replace('"hour":2', '"hour":9')].map((raw) => parseLeft(raw).hour)], [true, 2, 2], "a drive left before hours were kept, or a damaged one, is at the hour you chose");
   const once = createTrip({ mode: "free", road: "town", car: "wren", at: 100, weather: "clear" });
   once.drive.at = 1624 * 2 + 50;
   assert.equal(parseLeft(leftText(once, USUAL)).at, 50, "however many times round");

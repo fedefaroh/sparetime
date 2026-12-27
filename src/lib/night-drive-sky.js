@@ -23,17 +23,32 @@ export const WEATHERS = listOf(WEATHER);
 export const isTime = (id) => typeof id === "string" && Object.hasOwn(TIME, id);
 export const isWeather = (id) => typeof id === "string" && Object.hasOwn(WEATHER, id);
 export const skyName = (time, weather) => `${TIME[time].name}, ${WEATHER[weather].name.toLowerCase()}`;
-export const timeAfter = (id) => TIMES[(TIMES.findIndex((time) => time.id === id) + 1) % TIMES.length].id;
+/** The night as a number: 0 is dusk, then night, the small hours, and 3 is first light. In between is in between. */
+export const hourOf = (id) => TIMES.findIndex((time) => time.id === id);
+export const LAST_HOUR = TIMES.length - 1;
+/** Which of the four it's nearest to. */
+export const timeAt = (hour) => TIMES[Math.round(hour)].id;
+const AN_HOUR = 60 * 60 * 4; // steps from one to the next, so about twelve minutes from dusk to first light
+/** The night a sixtieth of a second later. Once it's first light it stays. */
+export const later = (hour) => Math.min(LAST_HOUR, hour + 1 / AN_HOUR);
+/** How the sky is at an hour, lingering at each of the four on the way past. */
+function skyAt(hour) {
+  const from = Math.floor(hour);
+  const [a, b] = [TIME[TIMES[from].id], TIME[TIMES[Math.min(LAST_HOUR, from + 1)].id]];
+  const share = (hour - from) ** 2 * (3 - 2 * (hour - from));
+  const sky = Object.fromEntries(["top", "low", "eyes", "dark", "haze", "stars", "moon", "sun", "lit"].map((key) => [key, a[key] + (b[key] - a[key]) * share]));
+  return { ...sky, sunAt: (share < 0.5 ? a : b).sunAt, sunUp: Number(a.sun > 0) * (1 - share) + Number(b.sun > 0) * share };
+}
 
 const { top: TOP, low: LOW } = TIME.night;
-/** Everything the picture needs to know about the air, as plain numbers. */
+/** Everything the picture needs to know about the air, as plain numbers. `time` is one of the four, or an hour between them. */
 export function airOf(time = "night", weather = "rain") {
-  const [at, sky] = [TIME[time], WEATHER[weather]];
+  const [at, sky] = [skyAt(typeof time === "number" ? time : hourOf(time)), WEATHER[weather]];
   const through = (light, night) => (light > night ? night + (light - night) * sky.cover : light);
   return {
     top: through(at.top, TOP) + sky.thick * 0.3, low: through(at.low, LOW) + sky.thick * 0.55,
     dark: through(at.dark, TIME.night.dark) + sky.snow * 0.09, haze: through(at.haze, TIME.night.haze) + sky.thick * (0.6 + at.low),
-    eyes: at.eyes * (sky.clear < 90 ? 0.8 : 1), stars: at.stars * sky.open, moon: at.moon * sky.open, sun: at.sun * sky.cover, sunAt: at.sunAt, lit: at.lit,
+    eyes: at.eyes * (sky.clear < 90 ? 0.8 : 1), stars: at.stars * sky.open, moon: at.moon * sky.open, sun: at.sun * sky.cover, sunAt: at.sunAt, sunUp: at.sunUp, lit: at.lit,
     clear: sky.clear, wet: sky.wet, rain: sky.rain, snow: sky.snow, flash: sky.flash,
   };
 }

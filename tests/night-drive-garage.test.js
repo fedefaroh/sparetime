@@ -91,7 +91,7 @@ test("it draws in the Garage from every side, parked, from the side, and from be
     const drive = Object.assign(createDrive("coast", car, i * 90), { moved: true, ahead: 20, ticks: 60 });
     const camera = createCamera();
     follow(camera, drive, false);
-    for (const inside of [false, true]) drawDrive(p, drive, camera, { inside, radio: { on: false, name: "", dial: 0 } });
+    for (const view of ["behind", "bonnet", "inside"]) drawDrive(p, drive, camera, { view, radio: { on: false, name: "", dial: 0 } });
     assert.ok(p.level.every(Number.isFinite) && small.level.every(Number.isFinite), JSON.stringify(plan));
   });
 });

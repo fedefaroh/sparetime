@@ -52,9 +52,25 @@ const BODIES = {
 };
 export const BODY_IDS = Object.keys(BODIES);
 
-/** Draws one of the six by its id, or a car from the Garage. `eye`: { middle, horizon, reach, up }. `pose`: { x, z, ground, yaw, roll, pitch, steer, light, braking, reversing, lamps, dark, tick }. `dark` leaves its lamps off. */
+const bodyOf = (car) => (typeof car === "string" ? BODIES[car] : car.body);
+/** Where to look out over a car's bonnet from: so many metres behind its middle, and up. */
+export function seatOver(car) {
+  const { cabin } = bodyOf(car);
+  const [front, belt] = cabin.at(-1);
+  return { back: 1.3 - front, up: belt + 0.58 };
+}
+/** The outline of what's in front of a place along the car. */
+function ahead(lower, from) {
+  const top = lower.filter(([, up], i) => i > 1 && up > lower[0][1]);
+  const after = top.findIndex(([forward]) => forward > from);
+  const [[a, low], [b, high]] = [top[after - 1], top[after]];
+  return [[from, lower[0][1]], [from, low + ((high - low) * (from - a)) / (b - a)], ...lower.slice(lower.indexOf(top[after]))];
+}
+
+/** Draws one of the six by its id, or a car from the Garage. `eye`: { middle, horizon, reach, up }. `pose`: { x, z, ground, yaw, roll, pitch, steer, light, braking, reversing, lamps, dark, tick }. `dark` leaves its lamps off. `over` draws only the bonnet, seen from that many metres behind the middle. */
 export function drawBody(p, car, eye, pose) {
-  const body = typeof car === "string" ? BODIES[car] : car.body;
+  const whole = bodyOf(car);
+  const body = pose.over === undefined ? whole : { ...whole, lower: ahead(whole.lower, 0.16 - pose.over) };
   const { x: carX, z: carZ, ground, yaw, roll, pitch, light } = pose;
   const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
   const place = ([right, up, forward], still = false) => {
@@ -100,7 +116,7 @@ export function drawBody(p, car, eye, pose) {
   const sill = lower[0][1];
   const badge = (sill + belt) / 2 + 0.02;
   const disc = body.fitted ? 0.27 : 0.23; // the round patch the number is painted on
-  flat([[-half - 0.1, 0, rear - 0.04], [half + 0.1, 0, rear - 0.04], [half + 0.12, 0, nose + 0.12], [-half - 0.12, 0, nose + 0.12]], 0.03, true);
+  if (pose.over === undefined) flat([[-half - 0.1, 0, rear - 0.04], [half + 0.1, 0, rear - 0.04], [half + 0.12, 0, nose + 0.12], [-half - 0.12, 0, nose + 0.12]], 0.03, true);
   const { tread = 0.09, rim } = body;
   const wheel = (right, forward, turn, tone) => {
     const [ts, tc] = [Math.sin(turn), Math.cos(turn)];
@@ -132,8 +148,27 @@ export function drawBody(p, car, eye, pose) {
   const fit = (when) => body.fitted && drawFittings(when, p, body, { flat, solid, extrude, beside, seen, place, pose, paint, half, belt, top, sill, rear, nose, near, seenSide, frontOn, metre: eye.reach / carZ });
   const frontOn = Math.cos(yaw) * carZ + Math.sin(yaw) * carX < 0;
   const tone = (base) => ([, up, back]) => 0.03 + base * (0.5 + Math.max(0, up) * 0.75 + Math.max(0, -back) * 0.3);
-  fit("behind");
-  solid(extrude(body.lower, half, half - 0.02), [0, (sill + belt) / 2, 0], tone(paint));
+  if (pose.over === undefined) fit("behind");
+  solid(extrude(body.lower, half, half - 0.02), [0, (sill + belt) / 2, pose.over === undefined ? 0 : (rear + nose) / 2], pose.over === undefined ? tone(paint) : (normal) => {
+    // Whatever light there is lies along the far end of it.
+    const shade = tone(paint)(normal);
+    const [far, near] = [seen(place([0, belt, nose]))[1], p.height];
+    return (_, y) => shade * (1.05 - 0.35 * Math.max(0, Math.min(1, (y - far) / (near - far || 1))));
+  });
+  if (pose.over !== undefined) {
+    // The pressed lines along it, the light on its front edge, and whatever's painted or fitted there.
+    const run = body.lower.slice(1, -2);
+    const line = (from, to, value) => run.slice(1).forEach(([forward, up], i) => flat([[from, run[i][1] + 0.004, run[i][0]], [to, run[i][1] + 0.004, run[i][0]], [to, up + 0.004, forward], [from, up + 0.004, forward]], value));
+    for (const side of [-1, 1]) {
+      line(side * (half - 0.03), side * half, paint * 1.7 + 0.08);
+      line(side * half * 0.62 - 0.012, side * half * 0.62 + 0.012, paint * 0.45);
+      if (body.stripe || body.fitted?.stripe) line(side * 0.17 - 0.07, side * 0.17 + 0.07, paint > 0.4 * (0.35 + light) ? 0.03 : 0.85 * (0.35 + light));
+    }
+    const [edge, rise] = run.at(-1);
+    flat([[-half, rise + 0.005, edge - 0.05], [half, rise + 0.005, edge - 0.05], [half, rise + 0.005, edge], [-half, rise + 0.005, edge]], paint * 1.7 + 0.08);
+    fit("before the cabin");
+    return;
+  }
   // The side that's turned to you: its arches, its door, and the wheels standing in front of the paint.
   if (seenSide) {
     for (const forward of body.axles) beside(Array.from({ length: 9 }, (_, i) => [forward + Math.cos((i / 8) * Math.PI) * (tyre + 0.1), tyre + Math.sin((i / 8) * Math.PI) * (tyre + 0.1)]), 0.02);

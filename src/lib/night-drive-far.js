@@ -85,10 +85,12 @@ export function drawFar(p, { middle, horizon, reach, g }, facing, drive, still, 
   if (moon !== null) {
     const [y, r] = [horizon * 0.34, 8.5 * g];
     p.glow(moon, y, 62 * g, 0.3 * air.moon);
-    p.disc(moon, y, r, 0.93 * air.moon);
-    for (const [dx, dy, size, tone] of [[-0.35, -0.2, 0.26, 0.74], [0.25, 0.3, 0.2, 0.78], [0.35, -0.35, 0.15, 0.8], [-0.15, 0.5, 0.14, 0.76]]) p.disc(moon + dx * r, y + dy * r, size * r, tone * air.moon);
+    const behind = mix(air.top, air.low, (y / (horizon + 4)) ** 1.6); // so a moon that's only half there is never darker than the sky
+    p.disc(moon, y, r, mix(behind, 0.93, air.moon));
+    for (const [dx, dy, size, tone] of [[-0.35, -0.2, 0.26, 0.74], [0.25, 0.3, 0.2, 0.78], [0.35, -0.35, 0.15, 0.8], [-0.15, 0.5, 0.14, 0.76]]) p.disc(moon + dx * r, y + dy * r, size * r, mix(behind, tone, air.moon));
   }
-  if (sun !== null && air.sun > 0.2 && sunAt !== null) p.disc(sun, horizon - 1.5 * g, 5.5 * g, 0.98);
+  // It goes down behind the hills, and comes up from behind them.
+  if (sun !== null && air.sunUp > 0.05 && air.sun > 0.2 * air.sunUp && sunAt !== null) p.disc(sun, horizon + (13 * (1 - air.sunUp) - 1.5) * g, 5.5 * g, 0.98);
 
   // Clouds in long streaks: lit from below by a low sun, or along their edges by the moon.
   const drift = still ? 0 : drive.ticks * 0.012;

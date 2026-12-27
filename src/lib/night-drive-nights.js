@@ -4,7 +4,7 @@ import { CARS } from "./night-drive.js";
 import { buildCar, parsePlan, tidyCarName } from "./night-drive-garage.js";
 import { ROADS, findRoad, nameAt, roadId } from "./night-drive-roads.js";
 import { parseRules } from "./night-drive-saved.js";
-import { TIMES, WEATHERS, isTime, isWeather } from "./night-drive-sky.js";
+import { LAST_HOUR, TIMES, WEATHERS, hourOf, isTime, isWeather } from "./night-drive-sky.js";
 import { createTrip } from "./night-drive-trip.js";
 
 export const NIGHT_DRIVE_NIGHTS_KEY = "sparetime.night-drive.nights";
@@ -67,14 +67,14 @@ export const elsewhere = ({ road }, chance = Math.random) => ({
 });
 
 /** A drive as it is now, to go on with another day: where you are, not how fast. A car from the Garage is kept as it was that night. */
-export function leftText({ drive }, { time, weather, rules }) {
+export function leftText({ drive, hour }, { time, weather, rules }) {
   const { road, car, at, across, travelled, lamps } = drive;
   return JSON.stringify({
-    version: 1, road: road.replace(/-back$/, ""), back: road.endsWith("-back"), at: at % findRoad(road).length, across, travelled, lamps, time, weather, rules,
+    version: 1, road: road.replace(/-back$/, ""), back: road.endsWith("-back"), at: at % findRoad(road).length, across, travelled, lamps, time, hour, weather, rules,
     ...(typeof car === "string" ? { car } : { car: "wren", garage: { id: car.id, name: car.name, plan: car.plan } }),
   });
 }
-/** The drive you left, or null: { ...the night it was, car: one of the six or one from the Garage, at, across, travelled, lamps }. */
+/** The drive you left, or null: { ...the night it was, car: one of the six or one from the Garage, at, across, travelled, lamps, hour }. */
 export function parseLeft(raw) {
   const saved = readJson(raw);
   const night = saved?.version === 1 ? parseNight(saved) : null;
@@ -82,11 +82,13 @@ export function parseLeft(raw) {
   if (!night || ![saved.at, saved.across, saved.travelled].every(Number.isFinite) || saved.at < 0 || saved.at >= long || Math.abs(saved.across) > 7 || saved.travelled < 0) return null;
   const { garage } = saved;
   const built = isId(garage?.id) && garage.plan && typeof garage.plan === "object" ? { id: garage.id, name: tidyCarName(garage.name) || "Your car", plan: parsePlan(garage.plan) } : null;
-  return { ...night, built, at: saved.at, across: saved.across, travelled: saved.travelled, lamps: [saved.lamps?.[0] !== false, saved.lamps?.[1] !== false] };
+  const hour = Number.isFinite(saved.hour) && saved.hour >= 0 && saved.hour <= LAST_HOUR ? saved.hour : hourOf(night.time);
+  return { ...night, built, hour, at: saved.at, across: saved.across, travelled: saved.travelled, lamps: [saved.lamps?.[0] !== false, saved.lamps?.[1] !== false] };
 }
 /** Back out where you were, standing still. */
-export function carryOn({ road, back, car, built, at, across, travelled, lamps, weather, rules }) {
-  const trip = createTrip({ mode: "free", road: roadId(road, back), car: built ? buildCar(built) : car, at, weather, rules });
+export function carryOn({ road, back, car, built, at, across, travelled, lamps, time, hour, weather, rules }) {
+  const trip = createTrip({ mode: "free", road: roadId(road, back), car: built ? buildCar(built) : car, at, time, weather, rules });
+  trip.hour = hour;
   Object.assign(trip.drive, { across, travelled, lamps: [...lamps] });
   return trip;
 }

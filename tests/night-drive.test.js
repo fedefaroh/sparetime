@@ -18,7 +18,7 @@ import { createRecorder, ghostAt, packDrive, record, secondsTo, unpackDrive } fr
 import { drawParked, drawSide } from "../src/lib/night-drive-parked.js";
 import { changeWorld, createTrip, gapNow, othersOf, stepTrip, toBeat } from "../src/lib/night-drive-trip.js";
 import { addGhost, addTime, bestOf, drivesText, findGhost, gapText, gapTo, hasTime, keepDrive, keptDrive, matchText, parseDrives, parseMatch, quickestOn, timeText } from "../src/lib/night-drive-saved.js";
-import { GRAVITIES, GRIPS, TIMES, WEATHERS, airOf, easeAir, lightningAt, timeAfter, worldOf } from "../src/lib/night-drive-sky.js";
+import { GRAVITIES, GRIPS, TIMES, WEATHERS, airOf, easeAir, lightningAt, worldOf } from "../src/lib/night-drive-sky.js";
 import { PACERS, paceRound } from "../src/lib/night-drive-pace.js";
 import { createTraffic, seeTraffic, stepTraffic } from "../src/lib/night-drive-traffic.js";
 import { addTurn, createMatch, namesProblem, nextTurn, parsePlayers, rivalsIn, standings, tidyName } from "../src/lib/night-drive-friends.js";
@@ -227,17 +227,17 @@ test("backing over the line and crossing it again isn't a time round", () => {
   assert.equal(drive.laps, 1);
 });
 
-test("it can be drawn anywhere on the road, at any size, from behind and from inside", () => {
+test("it can be drawn anywhere on the road, at any size, from behind, over the bonnet and from inside", () => {
   const radio = { on: true, name: "Night Train", dial: 0.3 };
   for (const [width, height] of [[320, 180], [172, 270], [420, 130]]) {
     const picture = new Light(width, height);
     for (let place = 0; place < HILL.length; place += 212) {
-      for (const inside of [false, true]) {
+      for (const view of ["behind", "bonnet", "inside"]) {
         const drive = at(place, { ahead: 25, facing: (place % 7) / 5 - 0.6, across: 4, slide: 1, spray: 1 });
         const camera = createCamera();
         follow(camera, drive, false);
-        drawDrive(picture, drive, camera, { inside, radio });
-        assert.ok(picture.level.every(Number.isFinite), `${place} ${inside}`);
+        drawDrive(picture, drive, camera, { view, radio });
+        assert.ok(picture.level.every(Number.isFinite), `${place} ${view}`);
       }
     }
   }
@@ -267,7 +267,7 @@ test("the road can be read at night, with or without lamps", () => {
       const camera = { ...createCamera(), air: airOf(time, "clear") };
       follow(camera, drive, true);
       const picture = new Light(320, 180);
-      drawDrive(picture, drive, camera, { still: true, bare: true });
+      drawDrive(picture, drive, camera, { still: true, shown: "nothing" });
       for (const row of [92, 100, 110]) for (let x = 130; x < 190; x += 1) [lane, count] = [lane + Math.min(1, picture.level[row * 320 + x]), count + 1];
     }
     assert.ok(lane / count > 0.2, `${road.id} ${time}: ${lane / count}`);
@@ -409,9 +409,9 @@ test("the other car is drawn, hidden by what's in the way, and never when it's b
     const here = at(place, { ahead: 10 });
     const eye = createCamera();
     follow(eye, here, true);
-    for (const inside of [false, true]) {
+    for (const view of ["behind", "bonnet", "inside"]) {
       const picture = new Light(160, 90);
-      drawDrive(picture, here, eye, { still: true, inside, others: [{ car: "parcel", at: place + (place % 61), across: 1, facing: 0, name: "Sam" }, { car: "cab", at: place + 3, across: -2, facing: Math.PI }] });
+      drawDrive(picture, here, eye, { still: true, view, others: [{ car: "parcel", at: place + (place % 61), across: 1, facing: 0, name: "Sam" }, { car: "cab", at: place + 3, across: -2, facing: Math.PI }] });
       assert.ok(picture.level.every(Number.isFinite), `${place}`);
     }
   }
@@ -419,13 +419,13 @@ test("the other car is drawn, hidden by what's in the way, and never when it's b
 
 test("times are kept for each road, car and weather when they're better, and damaged ones are left out", () => {
   const none = parseDrives(null);
-  assert.deepEqual([none.inside, none.car, none.road, none.time, none.weather, none.beside, hasTime(none)], [false, "wren", "hill", "night", "rain", "best", false]);
+  assert.deepEqual([none.view, none.car, none.road, none.time, none.weather, none.beside, hasTime(none)], ["behind", "wren", "hill", "night", "rain", "best", false]);
   const first = addTime(none, "hill", "cab", "snow", 120_400, [30_000, 60_000, 90_000]);
   assert.deepEqual(bestOf(first, "hill", "cab", "snow"), { time: 120_400, splits: [30_000, 60_000, 90_000] });
   assert.deepEqual([bestOf(first, "hill", "cab", "rain"), bestOf(first, "town", "cab", "snow")], [null, null]);
   assert.equal(addTime(first, "hill", "cab", "snow", 121_000), first);
   assert.equal(addTime(first, "hill", "wren", "rain", 900), first, "nobody does it in a second");
-  const more = { ...addTime(first, "hill", "wren", "clear", 110_000), inside: true, road: "coast", weather: "fog", rules: { ...none.rules, gravity: "moon", passing: true }, rounds: 3 };
+  const more = { ...addTime(first, "hill", "wren", "clear", 110_000), view: "bonnet", shown: "speed", road: "coast", weather: "fog", rules: { ...none.rules, gravity: "moon", passing: true }, rounds: 3 };
   assert.deepEqual(parseDrives(drivesText(more)), more);
   assert.deepEqual(quickestOn(more, "hill"), { road: "hill", car: "wren", weather: "clear", time: 110_000 });
   const damaged = parseDrives('{"version":3,"car":"toString","road":"moon","time":7,"weather":"constructor","beside":"x","rules":{"grip":"toString"},"players":7,"rounds":9,"best":{"hill/cab/rain":{"time":99999,"splits":[9,5,7]},"hill/cab/x":{"time":99999},"hill/wren/rain/x":{"time":99999},"town/wren/fog":{"time":-4}}}');
@@ -438,6 +438,7 @@ test("times are kept for each road, car and weather when they're better, and dam
 
 test("times from before are still yours: they were all in the rain", () => {
   assert.deepEqual(parseDrives('{"version":1,"inside":true,"best":{"hill":119567}}').best, { "hill/wren/rain": { time: 119_567, splits: null } });
+  assert.deepEqual(['{"version":3,"inside":true}', '{"version":3,"inside":false}', '{"version":3,"inside":true,"view":"bonnet"}', '{"version":3,"view":"moon","shown":7}'].map((raw) => parseDrives(raw).view), ["inside", "behind", "bonnet", "behind"]);
   const two = parseDrives('{"version":2,"car":"cab","alone":true,"best":{"hill":{"cab":{"time":120400,"splits":[30000,60000,90000]},"wren":null}}}');
   assert.deepEqual([two.car, two.beside, two.best], ["cab", "nobody", { "hill/cab/rain": { time: 120_400, splits: [30_000, 60_000, 90_000] } }]);
 });
@@ -475,7 +476,7 @@ test("every road under every sky can be drawn", () => {
       const drive = Object.assign(createDrive(road.id, "badger", place), { moved: true, ahead: 20, ticks: place * 3, spray: 1 });
       const camera = { ...createCamera(), air: airOf(time, weather) };
       follow(camera, drive, false);
-      drawDrive(picture, drive, camera, { inside: place % 2 === 1, bare: true });
+      drawDrive(picture, drive, camera, { view: place % 2 === 1 ? "inside" : "behind", shown: "nothing" });
       assert.ok(picture.level.every(Number.isFinite), `${road.id} ${time} ${weather} ${place}`);
     }
   }
@@ -494,7 +495,6 @@ test("the weather comes in, not on, and lightning stays where it struck", () => 
   for (const key of Object.keys(goal)) assert.ok(Math.abs(air[key] - goal[key]) < 0.01 * Math.max(1, goal[key]), key);
   const strikes = Array.from({ length: 60 * 60 }, (_, tick) => lightningAt(tick)).filter((bolt) => bolt?.since === 0).length;
   assert.ok(strikes >= 5 && strikes <= 14, `${strikes} in a minute`);
-  assert.equal(TIMES.reduce((time) => timeAfter(time), "dusk"), "dusk");
 });
 
 test("wet, snow, ice and the Moon all take longer to stop on, and the dry less", () => {
@@ -628,7 +628,7 @@ test("the town draws the same way twice, everywhere along it", () => {
         const drive = createDrive("town", "wren", at);
         const camera = { ...createCamera(), air: airOf(time, weather) };
         follow(camera, drive, true);
-        drawDrive(picture, drive, camera, { still: true, bare: true });
+        drawDrive(picture, drive, camera, { still: true, shown: "nothing" });
         return picture.level;
       });
       assert.ok(one.every(Number.isFinite), `${time} ${weather} ${at}`);
@@ -658,7 +658,7 @@ test("the hill draws the same way twice, everywhere along it", () => {
         const drive = createDrive("hill", "wren", at);
         const camera = { ...createCamera(), air: airOf(time, weather) };
         follow(camera, drive, true);
-        drawDrive(picture, drive, camera, { still: true, bare: true });
+        drawDrive(picture, drive, camera, { still: true, shown: "nothing" });
         return picture.level;
       });
       assert.ok(one.every(Number.isFinite), `${time} ${weather} ${at}`);
@@ -683,7 +683,7 @@ test("the forest has different woods, and no branch hides the road", () => {
     const drive = createDrive("forest", "wren", at);
     const camera = { ...createCamera(), air: airOf(time, weather) };
     follow(camera, drive, true);
-    drawDrive(picture, drive, camera, { still: true, bare: true });
+    drawDrive(picture, drive, camera, { still: true, shown: "nothing" });
     assert.ok(picture.level.every(Number.isFinite), `${time} ${weather} ${at}`);
     return picture.level;
   };

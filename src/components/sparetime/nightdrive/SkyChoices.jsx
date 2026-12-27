@@ -1,5 +1,6 @@
 import Choice from "@/components/sparetime/game/Choice";
 import ViewButton from "@/components/sparetime/nightdrive/View";
+import { SHOWN } from "@/lib/night-drive-saved";
 import { GRAVITIES, GRIPS, TIMES, TRAFFIC, WEATHERS } from "@/lib/night-drive-sky";
 
 const names = (list) => list.map(([id, name]) => [id, name]);
@@ -36,6 +37,9 @@ export function SkyGrid({ road, car, time, weather, onChange }) {
   );
 }
 
+/** How much is written on the screen while you're out in Just Drive. */
+export const ShownChoice = ({ shown, onChange }) => <Choice label="On the screen" options={SHOWN} value={shown} onChange={(id) => onChange({ shown: id })} />;
+
 /** Just Drive's own rules. `onChange` is given the one that changed. */
 export function RuleChoices({ rules, onChange }) {
   return (
@@ -43,7 +47,8 @@ export function RuleChoices({ rules, onChange }) {
       <Choice label="Other cars" options={names(TRAFFIC)} value={rules.traffic} onChange={(traffic) => onChange({ traffic })} />
       <Choice label="Grip" options={names(GRIPS)} value={rules.grip} onChange={(grip) => onChange({ grip })} />
       <Choice label="Gravity" options={names(GRAVITIES)} value={rules.gravity} onChange={(gravity) => onChange({ gravity })} />
-      <Choice label="The time" options={[[false, "Stays where it is"], [true, "Goes by"]]} value={rules.passing} onChange={(passing) => onChange({ passing })} />
+      <Choice label="The time" options={[[false, "Stays where it is"], [true, "Goes by slowly"]]} value={rules.passing} onChange={(passing) => onChange({ passing })} />
+      {rules.passing ? <p className="text-[15px] text-[var(--st-ink-soft)]">Dusk to first light is about twelve minutes of driving. Then it stays light.</p> : null}
     </div>
   );
 }

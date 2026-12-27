@@ -29,7 +29,7 @@ export default function Picture({ car, road = null, at = null, time, weather }) 
   const draw = useCallback(() => {
     const context = canvasRef.current?.getContext("2d");
     if (!context) return;
-    if (scene) drawDrive(picture, { ...scene.drive, ticks: tick.current }, scene.camera, { still: reduceMotion, bare: true });
+    if (scene) drawDrive(picture, { ...scene.drive, ticks: tick.current }, scene.camera, { still: reduceMotion, shown: "nothing" });
     else drawParked(picture, carOf(car), { tick: tick.current, still: reduceMotion, air });
     picture.show(context);
   }, [picture, scene, car, air, reduceMotion]);

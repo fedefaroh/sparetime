@@ -16,8 +16,8 @@ import { NIGHT_DRIVE_LEFT_KEY, NIGHT_DRIVE_NIGHTS_KEY, carryOn, leftText, nights
 import { PACERS, paceRound } from "@/lib/night-drive-pace";
 import { findRoad, roadId } from "@/lib/night-drive-roads";
 import {
-  NIGHT_DRIVE_GHOSTS_KEY, NIGHT_DRIVE_KEY, NIGHT_DRIVE_MATCH_KEY, addGhost, addRound, bestOf, bestParts, drivesText, findGhost, hasTime, keepDrive, keptDrive,
-  matchText, parseDrives, parseMatch, roundName,
+  SHOWN, VIEWS, NIGHT_DRIVE_GHOSTS_KEY, NIGHT_DRIVE_KEY, NIGHT_DRIVE_MATCH_KEY, addGhost, addRound, bestOf, bestParts, drivesText, findGhost, hasTime, keepDrive, keptDrive,
+  matchText, nextOf, parseDrives, parseMatch, roundName,
 } from "@/lib/night-drive-saved";
 import { worldOf } from "@/lib/night-drive-sky";
 import { createTrip } from "@/lib/night-drive-trip";
@@ -123,7 +123,7 @@ export default function NightDriveProgram() {
       const kept = rememberCar(now, taken.id, Date.now());
       if (kept !== now) saveGarage(kept);
     }
-    const trip = createTrip({ mode: chosen, road: clock ? road : way.id, car: clock ? now.car : car ?? now.car, at: way.starts[start], weather, rules, best: clock ? bestOf(now, road, now.car, weather) : null, parts: clock ? bestParts(now, road, now.car, weather) : null, rivals: clock ? besideYou(now) : [] });
+    const trip = createTrip({ mode: chosen, road: clock ? road : way.id, car: clock ? now.car : car ?? now.car, at: way.starts[start], time, weather, rules, best: clock ? bestOf(now, road, now.car, weather) : null, parts: clock ? bestParts(now, road, now.car, weather) : null, rivals: clock ? besideYou(now) : [] });
     goOut({ mode: chosen, trip, sky: { time, weather } });
   };
   /** Back to the drive you left, in the car it was, with that night's sky and rules. */
@@ -134,7 +134,7 @@ export default function NightDriveProgram() {
   };
   const setOffNext = (now) => {
     const { road, time, weather, players } = now;
-    const trip = createTrip({ mode: "friends", road, car: players[nextTurn(now).player].car, weather, rivals: rivalsIn(now) });
+    const trip = createTrip({ mode: "friends", road, car: players[nextTurn(now).player].car, time, weather, rivals: rivalsIn(now) });
     goOut({ mode: "friends", trip, match: now, sky: { time, weather } });
   };
   const keepMatch = (next) => {
@@ -219,12 +219,14 @@ export default function NightDriveProgram() {
           key={at.number}
           trip={at.trip}
           startPaused={at.resumed}
-          inside={drives.inside}
-          sky={mode === "free" ? drives : at.sky}
+          view={drives.view}
+          shown={mode === "free" ? drives.shown : "all"}
+          weather={mode === "free" ? drives.weather : at.sky.weather}
           rules={drives.rules}
           driver={mode === "friends" ? match.players[nextTurn(match).player].name : null}
           {...buttons()}
-          onView={() => choose({ inside: !drives.inside })}
+          onView={() => choose({ view: nextOf(VIEWS, drives.view) })}
+          onShown={() => choose({ shown: nextOf(SHOWN, drives.shown) })}
           onFinish={finish}
           onChange={choose}
         />

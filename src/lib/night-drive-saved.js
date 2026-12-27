@@ -62,6 +62,14 @@ export const parseRules = (saved) => ({
   grip: rule(GRIPS, saved?.grip) ?? "usual", gravity: rule(GRAVITIES, saved?.gravity) ?? "usual", traffic: rule(TRAFFIC, saved?.traffic) ?? "some", passing: saved?.passing === true,
 });
 
+/** Where you can drive from: [id, name]. */
+export const VIEWS = Object.freeze([["behind", "Behind"], ["bonnet", "Bonnet"], ["inside", "Inside"]]);
+/** What Just Drive writes on the screen: [id, name]. */
+export const SHOWN = Object.freeze([["all", "Everything"], ["speed", "Just the speed"], ["nothing", "Nothing"]]);
+/** The next one round of either. */
+export const nextOf = (list, id) => list[(list.findIndex(([each]) => each === id) + 1) % list.length][0];
+const oneOf = (list, id) => list.some(([each]) => each === id);
+
 const BESIDE = ["best", ...PACERS.map(({ id }) => id), "nobody"];
 /** Everything as it was left, with anything missing or damaged put right. `best` is { "hill/wren/rain": { time, splits } }, and `parts` the best of each part, { "hill/wren/rain": [ms, ms, ms] }. */
 export function parseDrives(raw) {
@@ -74,7 +82,8 @@ export function parseDrives(raw) {
   }
   const parts = Object.fromEntries(Object.entries(saved?.parts ?? {}).filter(([name, value]) => splitName(name) && parseParts(value)));
   return {
-    inside: saved?.inside === true,
+    view: oneOf(VIEWS, saved?.view) ? saved.view : saved?.inside === true ? "inside" : "behind", // there were only two at first
+    shown: oneOf(SHOWN, saved?.shown) ? saved.shown : "all",
     car: typeof saved?.car === "string" && Object.hasOwn(CARS, saved.car) ? saved.car : "wren",
     built: Number.isSafeInteger(saved?.built) && saved.built > 0 ? saved.built : null, // the car from the Garage you last took out in Just Drive
     road: ROADS.some(({ id }) => id === saved?.road) ? saved.road : "hill",

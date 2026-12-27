@@ -5,9 +5,9 @@ import { Light } from "./night-drive-light";
 const [TALL, TIMES_LARGER] = [360, 3];
 
 /** `width` is how many times wider than tall. Resolves once the file is on its way; throws if it can't be made. */
-export async function savePicture({ drive, camera, inside, others, radio, width, name }) {
+export async function savePicture({ drive, camera, view, others, radio, width, name }) {
   const picture = new Light(Math.round(TALL * Math.min(2.4, Math.max(0.5, width))), TALL);
-  drawDrive(picture, drive, camera, { inside, others, radio, bare: true });
+  drawDrive(picture, drive, camera, { view, others, radio, shown: "nothing" });
   const small = document.createElement("canvas");
   [small.width, small.height] = [picture.width, picture.height];
   picture.show(small.getContext("2d"));

@@ -12,7 +12,7 @@ export function View({ road, at = null, time, weather, car }) {
   useEffect(() => {
     const picture = new Light(WIDTH, HEIGHT);
     const { drive, camera } = sceneOf(road, car, at ?? findRoad(road).view, airOf(time, weather));
-    drawDrive(picture, { ...drive, ticks: 200 }, camera, { still: true, bare: true });
+    drawDrive(picture, { ...drive, ticks: 200 }, camera, { still: true, shown: "nothing" });
     picture.show(ref.current.getContext("2d"));
   }, [road, at, time, weather, car]);
   return <canvas ref={ref} width={WIDTH} height={HEIGHT} aria-hidden="true" className="block w-full border-b border-[var(--st-line)] bg-[#0d0d0d]" style={{ imageRendering: "pixelated" }} />;

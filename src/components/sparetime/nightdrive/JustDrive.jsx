@@ -2,7 +2,7 @@ import { useState } from "react";
 import { CarAbout, CarGrid } from "@/components/sparetime/nightdrive/CarGrid";
 import Picture from "@/components/sparetime/nightdrive/Picture";
 import RoadGrid from "@/components/sparetime/nightdrive/RoadGrid";
-import { RuleChoices, SkyGrid } from "@/components/sparetime/nightdrive/SkyChoices";
+import { RuleChoices, ShownChoice, SkyGrid } from "@/components/sparetime/nightdrive/SkyChoices";
 import Tabs from "@/components/sparetime/nightdrive/Tabs";
 import ViewButton from "@/components/sparetime/nightdrive/View";
 import { CARS, carOf } from "@/lib/night-drive";
@@ -169,7 +169,12 @@ export default function JustDrive({ drives, nights, left, garage, mine, onChange
             <CarAbout car={car} />
           </>
         ) : null}
-        {tab === "rules" ? <RuleChoices rules={rules} onChange={(part) => change({ rules: { ...rules, ...part } })} /> : null}
+        {tab === "rules" ? (
+          <>
+            <RuleChoices rules={rules} onChange={(part) => change({ rules: { ...rules, ...part } })} />
+            <ShownChoice shown={drives.shown} onChange={onChange} />
+          </>
+        ) : null}
       </div>
     </section>
   );

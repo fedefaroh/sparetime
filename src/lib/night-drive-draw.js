@@ -1,6 +1,6 @@
 // The road at night, as it's seen from behind the car or from the seat. Light comes from the
 // headlamps, the lamps by the houses, and very little else. No React.
-import { drawBody } from "./night-drive-body.js";
+import { drawBody, seatOver } from "./night-drive-body.js";
 import { drawDash } from "./night-drive-dash.js";
 import { drawField, fieldTone, planField } from "./night-drive-airfield.js";
 import { cragTop, drawCrag, drawSummit } from "./night-drive-mountain.js";
@@ -59,8 +59,11 @@ export function follow(camera, drive, still) {
   camera.shake = still ? 0 : Math.max(camera.shake * 0.86, rough, drive.knock > KNOCK ? Math.min(5, drive.knock * 0.5) : 0);
 }
 
-/** Draws one frame into `p`. `look`: { inside, still, radio, others: [{ car, at, across, facing, faint, name }] }. `bare` leaves out the numbers. */
-export function drawDrive(p, drive, camera, { inside = false, still = false, radio = null, others = [], bare = false } = {}) {
+/** Draws one frame into `p`. `view` is "behind", "bonnet" or "inside". `others` are [{ car, at, across, facing, faint, name }].
+ * `shown` is what's written over the picture: "all" (the speed and the climb), "speed" or "nothing". */
+export function drawDrive(p, drive, camera, { view = "behind", still = false, radio = null, others = [], shown = "all" } = {}) {
+  const [inside, over] = [view === "inside", view === "bonnet"];
+  const riding = inside || over; // the camera goes with the car, not after it
   const { width, height, level } = p;
   const { air } = camera;
   const road = findRoad(drive.road);
@@ -70,15 +73,19 @@ export function drawDrive(p, drive, camera, { inside = false, still = false, rad
   // How many times finer than 320 by 180 the picture is. Everything measured in pixels grows with it.
   const g = Math.max(1, Math.sqrt((width * height) / 57600));
   const wide = g * Math.min(1.25, Math.sqrt(width / g / 320), (height / g / 180) * 1.05);
-  const reach = (inside ? 186 : 174 - (still ? 0 : Math.min(26, speed * 0.5))) * wide;
+  const reach = (riding ? 186 : 174 - (still ? 0 : Math.min(26, speed * 0.5))) * wide;
   const jolt = g * camera.shake * (speck(drive.ticks) - 0.5);
-  const horizon = height * (inside ? 0.385 : 0.35) + clamp(camera.slope * reach * 0.8, -26 * g, 26 * g) + (inside ? camera.pitch * reach : 0) + jolt;
-  const yaw = inside ? drive.facing : camera.yaw;
+  // Held upright, a phone would show mostly bonnet, so it looks up a little.
+  const share = riding ? 0.385 + (over ? clamp((height / width - 1) * 0.25, 0, 0.14) : 0) : 0.35;
+  const horizon = height * share + clamp(camera.slope * reach * 0.8, -26 * g, 26 * g) + (riding ? camera.pitch * reach : 0) + jolt;
+  const yaw = riding ? drive.facing : camera.yaw;
+  const seat = over ? seatOver(drive.car) : null;
+  const back = inside ? 0 : over ? seat.back : BACK;
   // Behind the car, the way the camera looks, and never on the far side of a wall.
-  const from = drive.at - (inside ? 0 : BACK * Math.cos(yaw));
-  const across = inside ? drive.across - 0.3 : clamp(camera.across - BACK * Math.sin(yaw), 0.4 - EDGE, EDGE - 0.4);
+  const from = drive.at - back * Math.cos(yaw);
+  const across = inside ? drive.across - 0.3 : over ? drive.across - back * Math.sin(yaw) : clamp(camera.across - BACK * Math.sin(yaw), 0.4 - EDGE, EDGE - 0.4);
   const base = along(road, road.height, from);
-  const up = Math.max(base, inside ? 0 : along(road, road.height, drive.at) - 0.3) + (inside ? car.eye : 3.15 + clamp((car.tall - 1.46) * 1.7, 0, 1.2));
+  const up = Math.max(base, riding ? 0 : along(road, road.height, drive.at) - 0.3) + (inside ? car.eye : over ? seat.up : 3.15 + clamp((car.tall - 1.46) * 1.7, 0, 1.2));
   const eye = { middle: width / 2, horizon, reach, up, g };
   const dark = air.dark + air.eyes; // what you make out with no lamp at all
   const start = ((from % road.length) + road.length) % road.length;
@@ -99,7 +106,8 @@ export function drawDrive(p, drive, camera, { inside = false, still = false, rad
   const fine = (value) => Math.floor(value / g);
   const river = (row, column) => mix(lie + speck(fine(column) >> 3, fine(row) + (tick >> 3)) * 0.06 + (speck(fine(column) >> 2, fine(row) * 3 + (tick >> 2)) > 0.985 ? 0.3 : 0), air.haze, air.clear < 90 ? 0.6 : 0);
   // The sea takes whatever light the sky has, in lines that move, and lays a path to the sun or the moon.
-  const [shining, bearing] = air.sun > 0.1 ? [Math.min(1, air.sun * 3), sunAt] : [air.moon * 0.75, MOON];
+  const turnover = Math.abs(air.sunUp * 2 - 1); // the sun's path is gone before the moon's begins
+  const [shining, bearing] = air.sunUp > 0.5 ? [Math.min(1, air.sun * 3) * turnover, sunAt] : [air.moon * 0.75 * turnover, MOON];
   const pathAt = eye.middle + Math.tan(clamp(((bearing - facing + Math.PI * 9) % (Math.PI * 2)) - Math.PI, -1.4, 1.4)) * reach;
   const sea = (row, column) => {
     const down = Math.max(1, (row - level0) / g);
@@ -120,7 +128,7 @@ export function drawDrive(p, drive, camera, { inside = false, still = false, rad
   const open = below ? (seen0.length === level.length ? seen0.fill(0) : (seen0 = new Uint8Array(level.length))) : null;
 
   // Where the car is from here, and where its lamps point.
-  const carAngle = inside ? 0 : drive.facing - yaw;
+  const carAngle = riding ? 0 : drive.facing - yaw;
   const gap = drive.at - from;
   const offset = inside ? 0 : drive.across - across;
   const carX = inside ? 0.3 : offset * Math.cos(yaw) - gap * Math.sin(yaw);
@@ -260,7 +268,7 @@ export function drawDrive(p, drive, camera, { inside = false, still = false, rad
   }
 
   if (below) drawHomes(p, below, eye, air, open);
-  if (!inside) drawTracks(p, eye, camera.tracks, { from, across, yaw, ground: base });
+  if (!riding) drawTracks(p, eye, camera.tracks, { from, across, yaw, ground: base });
   // The other cars. One that's only remembered can be seen through, and touches nothing.
   const cars = others.flatMap((one) => {
     const lead = one.at - drive.at + gap;
@@ -277,28 +285,38 @@ export function drawDrive(p, drive, camera, { inside = false, still = false, rad
     return [{ n, lead, draw: () => drawOther(p, one, eye, there, post.clip, Math.exp(-z / (air.clear * 1.6))) }];
   }).sort((a, b) => b.lead - a.lead);
   // Whatever is between you and your own car is drawn after it.
-  const beyond = inside ? cars : cars.filter(({ lead }) => lead >= gap - 1);
+  const beyond = riding ? cars : cars.filter(({ lead }) => lead >= gap - 1);
   drawBeside(p, road, eye, posts, { lampsAt, tick, cars: beyond, air, dark, shore });
   if (!still && air.rain > 0.05) drawRain(p, eye, speed, tick, inside, air.rain);
   if (!still && air.snow > 0.05) drawSnow(p, eye, speed, tick, air.snow);
   // What falls on the car itself from the lamps it passes under.
   const passing = Math.min(1, along(road, road.lamplit[0], drive.at) + along(road, road.lamplit[1], drive.at));
-  if (inside) drawInside(p, drive, { radio, still, passing, air });
-  else {
+  const light = 0.44 + Math.min(0.5, air.dark * 0.6) + passing * 0.4;
+  if (inside) {
+    drawInside(p, drive, { radio, still, passing, air });
+    return; // it has dials of its own
+  }
+  if (over) {
+    // Your own car stays where it is in the picture, whatever the road does.
+    const fixed = { ...eye, horizon: height * share + jolt * 0.5, up: seat.up };
+    drawBody(p, drive.car, fixed, { x: 0, z: seat.back, ground: 0, yaw: 0, roll: 0, pitch: 0, steer: 0, light: Math.min(0.7, air.dark * 0.7 + air.moon * 0.06) + passing * 0.5 - 0.05, over: seat.back, tick: still ? null : drive.ticks });
+  } else {
     const ground = along(road, road.height, drive.at);
-    const pose = { x: carX, z: carZ, ground, yaw: carAngle, roll: camera.roll, pitch: camera.pitch, steer: drive.wheel, light: 0.44 + Math.min(0.5, air.dark * 0.6) + passing * 0.4, braking: drive.braking && drive.moved, reversing: drive.ahead < -0.3, tick: still ? null : drive.ticks };
+    const pose = { x: carX, z: carZ, ground, yaw: carAngle, roll: camera.roll, pitch: camera.pitch, steer: drive.wheel, light, braking: drive.braking && drive.moved, reversing: drive.ahead < -0.3, tick: still ? null : drive.ticks };
 
     drawSpray(p, eye, pose, drive, tick, air);
     drawBody(p, drive.car, eye, pose);
     for (const near of cars) if (!beyond.includes(near)) near.draw();
     if (air.wet > 0.3) drawShine(p, eye, pose, tick, Math.min(1.2, air.wet));
-    if (bare) return;
-    drawClimb(p, road, drive.at, g);
-    const miles = String(milesAnHour(drive));
-    const size = Math.round(3 * g);
-    p.text(width - 7 * g + size / 3 - miles.length * size * 4, height - 7 * g - size * 5 + size / 3, miles, 0.02, size);
-    p.text(width - 7 * g - miles.length * size * 4, height - 7 * g - size * 5, miles, 1, size);
   }
+  if (shown === "nothing") return;
+  if (shown === "all") drawClimb(p, road, drive.at, g);
+  const miles = String(milesAnHour(drive));
+  const size = Math.round(3 * g);
+  const [left, top, thick] = [width - 7 * g - miles.length * size * 4, height - 7 * g - size * 5, size / 3];
+  // Over a pale bonnet it needs an edge all round to be read.
+  for (const [dx, dy] of over ? [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]] : [[1, 1]]) p.text(left + dx * thick, top + dy * thick, miles, 0.02, size);
+  p.text(left, top, miles, 1, size);
 }
 
 let land0 = new Uint8Array(0);
