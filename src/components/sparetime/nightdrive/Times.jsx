@@ -29,15 +29,20 @@ export default function Times({ drives, attempts, onBack, onBeat }) {
         <div className="space-y-2">
           <h3 className="text-[15px] font-semibold">Your best</h3>
           <ul className="divide-y divide-[var(--st-line)] border-y border-[var(--st-line)]">
-            {times.map(({ car, weather, time }) => (
+            {times.map(({ car, weather, time }) => {
+              const parts = bestParts(drives, road, car, weather);
+              const together = parts?.reduce((sum, part) => sum + part, 0);
+              return (
               <li key={`${car} ${weather}`} className="space-y-3 py-3">
                 <div className="flex items-center gap-4 text-[15px]">
                   <span className="min-w-0 flex-1 font-semibold">{CARS[car].name}<span className="block text-sm font-normal text-[var(--st-ink-soft)]">{inWeather(weather)}</span></span>
                   <button type="button" aria-label={`Try to beat ${timeText(time)} in ${CARS[car].name}`} onClick={() => onBeat({ road, car, weather, beside: "best" })} className="st-hand st-button">Beat it</button>
                 </div>
-                <Parts road={road} times={bestParts(drives, road, car, weather)} whole={time} />
+                <Parts road={road} times={parts} whole={time} />
+                {together < time ? <p className="text-[15px]">Your best parts together make {timeText(together)}.</p> : null}
               </li>
-            ))}
+              );
+            })}
           </ul>
         </div>
       ) : null}

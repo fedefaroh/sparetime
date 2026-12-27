@@ -2,6 +2,8 @@
 // with everyone who has already been round out there too. No React.
 import { CARS, CAR_LIST } from "./night-drive.js";
 
+/** Whether Night Drive offers it. It's put away for now: everything here still works, and a match that was under way is still saved. */
+export const WITH_FRIENDS = false;
 export const [FEWEST, MOST_PLAYERS, LONGEST_NAME] = [2, 4, 12];
 export const ROUNDS = Object.freeze([[1, "One go each"], [2, "Two goes"], [3, "Three goes"]]);
 export const tidyName = (name) => String(name ?? "").replace(/\s+/g, " ").trim().slice(0, LONGEST_NAME).trim();

@@ -583,8 +583,8 @@ test("names are tidied, and there are always two to four drivers", () => {
   assert.equal(namesProblem([{ name: "Sam" }, { name: "Ana" }]), null);
 });
 
-test("the three pictures on the front draw at any shape, with any car, and are always the same", () => {
-  assert.deepEqual(COVERS, ["clock", "free", "friends"]);
+test("the pictures for the front draw at any shape, with any car, and are always the same", () => {
+  assert.deepEqual(COVERS, ["town", "coast", "valley"]);
   for (const which of COVERS) {
     for (const [width, height] of [[380, 214], [170, 96], [120, 200]]) {
       const picture = new Light(width, height);

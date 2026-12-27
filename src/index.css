@@ -1522,7 +1522,7 @@ button.st-score-row:hover { background: var(--st-hover); }
 
 /* Night Drive: the picture fills the space there is, and the radio's keys lie over the one on the dashboard. */
 .st-night-drive { height: clamp(14rem, calc(100dvh - 17rem), 52rem); }
-.st-night-drive.st-night-drive-low { height: clamp(11rem, 42dvh, 30rem); }
+.st-night-drive.st-night-drive-low { height: clamp(11rem, 36dvh, 30rem); }
 /* On a phone held sideways the time and the buttons go onto the sky, so the road gets the room. */
 @media (max-height: 500px) {
   .st-night-drive, .st-night-drive.st-night-drive-low { height: max(9rem, calc(100dvh - 10.5rem)); }
@@ -1535,23 +1535,38 @@ button.st-score-row:hover { background: var(--st-hover); }
 /* Tall enough to work on, and never so tall the buttons under it are out of sight. */
 .st-night-map { height: clamp(15rem, 44dvh, 26rem); }
 .st-night-parked { height: clamp(8rem, 32dvh, 17rem); }
-/* The three ways to drive: side by side with room, then a picture beside its words, then one under another. */
-.st-night-front { container-type: inline-size; }
+/* The ways to drive: side by side with room, or one under another. */
+.st-night-front, .st-night-ready { container-type: inline-size; }
+.st-night-front-in { display: flex; min-height: calc(100dvh - 11rem); flex-direction: column; justify-content: center; gap: 1rem; }
 .st-night-ways { display: grid; gap: 1rem; }
 .st-night-way { display: grid; grid-template-rows: auto 1fr; }
-.st-night-cover { aspect-ratio: 16 / 9; border-bottom: 1px solid var(--st-line); }
-@container (min-width: 30rem) {
-  .st-night-way { grid-template: auto / minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
-  .st-night-cover { border-right: 1px solid var(--st-line); border-bottom: 0; }
+.st-night-cover { aspect-ratio: 2 / 1; border-bottom: 1px solid var(--st-line); }
+@container (min-width: 36rem) {
+  .st-night-ways { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+  .st-night-cover { height: clamp(11rem, calc(100dvh - 26rem), 30rem); aspect-ratio: auto; }
 }
+/* Getting ready: the picture takes all the room there is, and gives some up to an open tray. */
+.st-night-ready-in { display: flex; min-height: calc(100dvh - 11rem); flex-direction: column; gap: 0.875rem; }
+.st-night-ready-top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.75rem; }
+.st-night-ready-picture { height: clamp(9rem, 32dvh, 17rem); flex: none; }
+.st-night-aside { display: none; }
+.st-night-cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.st-night-go { grid-column: 1 / -1; min-height: 3.25rem; }
+.st-night-says { flex-basis: 100%; order: 1; }
+.st-night-says:empty { display: none; }
+.st-night-switch .st-button:first-child { border-radius: var(--st-radius) 0 0 var(--st-radius); }
+.st-night-switch .st-button:last-child { margin-left: -1px; border-radius: 0 var(--st-radius) var(--st-radius) 0; }
+.st-night-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.st-night-row-cars { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @container (min-width: 44rem) {
-  .st-night-ways { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .st-night-way { grid-template: auto 1fr / minmax(0, 1fr); align-items: start; }
-  .st-night-cover { border-right: 0; border-bottom: 1px solid var(--st-line); }
+  .st-night-ready-picture { min-height: 9rem; max-height: 44rem; height: auto; flex: 1 1 0; }
+  .st-night-aside { display: block; }
+  .st-night-cells { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); }
+  .st-night-go { grid-column: auto; }
+  .st-night-says { flex-basis: 0; order: 0; }
+  .st-night-row, .st-night-row-cars { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
-@container (min-width: 56rem) {
-  .st-night-cover { aspect-ratio: 4 / 3; }
-}
+@media (min-width: 640px) { .st-night-row-cars { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .st-night-parked { height: clamp(8rem, 24dvh, 12rem); } }
 .st-night-workshop { height: min(clamp(11rem, 38dvh, 23rem), 66vw); }
 .st-night-workshop canvas { touch-action: pan-y; }

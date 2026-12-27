@@ -61,8 +61,8 @@ export function follow(camera, drive, still) {
 }
 
 /** Draws one frame into `p`. `view` is "behind", "bonnet" or "inside". `others` are [{ car, at, across, facing, faint, name }].
- * `shown` is what's written over the picture: "all" (the speed and the climb), "speed" or "nothing". */
-export function drawDrive(p, drive, camera, { view = "behind", still = false, radio = null, others = [], shown = "all" } = {}) {
+ * `room` under 1 stands further back, for a picture of it. `shown` is what's written over the picture: "all" (the speed and the climb), "speed" or "nothing". */
+export function drawDrive(p, drive, camera, { view = "behind", still = false, radio = null, others = [], shown = "all", room = 1 } = {}) {
   const [inside, over] = [view === "inside", view === "bonnet"];
   const riding = inside || over; // the camera goes with the car, not after it
   const { width, height, level } = p;
@@ -74,7 +74,7 @@ export function drawDrive(p, drive, camera, { view = "behind", still = false, ra
   // How many times finer than 320 by 180 the picture is. Everything measured in pixels grows with it.
   const g = Math.max(1, Math.sqrt((width * height) / 57600));
   const wide = g * Math.min(1.25, Math.sqrt(width / g / 320), (height / g / 180) * 1.05);
-  const reach = (riding ? 186 : 174 - (still ? 0 : Math.min(26, speed * 0.5))) * wide;
+  const reach = (riding ? 186 : 174 - (still ? 0 : Math.min(26, speed * 0.5))) * wide * room;
   const jolt = g * camera.shake * (speck(drive.ticks) - 0.5);
   // Held upright, a phone would show mostly bonnet, so it looks up a little.
   const share = riding ? 0.385 + (over ? clamp((height / width - 1) * 0.25, 0, 0.14) : 0) : 0.35;

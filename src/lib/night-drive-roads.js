@@ -280,3 +280,5 @@ export function outlineOf(road, size) {
   const scale = size / Math.max(right - left, bottom - top);
   return closed.map(([px, py]) => [(px - (left + right) / 2) * scale + size / 2, (py - (top + bottom) / 2) * scale + size / 2]);
 }
+/** How far it is once round, as people say it: "2.2". */
+export const milesRound = ({ length }) => (length / 1609.3).toFixed(1);

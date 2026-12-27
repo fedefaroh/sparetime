@@ -28,7 +28,7 @@ export default function ViewButton({ view, name, lines = [], pressed, onClick })
       className={`st-hand flex min-w-0 flex-col overflow-hidden rounded-[var(--st-radius-lg)] border text-left ${pressed ? "st-on" : "border-[var(--st-border-strong)] bg-[var(--st-surface)] hover:bg-[var(--st-hover)]"}`}
     >
       <View {...view} />
-      <span className="block px-2.5 py-2">
+      <span className="block px-2.5 py-1.5">
         <span className="block text-[15px] font-semibold leading-snug">{name}</span>
         {lines.filter(Boolean).map((line) => <span key={line} className="block text-sm font-normal tabular-nums text-[var(--st-ink-soft)]">{line}</span>)}
       </span>

@@ -1,5 +1,5 @@
-// The three pictures on the front of Night Drive, each drawn for its place there: the coast at dusk, the
-// valley under the moon, and the canal in town. The car in them is the one you last chose. No React.
+// The pictures for the front of Night Drive, each drawn for its place there: the canal in town, the coast at dusk,
+// and the valley under the moon, which waits with With Friends. The car in them is the one you last chose. No React.
 import { drawBody } from "./night-drive-body.js";
 import { drawFar } from "./night-drive-far.js";
 import { drawHouse } from "./night-drive-house.js";
@@ -296,7 +296,7 @@ function canal(p, car) {
   drawSprite(p, plant("broadleaf", 2), width * 0.02, height * 0.78, height * 1.02, 0.55, 0, 0);
 }
 
-const SCENES = { clock: coast, free: moonlit, friends: canal };
+const SCENES = { town: canal, coast, valley: moonlit };
 export const COVERS = Object.keys(SCENES);
 /** Draws one of them, filling `p`. `car` is one of the six by its id, or one from the Garage. */
 export const drawCover = (p, which, car) => SCENES[which](p, car);

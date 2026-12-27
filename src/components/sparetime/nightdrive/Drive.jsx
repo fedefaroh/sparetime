@@ -3,6 +3,7 @@ import GameOverlay from "@/components/sparetime/game/GameOverlay";
 import { useInstalledPrograms } from "@/components/sparetime/InstalledProgramsProvider";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import Finish from "@/components/sparetime/nightdrive/Finish";
+import { TrayTop } from "@/components/sparetime/nightdrive/Ready";
 import { RuleChoices, ShownChoice, SkyChoices } from "@/components/sparetime/nightdrive/SkyChoices";
 import { useDriving } from "@/components/sparetime/nightdrive/useDriving";
 import { useSize } from "@/hooks/use-size";
@@ -50,7 +51,7 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
   const [state, setState] = useState(startPaused ? "paused" : "driving");
   const goal = useMemo(() => airOf(hour, weather), [hour, weather]);
   const [camera] = useState(() => ({ ...createCamera(), air: { ...goal } }));
-  const [changing, setChanging] = useState(false); // the night's controls are open
+  const [changing, setChanging] = useState(null); // which of the night's controls are open: "sky", or "rules", which only change while it's stopped
   const [clock, setClock] = useState(timed ? drive.time : drive.travelled);
   const [gap, setGap] = useState(null); // ms behind whoever's to beat, as you go
   const [moved, setMoved] = useState(drive.moved);
@@ -211,6 +212,7 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
     onChange(part);
   };
   const resume = () => {
+    if (changing) setChanging("sky");
     setState("driving");
     canvasRef.current?.focus({ preventScroll: true });
   };
@@ -226,7 +228,7 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
           <p className="text-sm tabular-nums text-[var(--st-ink-soft)]">{driver ? `${driver}. ` : ""}{!beat ? car.name : gap === null || !driving ? `${timeText(beat.time)} to beat` : <>{gapText(gap)}<span className="hidden sm:inline">{gapTo(gap, beat.who).slice(gapText(gap).length)}</span></>}</p>
         </div>
         <div className="flex flex-wrap justify-end gap-2">
-          {timed ? null : <button type="button" aria-expanded={changing} aria-controls="night-changes" onClick={() => setChanging(!changing)} className={`st-hand st-button ${changing ? "st-on" : ""}`}>The night</button>}
+          {timed ? null : <button type="button" aria-expanded={Boolean(changing)} aria-controls={changing ? "night-tray" : undefined} onClick={() => setChanging(changing ? null : "sky")} className={`st-hand st-button ${changing ? "st-on" : ""}`}>Sky</button>}
           {timed ? null : <button type="button" onClick={photo} className="st-hand st-button">Photo</button>}
           <button type="button" onClick={onView} className="st-hand st-button">{VIEWS.find(([id]) => id === nextOf(VIEWS, view))[1]}</button>
           <button type="button" disabled={!driving} onClick={pause} className="st-hand st-button">Pause</button>
@@ -269,12 +271,21 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
         )}
       </p>
       {changing ? (
-        <section id="night-changes" aria-label="The night" className="grid gap-4 border-t border-[var(--st-line)] pt-3 sm:grid-cols-2">
-          <div className="space-y-4">
-            <SkyChoices time={time} weather={weather} onChange={changeSky} />
-            <ShownChoice shown={shown} onChange={onChange} />
-          </div>
-          <RuleChoices rules={rules} onChange={(part) => onChange({ rules: { ...rules, ...part } })} />
+        <section id="night-tray" aria-label="The night" className="space-y-3 border-t border-[var(--st-line)] pt-3">
+          <TrayTop
+            halves={[["sky", "Sky"], ["rules", "How it drives"]]}
+            value={changing}
+            onChange={(half) => {
+              if (half === "rules" && driving) pause();
+              setChanging(half);
+            }}
+          />
+          {changing === "sky" ? <SkyChoices time={time} weather={weather} onChange={changeSky} /> : (
+            <div className="flex flex-wrap gap-x-8 gap-y-3">
+              <RuleChoices rules={rules} onChange={(part) => onChange({ rules: { ...rules, ...part } })} />
+              <ShownChoice shown={shown} onChange={onChange} />
+            </div>
+          )}
         </section>
       ) : null}
     </div>

@@ -3,10 +3,11 @@ import Drive from "@/components/sparetime/nightdrive/Drive";
 import Front from "@/components/sparetime/nightdrive/Front";
 import Garage from "@/components/sparetime/nightdrive/Garage";
 import JustDrive from "@/components/sparetime/nightdrive/JustDrive";
+import NightShift from "@/components/sparetime/nightdrive/NightShift";
 import RoadMaker from "@/components/sparetime/nightdrive/RoadMaker";
-import Setup from "@/components/sparetime/nightdrive/Setup";
 import Times from "@/components/sparetime/nightdrive/Times";
 import Turns from "@/components/sparetime/nightdrive/Turns";
+import WithFriends from "@/components/sparetime/nightdrive/WithFriends";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { NIGHT_DRIVE_ATTEMPTS_KEY, addAttempt, attemptsText, parseAttempts } from "@/lib/night-drive-attempts";
@@ -59,7 +60,7 @@ function besideYou(drives) {
 /** A finished go with friends. The trip changes as it's driven, so ask only once it's over. */
 const goOf = ({ time, splits, recorder }) => ({ time, splits, notes: recorder.notes });
 
-/** Night Drive: against the clock, with friends, or Just Drive, on six roads, in six cars, under any sky. */
+/** Night Drive: Night Shift or Just Drive, on six roads, in six cars, under any sky. */
 export default function NightDriveProgram() {
   const closeProgram = useCloseProgram();
   const [drives, setDrives] = useState(readDrives);
@@ -70,7 +71,7 @@ export default function NightDriveProgram() {
   const [made, setMade] = useState(readRoads);
   const [table, setTable] = useState(readTable); // and roads, the same
   const ready = useMemo(() => made.filter(({ plan }) => canDrive(plan)), [made]);
-  // Which screen, and what it needs: front, times, setup (mode), garage or roads (back), turns (match), or drive (mode, trip, sky,
+  // Which screen, and what it needs: front, times, setup (mode, and in Just Drive the `tray` that's open), garage or roads (back), turns (match), or drive (mode, trip, sky,
   // match, and `tried` when it's a car straight from the Garage or a road from the Road Maker: how that was left, to go back to).
   const [at, setAt] = useState(() => (keptDrive() ? { ...keptDrive(), resumed: true } : { screen: "front" }));
   const { screen, mode, match } = at;
@@ -102,11 +103,12 @@ export default function NightDriveProgram() {
   }, [at]);
 
   // Another tab may have saved since this one opened.
+  const [unkept, setUnkept] = useState(false); // the browser wouldn't save the last thing
   const save = (change) => {
     const before = readDrives();
     const next = change(before);
     setDrives(next);
-    if (next !== before) writeStoredString(NIGHT_DRIVE_KEY, drivesText(next));
+    if (next !== before) setUnkept(!writeStoredString(NIGHT_DRIVE_KEY, drivesText(next)));
     return next;
   };
   const choose = (part) => save((now) => ({ ...now, ...part }));
@@ -150,7 +152,7 @@ export default function NightDriveProgram() {
     if (id && id !== bench.on && onBench(bench, garage).some((car) => car.id === id)) setBench({ ...bench, on: id });
     setAt({ screen: "garage", back });
   };
-  const setUp = (chosen) => setAt({ screen: "setup", mode: chosen });
+  const setUp = (chosen, tray = null) => setAt({ screen: "setup", mode: chosen, tray });
   const goOut = (more) => setAt((before) => ({ screen: "drive", resumed: false, number: (before.number ?? 0) + 1, ...more }));
 
   /** `car` is one from the Garage, for Just Drive. `tried` is how the Garage or the Road Maker was left when it came straight from there: { screen, ... }, with `way` the road and `from` where on it when it's a road. */
@@ -201,7 +203,7 @@ export default function NightDriveProgram() {
   const leave = { label: "Leave", onClick: front };
   const turnOver = (turn) => setAt({ screen: "turns", match: keepMatch(addTurn(match, turn)) });
   const buttons = () => {
-    if (mode !== "friends") return { leave: at.tried ? [at.tried.way ? toRoads : toGarage, { label: "Start again", onClick: again }, change, leave] : [{ label: "Start again", onClick: again }, ...(mode === "free" ? [toGarage, ...(drives.own ? [toRoads] : [])] : []), change, leave], after: [{ label: "Go again", onClick: again }, change, leave] };
+    if (mode !== "friends") return { leave: at.tried ? [at.tried.way ? toRoads : toGarage, { label: "Start again", onClick: again }, leave] : [{ label: "Start again", onClick: again }, ...(mode === "free" && typeof at.trip?.drive.car !== "string" ? [toGarage] : []), change, leave], after: [{ label: "Go again", onClick: again }, change, leave] };
     const last = match.turns.length + 1 === match.players.length * match.rounds;
     return {
       leave: [{ label: "Give up this go", onClick: () => turnOver({ time: null, splits: [], notes: null }) }, leave],
@@ -209,21 +211,26 @@ export default function NightDriveProgram() {
     };
   };
 
+  const news = unkept ? <p role="status" className="text-[15px]">This browser isn’t letting Sparetime save. You can still drive, but what you change won’t be here next time.</p> : null;
+
   return (
     <ProgramWindow title="Night Drive" onClose={closeProgram}>
-      {screen === "front" ? <Front drives={drives} hasTimes={hasTime(drives) || readAttempts().length > 0} mine={mine} match={readMatch()} onChoose={setUp} onCarryOn={() => setAt({ screen: "turns", match: readMatch() })} onTimes={() => setAt({ screen: "times" })} /> : null}
-      {screen === "times" ? <Times drives={drives} attempts={readAttempts()} onBack={front} onBeat={(part) => setOffAlone("clock", part)} /> : null}
-      {screen === "setup" && mode !== "free" ? (
-        <Setup
-          mode={mode}
+      {screen === "front" ? <Front drives={drives} mine={mine} left={left} news={news} onChoose={(chosen) => setUp(chosen)} onCarryOn={goOn} /> : null}
+      {screen === "times" ? <Times drives={drives} attempts={readAttempts()} onBack={() => setUp("clock")} onBeat={(part) => setOffAlone("clock", part)} /> : null}
+      {screen === "setup" && mode === "clock" ? (
+        <NightShift
           drives={drives}
           company={companyOf(drives, ghost)}
           hasGhost={Boolean(ghost)}
+          hasTimes={hasTime(drives) || readAttempts().length > 0}
+          news={news}
           onChange={choose}
+          onTimes={() => setAt({ screen: "times" })}
           onBack={front}
-          onDrive={() => (mode === "friends" ? startMatch(drives) : setOffAlone(mode))}
+          onDrive={() => setOffAlone("clock")}
         />
       ) : null}
+      {screen === "setup" && mode === "friends" ? <WithFriends drives={drives} onChange={choose} onBack={front} onDrive={() => startMatch(drives)} /> : null}
       {screen === "setup" && mode === "free" ? (
         <JustDrive
           drives={drives}
@@ -243,6 +250,8 @@ export default function NightDriveProgram() {
             if (!table.on && drives.own && made.some(({ id }) => id === drives.own.id)) setTable({ ...table, on: drives.own.id });
             setAt({ screen: "roads" });
           }}
+          tray={at.tray}
+          news={news}
           working={{ cars: onBench(bench, garage).some(({ saved }) => !saved), roads: roads.all(table, made).some(({ saved }) => !saved) }}
           onBack={front}
           onDrive={() => setOffAlone("free")}
@@ -257,7 +266,7 @@ export default function NightDriveProgram() {
           weather={drives.weather}
           onBench={saveBench}
           onSave={saveGarage}
-          onBack={() => setUp("free")}
+          onBack={() => setUp("free", "car")}
           onDrive={(car, tried) => setOffAlone("free", {}, car, tried)}
         />
       ) : null}
@@ -271,7 +280,7 @@ export default function NightDriveProgram() {
           weather={drives.weather}
           onTable={saveTable}
           onSave={saveRoads}
-          onBack={() => setUp("free")}
+          onBack={() => setUp("free", "road")}
           onDrive={(way, from, tried) => setOffAlone("free", {}, mine, { ...tried, way, from })}
         />
       ) : null}

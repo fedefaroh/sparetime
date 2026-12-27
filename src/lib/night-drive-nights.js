@@ -87,6 +87,14 @@ export function parseLeft(raw) {
   const hour = Number.isFinite(saved.hour) && saved.hour >= 0 && saved.hour <= LAST_HOUR ? saved.hour : hourOf(night.time);
   return { ...night, built, hour, at: saved.at, across: saved.across, travelled: saved.travelled, lamps: [saved.lamps?.[0] !== false, saved.lamps?.[1] !== false] };
 }
+const PLACED = /^(Above|By|Down|Into|Over|Under) /; // places whose names already say where they are
+/** The drive you left, in words: "You left the Heron on the coast road, at the cove." `short` leaves the road out. */
+export function leftWords(left, short = false) {
+  const way = findRoad(wayId(left));
+  const [car, road] = [left.built?.name ?? CARS[left.car].name, way.name].map((name) => name.replace(/^The /, "the "));
+  const place = nameAt(way, left.at);
+  return `You left ${car}${short ? "" : ` ${road === "the town" ? "in" : "on"} ${road},`} ${PLACED.test(place) ? place[0].toLowerCase() + place.slice(1) : `at ${place.replace(/^The /, "the ")}`}.`;
+}
 /** Back out where you were, standing still. */
 export function carryOn({ road, own, back, car, built, at, across, travelled, lamps, time, hour, weather, rules }) {
   const trip = createTrip({ mode: "free", road: wayId({ road, back, own }), car: built ? buildCar(built) : car, at, time, weather, rules });
