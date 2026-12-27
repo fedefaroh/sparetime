@@ -10,6 +10,8 @@ import { CHESS_RECORDS_KEY, parseRecords as parseChessRecords } from "./chess-re
 import { CLOCK_KEY, parseClock } from "./clock-core.js";
 import { CARDS_KEY, isUnderWay as isCardsUnderWay, parseCards } from "./cards-saved.js";
 import { GAMES_KEY, parseGames } from "./dice-games.js";
+import { HOUSES } from "./lamplight-houses.js";
+import { LAMPLIGHT_KEY, isBegun, litCount, parseValley } from "./lamplight-saved.js";
 import { DICE_KEY, parseDice } from "./dice-logic.js";
 import { normalizeSimulation } from "./exchange-simulation.js";
 import { HANGMAN_KEY, isUnderWay, parseHangman } from "./hangman-logic.js";
@@ -115,6 +117,11 @@ const LINES = {
     const open = Object.entries(games).filter(([kind, game]) => isCardsUnderWay(kind, game)).length;
     const results = Object.values(records).some(({ won = 0, lost = 0, best = null }) => won + lost > 0 || best !== null);
     return both(open > 0 && some(open, "game in progress", "games in progress"), results && "your results");
+  },
+  lamplight(read) {
+    const valley = parseValley(read(LAMPLIGHT_KEY));
+    const [lit, begun] = [litCount(valley), HOUSES.filter((house) => isBegun(valley, house)).length];
+    return both(lit > 0 && `${some(lit, "house", "houses")} lit`, begun > 0 && `${lit ? `${begun}` : some(begun, "house", "houses")} begun`);
   },
   dice(read) {
     const { playing, records } = parseGames(read(GAMES_KEY));

@@ -174,6 +174,33 @@ export const COVERS = {
     lay(face, [16, 95], [30, 99], [5, 112]); pip(p, 3, 15, 102); lay(back, [133, 95], [147, 99], [122, 112]);
     land(p, (x) => 116 + Math.sin(x * 0.09) * 1.5, 0.05, 0); for (let x = 0; x < W; x += 2) p.line(x, 117, x + (r() - 0.5) * 3, 111 + r() * 4, 13);
   },
+  lamplight(p) {
+    // one tall dark house, somebody on the stairs with a lamp, and the light going ahead of them
+    p.wash(0, 0, W, H, (x, y) => 0.03 + (y / 95) * 0.2); const r = seeded(27); for (let i = 0; i < 60; i++) p.set(r() * W, r() * 60, r() > 0.5 ? 247 : 122);
+    land(p, (x) => 84 + Math.sin(x * 0.05 + 1) * 5, 0.13, 0); mast(p, 17, 84, 44, 84); for (const [x, w, h] of [[2, 9, 6], [140, 12, 8]]) house(p, x, 92, w, h, 30, 13, 13);
+    land(p, (x) => 96 + Math.sin(x * 0.06 + 3) * 2, 0.08, 0); for (let i = 0; i < 16; i++) { const x = r() * W; if (x < 30 || x > 130) tree(p, x | 0, 97, 6 + r() * 10, 13); }
+    // the house, cut open so its rooms show
+    const X = 38, T = 30, RW = 21, RH = 22; p.rect(X - 3, T - 3, RW * 4 + 7, RH * 3 + 6, 13); poly(p, [[X - 9, T - 2], [X + 18, T - 24], [X + 66, T - 24], [X + 93, T - 2]], 13); for (let i = 0; i < 6; i++) p.line(X + 15 - i * 4, T - 21 + i * 3.4, X + 69 + i * 4, T - 21 + i * 3.4, 52); p.rect(X + 60, T - 32, 8, 12, 13); p.rect(X + 59, T - 33, 10, 2, 52);
+    const lamp = [1, 1], glow = (c, l) => (l === lamp[1] || c === lamp[0]);
+    for (let l = 0; l < 3; l++) for (let c = 0; c < 4; c++) { const x = X + c * RW, y = T + l * RH, on = glow(c, l), far = Math.abs(c - lamp[0]) + Math.abs(l - lamp[1]); p.wash(x, y, RW - 1, RH - 2, (i, j) => (on ? 1.02 - far * 0.13 - (j / RH) * 0.12 : 0.1 + (j / RH) * 0.05)); p.rect(x, y + RH - 5, RW - 1, 1, on ? 122 : 13); }
+    const at = (c, l) => [X + c * RW, T + l * RH + RH - 2];
+    { const [x, y] = at(0, 0); p.rect(x + 3, y - 9, 14, 7, 30); p.rect(x + 3, y - 13, 2, 11, 52); } // a bed
+    { const [x, y] = at(1, 0); p.rect(x + 6, y - 12, 9, 7, 13); p.rect(x + 7, y - 11, 7, 5, 204); p.line(x + 10, y - 11, x + 10, y - 7, 13); p.rect(x + 5, y - 4, 11, 2, 52); }
+    { const [x, y] = at(2, 0); for (let i = 0; i < 3; i++) { p.rect(x + 3, y - 14 + i * 4, 14, 1, 52); for (let k = 0; k < 6; k++) p.rect(x + 4 + k * 2, y - 13 + i * 4, 1, 3, k % 2 ? 52 : 84); } }
+    { const [x, y] = at(3, 0); p.disc(x + 10, y - 11, 4, 52); p.line(x + 10, y - 11, x + 10, y - 13, 163); p.line(x + 10, y - 11, x + 12, y - 11, 163); }
+    { const [x, y] = at(0, 1); p.rect(x + 4, y - 9, 10, 1, 13); p.rect(x + 5, y - 8, 1, 5, 13); p.rect(x + 12, y - 8, 1, 5, 13); p.rect(x + 7, y - 12, 3, 3, 84); p.rect(x + 16, y - 10, 1, 7, 13); p.rect(x + 14, y - 6, 3, 1, 13); }
+    { const [x, y] = at(2, 1); p.rect(x + 3, y - 10, 13, 7, 84); p.rect(x + 3, y - 14, 13, 4, 122); p.rect(x + 3, y - 10, 13, 1, 13); for (let k = 0; k < 5; k++) p.rect(x + 5 + k * 2, y - 12, 1, 2, 13); }
+    { const [x, y] = at(3, 1); p.rect(x + 6, y - 7, 8, 4, 84); p.line(x + 10, y - 7, x + 10, y - 13, 13); p.line(x + 10, y - 10, x + 14, y - 15, 13); p.line(x + 10, y - 9, x + 6, y - 14, 13); p.disc(x + 14, y - 15, 1, 52); p.disc(x + 6, y - 14, 1, 52); }
+    { const [x, y] = at(1, 2); for (let i = 0; i < 6; i++) p.rect(x + 1 + i * 3, y - 3 - i * 3, 4, 1 + i * 3, 84); for (let i = 0; i < 6; i++) p.rect(x + 1 + i * 3, y - 3 - i * 3, 4, 1, 13); }
+    { const [x, y] = at(0, 2); p.rect(x + 7, y - 14, 8, 12, 13); p.rect(x + 8, y - 13, 6, 11, 52); p.set(x + 13, y - 8, 163); }
+    { const [x, y] = at(2, 2); p.rect(x + 3, y - 8, 14, 5, 52); p.disc(x + 7, y - 9, 2, 84); p.disc(x + 13, y - 9, 2, 84); }
+    { const [x, y] = at(3, 2); for (const [a, b] of [[4, 6], [10, 6], [7, 11]]) { p.rect(x + a, y - b, 6, 4, 52); p.rect(x + a, y - b, 6, 1, 84); } }
+    // whoever it is, holding the lamp up
+    { const [x, y] = at(1, 1); p.disc(x + 6, y - 14, 2, 13); p.rect(x + 4, y - 11, 5, 6, 13); p.rect(x + 4, y - 5, 2, 3, 13); p.rect(x + 7, y - 5, 2, 3, 13); p.line(x + 8, y - 10, x + 13, y - 12, 13); p.rect(x + 13, y - 15, 5, 7, 13); p.rect(x + 14, y - 14, 3, 5, 247); p.rect(x + 14, y - 17, 3, 1, 13); p.set(x + 14, y - 16, 13); p.set(x + 16, y - 16, 13); p.rect(x + 15, y - 12, 1, 2, 84); }
+    // the light at the windowsill side falls out onto the grass
+    poly(p, [[X + RW * 4 + 4, T + RH + 6], [W, T + RH + 22], [W, T + RH + 38], [X + RW * 4 + 4, T + RH + 18]], (x, y) => 0.5 - (x - 126) / 80); p.rect(X + RW * 4 + 2, T + RH + 6, 2, 12, 247);
+    land(p, (x) => 101 + Math.sin(x * 0.09) * 1.2, 0.06, 0); poly(p, [[X + 8, 101], [X + 15, 101], [X + 4, 120], [X - 14, 120]], 52); for (let x = 0; x < W; x += 2) if (x < X - 14 || x > X + 14) p.line(x, 118, x + (r() - 0.5) * 3, 111 + r() * 5, 13);
+  },
   mothlight(p) {
     p.wash(0, 0, W, H, (x, y) => 0.05 + Math.max(0, 0.86 - (Math.hypot(x - 42, y - 50) / 84) ** 0.8));
     const r = seeded(21); for (let i = 0; i < 40; i++) p.set(70 + r() * 90, r() * 70, r() > 0.5 ? 247 : 122);

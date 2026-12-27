@@ -75,6 +75,19 @@ const ENTRIES = [
     ],
   },
   {
+    id: "lamplight",
+    name: "Lamplight",
+    icon: "/icons/lamplight.svg",
+    category: "play",
+    blurb: "Thirty dark houses, lit one lamp at a time.",
+    note: "Free",
+    details: [
+      "The power is out all over the valley. Put lamps in the rooms of each house so that every room is lit and no two lamps shine on each other. As a house comes right, its windows light up in the valley.",
+      "There are thirty houses, from six small cottages to the six floors of the Valley Hotel, all open from the start. Every one has a single answer that can be worked out without guessing, and a hint tells you the reason, not only the room.",
+      "Your lamps are kept on this device as you place them, and a lit house stays lit.",
+    ],
+  },
+  {
     id: "chess",
     name: "Chess",
     icon: "/icons/chess.svg",
@@ -278,14 +291,14 @@ export const BUILT_IN_ID_SET = new Set(APP_STORE_PROGRAMS.filter((program) => pr
 export const SHELVES = [
   { id: "five", name: "Five minutes", line: "Quick to start, easy to leave.", apps: ["falcon", "dice", "mothlight", "last-kick"] },
   { id: "friend", name: "With a friend", line: "Pull up a chair. They’re good alone, too.", apps: ["chess", "tic-tac-toe", "roundhouse", "hangman"] },
-  { id: "settle", name: "Settle in", line: "Something to stay with.", apps: ["cards", "signal-room", "exchange", "internet", "radio", "video"] },
+  { id: "settle", name: "Settle in", line: "Something to stay with.", apps: ["cards", "lamplight", "signal-room", "exchange", "internet", "radio", "video"] },
   { id: "make", name: "Make something", line: "Small things, made by you.", apps: ["pixel-draw", "pattern-maker", "photo-booth", "camera"] },
   { id: "everyday", name: "Everyday", line: "For keeping track of things.", apps: ["notes", "calendar", "clock", "calculator"] },
   { id: "together", name: "Together", line: "Other people, at an easy pace.", apps: ["bulletin"] },
 ];
 
 // Today's pick goes round these, a day each.
-const PICKS = ["mothlight", "cards", "chess", "signal-room", "last-kick", "pixel-draw", "hangman", "radio", "exchange", "roundhouse", "internet", "pattern-maker", "tic-tac-toe", "clock"];
+const PICKS = ["mothlight", "cards", "chess", "lamplight", "signal-room", "last-kick", "pixel-draw", "hangman", "radio", "exchange", "roundhouse", "internet", "pattern-maker", "tic-tac-toe", "clock"];
 
 /** The app put forward on a day, by the visitor's own calendar, among the ones that can be opened. */
 export function pickFor(date, programs) {

@@ -41,6 +41,7 @@ export const PROGRAM_META = [
   { id: "hangman", category: "play", layout: "page", description: "Find the word before the scarecrow is finished." },
   { id: "dice", category: "play", layout: "page", description: "Throw some dice, or play one of four small games." },
   { id: "cards", category: "play", layout: "stage", description: "Solitaire, Crazy Eights and Rummy, with one deck." },
+  { id: "lamplight", category: "play", layout: "stage", description: "Thirty dark houses to light by thinking." },
   { id: "chess", category: "play", layout: "stage", description: "Play the computer or a friend." },
   { id: "roundhouse", category: "play", layout: "stage", description: "Six fighters, best of three rounds." },
   { id: "last-kick", category: "play", layout: "stage" },
