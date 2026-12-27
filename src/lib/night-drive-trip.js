@@ -4,6 +4,7 @@ import { createRecorder, ghostAt, record, secondsTo } from "./night-drive-ghost.
 import { findRoad } from "./night-drive-roads.js";
 import { hourOf, later, trafficOf, worldOf } from "./night-drive-sky.js";
 import { createTraffic, seeTraffic, stepTraffic } from "./night-drive-traffic.js";
+import { askTurn, stepTurn } from "./night-drive-turn.js";
 
 /**
  * `mode` is "clock", "friends" or "free". `car` is one of the six, or in Just Drive one from the Garage. `at` is where it sets off from; the clock always starts at the start.
@@ -52,6 +53,12 @@ function partDone({ drive, splits, parts }) {
 export function stepTrip(trip, input) {
   const { drive, recorder, splits } = trip;
   if (trip.time !== null) return { round: false, passed: null };
+  if (!trip.timed) askTurn(drive, input); // Night Shift keeps to one way round
+  if (drive.turn) {
+    stepTurn(drive, trip.traffic);
+    if (trip.traffic.length) stepTraffic(trip.traffic, drive);
+    return { round: false, passed: null };
+  }
   if (recorder && (drive.moved || input.gas || input.brake)) record(recorder, drive);
   const round = step(drive, input);
   if (drive.moved && trip.traffic.length) stepTraffic(trip.traffic, drive);

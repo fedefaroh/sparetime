@@ -1,0 +1,194 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { CAR_LIST, KNOCK, createDrive, feelOf, speedOf, step } from "../src/lib/night-drive.js";
+import { createCamera, drawDrive, follow } from "../src/lib/night-drive-draw.js";
+import { buildCar, parsePlan } from "../src/lib/night-drive-garage.js";
+import { Light } from "../src/lib/night-drive-light.js";
+import { carryOn, leftText, parseLeft } from "../src/lib/night-drive-nights.js";
+import { driveLike } from "../src/lib/night-drive-pace.js";
+import { HALF_ROAD, ROADS, SEG, VERGE, edgeAt, findRoad, inBay, markerAt, nameAt, postOf } from "../src/lib/night-drive-roads.js";
+import { parseDrives } from "../src/lib/night-drive-saved.js";
+import { airOf, worldOf } from "../src/lib/night-drive-sky.js";
+import { createTrip, stepTrip } from "../src/lib/night-drive-trip.js";
+
+const [HILL] = ROADS;
+const BACK = findRoad("hill-back");
+const REST = { steer: 0, gas: 0, brake: 0, hand: false };
+const RULES = { ...parseDrives(null).rules, traffic: "none" };
+const there = (at) => (HILL.length - at) % HILL.length;
+const out = (at, more = {}, trip = {}) => {
+  const made = createTrip({ mode: "free", road: "hill", car: "wren", at, weather: "clear", rules: RULES, ...trip });
+  Object.assign(made.drive, { moved: true }, more);
+  return made;
+};
+const hold = (trip, seconds, input) => {
+  for (let i = 0; i < seconds * 60; i += 1) stepTrip(trip, { ...REST, ...input });
+};
+
+test("the hill is the only road of the newer kind, and it has places to pull off, both ways round", () => {
+  assert.deepEqual(ROADS.filter(({ fresh }) => fresh).map(({ id }) => id), ["hill"]);
+  for (const road of [HILL, BACK]) {
+    const opens = [0, 1].flatMap((which) => [...road.wide[which]].flatMap((wide, i) => (wide > 3 ? [[which, i]] : [])));
+    for (const [which, i] of opens) {
+      assert.ok(Math.abs(road.land[which][i]) < 0.2, `level at ${i * SEG}`);
+      assert.equal(markerAt(road, i, which ? 1 : -1) === "post", false);
+    }
+    const places = new Set(opens.map(([, i]) => nameAt(road, i * SEG)));
+    for (const name of ["Farm lane", "The top, by the stones", "The farm walls", "Chapel bend"]) assert.ok(places.has(name), `${road.id}: ${name}`);
+    assert.equal(road.solid.length, 1);
+  }
+  assert.equal(HILL.solid[0].at, there(BACK.solid[0].at));
+  assert.equal(HILL.solid[0].out, -BACK.solid[0].out);
+  for (let i = 0; i < HILL.count; i += 1) assert.equal(HILL.wide[1][i], BACK.wide[0][(HILL.count - i) % HILL.count]);
+});
+
+test("you can pull into the lookout and stop, and what stands there is solid", () => {
+  const drive = Object.assign(createDrive("hill", "wren", 1626, worldOf("clear")), { moved: true, across: 9.4, ahead: 5 });
+  for (let i = 0; i < 240; i += 1) step(drive, { ...REST, gas: 1 });
+  const [bench] = HILL.solid;
+  assert.ok(drive.at < bench.at && drive.at > 1630, `${drive.at}`);
+  assert.equal(drive.surface, "gravel");
+  assert.ok(inBay(HILL, 1636, 9.4) && !inBay(HILL, 1636, -9.4) && !inBay(HILL, 1500, 6));
+  assert.ok(edgeAt(HILL, 1636, 1) > 12 && edgeAt(HILL, 1500, 1) === HALF_ROAD + VERGE);
+  // It backs out again.
+  for (let i = 0; i < 180; i += 1) step(drive, { ...REST, brake: 1, steer: -1 });
+  assert.ok(drive.at < bench.at - 5, `${drive.at}`);
+});
+
+test("stopped, Down and a direction turns you round, past the same places", () => {
+  for (const steer of [-1, 1]) for (const car of ["wren", "parcel"]) {
+    const trip = out(1540, {}, { car });
+    hold(trip, 0.1, {});
+    hold(trip, 2.6, { brake: 1, steer });
+    const { drive } = trip;
+    assert.deepEqual([drive.road, drive.turn], ["hill-back", null], `${steer} ${car}`);
+    assert.ok(Math.abs(drive.at - there(1540)) < 12 && drive.across > 0.5 && drive.across < 3 && Math.abs(drive.facing) < 0.3, `${drive.at} ${drive.across}`);
+    assert.equal(nameAt(BACK, drive.at), nameAt(HILL, 1540));
+    // Round again, and it's the road you started on.
+    hold(trip, 1.5, { brake: 1 });
+    Object.assign(drive, { ahead: 0, side: 0 });
+    hold(trip, 0.1, {});
+    hold(trip, 2.6, { brake: 1, steer });
+    assert.equal(drive.road, "hill");
+  }
+});
+
+test("it never turns by itself: not braking into a bend, not on the verge, not on another road, and not in Night Shift", () => {
+  const braked = out(1540, { ahead: 12 });
+  hold(braked, 5, { brake: 1, steer: 1 });
+  assert.equal(braked.drive.road, "hill", "both held before it stopped");
+  const verge = out(1540, { across: -6 });
+  hold(verge, 0.1, {});
+  hold(verge, 1, { brake: 1, steer: 1 });
+  assert.deepEqual([verge.drive.road, verge.drive.turn], ["hill", null]);
+  assert.ok(verge.drive.ahead < -1, "it backs away from the edge as it always did");
+  for (const [mode, road] of [["free", "coast"], ["clock", "hill"], ["friends", "hill"]]) {
+    const trip = out(300, {}, { mode, road });
+    hold(trip, 0.1, {});
+    hold(trip, 3, { brake: 1, steer: 1 });
+    assert.deepEqual([trip.drive.road, trip.drive.turn], [road, null], mode);
+  }
+});
+
+test("turning round keeps the other cars where they are, and a drive left afterwards is still going that way", () => {
+  const trip = out(1540, {}, { rules: { ...RULES, traffic: "busy" } });
+  const before = trip.traffic.map(({ place, across, way }) => [place, across, way]);
+  hold(trip, 0.1, {});
+  hold(trip, 2.6, { brake: 1, steer: 1 });
+  assert.equal(trip.drive.road, "hill-back");
+  trip.traffic.forEach(({ place, across, way }, i) => {
+    const moved = Math.abs((((place - there(before[i][0])) % HILL.length) + HILL.length * 1.5) % HILL.length - HILL.length / 2);
+    assert.ok(moved < 80 && across === -before[i][1] && way === -before[i][2], `${i}: ${moved}`);
+  });
+  const left = parseLeft(leftText(trip, parseDrives(null)));
+  assert.deepEqual([left.back, carryOn(left).drive.road], [true, "hill-back"]);
+});
+
+test("a turn can be drawn at every moment, goes dark in the middle, and holds still with reduced motion", () => {
+  for (const view of ["behind", "bonnet", "inside"]) for (const still of [false, true]) {
+    const trip = out(1540);
+    const camera = { ...createCamera(), air: airOf("night", "clear") };
+    const picture = new Light(160, 90);
+    const lights = [];
+    hold(trip, 0.1, {});
+    for (let i = 0; i < 170; i += 1) {
+      stepTrip(trip, { ...REST, brake: i < 80 ? 1 : 0, steer: i < 80 ? 1 : 0 });
+      follow(camera, trip.drive, still);
+      drawDrive(picture, trip.drive, camera, { view, still });
+      assert.ok(picture.level.every(Number.isFinite), `${view} ${i}`);
+      lights.push(picture.level.reduce((sum, value) => sum + value, 0));
+    }
+    assert.equal(trip.drive.road, "hill-back");
+    assert.equal(Math.min(...lights), 0);
+    assert.ok(lights.at(-1) > lights[0] * 0.5);
+  }
+});
+
+test("posts go down, stay down whichever way you come, and cost a little", () => {
+  const i = [...Array(HILL.count).keys()].find((n) => n > 380 && n < 395 && markerAt(HILL, n, -1) === "post");
+  const drive = Object.assign(createDrive("hill", "wren", i * SEG - 3, worldOf("clear")), { moved: true, across: -5.9, ahead: 20 });
+  for (let k = 0; k < 24; k += 1) step(drive, REST);
+  assert.deepEqual(drive.fallen, [postOf(HILL, i, -1)]);
+  assert.ok(drive.ahead > 16 && drive.lamps.every(Boolean));
+  const mirrored = (HILL.count - i) % HILL.count;
+  assert.deepEqual([markerAt(BACK, mirrored, 1), postOf(BACK, mirrored, 1)], ["post", drive.fallen[0]]);
+});
+
+test("steel lets you slide along it, and stone doesn't", () => {
+  // The same car, at the same angle, into each, and then steered off it.
+  const meet = (at, side) => {
+    const drive = Object.assign(createDrive("hill", "wren", at, worldOf("clear")), { moved: true, across: side * 5.2, facing: side * 0.4, ahead: 22 });
+    for (let i = 0; i < 90; i += 1) step(drive, { ...REST, gas: 1, steer: i > 20 && Math.abs(drive.across) > 4.5 ? -side : 0 });
+    return speedOf(drive);
+  };
+  const [rail, stone] = [meet(800, -1), meet(800, 1)];
+  assert.ok(HILL.land[0][200] < -0.9 && HILL.land[1][200] > 0.9);
+  assert.ok(rail > stone + 1.5, `${rail} ${stone}`);
+});
+
+test("six cars answer the same key in their own way, and a built one from its parts", () => {
+  const moves = (car) => {
+    const drive = Object.assign(createDrive("hill", car, 1500, worldOf("clear")), { moved: true, across: 0, ahead: 22 });
+    for (let i = 0; i < 30; i += 1) step(drive, { ...REST, steer: 1, gas: 0.4 });
+    return drive.across;
+  };
+  const by = Object.fromEntries(CAR_LIST.map(({ id }) => [id, moves(id)]));
+  const order = Object.keys(by).sort((a, b) => by[b] - by[a]);
+  assert.equal(order[0], "magpie");
+  assert.deepEqual(new Set(order.slice(-2)), new Set(["alderman", "parcel"]));
+  assert.ok(by.magpie > by.alderman * 1.8, JSON.stringify(by));
+  const car = (part) => buildCar({ id: 1, name: "x", plan: parsePlan(part) });
+  const [low, tall] = [car({ shape: "coupe", height: "low", tyres: "wide" }), car({ shape: "van", height: "stilts", tyres: "truck" })];
+  assert.ok(moves(low) > moves(tall) + 0.1, `${moves(low)} ${moves(tall)}`);
+  assert.ok(feelOf(tall)[2] > feelOf(low)[2] + 0.5);
+  for (const one of [low, tall]) assert.ok(feelOf(one).every((value) => value > 0.3 && value < 6));
+});
+
+test("someone careful gets round the hill clean in any car, either way, but nobody gets round by holding Up", () => {
+  const round = (road, car, weather, input) => {
+    const drive = createDrive(road, car, 0, worldOf(weather));
+    let [knocks, quiet] = [0, 0];
+    for (let i = 0; i < 60 * 260; i += 1) {
+      const done = step(drive, input(drive));
+      quiet -= 1;
+      if (drive.knock > KNOCK && quiet <= 0) [knocks, quiet] = [knocks + 1, 30];
+      if (done) return { knocks, time: drive.last };
+    }
+    return { knocks, time: Infinity };
+  };
+  // On or off, a fifth of a second late.
+  const keys = () => {
+    const late = [];
+    return (drive) => {
+      late.push(driveLike(drive, 0.5));
+      const now = late.length > 12 ? late.shift() : late[0];
+      return { ...now, steer: Math.abs(now.steer) < 0.3 ? 0 : Math.sign(now.steer) };
+    };
+  };
+  for (const { id } of CAR_LIST) for (const [road, weather] of [["hill", "clear"], ["hill", "snow"], ["hill-back", "rain"]]) {
+    const { knocks, time } = round(road, id, weather, keys());
+    assert.ok(knocks === 0 && time < 200_000, `${road} ${id} ${weather}: ${knocks} ${time}`);
+  }
+  const held = round("hill", "wren", "clear", () => ({ ...REST, gas: 1 }));
+  assert.ok(held.time > 220_000 && held.knocks > 20, `${held.time} ${held.knocks}`);
+});

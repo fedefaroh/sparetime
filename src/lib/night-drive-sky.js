@@ -9,6 +9,12 @@ const TIME = {
   late: { name: "The small hours", about: "Dark, and nobody up", top: 0.03, low: 0.115, eyes: 0.36, dark: 0.078, haze: 0.07, stars: 1, moon: 0, sun: 0, sunAt: 0.9, lit: 0.14 },
   dawn: { name: "First light", about: "Gray, and getting lighter", top: 0.3, low: 0.78, eyes: 0.22, dark: 0.46, haze: 0.45, stars: 0.05, moon: 0, sun: 0.32, sunAt: 0.9, lit: 0.3 },
 };
+// The same nights on a road drawn the newer way (`fresh`, in the roads): a lighter sky, so the hills stand against it.
+const FRESH = {
+  ...TIME,
+  dusk: { ...TIME.dusk, top: 0.36, eyes: 0.28, haze: 0.42 },
+  night: { ...TIME.night, top: 0.11, low: 0.36, eyes: 0.4, dark: 0.135, haze: 0.2 },
+};
 // clear: metres before the air hides most of it. cover: how much of the light in the sky gets through.
 const WEATHER = {
   clear: { name: "Clear", about: "Dry road, and you can see for miles", clear: 420, cover: 1, thick: 0, wet: 0, rain: 0, snow: 0, flash: 0, open: 1, grip: 1.1, puddles: false },
@@ -32,26 +38,32 @@ const AN_HOUR = 60 * 60 * 4; // steps from one to the next, so about twelve minu
 /** The night a sixtieth of a second later. Once it's first light it stays. */
 export const later = (hour) => Math.min(LAST_HOUR, hour + 1 / AN_HOUR);
 /** How the sky is at an hour, lingering at each of the four on the way past. */
-function skyAt(hour) {
+function skyAt(hour, times = TIME) {
   const from = Math.floor(hour);
-  const [a, b] = [TIME[TIMES[from].id], TIME[TIMES[Math.min(LAST_HOUR, from + 1)].id]];
+  const [a, b] = [times[TIMES[from].id], times[TIMES[Math.min(LAST_HOUR, from + 1)].id]];
   const share = (hour - from) ** 2 * (3 - 2 * (hour - from));
   const sky = Object.fromEntries(["top", "low", "eyes", "dark", "haze", "stars", "moon", "sun", "lit"].map((key) => [key, a[key] + (b[key] - a[key]) * share]));
   return { ...sky, sunAt: (share < 0.5 ? a : b).sunAt, sunUp: Number(a.sun > 0) * (1 - share) + Number(b.sun > 0) * share };
 }
 
-const { top: TOP, low: LOW } = TIME.night;
 /** Everything the picture needs to know about the air, as plain numbers. `time` is one of the four, or an hour between them. */
 export function airOf(time = "night", weather = "rain") {
-  const [at, sky] = [skyAt(typeof time === "number" ? time : hourOf(time)), WEATHER[weather]];
+  const hour = typeof time === "number" ? time : hourOf(time);
+  const [at, sky] = [skyAt(hour), WEATHER[weather]];
   const through = (light, night) => (light > night ? night + (light - night) * sky.cover : light);
+  const lights = (seen, { night }) => ({
+    top: through(seen.top, night.top) + sky.thick * 0.3, low: through(seen.low, night.low) + sky.thick * 0.55,
+    dark: through(seen.dark, night.dark) + sky.snow * 0.09, haze: through(seen.haze, night.haze) + sky.thick * (0.6 + seen.low),
+    eyes: seen.eyes * (sky.clear < 90 ? 0.8 : 1),
+  });
+  const fresh = lights(skyAt(hour, FRESH), FRESH);
   return {
-    top: through(at.top, TOP) + sky.thick * 0.3, low: through(at.low, LOW) + sky.thick * 0.55,
-    dark: through(at.dark, TIME.night.dark) + sky.snow * 0.09, haze: through(at.haze, TIME.night.haze) + sky.thick * (0.6 + at.low),
-    eyes: at.eyes * (sky.clear < 90 ? 0.8 : 1), stars: at.stars * sky.open, moon: at.moon * sky.open, sun: at.sun * sky.cover, sunAt: at.sunAt, sunUp: at.sunUp, lit: at.lit,
+    ...lights(at, TIME), freshTop: fresh.top, freshLow: fresh.low, freshDark: fresh.dark, freshHaze: fresh.haze, freshEyes: fresh.eyes, stars: at.stars * sky.open, moon: at.moon * sky.open, sun: at.sun * sky.cover, sunAt: at.sunAt, sunUp: at.sunUp, lit: at.lit,
     clear: sky.clear, wet: sky.wet, rain: sky.rain, snow: sky.snow, flash: sky.flash,
   };
 }
+/** The air as it looks over a `fresh` road. */
+export const freshAir = (air) => ({ ...air, top: air.freshTop, low: air.freshLow, dark: air.freshDark, haze: air.freshHaze, eyes: air.freshEyes });
 /** Moves one air a sixtieth of a second toward another, so the weather comes in and not on. */
 export function easeAir(air, goal) {
   for (const key of Object.keys(goal)) air[key] += (goal[key] - air[key]) * 0.02;

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CARS, CAR_LIST, createDrive, milesAnHour, speedOf, step } from "../src/lib/night-drive.js";
-import { HALF_ROAD, ROADS, SEG, VERGE, along, findRoad, nameAt, slopeAt } from "../src/lib/night-drive-roads.js";
+import { HALF_ROAD, ROADS, SEG, VERGE, along, edgeAt, findRoad, nameAt, slopeAt } from "../src/lib/night-drive-roads.js";
 import { createCamera, dashGrain, drawDrive, follow } from "../src/lib/night-drive-draw.js";
 import { KINDS, drawPlace } from "../src/lib/night-drive-places.js";
 import { PLANTS, drawSprite, plant } from "../src/lib/night-drive-scenery.js";
@@ -50,7 +50,7 @@ function lap(nerve, car = "wren") {
   let [knocks, broken] = [0, 0];
   for (let i = 0; i < 60 * 300 && drive.laps < 1; i += 1) {
     step(drive, driver(drive, nerve));
-    if (drive.knock > 1.2) knocks += 1;
+    if (drive.knock > 1.6) knocks += 1; // a post is a tap
     if (drive.lamps.includes(false)) broken = 1;
   }
   return { time: drive.last, knocks, broken };
@@ -122,7 +122,7 @@ test("held on the brake it backs up slowly, so you can always get out of a corne
 
 test("the handbrake throws the tail out, and letting go brings it back", () => {
   for (const steer of [-1, 1]) {
-    const drive = at(1640, { ahead: 21 });
+    const drive = at(1500, { ahead: 21 }); // clear of the lay-by
     let most = 0;
     run(drive, 0.45, { ...REST, steer, hand: true });
     for (let i = 0; i < 150; i += 1) {
@@ -209,7 +209,7 @@ test("whatever is pressed, the car stays on the road and the numbers stay number
       if (i % 20 === 0) input = { steer: Math.floor(chance() * 3) - 1, gas: chance() > 0.3 ? 1 : 0, brake: chance() > 0.8 ? 1 : 0, hand: chance() > 0.8 };
       step(drive, input);
       for (const part of ["at", "across", "facing", "ahead", "side", "turning", "revs"]) assert.ok(Number.isFinite(drive[part]), part);
-      assert.ok(Math.abs(drive.across) <= EDGE + 1e-6 && Math.abs(drive.facing) <= 1.3 && speedOf(drive) < 70);
+      assert.ok(Math.abs(drive.across) <= edgeAt(HILL, drive.at, drive.across) - CARS.wren.half + 0.3 && Math.abs(drive.facing) <= 1.3 && speedOf(drive) < 70);
     }
   }
 });
@@ -515,7 +515,7 @@ test("whatever the rules, the car stays on the road and the numbers stay numbers
     const trip = createTrip({ mode: "free", road: road.id, car: "magpie", at: 200, weather: "snow", rules: { grip, gravity, traffic: "busy" } });
     for (let i = 0; i < 900; i += 1) {
       stepTrip(trip, { steer: Math.sin(i / 25), gas: 1, brake: 0, hand: i % 200 < 20 });
-      assert.ok(Math.abs(trip.drive.across) < 8 && Math.abs(trip.drive.ahead) < 90 && Number.isFinite(trip.drive.at + trip.drive.facing + trip.drive.side), `${road.id} ${grip} ${gravity}`);
+      assert.ok(Math.abs(trip.drive.across) < edgeAt(findRoad(trip.drive.road), trip.drive.at, trip.drive.across) + 1 && Math.abs(trip.drive.ahead) < 90 && Number.isFinite(trip.drive.at + trip.drive.facing + trip.drive.side), `${road.id} ${grip} ${gravity}`);
     }
   }
 });

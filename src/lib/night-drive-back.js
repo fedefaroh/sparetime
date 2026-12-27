@@ -19,6 +19,7 @@ export function turnRound(road) {
   const swap = ([left, right]) => [flip(right), flip(left)];
   // What lies between one reading and the next is counted from its other end.
   const along = (list) => list && list.map((_, i) => list[count - 1 - i]);
+  const landmarks = Object.fromEntries(Object.entries(road.landmarks).map(([i, all]) => [(count - i) % count, all.map(({ kind, out }) => ({ kind, out: -out }))]));
   return Object.freeze({
     ...road, id: `${road.id}-back`, back: true, from: road, about: ABOUT[road.id] ?? "The same road from its other end.",
     bend: flip(road.bend, (bend) => -bend), height: flip(road.height), heading: flip(road.heading, (heading) => heading + Math.PI),
@@ -26,7 +27,7 @@ export function turnRound(road) {
     ...(road.made ? { laid: along(road.laid), canal: along(road.canal), plots: road.plots?.map(({ from, to, ground }) => ({ from: length - to, to: length - from, ground })).reverse() } : {}),
     boards: flip(road.boards, (side) => -side), lamps: flip(road.lamps, (side) => (side ? 3 - side : 0)),
     lamplit: swap(road.lamplit), land: swap(road.land),
-    landmarks: Object.fromEntries(Object.entries(road.landmarks).map(([i, all]) => [(count - i) % count, all.map(({ kind, out }) => ({ kind, out: -out }))])),
+    landmarks, ...(road.wide ? { wide: swap(road.wide), solid: road.solid.map((thing) => ({ ...thing, at: there(thing.at), out: -thing.out })) } : {}),
     names: road.names.map(([, name], i) => [length - (road.names[i + 1]?.[0] ?? length), name]).reverse(),
     starts: [0, ...road.starts.slice(1).map(there).reverse()], view: there(road.view),
     puddles: road.puddles.map((pool) => ({ ...pool, at: there(pool.at), across: -pool.across })),

@@ -11,7 +11,7 @@ const BODIES = {
     lower: [[-1.66, 0.3], [-1.72, 0.52], [-1.68, 0.9], [0.78, 0.92], [1.5, 0.78], [1.68, 0.6], [1.68, 0.3]],
     cabin: [[-1.62, 0.9], [-1.26, 1.4], [0.02, 1.42], [0.76, 0.92]],
     glass: [[[-1.4, 0.96], [-1.14, 1.34], [-0.46, 1.35], [-0.46, 0.96]], [[-0.34, 0.96], [-0.34, 1.35], [-0.02, 1.35], [0.56, 0.96]]],
-    doors: [0.64, -0.4], half: 0.78, foot: 0.71, roof: 0.57, axles: [-1.1, 1.06], tyre: 0.31, paint: 0.36,
+    doors: [0.64, -0.4], half: 0.78, foot: 0.71, roof: 0.57, axles: [-1.1, 1.06], tyre: 0.31, paint: 0.56, chrome: 0.62,
     back: { low: 0.57, high: 0.82, out: 0.22, wide: 0.19 }, lamp: { up: 0.62, out: 0.24, size: 0.13, square: true },
   },
   alderman: {
@@ -211,12 +211,14 @@ export function drawBody(p, car, eye, pose) {
   solid(cabin, [0, (belt + top) / 2, inside], tone(body.roofPaint === undefined ? paint * 0.95 : body.roofPaint * (0.35 + light)));
   // Glass: the front and the back drawn in from their edges, and the windows down the side.
   const pane = (x, y) => 0.045 + light * 0.1 + ((x + y) % 9 < 2 ? 0.05 : 0);
-  const drawnIn = (face) => {
+  const drawnIn = (face, share = 0.84) => {
     const middle = [0, 1, 2].map((axis) => face.reduce((sum, point) => sum + point[axis], 0) / face.length);
-    return face.map((point) => point.map((part, axis) => middle[axis] + (part - middle[axis]) * 0.84));
+    return face.map((point) => point.map((part, axis) => middle[axis] + (part - middle[axis]) * share));
   };
   const rising = cabin.slice(2).filter((face) => Math.min(...face.map(([, up]) => up)) < belt + 0.1 && Math.max(...face.map(([, up]) => up)) > top - 0.1);
-  solid(rising.filter((face) => !body.blank || face[0][2] > 0 || face[2][2] > 0).map(drawnIn), [0, (belt + top) / 2, inside], () => pane);
+  const drawn = rising.filter((face) => !body.blank || face[0][2] > 0 || face[2][2] > 0);
+  solid(drawn.map((face) => drawnIn(face, 0.91)), [0, (belt + top) / 2, inside], () => paint * 0.4); // its frame
+  solid(drawn.map((face) => drawnIn(face)), [0, (belt + top) / 2, inside], () => pane);
   const wall = (up) => foot + ((roof - foot) * (up - belt)) / (top - belt);
   const onCabin = (points, value) => flat(points.map(([forward, up]) => [near * (wall(up) + 0.01), up, forward]), value);
   if (seenSide) for (const window of body.glass) onCabin(window, pane);
@@ -293,6 +295,11 @@ export function drawBody(p, car, eye, pose) {
       for (const side of [-1, 1]) door(side > 0 ? 0.12 : -0.58, side > 0 ? 0.58 : -0.12, belt + 0.42, top - 0.2, pane);
       panel(-0.01, 0.01, sill, belt, 0.03);
     } else {
+      // Two seats, and somebody in one of them. From the side, the car's own sides hide them.
+      if (Math.abs(yaw - Math.atan2(carX, carZ)) < 0.45) for (const seat of [-0.27, 0.27]) {
+        const [seatX, seatY] = seen(place([seat, belt + 0.17, glassAt + 0.5]));
+        p.rect(seatX - 0.12 * metre, seatY - 0.1 * metre, 0.24 * metre, 0.27 * metre, 0.035);
+      }
       const [headX, headY] = seen(place([-0.27, belt + 0.22, glassAt + 0.32]));
       p.glow(headX, headY + 0.06 * metre, 0.36 * metre, 0.16);
       p.disc(headX, headY, 0.115 * metre, 0.012);
@@ -301,9 +308,21 @@ export function drawBody(p, car, eye, pose) {
     }
     const { low, high, out, wide } = body.back;
     const end = lower[2][1]; // the top edge of the boot
-    panel(-half + 0.02, half - 0.02, sill + 0.02, sill + 0.14, body.chrome ? body.chrome * (0.35 + light) : 0.06);
-    panel(-half + 0.06, half - 0.06, end - 0.05, end, paint * 1.5 + 0.06);
-    panel(-half + 0.02, half - 0.02, sill + 0.13, sill + 0.15, 0.2 + light * 0.5);
+    const shine = body.chrome ? body.chrome * (0.4 + light) : 0.14 + light * 0.12;
+    // The boot: a lit top edge, a pressed panel between the lamps, and dark underneath it all.
+    panel(-half + 0.05, half - 0.05, sill - 0.1, sill + 0.03, 0.02);
+    panel(-half + 0.03, half - 0.03, end - 0.035, end, paint * 1.35 + 0.05);
+    panel(-half + 0.03, half - 0.03, end - 0.075, end - 0.06, paint * 0.45);
+    panel(-half + 0.08, half - 0.08, low - 0.03, high + 0.02, paint * 0.5);
+    panel(-half + 0.02, half - 0.02, sill + 0.14, sill + 0.17, paint * 0.3);
+    // A bumper in two halves of light, with an upright at each end of the plate.
+    panel(-half - 0.03, half + 0.03, sill + 0.0, sill + 0.13, shine * 0.55);
+    panel(-half - 0.03, half + 0.03, sill + 0.07, sill + 0.13, shine * 1.35);
+    for (const side of [-1, 1]) panel(side * 0.4 - 0.035, side * 0.4 + 0.035, sill - 0.03, sill + 0.17, shine * 1.1);
+    if (body.fitted?.engine !== "electric" && !body.fitted?.pipes) for (const at of [-0.48]) {
+      panel(at - 0.05, at + 0.05, sill - 0.09, sill - 0.01, shine);
+      panel(at - 0.025, at + 0.025, sill - 0.07, sill - 0.03, 0.01);
+    }
     panel(-0.1, 0.1, end - 0.16, end - 0.11, 0.04);
     if (pose.reversing) panel(0.28, 0.36, low + 0.03, high - 0.04, 1.2);
     const words = body.plate ?? "";
@@ -324,7 +343,7 @@ export function drawBody(p, car, eye, pose) {
     for (const side of [-1, 1]) {
       const middle = side * (half - out);
       if (body.flaps) panel(side * (half - 0.14) - 0.12, side * (half - 0.14) + 0.12, 0.08, sill, 0.45 * (0.4 + light));
-      const glows = pose.dark ? 0.2 : pose.braking ? 1.3 : 0.88;
+      const glows = pose.dark ? 0.2 : pose.braking ? 1.3 : 0.62;
       if (body.tails === "round") {
         const [roundX, roundY] = seen(place([middle, (low + high) / 2, rear]));
         p.disc(roundX, roundY, 0.13 * metre, 0.02);
@@ -337,11 +356,15 @@ export function drawBody(p, car, eye, pose) {
         }
       } else {
         panel(middle - wide, middle + wide, low, high, 0.02);
-        panel(middle - wide + 0.03, middle + wide - 0.03, low + 0.03, high - 0.03, glows);
+        panel(middle - wide + 0.025, middle + wide - 0.025, low + 0.03, high - 0.03, glows);
+        // Ribbed glass, and a paler piece for the reversing lamp.
+        const [rib, inner] = [(high - low - 0.06) / 3, middle - side * wide * 0.72];
+        for (const k of [1, 2]) panel(middle - wide + 0.025, middle + wide - 0.025, low + 0.03 + rib * k - 0.008, low + 0.03 + rib * k + 0.008, glows * 0.6);
+        panel(inner - 0.03, inner + 0.03, low + 0.03, high - 0.03, 0.8);
       }
       if (pose.dark) continue;
       const [x, y] = seen(place([middle, (low + high) / 2, rear]));
-      p.glow(x, y, metre * (pose.braking ? 0.95 : 0.55), pose.braking ? 0.75 : 0.35);
+      p.glow(x, y, metre * (pose.braking ? 0.95 : 0.55), pose.braking ? 0.75 : 0.2);
     }
   }
 }

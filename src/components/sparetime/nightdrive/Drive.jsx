@@ -18,6 +18,7 @@ import { savePicture } from "@/lib/night-drive-photo";
 import { findRoad, homeOf, nameAt } from "@/lib/night-drive-roads";
 import { VIEWS, gapText, gapTo, nextOf, timeText } from "@/lib/night-drive-saved";
 import { TIMES, airOf, easeAir, hourOf, lightningAt, skyName, timeAt } from "@/lib/night-drive-sky";
+import { canTurn } from "@/lib/night-drive-turn";
 import { changeWorld, gapNow, interrupt, othersOf, passTime, stepTrip, toBeat } from "@/lib/night-drive-trip";
 import { recallRadio, selectStation, toggleRadio, useRadio } from "@/lib/playback";
 import { STATIONS, stationIndex } from "@/lib/radio-stations";
@@ -57,6 +58,7 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
   const [moved, setMoved] = useState(drive.moved);
   const [where, setWhere] = useState(() => nameAt(findRoad(drive.road), drive.at));
   const [news, setNews] = useState(null); // { text }, for a moment
+  const [resting, setResting] = useState(false); // stopped, where there's room to turn round
   const driving = state === "driving";
   const road = findRoad(drive.road);
 
@@ -153,7 +155,7 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
     running: driving,
     onStep: () => {
       const input = read();
-      const lamps = drive.lamps.join();
+      const [lamps, way] = [drive.lamps.join(), drive.road];
       const { round, passed } = stepTrip(trip, input);
       follow(camera, drive, reduceMotion);
       easeAir(camera.air, goal);
@@ -174,6 +176,8 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
         crashSound(Math.min(1, drive.knock / 12));
         quiet.current = 12;
       }
+      const road = findRoad(drive.road); // it changes when you turn round
+      if (drive.road !== way) setNews({ text: "Back the way you came." });
       if (round && timed) {
         lapSound(!trip.paused && (!beat || trip.time < beat.time));
         setNews(null);
@@ -194,6 +198,7 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
         setClock(timed ? drive.time : drive.travelled);
         setGap(gapNow(trip));
         setWhere(nameAt(road, drive.at));
+        setResting(!timed && !drive.turn && canTurn(drive));
       }
     },
     onDraw: draw,
@@ -263,7 +268,12 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
         ) : null}
       </div>
       <p role="status" className="min-h-[1.5rem] text-center text-sm text-[var(--st-ink-soft)]">
-        {state === "done" ? null : news ? <span className="text-[var(--st-ink)]">{news.text}</span> : moved ? (shown === "all" ? where : null) : (
+        {state === "done" ? null : news ? <span className="text-[var(--st-ink)]">{news.text}</span> : moved && resting ? (
+          <>
+            <span className="st-with-keys">Hold Down and Left or Right to turn round.</span>
+            <span className="st-with-thumbs">Keep braking and steer to turn round.</span>
+          </>
+        ) : moved ? (shown === "all" ? where : null) : (
           <>
             <span className="st-with-keys">Up to go, Down to brake, Left and Right to steer. Space is the handbrake.{timed ? ` The clock starts when you do.${trip.mode === "clock" ? " Pausing means it won’t count." : ""}` : ""}</span>
             <span className="st-with-thumbs">Your left thumb steers, from wherever you put it. The right side brakes. The car goes by itself{timed ? `, and the clock starts when you touch the road.${trip.mode === "clock" ? " Pausing means it won’t count" : ""}` : ""}.</span>

@@ -38,8 +38,11 @@ function sizesOf(plate) {
 }
 
 /** A clump of leaves: bright where the light catches its top, dark underneath. */
+let bunched = false; // leaves in small bunches you can see, for a `fresh` road, and not one at a time
+const BUNCHES = [[[0, 0], [1, 0], [2, 0], [1, -1], [0, 1], [1, 1], [-1, 0], [2, 1]], [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [-1, 1], [1, -1]]];
+const LEAVES = [[[0, 0], [1, 0], [0, 1]], [[0, 0], [-1, 0], [0, 1], [1, 1]]];
 function clump(plate, random, x, y, wide, tall, tone, bloom = 0) {
-  const count = Math.round(wide * tall * 0.34);
+  const count = Math.round(wide * tall * (bunched ? 0.17 : 0.34));
   for (let i = 0; i < count; i += 1) {
     const [turn, out] = [random() * Math.PI * 2, Math.sqrt(random())];
     const [across, down] = [Math.cos(turn) * out, Math.sin(turn) * out];
@@ -47,8 +50,8 @@ function clump(plate, random, x, y, wide, tall, tone, bloom = 0) {
     const light = tone * clamp(0.66 - down * 0.42 - across * 0.12 + (random() - 0.5) * 0.36, 0.14, 1.15);
     const flower = random() < bloom && down < 0.35;
     // Each leaf is a few pixels, not one, so it reads as a leaf.
-    const leaf = flower ? [[0, 0], [1, 0], [0, 1], [1, 1], [-1, 0], [0, -1]] : random() > 0.5 ? [[0, 0], [1, 0], [0, 1]] : [[0, 0], [-1, 0], [0, 1], [1, 1]];
-    for (const [dx, dy] of leaf) plate.put(lx + dx, ly + dy, flower ? 0.92 + random() * 0.1 : light * (dy ? 0.82 : 1));
+    const leaf = flower ? [[0, 0], [1, 0], [0, 1], [1, 1], [-1, 0], [0, -1]] : (bunched ? BUNCHES : LEAVES)[random() > 0.5 ? 0 : 1];
+    for (const [dx, dy] of leaf) plate.put(lx + dx, ly + dy, flower ? 0.92 + random() * 0.1 : light * (bunched ? (dy > 0 ? 0.6 : dy ? 1.12 : 1) : dy ? 0.82 : 1));
   }
 }
 
@@ -255,14 +258,31 @@ function bough(seed) {
   return sizesOf(plate);
 }
 
+/** What hangs over the top of a wall: leaves above, and strands of it trailing down, each to its own length. */
+function trail(seed) {
+  const [random, plate] = [seeded(seed), new Plate(150, 84)];
+  const clumps = Array.from({ length: 19 }, (_, i) => [12 + (i / 18) * 126, 26 + Math.abs(i - 9) * 1.3 + (random() - 0.5) * 24]);
+  for (const [x, y] of clumps) clump(plate, random, x, y + 9, 12, 9, 0.34);
+  for (let i = 0; i < 15; i += 1) {
+    const [x, long, sway] = [14 + random() * 122, 10 + random() * 36, (random() - 0.5) * 6];
+    for (let k = 0; k < long; k += 4) clump(plate, random, x + Math.sin(k * 0.12) * sway, 40 + k, 5.5 * (1 - (k / long) * 0.6), 4, 0.58 - (k / long) * 0.18);
+  }
+  for (const [x, y] of clumps.sort((a, b) => a[1] - b[1])) clump(plate, random, x, y, 10, 7.5, 0.74, seed % 2 ? 0.03 : 0);
+  return sizesOf(plate);
+}
+
 const made = {};
-const MAKES = { broadleaf, conifer, bush, flowers: (seed) => bush(seed, 0.14), grass, rocks, oak, birch, pine, dead, fern, bough };
+const MAKES = { trail, broadleaf, conifer, bush, flowers: (seed) => bush(seed, 0.14), grass, rocks, oak, birch, pine, dead, fern, bough };
 const KINDS_OF = 4; // each, so no two together look the same
-/** One of a kind of plant, by any whole number. They're made the first time they're wanted. */
-export function plant(kind, which) {
-  const list = (made[kind] ??= []);
+/** One of a kind of plant, by any whole number, with its leaves in bunches on a `fresh` road. They're made the first time they're wanted. */
+export function plant(kind, which, fresh = false) {
+  const list = (made[fresh ? `${kind} in bunches` : kind] ??= []);
   const n = Math.abs(which) % KINDS_OF;
-  return (list[n] ??= MAKES[kind](n * 97 + kind.length * 13 + 5));
+  if (list[n]) return list[n];
+  bunched = fresh;
+  list[n] = MAKES[kind](n * 97 + kind.length * 13 + 5);
+  bunched = false;
+  return list[n];
 }
 export const PLANTS = Object.freeze(Object.keys(MAKES));
 
@@ -296,8 +316,8 @@ export function drawSprite(p, sizes, x, foot, tall, light, haze, fog, floor = In
 
 // Stone. Both sheets repeat in every direction: SHEET pixels wide and half as many high.
 const SHEET = 256;
-/** `across` and `down` are how many stones fit; `rough` is how uneven they are. */
-function stones(seed, across, down, rough) {
+/** `across` and `down` are how many stones fit; `rough` is how uneven they are. `chipped` ones are cut by hand, with moss and shadow in the joints. */
+function stones(seed, across, down, rough, chipped = false) {
   const random = seeded(seed);
   const [width, height] = [SHEET, SHEET / 2];
   const cells = Array.from({ length: across * down }, (_, n) => {
@@ -318,19 +338,24 @@ function stones(seed, across, down, rough) {
     const gap = second - first;
     const size = height / down;
     const face = stone.tone * (1 - (dy / size) * 0.5 - (dx / size) * 0.18) + (random() - 0.5) * 0.13;
+    if (chipped) {
+      const chip = Math.sin(dx * 0.55 + stone.tone * 40) * Math.sin(dy * 0.7 + stone.tone * 70) * 0.09;
+      sheet[y * width + x] = gap < size * 0.045 ? 0.15 + random() * 0.08 : gap < size * 0.13 ? face * 0.66 + chip : clamp(face * 0.86 + chip, 0.1, 0.92);
+      continue;
+    }
     sheet[y * width + x] = gap < size * 0.07 ? 0.09 : gap < size * 0.17 ? face * 0.62 : clamp(face, 0.1, 1);
   }
   return sheet;
 }
 let sheets = null;
-/** The two kinds of stone: `rock`, where a hill has been cut, and `wall`, where somebody has built one. */
-const stoneSheets = () => (sheets ??= { rock: { tones: stones(3, 9, 5, 0.75), scale: 34 }, wall: { tones: stones(8, 14, 9, 0.5), scale: 74 } });
+/** The kinds of stone: `rock`, where a hill has been cut, `wall`, where somebody has built one, and `cut`, blocks built up to hold a hill back. */
+const stoneSheets = () => (sheets ??= { rock: { tones: stones(3, 9, 5, 0.75), scale: 34 }, cut: { tones: stones(3, 11, 7, 0.62, true), scale: 44 }, wall: { tones: stones(8, 14, 9, 0.5), scale: 74 } });
 
 /**
  * A stretch of stone standing beside the road. `near` and `far` are its two ends as [column, foot row,
- * pixels to a metre], `tall` and `nextTall` how high it is there, `metres` where along the road it starts and `long` how long it is.
+ * pixels to a metre], `tall` and `nextTall` how high it is there, `metres` where along the road it starts and `long` how long it is. `snow` lies on top of it and along its joints.
  */
-export function drawStone(p, kind, near, far, tall, nextTall, metres, long, [shade, other], [haze, fog], floor) {
+export function drawStone(p, kind, near, far, tall, nextTall, metres, long, [shade, other], [haze, fog], floor, snow = 0) {
   const { tones, scale } = stoneSheets()[kind];
   const [[x, y, size], [nx, ny, ns]] = [near, far];
   const wide = nx - x;
@@ -349,7 +374,8 @@ export function drawStone(p, kind, near, far, tall, nextTall, metres, long, [sha
     const until = Math.min(p.height, floor, Math.ceil(foot));
     for (let row = Math.max(0, Math.ceil(top)); row < until; row += 1) {
       const up = (foot - row) / here;
-      const tone = high - up < 0.09 ? 0.85 : tones[((Math.floor(up * scale) * SHEET) & ((SHEET * SHEET) / 2 - 1)) + across];
+      let tone = kind !== "cut" && high - up < 0.09 ? 0.85 : tones[((Math.floor(up * scale) * SHEET) & ((SHEET * SHEET) / 2 - 1)) + across];
+      if (snow > 0.05 && (high - up < 0.3 || tone < 0.24)) tone += (0.86 - tone) * snow * (high - up < 0.3 ? 1 : 0.6);
       level[row * width + column] = tone * light * (0.72 + 0.3 * Math.min(1, up)) + haze * fog;
     }
   }

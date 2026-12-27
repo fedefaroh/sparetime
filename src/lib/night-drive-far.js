@@ -49,6 +49,8 @@ function ridge(seed, tall, trees) {
 }
 // [the line, brightness against the haze]. The furthest first.
 const RIDGES = [[ridge(4, 30, 0.4), 0.62], [ridge(11, 19, 1.4), 0.36], [ridge(23, 9, 3), 0.17]];
+// The same hills from a "fresh" road: higher, and wooded to the top.
+const WOODED = [[ridge(4, 38, 0.5), 0.62], [ridge(11, 26, 2.6), 0.4], [ridge(23, 15, 6), 0.2]];
 const random = seeded(19);
 // Windows across the valley: [bearing, up, how big, whether it's a house]
 const LIGHTS = Array.from({ length: 84 }, (_, i) => {
@@ -57,8 +59,8 @@ const LIGHTS = Array.from({ length: 84 }, (_, i) => {
 });
 const STARS = Array.from({ length: 420 }, () => [random() * ROUND, random(), random()]);
 
-/** `eye` has `g`, how many times finer than 320 by 180 the picture is. `sunAt` is where the sun is from this road. */
-export function drawFar(p, { middle, horizon, reach, g }, facing, drive, still, air, sunAt) {
+/** `eye` has `g`, how many times finer than 320 by 180 the picture is. `sunAt` is where the sun is from this road, and `fresh` whether it's drawn the newer way. */
+export function drawFar(p, { middle, horizon, reach, g }, facing, drive, still, air, sunAt, fresh = false) {
   const { width, height, level } = p;
   const foot = Math.min(height, Math.ceil(horizon + 3 * g));
   clouds ??= lumps(31, 5);
@@ -83,7 +85,7 @@ export function drawFar(p, { middle, horizon, reach, g }, facing, drive, still, 
   if (sun !== null) p.glow(sun, horizon + 2 * g, reach * 0.8, air.sun);
   const moon = air.moon > 0.05 ? across(MOON) : null;
   if (moon !== null) {
-    const [y, r] = [horizon * 0.34, 8.5 * g];
+    const [y, r] = fresh ? [horizon * 0.24, 9.5 * g] : [horizon * 0.34, 8.5 * g];
     p.glow(moon, y, 62 * g, 0.3 * air.moon);
     const behind = mix(air.top, air.low, (y / (horizon + 4)) ** 1.6); // so a moon that's only half there is never darker than the sky
     p.disc(moon, y, r, mix(behind, 0.93, air.moon));
@@ -105,7 +107,7 @@ export function drawFar(p, { middle, horizon, reach, g }, facing, drive, still, 
       const turn = Math.floor((bearings[x] / ROUND) * WIDE * 2 + drift) & (WIDE - 1);
       const lump = mix(clouds[here + turn], clouds[below + turn], share) - thick;
       if (lump <= 0) continue;
-      const bright = mix(air.top, air.low, 0.42 + up * 0.5) + (moon === null ? 0 : air.moon * 0.22 * Math.exp(-(((x - moon) / (70 * g)) ** 2))) + (sun === null ? 0 : air.sun * 0.9 * up * Math.exp(-(((x - sun) / (120 * g)) ** 2)));
+      const bright = mix(air.top, air.low, 0.42 + up * 0.5) + (moon === null ? 0 : air.moon * (fresh ? 0.3 : 0.22) * Math.exp(-(((x - moon) / ((fresh ? 95 : 70) * g)) ** 2))) + (sun === null ? 0 : air.sun * 0.9 * up * Math.exp(-(((x - sun) / (120 * g)) ** 2)));
       const at = y * width + x;
       level[at] = mix(level[at], bright * (1.18 - Math.min(0.42, lump * 2.6)), strong * Math.min(1, lump * 14));
     }
@@ -125,7 +127,7 @@ export function drawFar(p, { middle, horizon, reach, g }, facing, drive, still, 
     }
   }
 
-  if (!thin) RIDGES.forEach(([line, against], which) => {
+  if (!thin) (fresh ? WOODED : RIDGES).forEach(([line, against], which) => {
     for (let x = 0; x < width; x += 1) {
       const place = (bearings[x] / ROUND) * 4096;
       const top = horizon + 2 * g - line[Math.floor(place) & 4095] * g;
@@ -133,7 +135,17 @@ export function drawFar(p, { middle, horizon, reach, g }, facing, drive, still, 
       for (let y = Math.max(0, Math.floor(top)); y < foot; y += 1) {
         // Woods and fields on them, a little lighter and darker.
         const rough = clouds[((Math.floor((y - horizon) / g) + 640) % TALL) * WIDE + (Math.floor(place * (1.5 + which)) & (WIDE - 1))];
-        level[y * width + x] = tone * (0.72 + rough * 0.56) * (y - top < g ? 1.16 : 1);
+        if (!fresh) {
+          level[y * width + x] = tone * (0.72 + rough * 0.56) * (y - top < g ? 1.16 : 1);
+          continue;
+        }
+        // Rows of treetops, each lit on one side.
+        const [rowTall, treeWide, depth] = [(5 - which) * 0.5 * (0.8 + rough * 0.6), 5 + which * 4, (y - top) / g];
+        const row = Math.floor(depth / rowTall);
+        const tree = place / treeWide + clouds[(Math.abs(row) * 7919 + 77) % clouds.length] * 37 + rough * 1.6;
+        const [near, low] = [Math.abs((tree % 1) * 2 - 1), (depth / rowTall) % 1];
+        const leaf = near < 0.25 + low * 0.85 ? 1.05 + (0.5 - (tree % 1)) * 0.5 - low * 0.32 : 0.66;
+        level[y * width + x] = tone * (0.62 + rough * 0.7) * leaf * (depth < 1 ? 1.15 : 1) * (1 - Math.min(0.3, depth * 0.012));
       }
     }
   });

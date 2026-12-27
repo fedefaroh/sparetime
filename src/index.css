@@ -1522,6 +1522,8 @@ button.st-score-row:hover { background: var(--st-hover); }
 
 /* Night Drive: the picture fills the space there is, and the radio's keys lie over the one on the dashboard. */
 .st-night-drive { height: clamp(14rem, calc(100dvh - 17rem), 52rem); }
+/* On a narrow phone Just Drive's four buttons take a line of their own, and the words under the road stay in sight. */
+@media (max-width: 480px) { .st-night-drive-top.flex-wrap + .st-night-drive:not(.st-night-drive-low) { height: clamp(14rem, calc(100dvh - 20.5rem), 52rem); } }
 .st-night-drive.st-night-drive-low { height: clamp(11rem, 36dvh, 30rem); }
 /* On a phone held sideways the time and the buttons go onto the sky, so the road gets the room. */
 @media (max-height: 500px) {

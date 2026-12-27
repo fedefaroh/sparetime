@@ -1,11 +1,12 @@
 // Night Drive's roads. Each is a list of stretches, turned into one reading every few metres:
 // how sharply it bends, how high it is, which way it heads and what stands beside it. No React.
-import { turnRound } from "./night-drive-back.js";
+import { plannedAs, turnRound } from "./night-drive-back.js";
 import { seeded } from "./pixel-buffer.js";
 
 export const SEG = 4; // metres between readings
 export const HALF_ROAD = 4.3; // metres from the middle to the edge
 export const VERGE = 2.6; // metres of grass before whatever stops you
+const wrap = (value, size) => ((value % size) + size) % size;
 
 // [metres, degrees (right is above 0), metres climbed, what's beside it, and how the land lies on
 // the left and on the right: + a bank, - a drop, 0 level]. Once round turns 360 degrees and climbs
@@ -30,8 +31,10 @@ const HILL_PLACES = [
   ["logs", 1130, 10], ["cabin", 1290, -14], ["deer", 1396, 10],
   ["stone", 1532, -13], ["stone", 1544, -26], ["slab", 1548, -9.8], ["lintel", 1564, -25], ["stone", 1564, -10], ["stone", 1580, -10.5], ["stone", 1588, -24], ["slab", 1596, -15], ["cairn", 1504, 13], ["lookout", 1648, 9.4],
   ["bales", 2244, -14], ["gate", 2262, -7.6], ["farmhouse", 2292, -18], ["tractor", 2316, -12], ["barn", 2352, 20], ["gate", 2380, 7.6], ["deer", 2452, -10], ["logs", 2568, -10.5],
-  ["bales", 2776, 15], ["gate", 2800, -7.6], ["watermill", 2872, 17], ["lantern", 2884, -7.3], ["lantern", 2976, 7.3], ["signpost", 2992, 8], ["chapel", 3050, -17], ["gate", 3150, 7.6], ["barn", 3228, -19], ["bales", 3260, 14],
+  ["bales", 2776, 15], ["gate", 2800, -7.6], ["watermill", 2872, 17], ["lantern", 2884, -7.3], ["lantern", 2976, 7.3], ["signpost", 2992, 8], ["chapel", 3050, -17], ["lantern", 3064, -7.4], ["gate", 3150, 7.6], ["barn", 3228, -19], ["bales", 3260, 14],
 ];
+// Where the verge opens out: [from, to, which side, metres more at its widest]. The gateways and the lay-bys, where you can pull off and stop.
+const HILL_BAYS = [[192, 236, 1, 3.4], [1612, 1668, 1, 5.6], [2240, 2284, -1, 3.4], [3016, 3076, -1, 4.8], [3128, 3172, 1, 3.4]];
 // Where the clock is read on the way round, and where Just Drive can set off from.
 // Against the Clock a road is three parts, which end at two of those places (`parts.at`) and at home, so a time kept before there were parts has them too.
 const HILL_CHECKS = [960, 1690, 2890];
@@ -70,7 +73,21 @@ const SHARP = 1 / 60; // a bend tighter than this has arrow boards
 const LAMPS = 1 / 95; // and one tighter than this has a street lamp
 const EASE = 0.28; // the share of a bend spent winding in, and again winding out
 
-/** Turns stretches into a road. `more.made` is for one from the Road Maker (night-drive-maker.js): its bends come to exactly what was asked, it can be `loose` while its ends don't meet, and it says for itself where its lamps are. */
+const TAPER = 5; // readings a lay-by takes to open out, and to close
+/** How much wider the verge is at each reading, on the left and on the right. */
+const openedOut = (bays, count) => [-1, 1].map((side) => Float32Array.from({ length: count }, (_, i) => bays.reduce((most, [from, to, which, wide]) => {
+  const into = Math.min(i - Math.floor(from / SEG), Math.ceil(to / SEG) - i) / TAPER + 1;
+  return which === side && into > 0 ? Math.max(most, wide * Math.min(1, into)) : most;
+}, 0)));
+// How far out from its middle a thing can be driven into. Only what stands in a lay-by ever is.
+const STOUT = { lookout: 1.5 };
+/** What you can drive into: [{ at, out, round }]. */
+export const solidIn = (landmarks, wide) => Object.entries(landmarks).flatMap(([i, all]) => all.flatMap(({ kind, out }) => {
+  const [room, round] = [wide[out > 0 ? 1 : 0][i], STOUT[kind]];
+  return round && room > 0.3 && Math.abs(out) - round < HALF_ROAD + VERGE + room ? [{ at: i * SEG, out, round }] : [];
+}));
+
+/** Turns stretches into a road. `more.fresh` is for one that's drawn and driven the newer way, with `bays` where the verge opens out. `more.made` is for one from the Road Maker (night-drive-maker.js): its bends come to exactly what was asked, it can be `loose` while its ends don't meet, and it says for itself where its lamps are. */
 export function build(id, name, about, stretches, names, places, checks, starts, seed, more) {
   const length = stretches.reduce((sum, [metres]) => sum + metres, 0);
   const count = Math.round(length / SEG);
@@ -145,13 +162,18 @@ export function build(id, name, about, stretches, names, places, checks, starts,
   const bare = more.open ? called(more.open) : null;
   const woods = more.trees ? Array.from({ length: count }, (_, i) => more.trees[names.findLast(([from]) => from <= i * SEG)[1]] ?? "mixed") : null;
   const grown = more.grown ?? { turf, bare, woods };
-  for (const [kind, metres, out] of places) (landmarks[Math.floor(metres / SEG)] ??= []).push({ kind, out });
+  const wide = more.bays ? openedOut(more.bays, count) : null;
+  for (const [kind, metres, out] of places) {
+    const i = Math.floor(metres / SEG);
+    const room = wide && Math.abs(out) < 8 ? wide[out > 0 ? 1 : 0][i] : 0; // what stands by the road stands at the back of a lay-by
+    (landmarks[i] ??= []).push({ kind, out: out + Math.sign(out) * (room && room + 1) });
+  }
   // Rain gathers in some places. You can see them shine.
   const random = seeded(seed);
   const puddles = Array.from({ length: Math.round(count * SEG / 260) }, (_, index) => ({
     at: 90 + index * 260 + random() * 120, across: (random() - 0.5) * 5, long: 5 + random() * 6, wide: 1.1 + random() * 0.9,
   }));
-  return Object.freeze({ ...more, ...grown, id, name, about, count, sea, length: count * SEG, bend, height, heading, beside, boards, lamps, lamplit, land, landmarks, names, checks, starts, puddles, low: Math.min(...height), high: Math.max(...height) });
+  return Object.freeze({ ...more, ...grown, ...(wide ? { wide, solid: solidIn(landmarks, wide) } : {}), id, name, about, count, sea, length: count * SEG, bend, height, heading, beside, boards, lamps, lamplit, land, landmarks, names, checks, starts, puddles, low: Math.min(...height), high: Math.max(...height) });
 }
 
 const written = {};
@@ -163,7 +185,7 @@ const write = (id, name, about, stretches, names, places, ...rest) => {
 export const writtenAs = (id) => written[id];
 
 export const ROADS = Object.freeze([
-  write("hill", "The hill road", "Up from the last houses, round the two hairpins, through the wood and down past the farm walls.", HILL, HILL_NAMES, HILL_PLACES, HILL_CHECKS, HILL_STARTS, 7, { parts: { at: [0, 1], names: ["The hairpins", "The wood", "The way down"] }, kind: "Hairpins and a fast way down", view: 772, valley: [[640, 130, 290], [1800, -130, 330]], stony: ["The first hairpin", "The second hairpin", "The wood", "The lower wood"], open: ["The top, by the stones"] }),
+  write("hill", "The hill road", "Up from the last houses, round the two hairpins, through the wood and down past the farm walls.", HILL, HILL_NAMES, HILL_PLACES, HILL_CHECKS, HILL_STARTS, 7, { parts: { at: [0, 1], names: ["The hairpins", "The wood", "The way down"] }, kind: "Hairpins and a fast way down", view: 772, valley: [[640, 130, 290], [1800, -130, 330]], fresh: true, bays: HILL_BAYS, stony: ["The first hairpin", "Above the valley", "The second hairpin", "The wood", "The long way down", "The lower wood"], open: ["The top, by the stones"] }),
   write("town", "The town", "Square corners and lit windows. Everyone’s in bed but the lamps.", TOWN, [
     [0, "The square"], [198, "Market Street"], [368, "The narrows"], [496, "Station Road"], [686, "The dog-leg"], [826, "The canal bridge"], [978, "Mill Lane"], [1138, "The arcade"], [1278, "Long Row"], [1492, "The square"],
   ], [["fountain", 92, -15], ["phone", 60, 6.95], ["clocktower", 780, -14], ["chimney", 1046, -17], ["phone", 1018, 6.95]], [496, 826, 1278], [0, 496, 826, 1278], 21, { parts: { at: [0, 2], names: ["The square", "The canal", "Long Row"] }, kind: "Short, with square corners", view: 210 }),
@@ -239,7 +261,6 @@ export function findRoad(id) {
 }
 export const roadId = (road, back) => (back ? `${road}-back` : road);
 
-const wrap = (value, size) => ((value % size) + size) % size;
 
 /** A reading anywhere along a road, smoothed between the ones either side. */
 export function along(road, list, metres) {
@@ -258,6 +279,24 @@ export function inPuddle(road, metres, across) {
   const here = wrap(metres, road.length);
   return road.puddles.some((pool) => ((here - pool.at) / pool.long) ** 2 + ((across - pool.across) / pool.wide) ** 2 < 1);
 }
+
+// Marker posts, along the edge, and arrow boards at the sharp bends.
+const NO_POSTS = ["houses", "street", "field", "bridge"];
+/** What marks the edge at a reading, on the left (-1) or the right (1): "board", "post" or null. The same from either way round. */
+export function markerAt(road, i, side) {
+  if (road.boards[i] === side) return "board";
+  if (NO_POSTS.includes(road.beside[i]) || (road.wide?.[side > 0 ? 1 : 0][i] ?? 0) > 0.3) return null;
+  return (road.fresh ? plannedAs(road, i, side)[0] % 5 : i % 4) === 0 ? "post" : null;
+}
+/** One post's own number, whichever way you come. */
+export const postOf = (road, i, side) => {
+  const [planned, which] = plannedAs(road, i, side);
+  return planned * 2 + (which > 0 ? 1 : 0);
+};
+/** How far from the middle whatever stops you is, on the side you're on. */
+export const edgeAt = (road, metres, side) => HALF_ROAD + VERGE + (road.wide ? along(road, road.wide[side > 0 ? 1 : 0], metres) : 0);
+/** Whether this is a lay-by, and not only the verge. */
+export const inBay = (road, metres, across) => Boolean(road.wide) && Math.abs(across) > HALF_ROAD && along(road, road.wide[across > 0 ? 1 : 0], metres) > 1;
 
 /** What the part of the road you're on is called. */
 export const nameAt = (road, metres) => road.names.findLast(([from]) => from <= wrap(metres, road.length))[1];
