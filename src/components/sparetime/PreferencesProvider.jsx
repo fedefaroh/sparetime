@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { CURSOR_IDS, DEFAULT_CURSOR, cursorToken } from "@/lib/cursors";
+import { CURSOR_IDS, DEFAULT_CURSOR, DEFAULT_TRAIL, cursorToken } from "@/lib/cursors";
 import { NAME_KEY, cleanName } from "@/lib/person";
 import { ALL_SOUNDS, SOUND_KEY, parseSounds } from "@/lib/sound-settings";
 import { setSounds } from "@/lib/system-sounds";
@@ -21,7 +21,7 @@ const PreferencesContext = createContext(null);
  */
 export function PreferencesProvider({ children }) {
   const [cursor, setCursorState] = useState(DEFAULT_CURSOR);
-  const [trail, setTrailState] = useState(false);
+  const [trail, setTrailState] = useState(DEFAULT_TRAIL);
   const [systemSounds, setSoundsState] = useState(true);
   const [soundChoices, setChoicesState] = useState(ALL_SOUNDS);
   const [name, setNameState] = useState("");
@@ -29,7 +29,7 @@ export function PreferencesProvider({ children }) {
   useEffect(() => {
     const stored = readStoredString(KEY_CURSOR);
     if (CURSOR_IDS.includes(stored)) setCursorState(stored);
-    setTrailState(readStoredBool(KEY_TRAIL) === true);
+    setTrailState(readStoredBool(KEY_TRAIL) ?? DEFAULT_TRAIL);
     setSoundsState(readStoredBool(KEY_SOUNDS) !== false);
     setChoicesState(parseSounds(readStoredString(SOUND_KEY)));
     setNameState(cleanName(readStoredString(NAME_KEY)));
@@ -82,7 +82,7 @@ export function PreferencesProvider({ children }) {
   // Clears only these two preference keys; notes, drawings and accounts are untouched.
   const restoreDefaults = useCallback(() => {
     setCursorState(DEFAULT_CURSOR);
-    setTrailState(false);
+    setTrailState(DEFAULT_TRAIL);
     const cursorCleared = writeStoredString(KEY_CURSOR, null);
     const trailCleared = writeStoredString(KEY_TRAIL, null);
     setSaveFailed(!(cursorCleared && trailCleared));
