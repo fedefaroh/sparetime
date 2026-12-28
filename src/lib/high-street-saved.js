@@ -1,6 +1,6 @@
 // What High Street keeps: who plays and for how long, the street you're on, and how many you've finished. No React.
 import { newsAt, newsNumber } from "./high-street-news.js";
-import { PLACES, TOP, isIn, isLast, standings, worth } from "./high-street-rules.js";
+import { PLACES, TOP, dayNumber, isIn, isLast, offerHere, standings, worth } from "./high-street-rules.js";
 import { NEIGHBOURS } from "./high-street-words.js";
 
 export const HIGH_STREET_KEY = "sparetime.high-street";
@@ -11,7 +11,7 @@ export const newsFor = ({ mode, hours }) => (mode === "last" ? 24 : hours);
 /** People on this device, told apart by their cloth, and who stands in for them on the pavement. */
 export const CLOTHS = ["Stripes", "Checks", "Spots", "White"];
 const FIGURES = ["Finlay", "Birdie", "Otis", "Maud"];
-const STAGES = ["roll", "walk", "bus", "job", "done", "over"];
+const STAGES = ["roll", "walk", "bus", "job", "offer", "done", "over"];
 const BUS = PLACES.findIndex((place) => place.id === "bus");
 
 const whole = (value, from, to) => Number.isSafeInteger(value) && value >= from && value <= to;
@@ -46,7 +46,9 @@ function parseGame(from) {
     const people = from.seats.filter((one) => one?.person === true).length;
     const known = seat?.person === true ? seatsFor({ people, near: [] })[i] : NEIGHBOURS.includes(seat?.name) && { person: false, name: seat.name, figure: seat.name };
     const out = last && whole(seat?.out, 0, from.hour) ? seat.out : null;
-    return known && whole(seat.money, -1e6, 1e6) && whole(seat.at, 0, PLACES.length - 1) ? { ...known, money: seat.money, at: seat.at, low: last && seat.low === true && out === null, out } : null;
+    return known && whole(seat.money, -1e6, 1e6) && whole(seat.at, 0, PLACES.length - 1)
+      ? { ...known, money: seat.money, at: seat.at, low: last && seat.low === true && out === null, out, kept: whole(seat.kept, 0, 1e6) ? seat.kept : null }
+      : null;
   });
   if (seats.includes(null) || !seats[0].person || new Set(seats.map(({ name }) => name)).size < seats.length) return null;
   const over = from.stage === "over";
@@ -54,7 +56,7 @@ function parseGame(from) {
   const left = seats.filter(isIn).length;
   if (last && (!isIn(seats[from.turn]) || (over ? left !== 1 : left < 2))) return null;
   const rolled = Array.isArray(from.dice) && from.dice.length === 2 && from.dice.every((die) => whole(die, 1, 6));
-  if (["walk", "bus", "job", "done"].includes(from.stage) && !rolled) return null;
+  if (["walk", "bus", "job", "offer", "done"].includes(from.stage) && !rolled) return null;
   if (from.stage === "bus" && seats[from.turn].at !== BUS) return null;
   const news = Array.isArray(from.news) && from.news.length === newsFor({ mode, hours: from.hours }) ? from.news.map(newsAt) : [undefined];
   if (news.includes(undefined)) return null;
@@ -73,7 +75,11 @@ function parseGame(from) {
     out.to = from.out.to;
   }
   const half = from.half === true || Object.hasOwn(shops, from.half) ? from.half : false;
-  return { mode, seats, shops, hours: from.hours, hour: from.hour, turn: from.turn, news, dice: rolled ? from.dice : null, stage: from.stage, half, out, fell: null, random: Math.random, over, counted: from.counted === true };
+  const game = { mode, seats, shops, hours: from.hours, hour: from.hour, turn: from.turn, news, dice: rolled ? from.dice : null, stage: from.stage, half, out, fell: null, random: Math.random, over, counted: from.counted === true };
+  if (from.stage === "offer" && !offerHere(game)?.can) return null;
+  // Nobody's said no on a day that hasn't come.
+  for (const seat of seats) if (seat.kept > dayNumber(game)) seat.kept = null;
+  return game;
 }
 
 /** What was saved, with anything missing or damaged put right: { set, game, played, best, lasted, stood }. The last two are Last One Standing's own. */

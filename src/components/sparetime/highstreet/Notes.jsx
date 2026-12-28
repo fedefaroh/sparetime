@@ -5,8 +5,9 @@ import { cap, who } from "@/lib/high-street-talk";
 const DONE_UP = ["", ", done up once", ", done up twice", ", done up three times"];
 const BOTH = [
   ["Roll, then choose.", "Walk one dice, the other, or both. You see what’s waiting before you go."],
-  ["One job a turn.", "Open the shop you’re at, or do up one you already have."],
+  ["One job a turn.", "Open the shop you’re at, do up one you already have, or make an offer."],
   ["Shops next door to each other charge half as much again,", "for each neighbour that’s yours too."],
+  ["At somebody else’s shop you can offer to buy it.", "The price is a quarter more than they’ve put into it. They can say no once a day, and one that’s been done up three times is never for sale."],
   ["Passing the clock pays you", "£10, and what’s in all your tills."],
 ];
 const RULES = {

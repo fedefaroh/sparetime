@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { LEANINGS, PLACES, ROUND, chooseJob, chooseStop, chooseWay, doUp, isLast, jobs, mine, next, openShop, playOut, priceOf, ride, roll, walk, ways } from "@/lib/high-street-rules";
-import { anyoneLeft, arrival, cap, clockWords, dayName, doing, done, ending, falling, indexOf, isSolo, jobActs, meaning, newsLine, ratesNews, riding, standing, tooDear, turnTitle, walking } from "@/lib/high-street-talk";
+import { LEANINGS, PLACES, ROUND, answerOffer, chooseJob, chooseSell, chooseStop, chooseWay, doUp, isLast, jobs, makeOffer, mine, next, offerHere, openShop, playOut, priceOf, ride, roll, walk, ways } from "@/lib/high-street-rules";
+import { answered, anyoneLeft, arrival, askOwner, cap, clockWords, dayName, doing, done, ending, falling, indexOf, isSolo, jobActs, meaning, newsLine, ratesNews, riding, standing, tooDear, turnTitle, walking } from "@/lib/high-street-talk";
 import { KEEPERS } from "@/lib/high-street-words";
 import { WIDE, spot } from "@/lib/high-street-draw";
 import { highStreetSound } from "@/lib/game-sounds";
@@ -131,6 +131,36 @@ export function useHighStreet(g, { still, onKeep, onOver }) {
       return undefined;
     }
 
+    /** A shop somebody already has: the offer, the answer, and the shutters going up again under new cloth. */
+    async function deal(sale, head) {
+      const { at } = seat();
+      let sold = g.stage === "done"; // they'd said no once today already
+      if (!sold) {
+        const { acts, ...asked } = askOwner(g);
+        const over = { ...head, inside: at, ...asked, say: asked.what };
+        if (g.seats[sale.owner].person) sold = await ask({ ...over, theirs: false }, acts);
+        else {
+          show(over);
+          await wait(1500);
+          sold = chooseSell(g);
+        }
+        answerOffer(g, sold);
+        keep();
+      }
+      const words = answered(g, sale, sold);
+      show({ ...head, inside: at, ...words, say: `${words.what} ${words.keeper} says: ${words.says}` });
+      if (!sold) return wait(2600);
+      tag(at, `£${sale.price}`);
+      await transform("open", at);
+      await wait(1700);
+      const { keeper } = PLACES[at];
+      if (words.says !== KEEPERS[keeper].sold) {
+        show({ ...head, inside: at, keeper, says: KEEPERS[keeper].sold, what: words.what });
+        await wait(1900);
+      }
+      return undefined;
+    }
+
     async function turn() {
       const me = seat().person;
       const lean = LEANINGS[seat().name];
@@ -190,6 +220,7 @@ export function useHighStreet(g, { still, onKeep, onOver }) {
         if (g.out.paid) highStreetSound("pay");
       }
 
+      let sale = null;
       if (g.stage === "job") {
         const { at } = seat();
         if (g.out.paid) tag(at, `£${g.out.paid}`);
@@ -206,7 +237,11 @@ export function useHighStreet(g, { still, onKeep, onOver }) {
           await wait(here.what ? 1700 : 900);
           job = chooseJob(g, lean);
         }
-        if (job?.open || job?.up) {
+        if (job?.offer) {
+          sale = offerHere(g);
+          makeOffer(g);
+          keep();
+        } else if (job?.open || job?.up) {
           const id = job.open ?? job.up;
           const cost = job.open ? priceOf(g, id) : jobs(g).up.find((one) => one.id === id).cost;
           const shop = { ...head, inside: indexOf(id), keeper: PLACES[indexOf(id)].keeper };
@@ -221,6 +256,8 @@ export function useHighStreet(g, { still, onKeep, onOver }) {
           await wait(me ? 2100 : 1700);
         }
       }
+      if (g.stage === "offer") sale = offerHere(g); // asked just now, or before the street was left
+      if (sale) await deal(sale, head);
     }
 
     /** Nobody at the table is still in, so the neighbours can be watched, or left to it. */

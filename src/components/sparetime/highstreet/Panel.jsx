@@ -94,8 +94,14 @@ export default function Panel({ g, view, fast, onPress, onPoint, onHurry, onAgai
         <div className="st-street-room">
           <Room g={g} at={inside} level={g.shops[PLACES[inside].id]?.level ?? 0} />
           <div className="st-street-beside">
-            <p className="st-street-who"><b>{keeper}</b> at {PLACES[inside].name}</p>
-            <p className="st-street-line">{says}</p>
+            {view.owner ? (
+              <Says name={keeper}>{says}</Says>
+            ) : (
+              <>
+                <p className="st-street-who"><b>{keeper}</b> at {PLACES[inside].name}</p>
+                <p className="st-street-line">{says}</p>
+              </>
+            )}
             {what ? <p className="st-street-what">{what}</p> : null}
             <Acts view={view} onPress={onPress} onPoint={onPoint}>{hurry}</Acts>
           </div>

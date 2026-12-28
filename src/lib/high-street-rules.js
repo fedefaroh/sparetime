@@ -25,7 +25,7 @@ export const FOOD = ["honey", "bakery", "cheese", "tea"];
 export const TOP = 3; // how many times a shop can be done up
 export const START = 80;
 export const STALL = 10;
-export const TUNE = { charge: [0.3, 0.7, 1.15, 1.7], next: 0.5, take: 0.4, up: 0.4, wage: 10, late: 3 };
+export const TUNE = { charge: [0.3, 0.7, 1.15, 1.7], next: 0.5, take: 0.4, up: 0.4, wage: 10, late: 3, offer: 1.25 };
 
 /**
  * There are two ways to play. "nine" is one day, and the best street when it shuts. "last" goes on, a day after a day,
@@ -40,7 +40,7 @@ const AHEAD = 10; // how far a neighbour looks when there's no end in sight
 export function createGame({ seats, mode = "nine", hours = 12, news = [], random = Math.random }) {
   return {
     mode,
-    seats: seats.map((seat, i) => ({ ...seat, money: START + i * TUNE.late, at: 0, paid: 0, got: 0, low: false, out: null })),
+    seats: seats.map((seat, i) => ({ ...seat, money: START + i * TUNE.late, at: 0, paid: 0, got: 0, low: false, out: null, kept: null })),
     shops: Object.fromEntries(PLACES.filter((p) => p.shop).map((p) => [p.id, { owner: null, level: 0 }])),
     hours,
     hour: 0,
@@ -199,6 +199,44 @@ function reckon(g) {
   seat.low = false;
   for (const { id } of shops) g.shops[id] = { owner: null, level: 0 };
 }
+/** Which day it is, counting from 0. Till Nine is only the one. */
+export const dayNumber = (g) => (isLast(g) ? Math.floor(g.hour / DAY) : 0);
+/** What it takes to buy a shop from whoever has it: a quarter more than they’ve put into it. */
+export const offerPrice = (g, id) => Math.round(PLACES[index(id)].price * (1 + TUNE.up * g.shops[id].level) * TUNE.offer);
+/** Everybody can say "not for sale" once a day. After that, whoever has the money has the shop. */
+export const canRefuse = (g, who) => g.seats[who].kept !== dayNumber(g);
+/** An offer that could be made where you're standing: { id, price, owner, can, safe }, or null. `safe` is a shop with nothing left to do to it, which can't be bought. */
+export function offerHere(g) {
+  const seat = g.seats[g.turn];
+  const { id, shop: isShop } = PLACES[seat.at];
+  const { owner, level } = (isShop && g.shops[id]) || { owner: null };
+  if (owner === null || owner === g.turn) return null;
+  const price = offerPrice(g, id);
+  return { id, price, owner, safe: level >= TOP, can: level < TOP && price <= seat.money };
+}
+function sell(g) {
+  const { id, price, owner } = offerHere(g);
+  g.seats[g.turn].money -= price;
+  g.seats[owner].money += price;
+  g.shops[id].owner = g.turn;
+  g.stage = "done";
+}
+/** Making an offer is the job, whatever comes of it. If the owner can still refuse, the stage is "offer" until they've answered; if not, it's sold. */
+export function makeOffer(g) {
+  if (g.stage !== "job" || !offerHere(g)?.can) return false;
+  if (canRefuse(g, offerHere(g).owner)) g.stage = "offer";
+  else sell(g);
+  return true;
+}
+export function answerOffer(g, sells) {
+  if (g.stage !== "offer") return false;
+  if (sells) sell(g);
+  else {
+    g.seats[offerHere(g).owner].kept = dayNumber(g);
+    g.stage = "done";
+  }
+  return true;
+}
 /** The next person, and the next hour once everybody's been. True when it's all over. */
 export function next(g) {
   g.fell = null;
@@ -238,11 +276,12 @@ export function standings(g) {
 }
 
 // How the neighbours play. Each looks at every way to walk and the job at the end of it, and has a leaning.
-// `keep` is what they won't spend below when having nothing would put them out.
+// `keep` is what they won't spend below when having nothing would put them out,
+// and `holds` is what they'd say no for: Joan for whichever she's done most to, and Peg for a row. Amos likes the money.
 export const LEANINGS = {
-  Joan: { up: 1.15, open: 0.95, door: 1, care: 1, slip: 9, keep: 15 }, // looks after what's already there
-  Amos: { up: 0.7, open: 1.3, door: 0.4, care: 1.3, slip: 14, keep: 40 }, // buys anything with a door
-  Peg: { up: 0.95, open: 1, door: 2, care: 0.7, slip: 11, keep: 25 }, // wants a row
+  Joan: { up: 1.15, open: 0.95, door: 1, care: 1, slip: 9, keep: 15, holds: "best" }, // looks after what's already there
+  Amos: { up: 0.7, open: 1.3, door: 0.4, care: 1.3, slip: 14, keep: 25 }, // buys anything with a door
+  Peg: { up: 0.95, open: 1, door: 2, care: 0.7, slip: 11, keep: 25, holds: "row" }, // wants a row
 };
 const ahead = (g) => (isLast(g) ? AHEAD : g.hours - g.hour);
 const visits = (g) => ahead(g) * (g.seats.filter(isIn).length - 1) * 0.05;
@@ -258,6 +297,14 @@ function bestJob(g, who, at, money, lean, half) {
   if (place.shop && g.shops[place.id].owner === null && priceOf(g, place.id) <= purse) {
     const near = [at - 1, at + 1].filter((k) => PLACES[k]?.shop && g.shops[PLACES[k].id].owner === who).length;
     try_((earns(g, place.id, 0, near) + PLACES[at].price * 0.25 + near * 8 * lean.door + (PLACES[at].price - priceOf(g, place.id))) * lean.open, { open: place.id });
+  }
+  const theirs = place.shop ? g.shops[place.id] : { owner: null };
+  if (theirs.owner !== null && theirs.owner !== who && theirs.level < TOP) {
+    const price = offerPrice(g, place.id);
+    const near = [at - 1, at + 1].filter((k) => PLACES[k]?.shop && g.shops[PLACES[k].id].owner === who).length;
+    // Till Nine counts what a shop cost to open. In the other, it's worth paying over the odds to be the one who's paid.
+    const worthIt = earns(g, place.id, theirs.level, near) + (isLast(g) ? price * 0.5 : place.price) + near * 8 * lean.door - price;
+    if (price <= purse) try_(worthIt * (canRefuse(g, theirs.owner) ? 0.7 : 1), { offer: place.id });
   }
   for (const id of mine(g, who)) {
     const { level } = g.shops[id];
@@ -310,6 +357,16 @@ export function chooseStop(g, lean = LEANINGS.Joan, slip = lean.slip) {
   });
   return best;
 }
+/** Whether a neighbour sells what's been offered for. Nobody short of money says no. */
+export function chooseSell(g) {
+  const { id, owner } = offerHere(g);
+  const { money, name } = g.seats[owner];
+  const { holds } = LEANINGS[name] ?? {};
+  if (money <= 0) return true;
+  if (holds === "row") return nextDoor(g, id) === 0;
+  if (holds === "best") return mine(g, owner).some((other) => g.shops[other].level > g.shops[id].level);
+  return true;
+}
 /** The rest of it, played straight through by whoever's left, for when nobody at the table is still in. */
 export function playOut(g) {
   while (!g.over) {
@@ -320,6 +377,8 @@ export function playOut(g) {
     const job = g.stage === "job" ? chooseJob(g, lean) : null;
     if (job?.open) openShop(g);
     else if (job?.up) doUp(g, job.up);
+    else if (job?.offer) makeOffer(g);
+    if (g.stage === "offer") answerOffer(g, chooseSell(g));
     next(g);
   }
 }

@@ -1,8 +1,33 @@
 // Everything High Street says that depends on how the street stands: whose turn it is, what a place would mean, and what just happened. No React.
-import { DAY, FLOOR, PLACES, STALL, charge, clockGives, clockPays, isIn, isLast, jobs, moneyAfter, newsOf, nextDoor, priceOf, ratesAt, ratesEvery, standings, usual, wouldFall } from "./high-street-rules.js";
-import { CLOSING, KEEPERS, NOTHING_TO_SHUT, PLACE_WORDS } from "./high-street-words.js";
+import {
+  DAY,
+  FLOOR,
+  PLACES,
+  STALL,
+  TOP,
+  canRefuse,
+  charge,
+  clockGives,
+  clockPays,
+  isIn,
+  isLast,
+  jobs,
+  moneyAfter,
+  newsOf,
+  nextDoor,
+  offerHere,
+  offerPrice,
+  priceOf,
+  ratesAt,
+  ratesEvery,
+  standings,
+  usual,
+  wouldFall,
+} from "./high-street-rules.js";
+import { CLOSING, KEEPERS, NOTHING_TO_SHUT, OVER_THE_COUNTER, PLACE_WORDS, TO_AN_OFFER } from "./high-street-words.js";
 
 export const cap = (words) => words[0].toUpperCase() + words.slice(1);
+const pounds = (n) => (n < 0 ? `−£${-n}` : `£${n}`);
 const list = (names) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 const HOURS = ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
 export const indexOf = (id) => PLACES.findIndex((place) => place.id === id);
@@ -83,7 +108,10 @@ function stopping(g, { to, passes }) {
     const short = cost > g.seats[g.turn].money + (passes ? pays : 0);
     return `To let, £${cost}${short ? ", more than you have" : ""}.${clock}`;
   }
-  return owner === g.turn ? `Yours. Do it up for half price.${clock}` : `${does(g, owner, "charges", "charge")} you £${charge(g, place.id)}.${clock}`;
+  if (owner === g.turn) return `Yours. Do it up for half price.${clock}`;
+  const price = offerPrice(g, place.id);
+  const could = g.shops[place.id].level < TOP && moneyAfter(g, { to, passes }) >= price ? ` You could offer £${price} for it.` : "";
+  return `${does(g, owner, "charges", "charge")} you £${charge(g, place.id)}.${could}${clock}`;
 }
 /** What a place is, for pointing at it. */
 export function about(g, at) {
@@ -136,16 +164,46 @@ export function jobActs(g) {
     const doors = near(g, indexOf(open));
     acts.push({ label: `Open ${nameOf(open)}, £${priceOf(g, open)}`, small: `Charges £${usual(g, open, 0, doors)}${doors ? ", next door to yours" : ""}.${broke(priceOf(g, open))}`, value: { open } });
   }
+  const offer = offerHere(g);
+  if (offer?.can) {
+    const { id, price, owner } = offer;
+    const their = who(g, owner);
+    acts.push({ label: `Offer £${price} for ${nameOf(id)}`, small: `${canRefuse(g, owner) ? `${cap(their)} can say no once a day.` : `${cap(their)} can’t say no again today.`}${broke(price)}`, value: { offer: id } });
+  }
   const then = (id) => usual(g, id, g.shops[id].level + 1);
   const gain = ({ id, cost }) => (then(id) - usual(g, id)) / cost;
   for (const { id, cost } of up.filter((job) => job.can).sort((a, b) => gain(b) - gain(a)))
     acts.push({ label: `Do up ${nameOf(id)}, £${cost}`, small: `Charges £${usual(g, id)} now, then £${then(id)}.${broke(cost)}`, value: { up: id }, at: indexOf(id) });
   return [...acts, { label: acts.length ? "Keep the money" : "Carry on", value: null }];
 }
-/** Why the shop you're at can't be opened, when that's only the money. */
+/** Why the shop you're at can't be opened, or bought from whoever has it. */
 export function tooDear(g) {
   const { open, canOpen } = jobs(g);
-  return open && !canOpen ? `It’s £${priceOf(g, open)} to open, more than you have.` : "";
+  if (open) return canOpen ? "" : `It’s £${priceOf(g, open)} to open, more than you have.`;
+  const offer = offerHere(g);
+  if (!offer || offer.can || g.seats[g.turn].money <= 0) return "";
+  return offer.safe ? "It’s been done up all it can be, so it isn’t for sale." : `It’d take £${offer.price} to buy it, more than you have.`;
+}
+/** An offer, put to whoever has the shop: { keeper, says, what, acts }. The acts are for when that's a person. */
+export function askOwner(g) {
+  const { id, price, owner } = offerHere(g);
+  const them = isYou(g, owner) ? "you" : g.seats[owner].name;
+  return {
+    keeper: PLACES[indexOf(id)].keeper,
+    says: OVER_THE_COUNTER.asked,
+    what: `${does(g, g.turn, "offers", "offer")} ${them} £${price} for ${nameOf(id)}.${isSolo(g) || !g.seats[owner].person ? "" : ` It’s for ${them} to say.`}`,
+    acts: [
+      { label: "Not for sale", small: isLast(g) ? "Only once a day." : "Only once in the whole day.", value: false },
+      { label: `Sell it for £${price}`, small: `Leaves ${them} with ${pounds(g.seats[owner].money + price)}.`, value: true },
+    ],
+  };
+}
+/** What an owner says, and what came of it: { keeper, says, what }, with `owner` when it's a neighbour talking and not the shopkeeper. `sale` is what offerHere gave before it was answered. */
+export function answered(g, { id, price, owner }, sold) {
+  const name = g.seats[owner].name;
+  const what = sold ? `${does(g, g.turn, "buys", "buy")} ${nameOf(id)} from ${who(g, owner)} for £${price}.` : `${does(g, owner, "says", "say")} it’s not for sale.${isYou(g, owner) ? " You can’t say that again today." : ""}`;
+  const words = TO_AN_OFFER[name];
+  return words && !g.seats[owner].person ? { keeper: name, owner: true, says: words[sold ? "sells" : "keeps"], what } : { keeper: PLACES[indexOf(id)].keeper, says: sold ? KEEPERS[PLACES[indexOf(id)].keeper].sold : OVER_THE_COUNTER.kept, what };
 }
 export const doing = (g, job) => (job.open ? `${does(g, g.turn, "puts", "put")} the shutters up at ${nameOf(job.open)}.` : `Jack’s round with the ladder, doing up ${nameOf(job.up)}.`);
 export function done(g, job, cost) {
