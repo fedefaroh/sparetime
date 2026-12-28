@@ -100,7 +100,10 @@ export function blackoutSound(e, w) {
   } else if (e.type === "step") {
     const on = w.place.floor?.(w.x, w.z) ?? "stone";
     if (e.loud && on === "grass") noise(now, 0.11, e.loud > 8 ? 2100 : 1700, e.loud > 8 ? 0.1 : 0.055, 0, "bandpass");
-    else if (e.loud) noise(now, on === "carpet" ? 0.05 : 0.07, (e.loud > 8 ? 900 : 620) * (on === "carpet" ? 0.55 : 1), e.loud > 8 ? 0.2 : 0.11);
+    else if (e.loud && on === "snow") {
+      noise(now, 0.09, 1150, e.loud > 8 ? 0.13 : 0.075, 0, "bandpass"); // it gives, and then it packs down
+      noise(now + 0.06, 0.07, 700, e.loud > 8 ? 0.11 : 0.06, 0, "bandpass");
+    } else if (e.loud) noise(now, on === "carpet" ? 0.05 : 0.07, (e.loud > 8 ? 900 : 620) * (on === "carpet" ? 0.55 : 1), e.loud > 8 ? 0.2 : 0.11);
   } else if (e.type === "door") {
     const pan = side(e.x, e.z);
     const level = 1 / (1 + Math.hypot(e.x - w.x, e.z - w.z) * 0.12);

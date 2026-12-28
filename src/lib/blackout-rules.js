@@ -1,5 +1,6 @@
 // Blackout: moving, shooting, light, and what the crew do about you. No drawing in here.
 import { AIRFIELD } from "./blackout-airfield.js";
+import { FOREST } from "./blackout-forest.js";
 import { HOTEL } from "./blackout-hotel.js";
 import { ORCHARD } from "./blackout-orchard.js";
 import { STREET } from "./blackout-street.js";
@@ -151,7 +152,7 @@ function shove(w, who, near, loud) {
   });
 }
 /** The places there are, by name. */
-export const MAPS = { street: STREET, orchard: ORCHARD, hotel: HOTEL, airfield: AIRFIELD };
+export const MAPS = { street: STREET, orchard: ORCHARD, hotel: HOTEL, airfield: AIRFIELD, forest: FOREST };
 export function createNight({ random = Math.random, hard = "fair", place: id = "street" } = {}) {
   const place = MAPS[id], { START, LOOSE, LAMPS, CREW } = place;
   visit(place);
@@ -340,7 +341,7 @@ export function step(w, i, dt) {
   w.hits = w.hits.filter((h) => w.time - h.at < 1.3);
   const [ex, ey, ez] = eyeOf(w);
   w.shine = lightAt(w, w.x, w.eye - 0.4, w.z);
-  const beam = w.crew.some((e) => e.kind === "lamp" && !e.dead && e.seen && hypot(e.x - w.x, e.z - w.z) < 24);
+  const beam = w.crew.some((e) => e.kind === "lamp" && !e.dead && (e.seen && hypot(e.x - w.x, e.z - w.z) < 24 || caught(w, e, ex, ey, ez)));
   const lit = clamp(w.shine + (w.torch ? 0.45 : 0) + (beam ? 0.5 : 0) + w.bloom * 0.9);
   w.lit += (lit - w.lit) * (1 - exp(-dt * 7));
   w.turnTaken -= dt;
@@ -351,6 +352,12 @@ export function step(w, i, dt) {
   if (w.morning) { night(w, dt, i); return; }
   w.busy = w.crew.some((e) => !e.dead && e.state === "fight" && hypot(e.x - w.x, e.z - w.z) < 40); // not while you're being shot at
   if (w.atSwitch && i.use && !w.busy) { w.use += dt / 1.2; if (w.use >= 1) { w.back = w.time; w.state = "done"; w.events.push({ type: "power" }); for (const e of w.crew) if (!e.dead) e.state = "gone"; } } else w.use = max(0, w.use - dt * 2);
+}
+/** Where there are no lamps, a torch shows you up to all of them as soon as it's on you. */
+function caught(w, e, x, y, z) {
+  if (w.place.LAMPS.length) return false;
+  const [dx, dz] = [w.x - e.x, w.z - e.z];
+  return hypot(dx, dz) < 22 && abs(turn(atan2(-dx, -dz) - e.yaw)) < 0.33 && clear(e.x, 1.4, e.z, x, y, z);
 }
 function hurt(w, e, much) {
   if (w.state !== "play") return;

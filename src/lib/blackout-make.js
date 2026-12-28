@@ -1,7 +1,7 @@
 // Making things out of simple solids, all with one material: each piece has a tone and a surface.
 import * as T from "three";
 export const grey = (v) => new T.Color(v, v, v);
-export const PLAIN = 0, BRICK = 1, STONE = 2, PLANK = 3, COBBLE = 4, SLATE = 5, SLAB = 6, PLASTER = 7, TIN = 8, SLAT = 9, CLOTH = 10, PAPER = 11, CARPET = 14, TILE = 15, FROST = 12, BARK = 13;
+export const PLAIN = 0, BRICK = 1, STONE = 2, PLANK = 3, COBBLE = 4, SLATE = 5, SLAB = 6, PLASTER = 7, TIN = 8, SLAT = 9, CLOTH = 10, PAPER = 11, CARPET = 14, TILE = 15, FROST = 12, BARK = 13, DRIFT = 16;
 /** Whether the walls indoors are the High Street's. */
 export const SHOPS = { value: 1 };
 const cube = new T.BoxGeometry(1, 1, 1).toNonIndexed(), rounds = new Map(), M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3(), S = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
@@ -47,6 +47,7 @@ const SURFACE = `
     else if (k < 8.5) v = mix(.9, mod(q.x, 6.) < 3. ? 1.1 : .66, keep);
     else if (k < 9.5) v = mix(.84, mod(q.y, 4.) < 1. ? .5 : .96, keep);
     else if (k < 10.5) v = 1. - step(.5, speck(q)) * .1 * keep;
+    else if (k > 15.5) { float a = speck(floor(p * .9 + sin(p.yx * 1.3) * .5)), c = speck(floor(p * vec2(5., 2.4) + sin(p.yx * 2.) * .7)); v = .94 + a * .08 - step(c, .16) * .07 * keep + step(.985, speck(q)) * .3 * keep; }
     else if (k > 14.5) { vec2 t = floor(p * 1.6 + .01); vec2 i = mod(q, floor(px / 1.6)); v = (mod(t.x + t.y, 2.) < .5 ? 1.1 : .42) + speck(t) * .1; v *= 1. - step(min(i.x, i.y), .5) * .25 * keep; }
     else if (k > 13.5) { vec2 t = mod(q, 16.) - 7.5; float d = abs(t.x) + abs(t.y); float line = step(abs(d - 6.), .8) + step(d, 1.6); v = mix(.95, .82 + line * .55, keep) - step(.7, speck(q)) * .1 * keep; }
     else if (k > 12.5) { float c = floor(q.x / 3.); v = mix(.86 + speck(vec2(c, floor(q.y / 9.))) * .3, mod(q.x + floor(q.y / 9.), 3.) < 1. ? .6 : 1.05, keep); }

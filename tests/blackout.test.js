@@ -1,3 +1,4 @@
+import { boxes as wood, rideAt } from "../src/lib/blackout-forest.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -163,7 +164,7 @@ test("every place can be walked from where you start to its switch, and everybod
       if (to) assert.ok(!inside({ x: to[0], z: to[1] }) && path(x, z, ...to).length, `${id}: a walk to ${to}`);
     }
     for (const at of STARTS) assert.ok(!inside(at), `${id}: starting in a wall at ${at.x}, ${at.z}`);
-    assert.equal(LAMPS.length, 7, "each one's shadow takes room on the graphics card, and there isn't more");
+    assert.ok(LAMPS.length === 7 || LAMPS.length === 0, "each one's shadow takes room on the graphics card, and there isn't more");
     assert.ok(CREW.every(({ part }) => part < place.parts.length));
     for (const key of ["go", "near", "safe", "waits", "title", "text"]) assert.ok(place.words[key], `${id}: ${key}`);
   }
@@ -243,4 +244,25 @@ test("the airfield: the fence stops people and not shots", () => {
   Object.assign(w, { x: 32, z: -20, yaw: -Math.PI / 2 });
   run(w, 2, { my: 1 });
   assert.ok(w.x < 34);
+});
+
+test("the forest: nothing's lying across the line, all the way up to the hut", () => {
+  for (let z = -3; z > -118; z -= 0.25) {
+    const x = rideAt(z);
+    const across = wood.filter((b) => !b.wire && x > b.x0 - 0.5 && x < b.x1 + 0.5 && z > b.z0 - 0.4 && z < b.z1 + 0.4);
+    assert.deepEqual(across.map(({ kind }) => kind), [], `at ${z}`);
+  }
+});
+
+test("the forest: a torch on you gives you away, and the same one turned the other way doesn't", () => {
+  const night = (yaw) => {
+    const w = createNight({ random: seeded(4), place: "forest" });
+    const e = w.crew.find(({ kind }) => kind === "lamp");
+    w.crew = [e];
+    Object.assign(w, { x: rideAt(-60), z: -60 });
+    Object.assign(e, { x: rideAt(-60), z: -52, yaw, to: undefined, home: [rideAt(-60), -52] });
+    run(w, 0.5); // the light on you takes a moment to count
+    return w.lit;
+  };
+  assert.ok(night(0) > night(Math.PI) + 0.3);
 });
