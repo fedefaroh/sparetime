@@ -12,7 +12,7 @@ export default function Front({ all, from = "front", onHard, onStart }) {
   const { reduceMotion } = useSparetime();
   const canvasRef = useRef(null);
   const [page, setPage] = useState(from);
-  const [place, setPlace] = useState("street");
+  const [place, setPlace] = useState(() => (PLACES.find((one) => one.ready && !all.lit.includes(one.id)) ?? PLACES[0]).id); // the next one that's dark
   const [touching] = useState(() => window.matchMedia("(pointer: coarse)").matches);
   const night = page === "night";
 
@@ -47,7 +47,7 @@ export default function Front({ all, from = "front", onHard, onStart }) {
           width={WIDE}
           height={HIGH}
           role="img"
-          aria-label={all.lit.length ? "The valley at night from the hill. The High Street has its lights on, and everywhere else is dark." : "The valley at night from the hill, with every light out."}
+          aria-label={all.lit.length ? `The valley at night from the hill. The lights are on at ${PLACES.filter((one) => all.lit.includes(one.id)).map((one) => one.name.replace("The ", "the ")).join(" and ")}, and everywhere else is dark.` : "The valley at night from the hill, with every light out."}
           onClick={(event) => {
             const one = under(event);
             if (one) setPlace(one.id);
@@ -68,7 +68,7 @@ export default function Front({ all, from = "front", onHard, onStart }) {
           </Panel>
         ) : null}
         {night ? (
-          <Panel title="The Night" actions={[{ label: "Start", disabled: !chosen.ready, onClick: () => onStart("night") }, back]}>
+          <Panel title="The Night" actions={[{ label: "Start", disabled: !chosen.ready, onClick: () => onStart("night", place) }, back]}>
             <ol className="st-blackout-places">
               {PLACES.map((one) => (
                 <li key={one.id}>

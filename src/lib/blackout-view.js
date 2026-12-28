@@ -1,6 +1,6 @@
-// Draws Blackout: the street, the people and your gun in real light and shadow, brought down to a few greys.
+// Draws Blackout: the place, the people and your gun in real light and shadow, brought down to a few greys.
 import * as T from "three";
-import { LAMPS } from "./blackout-street.js";
+import { buildOrchard } from "./blackout-grove.js";
 import { buildTown } from "./blackout-town.js";
 import { folk } from "./blackout-folk.js";
 import { MADE } from "./blackout-guns.js";
@@ -11,25 +11,29 @@ const grey = (v) => new T.Color(v, v, v), mat = (v, more) => new T.MeshLambertMa
 const cube = new T.BoxGeometry(1, 1, 1);
 const block = (parent, m, x, y, z, w, h, d) => { const b = new T.Mesh(cube, m); b.position.set(x, y, z); b.scale.set(w, h, d); b.castShadow = b.receiveShadow = true; parent.add(b); return b; };
 
+const BUILD = { street: buildTown, orchard: buildOrchard };
+
 export function createView(canvas, w0) {
+  const { id, LAMPS, rise } = w0.place;
   const gl = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
   gl.outputColorSpace = T.LinearSRGBColorSpace; gl.shadowMap.enabled = true; gl.shadowMap.type = T.BasicShadowMap; gl.autoClear = false;
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(74, 16 / 9, 0.05, 140), own = new T.Scene(), ownCam = new T.PerspectiveCamera(56, 16 / 9, 0.01, 10);
   scene.background = grey(0); scene.fog = new T.Fog(grey(0), 34, 125);
   cam.rotation.order = "YXZ";
   const night = new T.AmbientLight(0xffffff, 0.12), moon = new T.DirectionalLight(0xffffff, 0.34);
-  moon.position.set(26, 40, -8); moon.target.position.set(0, 0, -38); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048);
-  Object.assign(moon.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 120 }); moon.shadow.bias = -0.002; moon.shadow.normalBias = 0.05;
+  moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048);
+  moon.shadow.bias = -0.002; moon.shadow.normalBias = 0.05;
   scene.add(night, moon, moon.target);
-  // The street, and a second look at it from underneath for the wet road to use.
+  // The place, and a second look at it from underneath where there's a wet road to use it.
   const mirror = new T.WebGLRenderTarget(16, 9, { minFilter: T.NearestFilter, magFilter: T.NearestFilter }), under = new T.PerspectiveCamera(74, 16 / 9, 0.05, 140), water = new T.Plane(new T.Vector3(0, 1, 0), -0.03); under.rotation.order = "YXZ";
-  const wet = { mirror: { value: mirror.texture }, shape: { value: new T.Vector2(16, 9) }, shine: { value: 1 } }, town = buildTown(scene, wet);
+  const wet = { mirror: { value: mirror.texture }, shape: { value: new T.Vector2(16, 9) }, shine: { value: 1 } }, town = BUILD[id](scene, wet), [haze, hazeFrom, hazeTo] = town.fog;
+  { const { from, at, reach, far } = town.moon; moon.position.set(...from); moon.target.position.set(...at); Object.assign(moon.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far }); scene.fog.near = hazeFrom; scene.fog.far = hazeTo; }
   // The crew's lamps.
   const lamps = LAMPS.map((l) => {
     const light = new T.PointLight(0xffffff, 0, l.r * 1.5, 1.5); light.position.set(l.x, l.y - 0.02, l.z); light.castShadow = true; light.shadow.mapSize.set(512, 512); light.shadow.camera.near = 0.2; light.shadow.bias = -0.004; light.shadow.normalBias = 0.04; light.shadow.autoUpdate = false; light.shadow.needsUpdate = true;
     const bulb = new T.Mesh(cube, new T.MeshBasicMaterial({ color: grey(1) })); bulb.scale.set(0.3, 0.2, 0.3); bulb.position.set(l.x, l.y, l.z);
-    const stand = new T.Mesh(cube, mat(0.2)); const up = l.x > 8 || l.x < -8; stand.visible = false; const b = new Batch();
-    if (up) { b.rod([l.x, l.y + 0.1, l.z], [l.x, 3, l.z], 0.012, 0.2, { seg: 4 }); b.rod([l.x, l.y + 0.13, l.z], [l.x, l.y + 0.3, l.z], 0.24, 0.3, { seg: 9, end: 0.25 }); }
+    const stand = new T.Mesh(cube, mat(0.2)); stand.visible = false; const b = new Batch();
+    if (l.hang) { b.rod([l.x, l.y + 0.1, l.z], [l.x, l.hang, l.z], 0.012, 0.2, { seg: 4 }); b.rod([l.x, l.y + 0.13, l.z], [l.x, l.y + 0.3, l.z], 0.24, 0.3, { seg: 9, end: 0.25 }); }
     else { for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.5; b.rod([l.x + Math.sin(a) * 0.44, 0, l.z + Math.cos(a) * 0.44], [l.x, 1.1, l.z], 0.018, 0.55, { seg: 5 }); } b.rod([l.x, 0.9, l.z], [l.x, l.y - 0.12, l.z], 0.022, 0.5, { seg: 6 }); b.box(l.x - 0.24, l.x + 0.24, l.y + 0.12, l.y + 0.17, l.z - 0.2, l.z + 0.2, 0.4); for (const i of [-1, 1]) for (const j of [-1, 1]) b.box(l.x + i * 0.19 - 0.012, l.x + i * 0.19 + 0.012, l.y - 0.14, l.y + 0.14, l.z + j * 0.17 - 0.012, l.z + j * 0.17 + 0.012, 0.3); }
     scene.add(light, bulb, b.mesh(surfaced(), { cast: false }));
     return { light, bulb };
@@ -102,8 +106,8 @@ export function createView(canvas, w0) {
       shake *= exp(-dt * 9); dipT *= exp(-dt * 8); fell += ((w.state === "down" ? 1 : 0) - fell) * (1 - exp(-dt * 5));
       cam.position.set(ex, ey + Math.abs(sin(step)) * 0.035 * sway * (w.ground ? 1 : 0) - dipT * 0.13 - min(fell * 1.1, w.tall - 0.4), ez);
       cam.rotation.set(w.pitch + w.kick + (calm ? 0 : (Math.random() - 0.5) * shake * 0.012), w.yaw + w.twist, -w.lean * 0.11 + sin(step) * 0.004 * sway + (calm ? 0 : fell * 0.6));
-      if (w.back) { // up over the yard, to see the street wake
-        const t = min(1, max(0, (w.time - w.back - 0.7) / 3.6)), up = calm ? (t > 0.1 ? 1 : 0) : t * t * (3 - 2 * t); cam.position.set(ex * (1 - up), ey + (3.1 - ey) * up, ez + (-62.6 - ez) * up); cam.rotation.set(w.pitch * (1 - up) - 0.02 * up, calm && up ? PI : w.yaw, 0);
+      if (w.back) { // up over the yard, to see it all wake
+        const t = min(1, max(0, (w.time - w.back - 0.7) / 3.6)), up = calm ? (t > 0.1 ? 1 : 0) : t * t * (3 - 2 * t); cam.position.set(ex * (1 - up), ey + (rise.y - ey) * (rise.late ? up ** 3 : up), ez + (rise.z - ez) * up); cam.rotation.set(w.pitch * (1 - up) - 0.02 * up, calm && up ? PI : w.yaw, 0);
       }
       cam.fov = 74 - 24 * w.aim * w.aim * (3 - 2 * w.aim) + (calm ? 0 : w.run * 5); cam.updateProjectionMatrix();
       // Lamps. One of them has its shadows done again each time, so people cross the light.
@@ -126,12 +130,8 @@ export function createView(canvas, w0) {
       for (const [e, p] of people) if (!w.crew.includes(e)) { lose(p); people.delete(e); }
       for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i]; b.life -= dt; if (b.soft) { b.m.scale.setScalar(0.03 + (0.9 - b.life) * 0.07); b.v[0] *= 0.97; b.v[2] *= 0.97; } else b.v[1] -= 9 * dt; b.m.position.x += b.v[0] * dt; b.m.position.y = max(0.02, b.m.position.y + b.v[1] * dt); b.m.position.z += b.v[2] * dt; if (b.life <= 0) { scene.remove(b.m); spare.push(b.m); bits.splice(i, 1); } }
       for (let i = lines.length - 1; i >= 0; i--) { const l = lines[i]; l.t += dt * 160; l.m.visible = true; if (l.t > l.d) { scene.remove(l.m); spare.push(l.m); l.m.rotation.set(0, 0, 0); lines.splice(i, 1); } else l.m.position.lerpVectors(l.a, l.b, min(1, (l.t + l.long / 2) / l.d)); }
-      // The power coming back, a few windows at a time.
       const since = w.morning ? w.power : w.back, back = since ? w.time - since : 0, dawn = w.morning ? min(1, max(0, (w.time / HOUR - 4.5) / 1.6)) ** 1.5 : 0;
-      town.windows.forEach((m, i) => { const on = back - (0.6 + (77 + m.position.z) * 0.045 + (i % 5) * 0.16); m.material.color.setScalar(on > 0 ? (on < 0.07 || (on > 0.14 && on < 0.19 && !calm) ? 0.5 : 0.95) : 0.05); });
-      town.heads.forEach((m) => m.material.color.setScalar(back > 0.5 + (77 + m.position.z) * 0.045 ? 1 : 0.07)); town.pools.opacity = min(0.8, max(0, back - 1.6) * 0.4);
-      town.signs.forEach((m) => { m.material.emissiveIntensity = back > 0.9 + (77 + m.position.z) * 0.045 ? 0.62 : 0.03; });
-      town.dial.material.color.setScalar(back > 0.35 ? 1 : 0.24); const when = w.morning ? w.time / HOUR : 20.87 + (back > 1 ? (back - 1) * 0.02 : 0); town.day.material.opacity = dawn; town.day.visible = dawn > 0; town.moonFace.visible = dawn < 0.35; scene.fog.color.setScalar(dawn * 0.3); town.hands[0].rotation.z = -(when / 12) * PI * 2; town.hands[1].rotation.z = -(when % 1) * PI * 2; // ten to nine, when it all went off
+      const when = w.morning ? w.time / HOUR : 20.87 + (back > 1 ? (back - 1) * 0.02 : 0); town.day.material.opacity = dawn; town.day.visible = dawn > 0; town.moonFace.visible = dawn < 0.35; scene.fog.color.setScalar(max(haze, dawn * 0.3)); town.wake({ back, when, calm }); // ten to nine, when it all went off
       { const p = w.pulling ? w.pulling.pull / PULL : 0; town.lever.rotation.x = 0.35 - (since ? 1 - p * p : w.use * w.use) * 2.5; }
       home.intensity = min(w.morning ? 0.5 : 0.9, max(0, back - 0.6) * 0.28) + dawn * 0.9; home.position.set(-6, 20 - dawn * 9, 14 + dawn * 22); night.intensity = 0.12 + min(w.morning ? 0.2 : 0.3, max(0, back - 0.6) * 0.1) + dawn * 0.45;
       // The gun: out to one side, up to your eye, down when you run, and off to the side to load.
@@ -154,8 +154,10 @@ export function createView(canvas, w0) {
       ownCam.fov = 56 - 14 * a; ownCam.updateProjectionMatrix();
       post.uniforms.hurt.value = w.state === "down" ? 1.5 : max(0, 1 - w.hp / 100) ** 0.8; post.uniforms.up.value = w.state === "down" ? 0.5 : 1;
       town.round.position.set(cam.position.x, 0, cam.position.z);
-      under.position.set(cam.position.x, -cam.position.y, cam.position.z); under.rotation.set(-cam.rotation.x, cam.rotation.y, -cam.rotation.z); under.fov = cam.fov; under.aspect = cam.aspect; under.updateProjectionMatrix();
-      const shadows = gl.shadowMap.autoUpdate; gl.shadowMap.autoUpdate = false; gl.clippingPlanes = [water]; town.ground.visible = false; gl.setRenderTarget(mirror); gl.clear(); gl.render(scene, under); gl.clippingPlanes = []; gl.shadowMap.autoUpdate = shadows; town.ground.visible = true;
+      if (town.ground) {
+        under.position.set(cam.position.x, -cam.position.y, cam.position.z); under.rotation.set(-cam.rotation.x, cam.rotation.y, -cam.rotation.z); under.fov = cam.fov; under.aspect = cam.aspect; under.updateProjectionMatrix();
+        const shadows = gl.shadowMap.autoUpdate; gl.shadowMap.autoUpdate = false; gl.clippingPlanes = [water]; town.ground.visible = false; gl.setRenderTarget(mirror); gl.clear(); gl.render(scene, under); gl.clippingPlanes = []; gl.shadowMap.autoUpdate = shadows; town.ground.visible = true;
+      }
       gl.setRenderTarget(target); gl.clear(); gl.render(scene, cam); gl.setRenderTarget(hands); gl.setClearColor(0, 0); gl.clear(); gl.render(own, ownCam); gl.setRenderTarget(null); gl.render(flatScene, flatCam);
     },
     /** Half the width of the crosshair's gap, as a share of the picture's height. */

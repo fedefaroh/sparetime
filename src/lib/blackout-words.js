@@ -12,7 +12,7 @@ export const secondsLeft = (w) => Math.max(0, Math.ceil(DARK - w.time + w.offAt)
 /** What there is to do. */
 export function taskOf(w) {
   if (w.back) return "";
-  if (!w.morning) return w.z < -60 ? "The switch is in the yard, against the far wall." : "Go up the street and put the power back on.";
+  if (!w.morning) return w.z < w.place.words.nearAt ? w.place.words.near : w.place.words.go;
   if (w.state === "down") return "You’re down. Getting up…";
   return w.power ? `${clockOf(w)}. Keep the lights on until six.` : `The power’s off. ${secondsLeft(w)} seconds to put it back.`;
 }
@@ -53,11 +53,11 @@ export const LESSONS = [
 /** What it says when it stops: { title, text }. */
 export function stoppedWords(w, shown) {
   const left = w.crew.filter((one) => !one.dead).length;
-  if (shown === "down") return { title: "You’re down", text: `${left === 1 ? "One of them is" : `${left} of them are`} left. You’ll start from the last doorway that’s safe.` };
+  if (shown === "down") return { title: "You’re down", text: `${left === 1 ? "One of them is" : `${left} of them are`} left. You’ll start from ${w.place.words.safe}.` };
   if (shown === "lost") return { title: "The lights stayed off", text: `They held the switch at ${clockOf(w)}, and the night went on without you.` };
-  if (shown === "done" && !w.morning) return { title: "The High Street has its lights back", text: "Everybody’s at the window to see who did it." };
+  if (shown === "done" && !w.morning) return { title: w.place.words.title, text: w.place.words.text };
   if (shown === "done") return { title: "It’s morning", text: w.outs ? `The lights went out ${times(w.outs)}, and you put them back${w.outs > 1 ? " every time" : ""}.` : "The lights never went out." };
-  return { title: "Stopped", text: w.morning ? `It’s ${clockOf(w)}, and it’ll stay ${clockOf(w)} until you’re back.` : "The street waits for you." };
+  return { title: "Stopped", text: w.morning ? `It’s ${clockOf(w)}, and it’ll stay ${clockOf(w)} until you’re back.` : w.place.words.waits };
 }
 
 export const KEYS = [

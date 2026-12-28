@@ -1,5 +1,6 @@
 // Blackout: moving, shooting, light, and what the crew do about you. No drawing in here.
-import { CREW, LAMPS, LOOSE, START, STARTS, SWITCH, boxes, posts } from "./blackout-street.js";
+import { ORCHARD } from "./blackout-orchard.js";
+import { STREET } from "./blackout-street.js";
 const { abs, atan2, cos, exp, hypot, max, min, PI, sin } = Math;
 export const clamp = (v, a = 0, b = 1) => max(a, min(b, v));
 const turn = (a) => atan2(sin(a), cos(a));
@@ -22,7 +23,7 @@ export const KINDS = {
   round: { pace: 4.3, aim: 0.45, burst: 4, gap: 0.15, hit: 0.56, rest: [0.9, 1.7], near: 5, far: 14 },
 };
 const SAYS = {
-  see: ["There! By the shops!", "Over there!", "Somebody’s here!"], what: ["Who’s that?", "Did you hear something?"], lost: ["Where’d they go?", "I’ve lost them.", "Can anybody see them?"],
+  see: ["Over there!", "Somebody’s here!"], what: ["Who’s that?", "Did you hear something?"], lost: ["Where’d they go?", "I’ve lost them.", "Can anybody see them?"],
   down: ["They got one of us!", "Man down!", "Somebody’s hit!", "Keep your heads down!"], load: ["Reloading!", "Cover me!"], rush: ["I’m going in!"], round: ["I’ll go round the back."], lamp: ["Get some light on them!"], out: ["Who shot the lamp?"], pull: ["I’m at the switch!", "Pulling it!", "Lights out!"],
 };
 
@@ -64,15 +65,31 @@ function ground(x, z, feet) {
   return top;
 }
 
-// Somewhere to walk: half-metre squares, with room for shoulders.
-const G = 0.5, GX = 34, GZ = 160, OX = -17, OZ = -79.5, wide = GX / G;
+// Where you are: what's solid there, and the ground there is to walk on, in half-metre squares with room for shoulders.
+const G = 0.5, maps = new Map();
+let here = null, boxes = [], wide = 0, OX = 0, OZ = 0, free = null, COVER = [];
 const cell = (x, z) => Math.floor((z - OZ) / G) * wide + Math.floor((x - OX) / G);
 const cx = (c) => OX + ((c % wide) + 0.5) * G, cz = (c) => OZ + (Math.floor(c / wide) + 0.5) * G;
-const free = new Uint8Array(wide * GZ + wide);
-for (let c = 0; c < free.length; c++) {
-  const [x, z] = [cx(c), cz(c)];
-  if (abs(x) > 15.9 || z > -0.3 || z < -78) continue;
-  free[c] = boxes.some((b) => b.y0 < 1.7 && b.y1 > 0.12 && x > b.x0 - 0.34 && x < b.x1 + 0.34 && z > b.z0 - 0.34 && z < b.z1 + 0.34) ? 0 : 1;
+/** Goes to a place. Everything below is about whichever one this was last. */
+export function visit(place) {
+  if (here === place) return;
+  here = place; boxes = place.boxes; wide = place.grid.wide / G; OX = place.grid.x; OZ = place.grid.z;
+  if (!maps.has(place)) maps.set(place, chart(place));
+  ({ free, COVER } = maps.get(place));
+}
+function chart({ grid, inside }) {
+  const ground = new Uint8Array((wide * grid.deep) / G + wide), cover = [];
+  for (let c = 0; c < ground.length; c++) {
+    const [x, z] = [cx(c), cz(c)];
+    if (!inside(x, z)) continue;
+    ground[c] = boxes.some((b) => b.y0 < 1.7 && b.y1 > 0.12 && x > b.x0 - 0.34 && x < b.x1 + 0.34 && z > b.z0 - 0.34 && z < b.z1 + 0.34) ? 0 : 1;
+  }
+  // Everywhere there's something to get behind.
+  for (let c = wide; c < ground.length - wide; c++) if (ground[c] && ((c % wide) + Math.floor(c / wide)) % 2 === 0) {
+    const [x, z] = [cx(c), cz(c)];
+    if (boxes.some((b) => b.y0 < 0.4 && b.y1 >= 0.95 && b.kind !== "post" && x > b.x0 - 0.75 && x < b.x1 + 0.75 && z > b.z0 - 0.75 && z < b.z1 + 0.75)) cover.push([x, z]);
+  }
+  return { free: ground, COVER: cover };
 }
 const near = (x, z) => {
   const c = cell(x, z);
@@ -85,7 +102,7 @@ const near = (x, z) => {
 export function path(x0, z0, x1, z1, dear) {
   const from = near(x0, z0), to = near(x1, z1), cost = new Map([[from, 0]]), came = new Map(), heap = [[0, from]];
   let seen = 0;
-  while (heap.length && seen++ < 7000) {
+  while (heap.length && seen++ < here.most) {
     const [, c] = heap[0], last = heap.pop();
     if (heap.length) { heap[0] = last; for (let i = 0; ;) { let k = 2 * i + 1; if (k >= heap.length) break; if (k + 1 < heap.length && heap[k + 1][0] < heap[k][0]) k++; if (heap[i][0] <= heap[k][0]) break; [heap[i], heap[k]] = [heap[k], heap[i]]; i = k; } }
     if (c === to) break;
@@ -112,18 +129,16 @@ function straight([x0, z0], [x1, z1]) {
   for (let t = 0; t <= d; t += 0.25) if (!free[cell(x0 + ((x1 - x0) * t) / d, z0 + ((z1 - z0) * t) / d)]) return false;
   return true;
 }
-// Everywhere there's something to get behind.
-const COVER = [];
-for (let c = wide; c < free.length - wide; c++) if (free[c] && ((c % wide) + Math.floor(c / wide)) % 2 === 0) {
-  const [x, z] = [cx(c), cz(c)];
-  if (boxes.some((b) => b.y0 < 0.4 && b.y1 >= 0.95 && b.kind !== "post" && x > b.x0 - 0.75 && x < b.x1 + 0.75 && z > b.z0 - 0.75 && z < b.z1 + 0.75)) COVER.push([x, z]);
-}
-
 const person = (from) => ({ ...from, home: [from.x, from.z], yaw: from.kind === "round" ? -PI / 2 : PI, hp: 100, state: "calm", know: 0, way: [], wait: 0, up: true, tall: 1, stride: 0, aim: 0, shots: 0, gap: 0, dead: 0, hurt: 0, flash: 0, last: null, lost: 0, seen: false, said: -9, mag: 18 });
 /** How hard it is: how much a hit takes, and how long they need to aim. */
 export const HARD = { easy: { hit: 0.6, aim: 1.4, many: 0.7 }, fair: { hit: 1, aim: 1, many: 1 }, hard: { hit: 1.35, aim: 0.78, many: 1.3 } };
-export function createNight({ random = Math.random, hard = "fair" } = {}) {
+/** The places there are, by name. */
+export const MAPS = { street: STREET, orchard: ORCHARD };
+export function createNight({ random = Math.random, hard = "fair", place: id = "street" } = {}) {
+  const place = MAPS[id], { START, LOOSE, LAMPS, CREW } = place;
+  visit(place);
   return {
+    place,
     hard: HARD[hard], morning: false, power: 0,
     random, time: 0, state: "play", from: 0,
     x: START.x, z: START.z, yaw: START.yaw, pitch: 0, vx: 0, vz: 0, y: 0, vy: 0, ground: true, air: 0, hop: 0, tall: EYE.stand, eye: EYE.stand, crouch: false, lean: 0, side: 0, aim: 0, run: 0, stride: 0,
@@ -138,9 +153,10 @@ export const eyes = eyeOf;
 export const looking = (w) => { const p = w.pitch + w.kick, y = w.yaw + w.twist; return [-sin(y) * cos(p), sin(p), -cos(y) * cos(p)]; };
 /** How much light is on a spot, 0 to 1 or so. */
 export function lightAt(w, x, y, z) {
+  visit(w.place);
   if (w.back) return 1;
   if (w.power) return 0.6;
-  let sum = 0.05;
+  let sum = w.place.sky; // what there is without a lamp
   for (const l of w.lamps) {
     const d = hypot(l.x - x, l.y - y, l.z - z);
     if (l.on && d < l.r && clear(x, y, z, l.x, l.y, l.z)) sum += (1 - d / l.r) ** 1.3;
@@ -150,15 +166,14 @@ export function lightAt(w, x, y, z) {
 const say = (w, who, what, every = 2.2) => {
   if (w.time - (w.saidAt ?? -9) < every) return;
   w.saidAt = w.time;
-  const lines = SAYS[what].filter((line) => SAYS[what].length === 1 || line !== w.saidLast);
+  const all = what === "see" ? [w.place.see, ...SAYS.see] : SAYS[what], lines = all.filter((line) => all.length === 1 || line !== w.saidLast);
   w.saidLast = lines[Math.floor(w.random() * lines.length)];
   w.says.push({ at: w.time, text: w.saidLast, who });
   w.events.push({ type: "say", x: who.x, z: who.z });
 };
-// Each part of the street minds its own ground: a fight further down doesn't bring them out until you've come that far,
+// Each part of a place minds its own ground: a fight further down doesn't bring them out until you've come that far,
 // or you've shot at one of them.
-const FROM = [99, -21, -50];
-const minding = (w, e) => w.z > FROM[e.part] && !w.woken[e.part];
+const minding = (w, e) => w.z > w.place.parts[e.part] && !w.woken[e.part];
 /** Lets everybody near enough know where you were. */
 function hear(w, x, z, far, sure) {
   for (const e of w.crew) {
@@ -240,6 +255,8 @@ const change = (w, slot) => { if (slot === w.to || (slot === w.slot && !w.swap))
 
 /** One step. `i`: { mx, my, dyaw, dpitch, fire, aim, run, use } while they're held, and { tap, jump, crouch, reload, torch, swap, slot } for one press. */
 export function step(w, i, dt) {
+  const { STARTS, SWITCH } = w.place;
+  visit(w.place);
   w.time += dt;
   if (w.state === "down") { w.downFor += dt; if (w.morning) night(w, dt); return; }
   w.yaw = turn(w.yaw + i.dyaw); w.pitch = clamp(w.pitch + i.dpitch, -1.35, 1.35);
@@ -324,6 +341,7 @@ function hurt(w, e, much) {
 }
 /** Up again in the last doorway that's safe. Whoever's down stays down, and the rest go back to what they were doing. */
 export function again(w) {
+  const { STARTS } = w.place;
   w.crew = w.crew.map((e) => (e.dead ? e : person({ kind: e.kind, x: e.home[0], z: e.home[1], to: e.to, part: e.part })));
   let k = w.from;
   while (k > 0 && w.crew.some((e) => !e.dead && hypot(e.x - STARTS[k].x, e.z - STARTS[k].z) < 14)) k--;
@@ -420,7 +438,7 @@ function crew(w, e, dt, px, py, pz) {
   if (!e.spot && !e.aim) {
     if (e.kind === "round" && !e.been) { // round by whichever way you aren't looking
       e.been = true;
-      const side = e.last[0] > 0 ? -1 : 1, to = near(clamp(e.last[0] + side * 5, -7, 7), min(-3, e.last[1] + 7));
+      const side = e.last[0] > 0 ? -1 : 1, to = near(clamp(e.last[0] + side * 5, -here.flank.x, here.flank.x), min(here.flank.z, e.last[1] + 7));
       e.way = path(e.x, e.z, cx(to), cz(to), open(e.last));
       e.spot = { x: cx(to), z: cz(to), out: [cx(to), cz(to)], low: false, open: true };
     } else if (e.kind === "rush") {
@@ -525,7 +543,7 @@ function night(w, dt, i) {
 }
 /** Getting to the switch comes before getting at you. Returns true when that's what they're doing. */
 function press(w, e, k, d, could, dt, px, py, pz) {
-  const far = hypot(e.x - SWITCH.x, e.z - SWITCH.z), facing = could && e.know >= 1;
+  const { SWITCH } = w.place, far = hypot(e.x - SWITCH.x, e.z - SWITCH.z), facing = could && e.know >= 1;
   e.nerve -= dt;
   const fight = () => { e.run = false; if (!e.spot) e.aim = 0; return false; };
   if (e.state === "look" || (e.state === "fight" && e.lost > 3)) { e.state = "come"; e.way = []; e.spot = null; e.aim = 0; e.shots = 0; e.wait = 0; }

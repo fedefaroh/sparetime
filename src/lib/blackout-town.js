@@ -2,7 +2,7 @@
 import * as T from "three";
 import { wideOf, write } from "./high-street-letters.js";
 import { SWITCH, boxes, panes, posts } from "./blackout-street.js";
-import { BRICK, Batch, CLOTH, COBBLE, PLANK, PLASTER, SLAB, SLAT, SLATE, STONE, TIN, grey, picture, surfaced } from "./blackout-make.js";
+import { BRICK, Batch, CLOTH, COBBLE, PLANK, PLASTER, SHOPS, SLAB, SLAT, SLATE, STONE, TIN, grey, picture, surfaced } from "./blackout-make.js";
 const { PI, abs, cos, max, min, sin } = Math;
 const speck = (a, b = 0) => { const v = sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 // The shops you know, up one side and down the other: [name, what it's built of, roof, open]
@@ -12,6 +12,7 @@ export const LOTS = [[-1, LEFT], [1, RIGHT]].flatMap(([s, list]) => list.map(([n
 const lotAt = (x, z) => LOTS.find((l) => Math.sign(x) === l.s && z < l.z && z > l.z - 8);
 
 export function buildTown(scene, uniforms) {
+  SHOPS.value = 1;
   const b = new Batch(), top = (l) => max(...boxes.filter((q) => q.z1 <= l.z + 0.01 && q.z0 >= l.z - 8.01 && Math.sign(q.x0 + q.x1) === l.s && abs(q.x0 + q.x1) > 16 && q.y1 > 5).map((q) => q.y1));
   // Walls, exactly as they stop you.
   for (const q of boxes) {
@@ -59,7 +60,17 @@ export function buildTown(scene, uniforms) {
   // The lever.
   const lever = new T.Group(); lever.position.set(0.22, 1.28, SWITCH.z + 0.03); const arm = new Batch().rod([0, 0, 0], [0, 0.34, 0.06], 0.022, 0.4).rod([0, 0.3, 0.05], [0, 0.44, 0.075], 0.04, 1.3); lever.add(arm.mesh(surfaced())); scene.add(lever);
   const heaven = sky(scene);
-  return { ...heaven, ground, signs, windows, heads, pools, dial, hands, lever };
+  return {
+    ...heaven, ground, lever,
+    moon: { from: [26, 40, -8], at: [0, 0, -38], reach: 48, far: 120 }, fog: [0, 34, 125],
+    /** The power coming back, a few windows at a time. `when` is what the clock says. */
+    wake({ back, when, calm }) {
+      windows.forEach((m, i) => { const on = back - (0.6 + (77 + m.position.z) * 0.045 + (i % 5) * 0.16); m.material.color.setScalar(on > 0 ? (on < 0.07 || (on > 0.14 && on < 0.19 && !calm) ? 0.5 : 0.95) : 0.05); });
+      heads.forEach((m) => m.material.color.setScalar(back > 0.5 + (77 + m.position.z) * 0.045 ? 1 : 0.07)); pools.opacity = min(0.8, max(0, back - 1.6) * 0.4);
+      signs.forEach((m) => { m.material.emissiveIntensity = back > 0.9 + (77 + m.position.z) * 0.045 ? 0.62 : 0.03; });
+      dial.material.color.setScalar(back > 0.35 ? 1 : 0.24); hands[0].rotation.z = -(when / 12) * PI * 2; hands[1].rotation.z = -(when % 1) * PI * 2;
+    },
+  };
 }
 
 function roof(b, s, near, far, h, kind, tone) {
@@ -132,12 +143,12 @@ function car(b, x0, x1, z0, z1, along, tone) {
   put([[0.515, 0.36], [0.515, 0.95], [0.52, 0.95], [0.52, 0.36]], 0.005, 0, tone * 0.4); put([[0.45, 0.8], [0.45, 0.83], [0.5, 0.83], [0.5, 0.8]], 0, 0, 1.2); put([[0.3, 0.62], [0.3, 0.65], [0.97, 0.65], [0.97, 0.62]], 0.008, 0, tone * 1.6);
   wheels(b, [w0 + 0.12, w1 - 0.12], [a0 + L * 0.18, a0 + L * 0.8], 0.31, along);
 }
-function crate(b, x0, x1, y0, y1, z0, z1, tone = 0.5) {
+export function crate(b, x0, x1, y0, y1, z0, z1, tone = 0.5) {
   b.box(x0 + 0.03, x1 - 0.03, y0, y1 - 0.03, z0 + 0.03, z1 - 0.03, tone, PLANK); const t = 0.09;
   for (const y of [y0, y1 - t]) { for (const z of [z0, z1 - 0.04]) b.box(x0, x1, y, y + t, z, z + 0.04, tone * 1.5); for (const x of [x0, x1 - 0.04]) b.box(x, x + 0.04, y, y + t, z0, z1, tone * 1.5); }
   for (const x of [x0, x1 - t]) for (const z of [z0, z1 - t]) b.box(x, x + t, y0, y1, z, z + t, tone * 1.4); b.box(x0 + 0.02, x1 - 0.02, y1 - 0.04, y1, z0 + 0.02, z1 - 0.02, tone * 1.15, PLANK);
 }
-function sack(b, x, z, r, tone) { b.rod([x, 0, z], [x, r * 0.8, z], r, tone, { end: 0.72, seg: 7, pat: CLOTH }); b.rod([x, r * 0.8, z], [x, r * 1.25, z], r * 0.72, tone, { end: 0.2, seg: 7, pat: CLOTH }); b.rod([x, r * 1.2, z], [x, r * 1.5, z], r * 0.12, tone * 1.2, { end: 2, seg: 6 }); }
+export function sack(b, x, z, r, tone) { b.rod([x, 0, z], [x, r * 0.8, z], r, tone, { end: 0.72, seg: 7, pat: CLOTH }); b.rod([x, r * 0.8, z], [x, r * 1.25, z], r * 0.72, tone, { end: 0.2, seg: 7, pat: CLOTH }); b.rod([x, r * 1.2, z], [x, r * 1.5, z], r * 0.12, tone * 1.2, { end: 2, seg: 6 }); }
 function things(b) {
   car(b, 2.1, 3.9, -16.2, -12, true, 0.55); car(b, -5, -0.8, -48.8, -47, false, 0.34);
   for (const q of boxes) { if (q.kind === "wood" && abs(q.x0 + q.x1) < 16 && !(q.x0 === 3.6)) crate(b, q.x0, q.x1, q.y0, q.y1, q.z0, q.z1, q.tone);
@@ -171,7 +182,7 @@ function yard(b) {
   // The clock tower, over the wall.
   b.box(-1.8, 1.8, 0, 12.4, -89.2, -85.8, 0.62, STONE); b.box(-2.05, 2.05, 12.4, 12.8, -89.4, -85.55, 0.85, STONE); b.box(-1.9, 1.9, 12.8, 16.5, -89.3, -85.62, 0.6, STONE); b.box(-2.15, 2.15, 16.5, 16.85, -89.5, -85.45, 0.85, STONE); b.rod([0, 16.85, -87.5], [0, 20.6, -87.5], 2.9, 0.26, { end: 0.02, seg: 4, pat: SLATE }); b.rod([0, 20.4, -87.5], [0, 22, -87.5], 0.04, 0.7); b.box(-0.6, 0.6, 21.3, 21.36, -87.53, -87.47, 0.7); b.box(-0.3, 0.3, 9.3, 10.9, -85.79, -85.77, 0.06);
 }
-function sky(scene) {
+export function sky(scene) {
   const W = 1536, H = 512, paint = (day) => picture(W, H, (rect, p) => {
     rect(0, 0, W, H, 0); // the top of the picture is straight up
     if (day) for (let y = 0; y < H / 2; y += 4) for (let x = 0; x < W; x += 8) { const up = 1 - y / (H / 2), off = abs(((x / W - 0.25 + 1.5) % 1) - 0.5) * 2, sun = Math.exp(-((off / 0.2) ** 2) - ((up / 0.3) ** 2)); rect(x, y, 8, 4, 0.16 + 0.3 * (1 - up) + sun * 0.75); } // light at the bottom of the street first

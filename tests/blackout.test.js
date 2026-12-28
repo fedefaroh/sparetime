@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { DARK, GUNS, HARD, NIGHT, again, createMorning, createNight, held, lightAt, step } from "../src/lib/blackout-rules.js";
+import { DARK, GUNS, HARD, MAPS, NIGHT, again, createMorning, createNight, held, lightAt, path, step, visit } from "../src/lib/blackout-rules.js";
 import { LEVELS, READY, SPEEDS, blackoutText, parseBlackout, withLights, withMorning } from "../src/lib/blackout-saved.js";
 import { blackoutSound, quietBlackout } from "../src/lib/blackout-sound.js";
 import { LAMPS, SWITCH } from "../src/lib/blackout-street.js";
@@ -148,4 +148,37 @@ test("sounds never get in the way where there is no audio", () => {
   const w = createNight();
   for (const type of ["shot", "theirs", "hit", "down", "power", "cut", "dawn", "nothing"]) blackoutSound({ type, gun: "rifle", e: w.crew[0] }, w);
   quietBlackout();
+});
+
+test("every place can be walked from where you start to its switch, and everybody in it stands on open ground", () => {
+  for (const id of READY) {
+    const place = MAPS[id];
+    visit(place);
+    assert.equal(place.id, id);
+    const { START, SWITCH, STARTS, CREW, LOOSE, LAMPS, boxes } = place;
+    const inside = ({ x, z, y = 0 }) => boxes.some((b) => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y0 < y + 1.7 && b.y1 > y + 0.3);
+    for (const to of [...CREW, ...STARTS.slice(1), ...LOOSE, { x: SWITCH.x, z: SWITCH.z + 0.9 }]) assert.ok(path(START.x, START.z, to.x, to.z).length, `${id}: a way to ${to.x}, ${to.z}`);
+    for (const { x, z, to } of CREW) {
+      assert.ok(!inside({ x, z }), `${id}: somebody's in the wall at ${x}, ${z}`);
+      if (to) assert.ok(!inside({ x: to[0], z: to[1] }) && path(x, z, ...to).length, `${id}: a walk to ${to}`);
+    }
+    for (const at of STARTS) assert.ok(!inside(at), `${id}: starting in a wall at ${at.x}, ${at.z}`);
+    assert.equal(LAMPS.length, 7, "each one's shadow takes room on the graphics card, and there isn't more");
+    assert.ok(CREW.every(({ part }) => part < place.parts.length));
+    for (const key of ["go", "near", "safe", "waits", "title", "text"]) assert.ok(place.words[key], `${id}: ${key}`);
+  }
+});
+
+test("the orchard: its switch puts its own lights back", () => {
+  const w = alone(createNight({ random: seeded(9), place: "orchard" }));
+  assert.match(taskOf(w), /pump house/);
+  const { SWITCH: there } = MAPS.orchard;
+  Object.assign(w, { x: there.x, z: there.z + 1.1 });
+  assert.ok(run(w, 4, { use: 1 }).some(({ type }) => type === "power"));
+  assert.match(stoppedWords(w, "done").title, /orchard/);
+  // Two places at once don't get in each other's way.
+  const street = alone(createNight({ random: seeded(1) }));
+  const orchard = alone(createNight({ random: seeded(1), place: "orchard" }));
+  for (let i = 0; i < 20; i += 1) for (const one of [street, orchard]) run(one, 0.5, { my: 1 });
+  assert.ok(street.z < -20 && orchard.z < -17);
 });

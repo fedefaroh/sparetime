@@ -5,7 +5,7 @@ const { abs, cos, hypot, max, min, PI, sin } = Math, speck = (a, b = 0) => { con
 /** The night in order. `at` is where it is in the picture. */
 export const PLACES = [
   { id: "street", name: "The High Street", at: [226, 186], what: "Go up the street and throw the switch in the yard.", ready: true },
-  { id: "orchard", name: "The orchard", at: [324, 208], what: "Rows of bare trees, and the pump house at the far end." },
+  { id: "orchard", name: "The orchard", at: [324, 208], what: "Up through the rows of bare trees, to the switch in the pump house.", ready: true },
   { id: "hotel", name: "The hotel", at: [356, 168], what: "Forty rooms, one corridor at a time." },
   { id: "airfield", name: "The airfield", at: [190, 136], what: "Hangars, and a lot of open ground between them." },
   { id: "forest", name: "The forest", at: [430, 196], what: "No lamps at all. Follow the line through the trees." },

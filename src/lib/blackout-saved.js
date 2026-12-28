@@ -5,7 +5,7 @@ export const BLACKOUT_KEY = "sparetime.blackout";
 export const LEVELS = [["easy", "Easy"], ["fair", "Fair"], ["hard", "Hard"]];
 export const SPEEDS = { least: 0.35, most: 2.85 };
 /** The places there are to go so far, as they are in blackout-valley.js. */
-export const READY = ["street"];
+export const READY = ["street", "orchard"];
 
 /** What was saved, with anything missing or damaged put right: { hard, speed, lit, mornings }. */
 export function parseBlackout(raw) {

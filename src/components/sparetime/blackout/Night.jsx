@@ -11,7 +11,7 @@ import { blackoutSound, quietBlackout } from "@/lib/blackout-sound";
 import { LESSONS, gunsOf, lightOf, nearOf, saidOf, stoppedWords, taskOf } from "@/lib/blackout-words";
 
 const RATE = 120; // steps a second
-export const newNight = (mode, hard) => (mode === "morning" ? createMorning({ hard }) : createNight({ hard }));
+export const newNight = (mode, hard, place) => (mode === "morning" ? createMorning({ hard }) : createNight({ hard, place }));
 const same = (a, b) => Object.keys(b).every((key) => a[key] === b[key]);
 const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -74,7 +74,7 @@ export default function Night({ first, mode, hard, stopped, speed, onSpeed, onDo
     view.current?.reset(night.current);
     go();
   };
-  const afresh = () => begin(newNight(mode, hard));
+  const afresh = () => begin(newNight(mode, hard, night.current.place.id));
 
   // Closing the window keeps a night that isn't over.
   useEffect(() => {
@@ -185,7 +185,7 @@ export default function Night({ first, mode, hard, stopped, speed, onSpeed, onDo
       setWords((was) => (same(was, next) ? was : next));
       if (w.state === "done" && !done) {
         done = true;
-        latest.current.onDone(mode);
+        latest.current.onDone(mode, w.place.id);
       }
       const end = endOf(w);
       if (end) latest.current.stop(end);
@@ -235,11 +235,11 @@ export default function Night({ first, mode, hard, stopped, speed, onSpeed, onDo
     <div className="st-blackout">
       <div ref={gameRef} className={`st-blackout-game ${touching ? "st-blackout-touch" : ""} ${playing ? "" : "st-blackout-stopped"}`}>
         <div className="st-blackout-line">
-          <p className="text-[15px] font-semibold">{mode === "morning" ? "Until Morning" : "The Night: the High Street"}</p>
+          <p className="text-[15px] font-semibold">{mode === "morning" ? "Until Morning" : `The Night: ${first.place.name}`}</p>
           <button type="button" onClick={pause} disabled={!playing} className="st-hand st-button">Stop</button>
         </div>
         <div className="st-blackout-stage">
-          <div ref={fieldRef} tabIndex={0} role="group" aria-label="The High Street at night, seen through your own eyes" {...hands.turnProps} className={`st-blackout-field ${playing && !touching ? "st-blackout-on" : ""}`}>
+          <div ref={fieldRef} tabIndex={0} role="group" aria-label={`${first.place.name.replace("the", "The")} at night, seen through your own eyes`} {...hands.turnProps} className={`st-blackout-field ${playing && !touching ? "st-blackout-on" : ""}`}>
             <div ref={hostRef} className="st-blackout-picture" />
             <div aria-hidden="true" className="st-blackout-hud" hidden={ready !== "yes"}>
               <p className="st-blackout-task" data-now={words.dark}>{words.task}</p>
