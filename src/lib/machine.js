@@ -46,7 +46,7 @@ export const PROGRAM_META = [
   { id: "night-post", category: "play", layout: "page", description: "Ten nights of smudged letters to sort." },
   { id: "windowsill", category: "play", layout: "page", description: "Five pots that grow over real days." },
   { id: "night-drive", category: "play", layout: "stage", description: "Six roads, six cars, and whatever the sky is doing." },
-  { id: "sports-ground", category: "play", layout: "stage", description: "Soccer, basketball and penalties, under the floodlights." },
+  { id: "sports-ground", category: "play", layout: "stage", description: "Soccer, basketball, football and penalties, under the floodlights." },
   { id: "chess", category: "play", layout: "stage", description: "Play the computer or a friend." },
   { id: "roundhouse", category: "play", layout: "stage", description: "Six fighters, best of three rounds." },
   { id: "last-kick", category: "play", layout: "stage" },

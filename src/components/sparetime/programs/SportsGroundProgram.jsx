@@ -13,6 +13,7 @@ import { readStoredString, writeStoredString } from "@/lib/storage";
 const SPORTS = [
   { id: "soccer", name: "Soccer", line: "Harbour v Hill Farms, five a side." },
   { id: "basketball", name: "Basketball", line: "Harbour v Town, three a side." },
+  { id: "football", name: "Football", line: "Harbour v the Airfield, five a side." },
   { id: "penalties", name: "Penalties", line: "One ball, seven places." },
 ];
 const readSports = () => parseSports(readStoredString(SPORTS_GROUND_KEY));

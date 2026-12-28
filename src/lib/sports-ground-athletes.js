@@ -18,8 +18,13 @@ export const LOOKS = {
   Otto: { skin: 0.7, hair: 0.3, style: "cap", hat: 0.95, beard: 0.28, wide: 1.2 },
   Sid: { skin: 0.42, hair: 0.04, style: "tail", tall: 1.05, wide: 0.95 },
   Nell: { skin: 0.7, hair: 0.2, style: "scarf", hat: 0.62 },
+  Tam: { skin: 0.68, hair: 0.3, style: "short", glasses: true, tall: 1.04, wide: 0.94 },
+  Otis: { skin: 0.3, hair: 0.5, style: "bald", beard: 0.5, wide: 1.28 },
+  Lou: { skin: 0.74, hair: 0.12, style: "cap", hat: 0.3, wide: 1.24, tall: 1.04 },
+  Bea: { skin: 0.42, hair: 0.78, style: "bun", tall: 0.95 },
+  Birdie: { skin: 0.8, hair: 0.1, style: "tail", tall: 0.98 },
 };
-const EVERY = Object.values(LOOKS);
+const EVERY = Object.values(LOOKS).slice(0, 13); // the faces in every crowd, which stay the same however many people come to play
 export const lookOf = (name, i = 0) => LOOKS[name] ?? EVERY[i % EVERY.length];
 
 /** Only the head, for people sitting a little way off. */
@@ -63,17 +68,28 @@ for (let k = 0; k <= Math.round(2 * r); k += 1) {
 }
 
 /**
- * Somebody with their feet at [x, y]. `pose`: view, side, run (how far they've come), speed 0 to 1, lean, kick 1 to 0, slide, dive,
- * low 0 to 1, up (off the ground), arms "down" | "up" | "hold" | "hips" | "cup" | "round", or on the court "dribble" (with `bounce`, how high the ball is) |
+ * Somebody with their feet at [x, y]. Returns where their right hand is. `pose`: view, side, run (how far they've come), speed 0 to 1, lean, kick 1 to 0, slide, dive,
+ * low 0 to 1, up (off the ground), `prone` and which way they've fallen, `stiff` to fend somebody off, arms "down" | "up" | "hold" | "hips" | "cup" | "round", or on the court "dribble" (with `bounce`, how high the ball is) |
  * "follow" | "lay" | "push" | "guard"; tuck, how far the knees are drawn up; number.
  */
-export function athlete(p, x, y, h, kit, look, { view = "side", side = 1, run = 0, speed = 0, lean = 0, kick = 0, slide = 0, dive = 0, low = 0, up = 0, arms = "down", number = 0, sway = 0, bounce = 0, tuck = 0 } = {}) {
+export function athlete(p, x, y, h, kit, look, { view = "side", side = 1, run = 0, speed = 0, lean = 0, kick = 0, slide = 0, dive = 0, prone = 0, stiff = false, low = 0, up = 0, arms = "down", number = 0, sway = 0, bounce = 0, tuck = 0 } = {}) {
   const u = (h * (look.tall ?? 1)) / 26;
   const wide = look.wide ?? 1;
   const px = (v) => Math.max(1, Math.round(v * u));
   const { skin } = look;
   const hands = kit.gloves ? 0.97 : skin;
   const base = y - up;
+  if (prone) {
+    const d = prone;
+    const at = (a, b) => [x + d * a * u, base - b * u];
+    limb(p, ...at(-3, 1.8), ...at(-8, 1.6), px(2.6), kit.shorts * 0.7); limb(p, ...at(-8, 1.6), ...at(-12.5, 0.9), px(2), kit.shorts * 0.7);
+    limb(p, ...at(-3, 2.6), ...at(-7.4, 3.2), px(2.9), kit.shorts); limb(p, ...at(-7.4, 3.2), ...at(-12, 1.6), px(2.2), kit.shorts); p.rect(x - d * 12.6 * u - px(1), base - 2.8 * u, px(1.8), px(2.8), 0.05);
+    limb(p, ...at(4.5, 3), ...at(8.8, 0.9), px(2), kit.shirt * 0.75);
+    p.shape([at(-4, 0.4), at(-3.6, 4.6), at(1, 5.8 * Math.min(1.15, wide)), at(5.6, 5.4), at(6.4, 1.2), at(4, 0.2)], (c) => { const k = Math.abs((c - x) / u); return (kit.bars && Math.floor(k / 2) % 2) || (kit.band && k > 2.4 && k < 4.6) ? kit.trim : kit.shirt; });
+    limb(p, ...at(4.6, 4.4), ...at(9.4, 1.4), px(2.3), kit.shirt * 0.92); p.rect(x + d * 10 * u - px(1), base - 2 * u, px(2), px(2), skin);
+    head(p, ...at(8.4, 4.4), u, look, "side", d);
+    return at(9.6, 1.4);
+  }
   if (slide || dive) {
     const d = dive || side;
     const lift = (dive ? 4.5 : 0.8) * u;
@@ -86,7 +102,7 @@ export function athlete(p, x, y, h, kit, look, { view = "side", side = 1, run = 
     if (dive) { limb(p, x + d * 7.4 * u, base - 7 * u - lift, x + d * 13.5 * u, base - 9.5 * u - lift, px(2), kit.shirt); p.rect(x + d * 14 * u - 1.4 * u, base - 11.4 * u - lift, px(2.8), px(2.8), hands); }
     else limb(p, x + way * 6 * u, base - 6 * u, x + way * 9 * u, base - 0.6 * u, px(1.7), hands);
     head(p, x + way * (dive ? 9.8 : 9.4) * u, base - (dive ? 8.8 : 11.2) * u - lift, u, look, "side", d);
-    return;
+    return [x + d * 14 * u, base - 10 * u - lift];
   }
   const phase = run * 2.1;
   const bob = Math.abs(Math.cos(phase)) * speed * 1.3 * u;
@@ -130,6 +146,16 @@ export function athlete(p, x, y, h, kit, look, { view = "side", side = 1, run = 
     if (arms === "dribble" && which) [a, b] = view === "side" ? [0.35 + bounce * 0.25, 0.7 + bounce * 0.95] : [0.5, 0.2 + bounce * 0.5];
     if (arms === "follow") [a, b] = view === "side" ? (which ? [2.35, 1.35] : [2.2, 2.6]) : [2.6, 2.2];
     if (arms === "lay") [a, b] = view === "side" ? (which ? [2.75, 2.5] : [0.5, 1.5]) : which ? [2.8, 3] : [0.5, 0.9];
+    // Football: cocked to throw, the ball tucked away with an arm out to fend somebody off, hands out for a catch, a hand on the grass, and holding it for a kick.
+    if (arms === "cock") [a, b] = view === "side" ? (which ? [-2.05, -2.9] : [1.25, 1.35]) : which ? [2, 3] : [0.9, 1.3];
+    if (arms === "carry" && which) [a, b] = view === "side" ? [0.1, 2.05] : [0.3, -2.1];
+    if (arms === "carry" && !which && stiff) [a, b] = [1.35, 1.6];
+    if (arms === "reach") [a, b] = view === "side" ? [which ? 1.5 : 1.3, which ? 2.1 : 1.8] : [1.9, 2.9];
+    if (arms === "set") [a, b] = view === "side" ? (which ? [0.2, 0.05] : [-0.4, 1.2]) : [0.3, -0.4];
+    if (arms === "place") [a, b] = [which ? 1 : 0.7, which ? 0.6 : 0.4];
+    if (arms === "point") [a, b] = which ? [1.5, 1.6] : [0.16, 0.04];
+    if (arms === "brow") [a, b] = which ? (view === "side" ? [1.6, 2.9] : [1.7, -2.5]) : [0.16, 0.04];
+    if (arms === "cross") [a, b] = [0.5, -1.7];
     if (arms === "push") [a, b] = [1.35, 1.5];
     if (arms === "guard") [a, b] = view === "side" ? [which ? 0.9 : 0.5, which ? 2.3 : 1.9] : [1, 2.35];
     if (arms === "wide") [a, b] = [1.45, 1.6];
@@ -146,27 +172,32 @@ export function athlete(p, x, y, h, kit, look, { view = "side", side = 1, run = 
     return hand;
   };
   const flip = view === "side" ? 0 : 1;
+  let hand = null;
+  const front = ["hold", "cup", "hips"].includes(arms) || (view === "front" && ["carry", "cross", "brow"].includes(arms)); // arms that cross the chest
   if (view === "side") { arm(0, true); leg(0, true); leg(1, false); }
-  else { leg(0, false); leg(1, false); if (arms !== "hold" && arms !== "cup" && arms !== "hips") { arm(0, false); arm(1, false); } }
+  else { leg(0, false); leg(1, false); if (!front) { arm(0, false); hand = arm(1, false); } }
   const half = (view === "side" ? 2.9 : 4) * wide * u;
+  const pad = kit.pads ? 1.2 : 1; // the shoulders of a football shirt
   const waist = half * (view === "side" ? 0.95 : 0.82);
-  p.shape([[x - waist, hip + 1 * u], [x + waist, hip + 1 * u], [x + half + tilt, neck + 1.2 * u], [x + half * 0.7 + tilt, neck], [x - half * 0.7 + tilt, neck], [x - half + tilt, neck + 1.2 * u]], (c, r) => {
+  p.shape([[x - waist, hip + 1 * u], [x + waist, hip + 1 * u], [x + half * pad + tilt, neck + (kit.pads ? 2.6 : 1.2) * u], ...(kit.pads ? [[x + half * pad + tilt, neck + 0.9 * u]] : []), [x + half * 0.7 + tilt, neck], [x - half * 0.7 + tilt, neck], ...(kit.pads ? [[x - half * pad + tilt, neck + 0.9 * u]] : []), [x - half * pad + tilt, neck + (kit.pads ? 2.6 : 1.2) * u]], (c, r) => {
     const t = clamp((hip - r) / (hip - neck), 0, 1);
     const across = (c + 0.5 - x - tilt * t) / u;
     const lit = 1 - clamp((view === "side" ? -across * side : across) + 1.2, 0, 5) * 0.045;
     if (r >= hip - 0.6 * u) return kit.shorts * lit;
     if (r < neck + 0.9 * u && Math.abs(across) < 1.7) return kit.trim;
     if (kit.vest && !kit.bars && view !== "side" && r < neck + 3.4 * u && Math.abs(across) > 3 * wide) return kit.trim * lit;
+    if (kit.band && r > neck + 5.6 * u && r < neck + 7.2 * u) return kit.trim * lit;
     if (kit.bars && Math.floor((across + 21) / 2) % 2) return kit.trim * lit;
     if (kit.sash && Math.abs(across * (view === "side" ? side : view === "back" ? -1 : 1) - ((r - neck) / u - 4) * 0.8) < 1.15) return kit.trim * lit;
     return kit.shirt * lit;
   });
-  if (kit.vest && number && view === "front" && u > 1.3) { const k = Math.max(1, Math.round(u * 0.5)); const [nx, ny] = [Math.round(x + tilt * 0.6 - 1.5 * k), Math.round(neck + 3 * u)]; p.rect(nx - k, ny - k, 5 * k, 7 * k, kit.shirt); p.text(nx, ny, String(number), kit.shirt > 0.5 ? 0.05 : 0.95, k); }
+  if ((kit.vest || kit.pads) && number && view === "front" && u > 1.3) { const k = Math.max(1, Math.round(u * 0.5)); const [nx, ny] = [Math.round(x + tilt * 0.6 - 1.5 * k), Math.round(neck + 3 * u)]; p.rect(nx - k, ny - k, 5 * k, 7 * k, kit.shirt); p.text(nx, ny, String(number), kit.shirt > 0.5 ? 0.05 : 0.95, k); }
   if (number && view === "back" && u > 1.3) { const s = Math.max(1, Math.round(u * 0.65)); const [nx, ny] = [Math.round(x + tilt * 0.6 - 1.5 * s), Math.round(neck + 2.2 * u)]; p.rect(nx - s, ny - s, 5 * s, 7 * s, kit.shirt); p.text(nx, ny, String(number), kit.shirt > 0.5 ? 0.05 : 0.95, s); }
-  if (view === "side") arm(1, false);
-  else if (arms === "hold" || arms === "cup" || arms === "hips") { arm(0, false); arm(1, false); }
+  if (view === "side") hand = arm(1, false);
+  else if (front) { arm(0, false); hand = arm(1, false); }
   p.rect(x + tilt - 1 * u, neck - 0.9 * u, px(2), px(1.4), skin * 0.72);
   head(p, x + tilt * (flip ? 1 : 1.2) + (view === "side" ? side * 0.4 * u : 0), neck - 3 * u, u, look, view, side);
+  return hand;
 }
 /** Which way round somebody is seen, for the way they're facing. */
 export const viewOf = (face) => (Math.abs(Math.sin(face)) > 0.86 ? (Math.sin(face) > 0 ? "front" : "back") : "side");

@@ -174,6 +174,28 @@ export function courtSound(moment) {
   else if (moment) whistle({ half: 2, end: 3 }[moment]);
 }
 
+/** The one thing to hear in this step of the football, or null. Nothing at all while a throw's in the air. */
+export function fieldMoment(heard) {
+  const happened = (what) => heard.some((one) => one.what === what);
+  const touchdown = heard.find(({ what }) => what === "touchdown");
+  if (touchdown) return touchdown.who.team ? "theirs" : "ours";
+  if (happened("stolen")) return "catch";
+  return ["end", "half", "good", "tackle", "through", "knock", "catch", "kick", "snap", "mail"].find(happened) ?? null;
+}
+/** Football at the Sports Ground. */
+export function fieldSound(moment) {
+  if (moment === "ours" || moment === "good" || moment === "theirs") stroke({ length: moment === "ours" ? 1.4 : 0.9, pitch: 600, to: 880, back: true, level: moment === "ours" ? 0.1 : 0.05, soft: true }); // the people along the rope
+  else if (moment === "tackle" || moment === "through") { // two people meeting, and the grass
+    rustle({ length: 0.13, pitch: 230, sharp: 0.9, level: moment === "tackle" ? 0.26 : 0.15, fade: 4 });
+    note(82, { length: 0.13, level: 0.045 });
+  } else if (moment === "catch") rustle({ length: 0.045, pitch: 640, sharp: 1.5, level: 0.17, fade: 6 });
+  else if (moment === "knock") bumpSound();
+  else if (moment === "kick") kickSound();
+  else if (moment === "snap") rustle({ length: 0.035, pitch: 480, sharp: 1.4, level: 0.1, fade: 6 });
+  else if (moment === "mail") [62, 93].forEach((pitch) => note(pitch, { length: 4.5, level: 0.03 })); // an engine, going over
+  else if (moment) whistle({ half: 2, end: 3 }[moment]);
+}
+
 /** A fight, one sound for each thing that happens in this step. */
 export function fightSound(events) {
   for (const { type, damage } of events) {
