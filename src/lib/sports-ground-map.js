@@ -19,11 +19,12 @@ function fairway(x, d) {
   return least;
 }
 const place = (px, py) => { const d = DROP / Math.max(1, py + 0.5 - HORIZON); return [((px + 0.5 - WIDE / 2) * d) / F, d]; };
-/** What can be played at a pixel: the pitch, the goal at its right-hand end for penalties, the court, or null. */
+/** What can be played at a pixel: the pitch, the goal at its right-hand end for penalties, the court, the football field, or null. */
 export function sportAt(px, py) {
   if (py <= LAND) return null;
   const [x, d] = place(px, py);
   if (Math.abs(x - COURT.x) < COURT.w + 4 && Math.abs(d - COURT.d) < COURT.h + 2) return "basketball";
+  if (Math.abs(x - FIELD.x) < FIELD.w + 1 && Math.abs(d - FIELD.d) < FIELD.h + 2) return "football";
   if (Math.abs(x - TRACK.x) >= 35 || Math.abs(d - TRACK.d) >= 22) return null;
   return x - TRACK.x > 18 ? "penalties" : "soccer";
 }
@@ -86,7 +87,7 @@ function base(p, chosen) {
   for (const side of [-1, 1]) { const [c, r, s] = spot(COURT.x + side * (COURT.w + 1), COURT.d); limb(p, c, r, c, r - 5 * s, 1, 0.3); p.rect(c - side * 2 * s - 1, r - 7 * s, 2, 3 * s, 0.95); limb(p, c, r - 5 * s, c - side * 2.5 * s, r - 5 * s, 1, 0.6); }
   const [gx, gy, gs] = spot(...HOLE.at(-1)); limb(p, gx, gy, gx, gy - 14 * gs, 1, 0.9); p.shape([[gx + 1, gy - 14 * gs], [gx + 8, gy - 12 * gs], [gx + 1, gy - 9 * gs]], 0.95);
 }
-/** The ground in the evening, with whoever's out on it. `chosen` is what has its floodlights on: "soccer", "basketball", "penalties" or null. */
+/** The ground in the evening, with whoever's out on it. `chosen` is what has its floodlights on: "soccer", "basketball", "football", "penalties" or null. */
 export function drawGround(p, chosen, tick = 0) {
   if (!drawn.has(chosen)) {
     base(p, chosen);
@@ -102,6 +103,12 @@ export function drawGround(p, chosen, tick = 0) {
   const [bx, by, bs] = spot(COURT.x + Math.sin(tick / 160) * 9 + Math.sin(tick / 45) * 4, COURT.d);
   p.rect(bx, by - (2 + Math.abs(Math.sin(tick / 30)) * 6) * bs, 2, 2, 1);
   for (let i = 0; i < 9; i += 1) dot(COURT.x - 16 + i * 4 + speck(i, 33) * 2, COURT.d + COURT.h + 3, 0.12 + speck(i, 34) * 0.5);
+  // Five a side on the football field: two lines meeting, a throw going up, and people along the far side.
+  const down = FIELD.x + Math.sin(tick / 420) * 22;
+  for (let i = 0; i < 10; i += 1) dot(down + (i % 2 ? 1 : -1) * (i < 6 ? 2.2 : 9) + Math.sin(tick / 60 + i * 2) * 2.4, FIELD.d + (Math.floor(i / 2) - 2) * 7 + Math.cos(tick / 75 + i) * 2, i % 2 ? 0.05 : 0.97, tick / 5 + i);
+  const up = (tick % 260) / 70;
+  if (up < 1) { const [c, r, s] = spot(down - 10 + up * 26, FIELD.d + 6 - up * 10); p.rect(c, r - (2 + up * (1 - up) * 34) * s, 2, 2, 1); }
+  for (let i = 0; i < 18; i += 1) dot(FIELD.x - 34 + i * 4 + speck(i, 35) * 2, FIELD.d + FIELD.h + 4, 0.12 + speck(i, 36) * 0.5);
   const lit = litBy(chosen);
   for (const list of Object.values(LAMPS)) {
     for (const lamp of list) {

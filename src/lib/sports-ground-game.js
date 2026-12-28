@@ -3,6 +3,9 @@
 import * as basketball from "./sports-ground-basketball.js";
 import * as courtPractice from "./sports-ground-court-practice.js";
 import { createRadio as courtRadio } from "./sports-ground-court-radio.js";
+import * as fieldPractice from "./sports-ground-field-practice.js";
+import { createRadio as fieldRadio } from "./sports-ground-field-radio.js";
+import * as football from "./sports-ground-football.js";
 import * as pitchPractice from "./sports-ground-practice.js";
 import { createRadio as pitchRadio } from "./sports-ground-radio.js";
 import * as soccer from "./sports-ground-soccer.js";
@@ -11,7 +14,7 @@ const FILM = 190; // sixtieths of a second kept, for showing a goal again
 const CUT = 22; // and how many come off its end, once everybody's celebrating
 const PAUSE = 105; // sixtieths between one lesson and the next
 const NOTHING = { x: 0, z: 0, pass: false, shoot: false, fast: false };
-/** What's different about each sport. `again` shows every goal once more; basketball is straight off the other way. */
+/** What's different about each sport. `again` shows every goal once more; the others are straight on with it. `choose` is for picking a play. */
 const RULES = {
   soccer: {
     ...soccer, ...pitchPractice, createRadio: pitchRadio, again: true,
@@ -25,10 +28,16 @@ const RULES = {
     end: "And that’s that. They’ll leave the ball by the wall, for anybody who wants it.",
     praise: courtPractice.PRAISE,
   },
+  football: {
+    ...football, ...fieldPractice, createRadio: fieldRadio, again: false,
+    half: (lead) => `${lead === null ? "Level" : `${lead ? "The Airfield" : "Harbour"} in front`} at the break. Somebody’s brought soup out from the hangar.`,
+    end: "And that’s that. Bea’s gone to see about the runway lights.",
+    praise: fieldPractice.PRAISE,
+  },
 };
-const HINTS = { soon: "A little too soon. Let go at the very top.", late: "A little too late. Let go at the very top." };
+const HINTS = { short: "Not hard enough. Let go just past the white mark.", wide: "The wind took it. Aim a little the other way.", soon: "A little too soon. Let go at the very top.", late: "A little too late. Let go at the very top." };
 /** What ends a step worth telling the window about. */
-const NEWS = ["goal", "basket", "against", "golden", "half", "over"];
+const NEWS = ["goal", "basket", "score", "against", "golden", "half", "over"];
 
 export const createGame = ({ sport = "soccer", level, evening, random = Math.random }) => ({
   sport, practice: false, level, evening, match: RULES[sport].createMatch({ level, random }), radio: RULES[sport].createRadio(random), said: "", heard: [], seconds: 0, film: [], replay: null, scene: null,
@@ -93,7 +102,7 @@ function teach(game, input) {
 }
 
 /**
- * Moves the game on by a sixtieth of a second. `game.heard` is what happened, for the sounds. Returns "goal", "basket", "against",
+ * Moves the game on by a sixtieth of a second. `game.heard` is what happened, for the sounds. Returns "goal", "basket", "score", "against",
  * "golden" (the next one wins), "half" or "over" as they happen, "cut" when the picture jumps to or from a goal shown again, "lesson" when another
  * lesson is set out, "learnt" after the last, or null.
  */
@@ -101,7 +110,7 @@ export function play(game, input, { calm = false } = {}) {
   game.heard = [];
   if (game.practice) return teach(game, input);
   const { match, replay } = game;
-  const { step, again, half, end } = RULES[game.sport];
+  const { step, choose, again, half, end } = RULES[game.sport];
   if (replay) {
     replay.at += 0.5;
     if (replay.at < replay.film.length && !(replay.at > 12 && (input.pass || input.shoot))) return null;
@@ -111,6 +120,7 @@ export function play(game, input, { calm = false } = {}) {
   }
   game.seconds += 1 / 60;
   const news = listen(game, () => {
+    choose?.(match, input);
     const now = step(match, input);
     game.heard = match.events.splice(0);
     game.said = game.radio(game.heard, game.seconds) ?? game.said;

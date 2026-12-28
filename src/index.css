@@ -1722,6 +1722,13 @@ button.st-score-row:hover { background: var(--st-hover); }
 .st-sport-picture { position: relative; overflow: hidden; width: 100%; max-width: var(--room); margin-inline: auto; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); background: #0d0d0d; touch-action: none; }
 .st-sport-picture canvas:focus-visible { box-shadow: inset 0 0 0 2px #f3f3f3; }
 .st-sport-says { position: absolute; top: 0.75rem; left: 50%; width: max-content; max-width: calc(100% - 1.5rem); padding: 0.625rem 1rem; transform: translateX(-50%); border: 1px solid var(--st-border-strong); border-radius: var(--st-radius); background: var(--st-surface); text-align: center; pointer-events: none; }
+/* The plays, along the foot of the football field. How they're set out goes by the width of the picture, not the window. */
+.st-sport-slate { container-type: inline-size; position: absolute; inset: auto 0 3px; display: flex; justify-content: center; gap: 4px; padding-inline: 4px; }
+.st-sport-play { flex: 0 1 6.5rem; min-width: 0; padding: 3px; border: 2px solid #5c5c5c; border-radius: 6px; background: #171717; color: #f7f7f7; font-size: 15px; line-height: 1.2; text-align: center; }
+.st-sport-play[aria-pressed="true"] { border-color: #f7f7f7; background: #383838; }
+.st-sport-play canvas { display: block; width: 100%; height: auto; aspect-ratio: 132 / 58; border-radius: 3px; object-fit: cover; }
+.st-sport-play b { font-weight: 600; }
+.st-sport-play span { display: none; }
 .st-sport-radio { display: flex; min-height: 2.75rem; align-items: center; font-size: 17px; }
 .st-sport-panel { margin-top: 0.5rem; }
 .st-sport-panel > div { padding: 1.125rem; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); background: var(--st-surface); }
@@ -1739,16 +1746,27 @@ button.st-score-row:hover { background: var(--st-hover); }
 .st-button.st-sport-down { border-color: var(--st-ink); background: var(--st-selected); color: var(--st-ink); }
 .st-sport-touch:not(.st-sport-stopped) { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
 .st-sport-touch > .st-sport-line, .st-sport-touch > .st-sport-stage, .st-sport-touch > .st-sport-radio { width: 100%; }
+/* Room for two lines, so the buttons under it never move while a thumb is on them. */
+.st-sport-touch:not(.st-sport-stopped) > .st-sport-radio { min-height: 3.25rem; line-height: 1.5; }
 .st-sport-squads { display: grid; gap: 1.25rem 2rem; }
 @container (min-width: 40rem) {
   .st-sport-panel { position: absolute; inset: 0; display: flex; overflow: auto; max-width: var(--room); margin: 0 auto; padding: 0.25rem 0.75rem; }
   .st-sport-panel > div { width: 24rem; margin: auto 0 auto auto; }
   .st-sport-keys { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .st-sport-squads { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .st-sport-places { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .st-sport-places { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 /* Penalties: the way back to the ground takes a line above Last Kick's picture. */
 [data-window-wide="true"] .st-sport-penalties .st-kick-stage { max-width: min(75%, calc((100dvh - 14.5rem) * 1.1)); }
+@container (min-width: 27rem) {
+  .st-sport-play { display: grid; flex-basis: 9.5rem; grid-template-columns: clamp(2.875rem, 11cqw, 4.75rem) minmax(0, 1fr); align-items: center; gap: 0 0.25rem; text-align: left; }
+}
+@container (min-width: 48rem) {
+  .st-sport-play { flex-basis: 16rem; grid-template-columns: 4.75rem minmax(0, 1fr); padding: 2px 4px; }
+  .st-sport-play canvas { grid-row: 1 / 3; aspect-ratio: 132 / 72; }
+  .st-sport-play b { align-self: end; }
+  .st-sport-play span { display: block; align-self: start; font-size: 14px; line-height: 1.1; color: #d5d5d5; }
+}
 /* On a phone, what you came to press is above what there is to read. */
 @container (max-width: 39.99rem) {
   .st-sport-panel > div { display: flex; flex-direction: column; }
@@ -1761,8 +1779,10 @@ button.st-score-row:hover { background: var(--st-hover); }
   .st-sport-ground { margin-block: -0.875rem; }
   .st-sport-places { max-width: 38rem; margin-top: 0.5rem; }
   .st-sport-place { min-height: 0; padding-block: 0.375rem; }
+  .st-sport-place > :last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* the names are enough, and all four fit */
   .st-sport-line { margin-bottom: 0.375rem; }
   .st-sport-radio { display: none; }
+  @container (max-width: 26.99rem) { .st-sport-play canvas { display: none; } } /* no room for the drawing; it's on the grass as well */
   .st-sport-stage { --room: calc((100dvh - 9.5rem) * var(--wide) / var(--high)); }
   .st-sport-game:not(.st-sport-touch):not(.st-sport-stopped) .st-sport-stage { --room: calc((100dvh - 15.5rem) * var(--wide) / var(--high)); margin-bottom: 0.375rem; }
   .st-sport-stopped .st-sport-stage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 0.75rem; }

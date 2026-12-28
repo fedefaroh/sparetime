@@ -5,13 +5,13 @@ import { LEVELS } from "./sports-ground-soccer.js";
 
 export const SPORTS_GROUND_KEY = "sparetime.sports-ground";
 export const LEVEL_NAMES = { gentle: "Easy", fair: "Even", hard: "Hard" };
-const MATCHES = ["soccer", "basketball"]; // the sports that are won and lost
+const MATCHES = ["soccer", "basketball", "football"]; // the sports that are won and lost
 const HOW = ["won", "level", "lost"];
 const count = (value) => (Number.isSafeInteger(value) && value > 0 ? value : 0);
 const levelOf = (value) => (typeof value === "string" && Object.hasOwn(LEVELS, value) ? value : "gentle");
 const each = (list, make) => Object.fromEntries(list.map((one) => [one, make(one)]));
 
-/** What was saved, with anything missing or damaged put right: { levels: { soccer, basketball }, soccer: { gentle: { won, level, lost }, … }, … }. */
+/** What was saved, with anything missing or damaged put right: { levels: { soccer, basketball, football }, soccer: { gentle: { won, level, lost }, … }, … }. */
 export function parseSports(raw) {
   let saved = null;
   try {
