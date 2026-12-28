@@ -16,7 +16,7 @@ export function Manual({ touching, rows }) {
 }
 
 /** The keys under the picture, each with what it does at this moment. */
-export function KeyBar({ down, pass, shoot, want = [] }) {
+export function KeyBar({ down, arrows = "Run", fast, pass, shoot, want = [] }) {
   const running = ["up", "down", "left", "right"].some((way) => down.has(way));
   const one = (id, keys, words, on = down.has(id)) => (
     <li key={id} className={`st-sport-does ${on ? "st-on" : ""} ${want.includes(id) ? "st-sport-want" : ""}`}>
@@ -26,8 +26,8 @@ export function KeyBar({ down, pass, shoot, want = [] }) {
   );
   return (
     <ul aria-label="Keys" className="st-sport-keys">
-      {one("arrows", ARROWS.map((arrow) => <Key key={arrow}>{arrow}</Key>), "Run", running)}
-      {one("fast", <Key wide>Space</Key>, "Sprint")}
+      {one("arrows", ARROWS.map((arrow) => <Key key={arrow}>{arrow}</Key>), arrows, running)}
+      {one("fast", <Key wide>Space</Key>, fast)}
       {one("pass", <Key>A</Key>, pass)}
       {one("shoot", <Key>S</Key>, shoot)}
     </ul>
@@ -35,7 +35,7 @@ export function KeyBar({ down, pass, shoot, want = [] }) {
 }
 
 /** For a phone: a stick for the left thumb, and three buttons for the right. */
-export function Thumbs({ hands, pass, shoot, want = [] }) {
+export function Thumbs({ hands, fast, pass, shoot, want = [] }) {
   const { down, knob, stickProps, padProps } = hands;
   const pad = (what, words, main = false) => (
     <button type="button" tabIndex={-1} {...padProps(what)} className={`st-button st-sport-pad st-sport-pad-${what} ${main ? "st-button-primary" : ""} ${down.has(what) ? "st-sport-down" : ""} ${want.includes(what) ? "st-sport-want" : ""}`}>{words}</button>
@@ -44,7 +44,7 @@ export function Thumbs({ hands, pass, shoot, want = [] }) {
     <>
       <div aria-hidden="true" {...stickProps} className={`st-sport-stick ${want.includes("arrows") ? "st-sport-want" : ""}`}><i ref={knob} /></div>
       <div className="st-sport-pads">
-        {pad("fast", "Sprint")}
+        {pad("fast", fast)}
         {pad("pass", pass)}
         {pad("shoot", shoot, true)}
       </div>

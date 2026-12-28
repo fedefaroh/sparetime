@@ -196,6 +196,26 @@ export function fieldSound(moment) {
   else if (moment) whistle({ half: 2, end: 3 }[moment]);
 }
 
+/** The one thing to hear in this step of the golf, or null. Nothing at all while a ball's in the air. */
+export const courseMoment = (heard) => ["holed", "water", "wall", "tree", "out", "land", "hit", "putt", "given", "hum"].find((what) => heard.some((one) => one.what === what)) ?? null;
+/** Golf at the Sports Ground: the quietest of them. */
+export function courseSound(moment) {
+  if (moment === "hit") { // a small wooden click, and the grass under it
+    note(1180, { length: 0.035, level: 0.022 });
+    rustle({ length: 0.05, pitch: 900, sharp: 1.6, level: 0.13, fade: 6 });
+  } else if (moment === "putt") note(880, { length: 0.04, level: 0.016 });
+  else if (moment === "land" || moment === "out") rustle({ length: 0.045, pitch: 240, sharp: 1, level: 0.1, fade: 6 });
+  else if (moment === "tree") [0, 0.07, 0.16].forEach((after, i) => rustle({ after, length: 0.09, pitch: 2300 - i * 420, sharp: 1.1, level: 0.075 - i * 0.015, fade: 3 }));
+  else if (moment === "wall") [540, 1310].forEach((pitch, over) => note(pitch, { length: over ? 0.04 : 0.07, level: over ? 0.012 : 0.03 }));
+  else if (moment === "water") {
+    rustle({ length: 0.12, pitch: 620, sharp: 1.8, level: 0.16, fade: 3 });
+    [330, 247].forEach((pitch, i) => note(pitch, { after: 0.05 + i * 0.07, length: 0.09, level: 0.022 }));
+  } else if (moment === "holed" || moment === "given") {
+    if (moment === "holed") [0, 0.06, 0.11].forEach((after, i) => note(700 - i * 90, { after, length: 0.05, level: 0.026 - i * 0.006 })); // round the cup, and down
+    stroke({ after: 0.2, length: moment === "holed" ? 0.9 : 0.5, pitch: 620, to: 840, back: true, level: moment === "holed" ? 0.05 : 0.025, soft: true }); // whoever's come to watch
+  } else if (moment === "hum") [196, 220, 246.9, 196].forEach((pitch, i) => note(pitch, { after: i * 0.3, length: 0.34, level: 0.016 })); // Edie, before a swing
+}
+
 /** A fight, one sound for each thing that happens in this step. */
 export function fightSound(events) {
   for (const { type, damage } of events) {

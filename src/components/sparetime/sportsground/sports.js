@@ -1,8 +1,10 @@
-import { courtMoment, courtSound, fieldMoment, fieldSound, pitchMoment, pitchSound } from "@/lib/game-sounds";
+import { courseMoment, courseSound, courtMoment, courtSound, fieldMoment, fieldSound, pitchMoment, pitchSound } from "@/lib/game-sounds";
 import { SQUADS as COURT_SQUADS, jumping } from "@/lib/sports-ground-basketball";
+import * as course from "@/lib/sports-ground-course";
 import * as court from "@/lib/sports-ground-court";
 import * as field from "@/lib/sports-ground-field";
 import { PLAYS, SQUADS as FIELD_SQUADS, call, callsFor, choosing, jumping as reaching } from "@/lib/sports-ground-football";
+import { SQUADS as GOLF_SQUADS, putting } from "@/lib/sports-ground-golf";
 import * as pitch from "@/lib/sports-ground-match";
 import { KITS } from "@/lib/sports-ground-people";
 import { SQUADS as PITCH_SQUADS } from "@/lib/sports-ground-soccer";
@@ -10,12 +12,13 @@ import { SQUADS as PITCH_SQUADS } from "@/lib/sports-ground-soccer";
 const both = ([ours, theirs]) => `${ours} – ${theirs}`;
 const RUN = ["Arrows", "Run"];
 const playName = (id) => PLAYS[id]?.name ?? "Kick";
+const toGo = ({ ball, pin }) => Math.hypot(ball.x - pin.x, ball.z - pin.z);
 const SPRINT = "until the ring round your feet is empty";
 
 /**
  * What the window shows for each sport that's a match. The keys, the panels, the scoreboard, practice and saving are the
- * same for all of them, except that football chooses a play first (`slate`, and `turn` for saying so). `doing(match)` is what A and S do
- * now, where that isn't passing and shooting. `draw` is how it looks, `sound` what a step of it sounds like, and `tally(match)` what's said at the end.
+ * same for all of them, except that football chooses a play first (`slate`). `turn(match)` says when it's for you to play. `doing(match)` is
+ * what A, S and, in golf, Space do now, where that isn't passing, shooting and sprinting. `draw` is how it looks, `sound` what a step of it sounds like, and `tally(match)` what's said at the end.
  */
 export const MATCH_SPORTS = {
   soccer: {
@@ -63,5 +66,23 @@ export const MATCH_SPORTS = {
     scored: (what, { score, points }) => `${points} to ${what === "score" ? "Harbour" : "the Airfield"}. ${both(score)}.`,
     sound: (heard) => fieldSound(fieldMoment(heard)),
     tally: (match) => `Yards ${both(match.yards.map(Math.round))}. Throws caught: ${match.caught[0]} of ${match.thrown[0]}, and theirs ${match.caught[1]} of ${match.thrown[1]}. Stolen ${both(match.taken)}.`,
+  },
+  golf: {
+    name: "Golf", foe: "The Forest", start: "Start", squads: GOLF_SQUADS, whistle: "That’s it", arrows: "Aim",
+    kit: (team) => course.kitOf(team),
+    draw: { HIGH: course.HIGH, createScene: course.createScene, look: course.look, match: course.drawGolf, board: course.drawBoard, photo: course.drawPhoto },
+    label: "The golf course. The arrow keys aim. Hold S and let go to swing. A changes who’s hitting, holding Space looks ahead to the flag or hurries the others along, and P pauses.",
+    keys: [["Arrows", "Aim"], ["S", "Hold it, and the light runs out along the grass. Let go to send the ball there"], ["A", "Change who’s hitting, or step back"], ["Space", "Look ahead, or hurry them along"], ["P", "Pause"]],
+    thumbs: [["Left thumb", "Aim"], ["Swing", "Hold it, and the light runs out along the grass. Let go to send the ball there"], ["Finlay", "Change who’s hitting. It says whoever’s next"], ["Look ahead", "Hold it to see the flag"], ["Hurry", "While they’re playing"]],
+    doing: (match) => {
+      const { state, side, charge, who, people, hole, ball, drill } = match;
+      if (state !== "aim" || side) return ["–", "–", drill ? "–" : "Hurry"];
+      const flag = toGo(match) < 24 ? "–" : "Look ahead";
+      return charge === null ? [people[0].find((one) => one !== who).name, putting(hole, ball) ? "Putt" : "Swing", flag] : ["Step back", "Let go", flag];
+    },
+    turn: ({ state, side, who, ...match }) => (state === "aim" && side === 0 ? `Your turn. ${who.name}, ${Math.round(toGo(match))} yards to go.` : ""),
+    scored: (what, { score, golden, at, hole }) => (what === "hole" ? `Hole ${at + 1}, ${hole.name}. ${hole.says}` : `${{ won: "Harbour win the hole", lost: "The Forest win the hole", halved: "The hole’s halved" }[what]}. ${both(score)}.${golden ? " Level, so the next hole won settles it." : ""}`),
+    sound: (heard) => courseSound(courseMoment(heard)),
+    tally: ({ card, tally }) => `${card.map(({ name, won }, i) => `${i > 5 ? `One more, ${name}` : name}, ${won === null ? "halved" : won ? "theirs" : "yours"}`).join(". ")}. Longest shot ${Math.round(tally.long)} yards. Balls lost ${both(tally.lost)}.`,
   },
 };

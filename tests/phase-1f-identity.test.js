@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { APPEARANCE_KEY, parseAppearance, resolveAppearance } from "../src/lib/appearance.js";
 import { PROGRAM_ORDER_KEY, orderPrograms, parseOrder } from "../src/lib/program-order.js";
 import { CATEGORIES, PROGRAM_META, layoutFor, libraryPrograms } from "../src/lib/machine.js";
@@ -26,7 +27,7 @@ function contrast(a, b) {
 }
 
 function sourceFiles(dir) {
-  const root = new URL(`../${dir}/`, import.meta.url).pathname;
+  const root = fileURLToPath(new URL(`../${dir}/`, import.meta.url)); // the folder may have a space in its name
   const out = [];
   const walk = (path) => {
     for (const name of readdirSync(path)) {
