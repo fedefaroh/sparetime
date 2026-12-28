@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
-import { CURSORS } from "../src/lib/cursors.js";
+import { CURSORS, DEFAULT_CURSOR, DEFAULT_TRAIL } from "../src/lib/cursors.js";
 import { DAY_PARTS } from "../src/lib/day-part.js";
 import { createEntranceWindow, entranceSize } from "../src/lib/entrance-scene.js";
 import { createGlass } from "../src/lib/misted-glass.js";
@@ -67,5 +67,14 @@ test("mice: every picture is there, points from inside itself, and the first one
     assert.ok(hotspot.every((n) => n >= 0 && n < 32), id);
   }
   const css = readFileSync(new URL("../src/index.css", import.meta.url), "utf8");
-  assert.ok(css.includes(`url("${CURSORS.hand.image}") ${CURSORS.hand.hotspot.join(" ")}, default`));
+  assert.equal(DEFAULT_CURSOR, "arrow");
+  assert.equal(DEFAULT_TRAIL, true);
+  const { image, hotspot } = CURSORS[DEFAULT_CURSOR];
+  assert.ok(css.includes(`url("${image}") ${hotspot.join(" ")}, default`));
+});
+
+test("entrance: the window, a line and one way in, and nothing under it", () => {
+  const page = readFileSync(new URL("../src/components/sparetime/Entrance.jsx", import.meta.url), "utf8");
+  assert.equal(page.match(/<button/g).length, 1);
+  assert.doesNotMatch(page, /<h2|<Link|<section|shelf/i);
 });

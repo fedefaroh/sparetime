@@ -8,7 +8,7 @@ const FADE_MS = 200;
 const SPACING_MS = 28;
 
 /**
- * Optional pointer trail: three quickly fading copies of the cursor behind a
+ * The pointer trail, on until it is turned off in Settings: three quickly fading copies of the cursor behind a
  * mouse pointer. Purely visual (pointer-events: none), so clicks are never
  * intercepted. Off for touch-only devices and with reduced motion.
  */

@@ -81,4 +81,23 @@ const hand = exact([
   "..KKKKKKKKKKKKK.",
 ]);
 
-export const CURSORS = { hand, plane, pencil, feather };
+const arrow = exact([
+  "K...............",
+  "KK..............",
+  "KWK.............",
+  "KWWK............",
+  "KWWWK...........",
+  "KWWWWK..........",
+  "KWWWWWK.........",
+  "KWWWWWWK........",
+  "KWWWWWWWK.......",
+  "KWWWWWKKKK......",
+  "KWWKWWK.........",
+  "KWK.KWWK........",
+  "KK..KWWK........",
+  "K....KWWK.......",
+  ".....KWWK.......",
+  "......KK........",
+]);
+
+export const CURSORS = { arrow, hand, plane, pencil, feather };
