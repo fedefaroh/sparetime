@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { DARK, GUNS, HARD, MAPS, NIGHT, again, createMorning, createNight, held, lightAt, path, step, visit } from "../src/lib/blackout-rules.js";
+import { DARK, GUNS, HARD, MAPS, NIGHT, again, cast, createMorning, createNight, held, lightAt, path, step, visit } from "../src/lib/blackout-rules.js";
 import { LEVELS, READY, SPEEDS, blackoutText, parseBlackout, withLights, withMorning } from "../src/lib/blackout-saved.js";
 import { blackoutSound, quietBlackout } from "../src/lib/blackout-sound.js";
 import { LAMPS, SWITCH } from "../src/lib/blackout-street.js";
@@ -212,4 +212,35 @@ test("the hotel: its switch puts its own lights back, and the torch is mentioned
   Object.assign(w, { x: there.x, z: there.z + 1.1 });
   assert.ok(run(w, 4, { use: 1 }).some(({ type }) => type === "power"));
   assert.match(stoppedWords(w, "done").title, /hotel/);
+});
+
+test("the airfield: you can climb the tower, and its switch only works from the top", () => {
+  const w = alone(createNight({ random: seeded(9), place: "airfield" }));
+  assert.match(taskOf(w), /control tower/);
+  const { SWITCH: there } = MAPS.airfield;
+  Object.assign(w, { x: there.x, z: there.z - 1.2 });
+  assert.ok(!run(w, 3, { use: 1 }).some(({ type }) => type === "power"));
+  assert.ok(!w.atSwitch);
+  // Up the stairs along the back, and round to the desk.
+  Object.assign(w, { x: 3.3, z: -117.1, yaw: Math.PI / 2 });
+  run(w, 2, { my: 1 });
+  assert.ok(Math.abs(w.y - 3.8) < 0.05 && w.x < -2.8);
+  w.yaw = Math.PI;
+  run(w, 1, { my: 1 });
+  w.yaw = -Math.PI / 2;
+  run(w, 0.9, { my: 1 });
+  w.yaw = Math.PI;
+  run(w, 1, { my: 1 });
+  assert.ok(Math.abs(w.y - 3.8) < 0.05);
+  assert.ok(run(w, 4, { use: 1 }).some(({ type }) => type === "power"));
+  assert.match(stoppedWords(w, "done").title, /airfield/);
+});
+
+test("the airfield: the fence stops people and not shots", () => {
+  visit(MAPS.airfield);
+  assert.equal(cast(33, 1.4, -20, 1, 0, 0, 10), null);
+  const w = alone(createNight({ random: seeded(2), place: "airfield" }));
+  Object.assign(w, { x: 32, z: -20, yaw: -Math.PI / 2 });
+  run(w, 2, { my: 1 });
+  assert.ok(w.x < 34);
 });
