@@ -1,4 +1,4 @@
-import { courseMoment, courseSound, courtMoment, courtSound, fieldMoment, fieldSound, pitchMoment, pitchSound } from "@/lib/game-sounds";
+import { courseMoment, courseSound, courtMoment, courtSound, fieldMoment, fieldSound, pitchMoment, pitchSound, trackMoment, trackSound } from "@/lib/game-sounds";
 import { SQUADS as COURT_SQUADS, jumping } from "@/lib/sports-ground-basketball";
 import * as course from "@/lib/sports-ground-course";
 import * as court from "@/lib/sports-ground-court";
@@ -6,19 +6,26 @@ import * as field from "@/lib/sports-ground-field";
 import { PLAYS, SQUADS as FIELD_SQUADS, call, callsFor, choosing, jumping as reaching } from "@/lib/sports-ground-football";
 import { SQUADS as GOLF_SQUADS, putting } from "@/lib/sports-ground-golf";
 import * as pitch from "@/lib/sports-ground-match";
+import * as oval from "@/lib/sports-ground-oval";
 import { KITS } from "@/lib/sports-ground-people";
 import { SQUADS as PITCH_SQUADS } from "@/lib/sports-ground-soccer";
+import { SQUADS as TRACK_SQUADS, doing as running } from "@/lib/sports-ground-track";
 
 const both = ([ours, theirs]) => `${ours} – ${theirs}`;
 const RUN = ["Arrows", "Run"];
 const playName = (id) => PLAYS[id]?.name ?? "Kick";
 const toGo = ({ ball, pin }) => Math.hypot(ball.x - pin.x, ball.z - pin.z);
+const RELAY = "relay";
+const handovers = ({ hand }) => {
+  const how = hand.reduce((sum, one) => sum + one, 0) / Math.max(1, hand.length);
+  return how > 0.78 ? "Lovely handovers." : how > 0.55 ? "Good handovers." : "The handovers could be later along the chalk.";
+};
 const SPRINT = "until the ring round your feet is empty";
 
 /**
  * What the window shows for each sport that's a match. The keys, the panels, the scoreboard, practice and saving are the
  * same for all of them, except that football chooses a play first (`slate`). `turn(match)` says when it's for you to play. `doing(match)` is
- * what A, S and, in golf, Space do now, where that isn't passing, shooting and sprinting. `draw` is how it looks, `sound` what a step of it sounds like, and `tally(match)` what's said at the end.
+ * what A, S, Space and the arrows do now, where that isn't passing, shooting, sprinting and running. `card(match)` is what's said over the picture between races, for keys and for thumbs. `draw` is how it looks, `sound` what a step of it sounds like, and `tally(match)` what's said at the end.
  */
 export const MATCH_SPORTS = {
   soccer: {
@@ -84,5 +91,31 @@ export const MATCH_SPORTS = {
     scored: (what, { score, golden, at, hole }) => (what === "hole" ? `Hole ${at + 1}, ${hole.name}. ${hole.says}` : `${{ won: "Harbour win the hole", lost: "The Forest win the hole", halved: "The hole’s halved" }[what]}. ${both(score)}.${golden ? " Level, so the next hole won settles it." : ""}`),
     sound: (heard) => courseSound(courseMoment(heard)),
     tally: ({ card, tally }) => `${card.map(({ name, won }, i) => `${i > 5 ? `One more, ${name}` : name}, ${won === null ? "halved" : won ? "theirs" : "yours"}`).join(". ")}. Longest shot ${Math.round(tally.long)} yards. Balls lost ${both(tally.lost)}.`,
+  },
+  track: {
+    name: "Track", foe: "The Mast", start: "Start", replay: "Run again", squads: TRACK_SQUADS, whistle: "That’s it",
+    kit: (team) => oval.kitOf(team),
+    draw: { HIGH: oval.HIGH, createScene: oval.createScene, look: oval.look, match: oval.drawTrack, board: oval.drawBoard, photo: oval.drawPhoto },
+    label: "The running track. You run by yourself. Hold Space to run harder, the arrow keys move you across the lanes, S jumps a hurdle or leans at the line, A hands over the baton, and P pauses.",
+    keys: [["Space", "Hold it to run harder. It uses up your breath, which comes back when you let go"], ["Arrows", "Change lane, or tuck in behind somebody to save your breath"], ["S", "Jump a hurdle, or lean at the line"], ["A", "Hand over the baton when you’re level"], ["P", "Pause"]],
+    thumbs: [["Run harder", "Hold it. It uses up your breath, which comes back when you let go"], ["Left thumb", "Change lane, or tuck in behind somebody"], ["Jump", "Over a hurdle. It says Lean at the line"], ["Hand over", "Pass the baton when you’re level"]],
+    doing: (match) => {
+      const [fast, pass, shoot] = running(match);
+      return [pass, shoot, fast, match.race.id === "hurdles" ? "–" : "Lane"];
+    },
+    card: (match) => {
+      const { state, race, me, score, card } = match;
+      if (state === "after") {
+        const { home } = card.at(-1);
+        return [`${race.id === RELAY ? `${home[0].team ? "The Mast" : "Harbour"} win the relay, for 5.` : `${home.map(({ name }, i) => `${i + 1} ${name}`).join(", ")}.`}\nHarbour ${score[0]}, the Mast ${score[1]}.`];
+      }
+      if (state !== "ready") return null;
+      const other = running(match)[1];
+      const who = (change) => (race.id === RELAY ? "You run all four legs, one after another." : `You’re ${me.who.name}. ${change}`);
+      return [`${race.name}. ${race.says}\n${who(`Press A to run as ${other} instead.`)}\nPress S when you’re ready.`, `${race.name}. ${race.says}\n${who(`Press ${other} to change.`)}\nPress Ready when you are.`];
+    },
+    scored: (what) => (what === "go" ? "Go." : ""),
+    sound: (heard) => trackSound(trackMoment(heard)),
+    tally: ({ card, tally }) => `${card.map(({ race, home: [first] }) => `${race.name}: ${race.id === RELAY ? (first.team ? "the Mast" : "Harbour") : first.name}, ${first.time.toFixed(1)} seconds`).join(". ")}. ${tally.clean} of ${tally.hurdles} hurdles cleanly over. ${handovers(tally)}`,
   },
 };
