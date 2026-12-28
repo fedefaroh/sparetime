@@ -132,6 +132,13 @@ export const INSIDES = {
     box(p, 64, 9, 52, 66); for (let y = 0; y < 8; y += 1) for (let x = 0; x < 6; x += 1) sprite(p, 66 + x * 8, 10 + y * 8, tile, INK);
     for (let i = 0; i < 4; i += 1) key(p, 6 + i * 13, 65, 10, 10, i === 0);
   },
+  "high-street"(p) {
+    p.wash(0, 0, W, H, (x, y) => (y < 50 ? 0.9 - y / 400 : 0.95));
+    const shop = (x, name, cloth, wall) => { p.rect(x, 9, 34, 36, wall); p.rect(x, 7, 34, 2, INK); for (const k of [6, 21]) box(p, x + k, 12, 7, 7, PAPER); p.rect(x, 22, 34, 8, cloth ? PAPER : MID); middle(p, 23, name, INK, 1, x + 17); if (cloth) for (let i = 0; i < 34; i += 1) p.rect(x + i, 30, 1, 5, cloth(i)); box(p, x + 3, 35, 18, 9, cloth ? PALE : DIM); if (cloth) for (let i = 0; i < 4; i += 1) p.rect(x + 5 + i * 4, 40, 3, 4, i % 2 ? INK : MID); else p.rect(x + 6, 38, 12, 4, PAPER); p.rect(x + 24, 33, 7, 12, INK); };
+    shop(5, "TEA", (i) => ((i >> 2) % 2 ? INK : PAPER), PALE); shop(44, "HATS", null, SOFT); shop(83, "HONEY", (i) => (i % 6 < 3 ? DIM : PAPER), PALE); p.rect(0, 45, W, 3, MID); p.rect(0, 48, W, 2, INK);
+    for (const [x, pips] of [[8, [[1, 1]]], [27, [[0, 0], [2, 0], [0, 2], [2, 2]]]]) { box(p, x, 58, 15, 15, PAPER); for (const [i, j] of pips) p.rect(x + 3 + i * 4, 61 + j * 4, 2, 2, INK); }
+    key(p, 50, 58, 30, 15, true); lines(p, 54, 63, [20, 14], PAPER); for (let i = 0; i < 3; i += 1) { box(p, 88, 55 + i * 9, 9, 6, i === 1 ? INK : PAPER); p.rect(101, 57 + i * 9, 15 - i * 3, 2, MID); }
+  },
   "sports-ground"(p) {
     p.wash(0, 0, W, H, (x, y) => (y < 26 ? 0.08 + y / 260 : 0.32 + ((x >> 4) % 2) * 0.07));
     for (let x = 2; x < W; x += 5) { p.rect(x, 20 + (x % 3), 4, 6, x % 2 ? DIM : 52); p.set(x + 1, 18 + (x % 3), PALE); } p.rect(0, 25, W, 3, MID);

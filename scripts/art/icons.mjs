@@ -26,6 +26,12 @@ export const ICONS = {
     for (const x of [6, 17]) { p.disc(x, 13, 2, O); p.set(x, 13, I); } p.rect(9, 14, 6, 1, O); p.rect(10, 12, 4, 1, M);
     for (const [x, d] of [[5, -1], [18, 1]]) for (let i = 0; i < 3; i++) p.rect(x + d * i - (d < 0 ? 1 : 0), 21 + i, 2, 1, M); p.rect(9, 21, 2, 1, L); p.rect(13, 21, 2, 1, L);
   },
+  "high-street"(p) {
+    // one shop with its awning down, and somebody's lamp on upstairs
+    p.rect(2, 2, 20, 21, I); p.rect(3, 3, 18, 19, L); p.rect(1, 1, 22, 2, I); p.rect(6, 4, 4, 4, I); p.rect(14, 4, 4, 4, I); p.rect(7, 5, 2, 2, O); p.rect(15, 5, 2, 2, M);
+    for (let i = 0; i < 6; i++) { const g = i % 2 ? O : I; p.rect(i * 4, 9, 4, 5, g); } p.rect(0, 9, 24, 1, I); p.rect(0, 9, 1, 5, I); p.rect(23, 9, 1, 5, I); for (const i of [1, 3, 5]) p.rect(i * 4, 13, 4, 1, I);
+    p.rect(4, 16, 9, 5, I); p.rect(5, 17, 7, 3, O); p.rect(6, 18, 2, 2, I); p.rect(9, 18, 2, 2, M); p.rect(15, 15, 5, 7, I); p.rect(16, 16, 3, 6, M); p.set(18, 19, I); p.rect(0, 22, 24, 2, I);
+  },
   "sports-ground"(p) {
     // two floodlights over one pitch
     for (const x of [1, 14]) { p.rect(x, 1, 9, 6, I); for (const [i, j] of [[1, 1], [4, 1], [6, 1], [1, 4], [4, 4], [6, 4]]) p.rect(x + i, 1 + j, i === 4 ? 1 : 2, 1, O); p.rect(x + 4, 7, 1, 7, I); }

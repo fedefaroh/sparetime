@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import { currentPosition, inCheck, newGame, outcome, play } from "../src/lib/chess-logic.js";
 import { airBed, cricketBed } from "../src/lib/game-beds.js";
-import { ballSound, bellSound, bumpSound, chessMoment, chessSound, fightSound, kickMoment, kickSound, knockSound, lampSound, letterSound, lineSound, mothAir, nightSound, pencilSound, wipeSound, wordSound } from "../src/lib/game-sounds.js";
+import { ballSound, bellSound, bumpSound, chessMoment, chessSound, fightSound, highStreetSound, kickMoment, kickSound, knockSound, lampSound, letterSound, lineSound, mothAir, nightSound, pencilSound, wipeSound, wordSound } from "../src/lib/game-sounds.js";
 import { planShot } from "../src/lib/lastkick-engine.js";
 import { findChapter } from "../src/lib/lastkick-chapters.js";
 import { createRun, press } from "../src/lib/mothlight-engine.js";
@@ -15,6 +15,7 @@ const heard = (moves) => {
   const game = moves.split(" ").filter(Boolean).reduce(play, newGame());
   return chessMoment(game.positions, { check: inCheck(currentPosition(game)), over: Boolean(outcome(game)) });
 };
+const HIGH_STREET = ["dice", "step", "clock", "coin", "pay", "open", "paint", "dab", "bus", "shut", "end"];
 const QUIET = { took: false, castled: false, check: false, over: false };
 
 test("Chess: each move is heard for what it is", () => {
@@ -78,6 +79,13 @@ test("no program shows a sound button of its own, and Falcon is silent", () => {
   assert.doesNotMatch(readFileSync("src/components/sparetime/programs/FalconProgram.jsx", "utf8"), /sound/i);
 });
 
+test("High Street: every sound the game asks for is one there is", () => {
+  const made = new Set([...readFileSync("src/lib/game-sounds.js", "utf8").split("function highStreetSound")[1].split("\n}")[0].matchAll(/what === "(\w+)"/g)].map(([, what]) => what));
+  assert.deepEqual([...made].sort(), HIGH_STREET.toSorted());
+  const source = ["src/hooks/useHighStreet.js", "src/components/sparetime/highstreet/Dice.jsx"].map((file) => readFileSync(file, "utf8")).join("\n");
+  for (const what of HIGH_STREET) assert.ok(source.includes(`"${what}"`), what);
+});
+
 test("sounds never get in the way where there is no audio", () => {
   chessSound({ took: true, castled: true, check: true, over: true });
   chessSound(null);
@@ -94,6 +102,7 @@ test("sounds never get in the way where there is no audio", () => {
   fightSound(["fight", "round", "hit", "block", "floor", "match"].map((type) => ({ type, damage: 9 })));
   bumpSound();
   lampSound(1, true);
+  HIGH_STREET.forEach(highStreetSound);
   nightSound();
   for (const bed of [airBed({ pitch: 400 }), airBed({ pitch: 400, flutter: 12 }), cricketBed()]) {
     bed.set({ level: 1, pitch: 2 });

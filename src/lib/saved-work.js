@@ -40,6 +40,7 @@ import { ROUNDHOUSE_KEY, parseRecords as parseFights } from "./roundhouse-record
 import { SAVED_DATA } from "./saved-data.js";
 import { CASE, SOLVED } from "./signal-case.js";
 import { SIGNAL_LOG_KEY, parseLog } from "./signal-log.js";
+import { HIGH_STREET_KEY, isUnderWay as isStreetUnderWay, parseStreet } from "./high-street-saved.js";
 import { SPORTS_GROUND_KEY, matchesPlayed, parseSports } from "./sports-ground-saved.js";
 import { TTT_KEY, boardOf, isOver, parseGame } from "./ttt-logic.js";
 
@@ -141,6 +142,11 @@ const LINES = {
     const mine = [jobs > 0 && `${some(jobs, "job", "jobs")} done`, made > 0 && `${some(made, "road", "roads")} you made`, built > 0 && `${some(built, "car", "cars")} you built`, prints > 0 && some(prints, "photograph", "photographs"), kept > 0 && `${some(kept, "night", "nights")} you kept`].filter(Boolean);
     const all = [times, ...mine].filter(Boolean);
     return all.length > 2 ? both(all.slice(0, -1).join(", "), all.at(-1)) : both(...all);
+  },
+  "high-street"(read) {
+    const { game, played, lasted } = parseStreet(read(HIGH_STREET_KEY));
+    const finished = played + lasted;
+    return both(isStreetUnderWay(game) && "a street in progress", finished > 0 && `${some(finished, "street", "streets")} finished`);
   },
   "sports-ground"(read) {
     const matches = matchesPlayed(parseSports(read(SPORTS_GROUND_KEY)));
