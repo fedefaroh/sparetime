@@ -129,6 +129,16 @@ export function ballSound({ post, net, stop, crowd }) {
   if (crowd) stroke({ after: 0.12, length: 1.3, pitch: 620, to: 900, back: true, level: 0.1, soft: true });
 }
 
+/** In the clubhouse: chalk on the board, a picture onto its nail, and an enamel mug put down. */
+export function clubhouseSound(moment) {
+  if (moment === "chalk") stroke({ length: 0.1, pitch: 2700, to: 2100, level: 0.05 });
+  else if (moment === "picture") rustle({ length: 0.03, pitch: 520, sharp: 1.3, level: 0.12, fade: 6 });
+  else if (moment === "mug") {
+    [1190, 2870].forEach((pitch, over) => note(pitch, { length: over ? 0.12 : 0.3, level: over ? 0.006 : 0.02 }));
+    rustle({ length: 0.03, pitch: 640, sharp: 1.2, level: 0.1, fade: 6 });
+  }
+}
+
 /** The referee's whistle, small and a long way off. */
 const whistle = (blows) => Array.from({ length: blows }, (_, index) => [2093, 2137].forEach((pitch) => note(pitch, { after: index * 0.3, length: index === blows - 1 ? 0.34 : 0.18, level: 0.012 })));
 /** The one thing to hear in this step of a match: "goal", "post", "save", "shot", "kick", "tackle", "start", "half", "end", or null. */

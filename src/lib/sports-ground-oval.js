@@ -228,7 +228,7 @@ function crowd(p, scene, ox, oy, watch, time) {
   }
 }
 /** The grey cat. The station had a notice out about it. It isn't lost. */
-function cat(p, x, y, u, { side = 1, turn = 0, walk = null, blink = false, time = 0 } = {}) {
+export function cat(p, x, y, u, { side = 1, turn = 0, walk = null, blink = false, time = 0 } = {}) {
   const px = (v) => Math.max(1, Math.round(v * u));
   const tone = 0.5;
   if (walk !== null) {

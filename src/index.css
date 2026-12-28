@@ -1710,8 +1710,8 @@ button.st-score-row:hover { background: var(--st-hover); }
 @media (pointer: coarse) { .st-with-thumbs { display: inline; } .st-with-keys { display: none; } }
 /* The Sports Ground: the picture takes the room there is, with what you can do always in sight under it. */
 .st-sport { container-type: inline-size; width: 100%; max-width: 68rem; margin-inline: auto; }
-.st-sport-map { display: block; width: 100%; max-width: calc((100dvh - 21rem) * 640 / 330); height: auto; aspect-ratio: 640 / 330; margin-inline: auto; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); background: #0d0d0d; image-rendering: pixelated; }
-.st-sport-places { display: grid; gap: 0.75rem; width: 100%; max-width: max(20rem, calc((100dvh - 21rem) * 640 / 330)); margin: 0.75rem auto 0; }
+.st-sport-map { display: block; width: 100%; max-width: calc((100dvh - 25.5rem) * 640 / 330); height: auto; aspect-ratio: 640 / 330; margin-inline: auto; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); background: #0d0d0d; image-rendering: pixelated; }
+.st-sport-places { display: grid; gap: 0.75rem; width: 100%; max-width: max(20rem, calc((100dvh - 25.5rem) * 640 / 330)); margin: 0.75rem auto 0; }
 .st-sport-place { display: flex; flex-direction: column; min-height: 4rem; padding: 0.875rem 1rem; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); background: var(--st-surface); text-align: left; }
 .st-sport-place:hover { background: var(--st-hover); }
 .st-sport-game { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -1756,7 +1756,29 @@ button.st-score-row:hover { background: var(--st-hover); }
   .st-sport-panel > div { width: 24rem; margin: auto 0 auto auto; }
   .st-sport-keys { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .st-sport-squads { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .st-sport-places { grid-template-columns: repeat(auto-fit, minmax(9.75rem, 1fr)); }
+  .st-sport-places { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .st-sport-place-cup { min-height: 0; flex-direction: row; align-items: baseline; gap: 0 1rem; }
+}
+@container (min-width: 52rem) {
+  .st-sport-places { max-width: max(52rem, calc((100dvh - 25.5rem) * 640 / 330)); grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .st-sport-place { padding-inline: 0.75rem; }
+  .st-sport-place > :first-child { font-size: 1.1875rem; }
+}
+/* The Cup, under the picture of the ground, takes a row of its own. */
+.st-sport-place-cup { min-height: 3.5rem; grid-column: 1 / -1; }
+/* Inside the clubhouse: everything's as wide as the picture. */
+.st-cup { max-width: clamp(44rem, calc((100dvh - 27rem) * 800 / 416), 68rem); }
+.st-cup-picture { display: block; width: 100%; margin-inline: auto; max-width: max(min(100%, 32rem), calc((100dvh - 27rem) * var(--wide) / var(--high))); height: auto; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); background: #0d0d0d; image-rendering: pixelated; }
+.st-cup-below { min-height: 13rem; padding-top: 0.875rem; }
+.st-cup-talk { display: grid; gap: 0.5rem; }
+.st-cup-talk li { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); align-items: start; gap: 0 0.875rem; line-height: 1.4; }
+.st-cup-talk canvas { grid-row: 1 / 3; }
+.st-cup-board { display: grid; gap: 1.5rem 2.5rem; }
+@container (min-width: 40rem) {
+  .st-cup-talk li { grid-template-columns: 2.75rem 6.5rem minmax(0, 1fr); align-items: center; }
+  .st-cup-talk canvas { grid-row: auto; }
+  .st-cup-talk span { font-size: 17px; }
+  .st-cup-board { grid-template-columns: 1.6fr 1fr 1fr; }
 }
 /* Penalties: the way back to the ground takes a line above Last Kick's picture. */
 [data-window-wide="true"] .st-sport-penalties .st-kick-stage { max-width: min(75%, calc((100dvh - 14.5rem) * 1.1)); }
@@ -1779,11 +1801,24 @@ button.st-score-row:hover { background: var(--st-hover); }
 @media (min-width: 40rem) and (max-height: 30rem) {
   .st-sport-map { max-width: calc((100dvh - 13.5rem) * 640 / 330); }
   .st-sport-ground { margin-block: -0.875rem; }
-  .st-sport-places { max-width: 48rem; margin-top: 0.5rem; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.5rem; }
+  .st-sport-places { max-width: 48rem; margin-top: 0.5rem; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.5rem; }
+  .st-sport-place-cup { display: block; grid-column: auto; }
   .st-sport-place { min-height: 0; padding: 0.375rem 0.5rem; text-align: center; }
-  .st-sport-place > :first-child { font-size: 1.1875rem; }
-  .st-sport-place > :last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* the names are enough, and all six fit */
+  .st-sport-place > :first-child { font-size: 1.0625rem; }
+  .st-sport-place > :last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* the names are enough, and all seven fit */
   .st-sport-line { margin-bottom: 0.375rem; }
+  .st-cup { max-width: 68rem; margin-top: -0.875rem; }
+  .st-cup-stage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 0.75rem; }
+  .st-cup-below { min-height: 0; padding-top: 0; }
+  .st-cup-talk { gap: 0.375rem; }
+  .st-cup-talk li { grid-template-columns: 2.75rem minmax(0, 1fr); align-items: start; line-height: 1.3; }
+  .st-cup-talk canvas { grid-row: 1 / 3; }
+  .st-cup-talk span { font-size: 15px; }
+  .st-sport-shootout { margin-block: -0.875rem; }
+  .st-sport-shootout > .st-kick-stage { max-width: calc((100dvh - 9rem) * 1.1) !important; }
+  .st-sport-shootout > .st-sport-taking { gap: 0.375rem; }
+  .st-sport-taking h3, .st-sport-taking > p { display: none; }
+  .st-sport-taking li { padding-block: 0.125rem; }
   .st-sport-radio { display: none; }
   @container (max-width: 26.99rem) { .st-sport-play canvas { display: none; } } /* no room for the drawing; it's on the grass as well */
   .st-sport-stage { --room: calc((100dvh - 9.5rem) * var(--wide) / var(--high)); }

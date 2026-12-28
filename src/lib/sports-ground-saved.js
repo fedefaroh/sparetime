@@ -1,5 +1,6 @@
-// What The Sports Ground keeps: how good the other side is in each sport, and how your matches against them have gone.
+// What The Sports Ground keeps: how good the other side is in each sport, how your matches against them have gone, and The Cup.
 // Penalty progress is Last Kick's (lastkick-records.js) for as long as both are here.
+import { parseCup } from "./sports-ground-cup.js";
 import { forgetGames } from "./sports-ground-game.js";
 import { LEVELS } from "./sports-ground-soccer.js";
 
@@ -11,7 +12,7 @@ const count = (value) => (Number.isSafeInteger(value) && value > 0 ? value : 0);
 const levelOf = (value) => (typeof value === "string" && Object.hasOwn(LEVELS, value) ? value : "gentle");
 const each = (list, make) => Object.fromEntries(list.map((one) => [one, make(one)]));
 
-/** What was saved, with anything missing or damaged put right: { levels: { soccer, basketball, football, golf, track }, soccer: { gentle: { won, level, lost }, … }, … }. */
+/** What was saved, with anything missing or damaged put right: { levels: { soccer, basketball, football, golf, track }, soccer: { gentle: { won, level, lost }, … }, …, cup }. */
 export function parseSports(raw) {
   let saved = null;
   try {
@@ -24,9 +25,11 @@ export function parseSports(raw) {
     // There was one level, called `level`, while there was only soccer.
     levels: each(MATCHES, (sport) => levelOf(from?.levels?.[sport] ?? (sport === "soccer" ? from?.level : null))),
     ...each(MATCHES, (sport) => each(Object.keys(LEVELS), (level) => each(HOW, (how) => count(from?.[sport]?.[level]?.[how])))),
+    cup: parseCup(from?.cup, LEVELS),
   };
 }
 export const sportsText = (sports) => JSON.stringify({ version: 1, ...sports });
+export const setCup = (sports, change) => ({ ...sports, cup: change(sports.cup) });
 export const setLevel = (sports, sport, level) => ({ ...sports, levels: { ...sports.levels, [sport]: level } });
 
 /** Adds a match that has finished. */
