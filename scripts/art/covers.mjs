@@ -3,6 +3,9 @@
 import { Light } from "../../src/lib/night-drive-light.js";
 import { athlete, lookOf } from "../../src/lib/sports-ground-athletes.js";
 import { KITS } from "../../src/lib/sports-ground-people.js";
+import { GOODS } from "../../src/lib/high-street-draw.js";
+import { wideOf, write } from "../../src/lib/high-street-letters.js";
+import { cat } from "../../src/lib/sports-ground-oval.js";
 import { pip } from "./deck.mjs";
 import { drawPlant, drawPot } from "../../src/lib/windowsill-draw.js";
 import { toneOf } from "../../src/lib/pixel-buffer.js";
@@ -199,6 +202,34 @@ export const COVERS = {
     // the last houses, and the rain over everything
     house(p, 6, 118, 15, 9, 30, 13, 247, 204); house(p, 27, 119, 12, 7, 30, 13, 232); house(p, 143, 118, 14, 9, 30, 13, 247, 13);
     for (let i = 0; i < 95; i++) { const x = r() * W, y = r() * H, l = 2 + r() * 3; for (let k = 0; k < l; k++) p.set(Math.round(x - k * 0.4), Math.round(y + k), beam(x, y) > 0.2 ? 247 : 84); }
+  },
+  "high-street"(p) {
+    // closing time: one shop with everything on, one still to let, and two dice left on the kerb between them
+    const r = seeded(71), light = new Light(W, H), G = 96;
+    light.rect(0, 0, W, 40, (x, y) => 0.1 + (y / 40) * 0.2); for (let i = 0; i < 46; i++) light.set(r() * W, r() * 22, 0.4 + r() * 0.5);
+    light.glow(136, 10, 22, 0.3); light.disc(136, 10, 6, 0.98); light.disc(138, 9, 1.4, 0.8);
+    const brick = (x, y, w, h, tone, at) => light.rect(x, y, w, h, (c, q) => { const row = q >> 2; return tone * (q % 4 === 3 || (c + (row % 2) * 4) % 8 === 0 ? 0.72 : 1) * at(c, q); });
+    const lamp = (cx, cy, wide) => (c, q) => 0.55 + 1.1 * Math.exp(-(((c - cx) / wide) ** 2) - ((q - cy) / 26) ** 2);
+    // the shop to let, in the shade
+    brick(98, 22, 62, G - 22, 0.26, lamp(98, 60, 22)); light.shape([[94, 23], [162, 23], [162, 18], [98, 18]], 0.09); for (const x of [108, 136]) { light.rect(x, 29, 14, 15, 0.42); light.rect(x + 1, 30, 12, 13, 0.06); light.rect(x + 6, 30, 1, 13, 0.3); light.rect(x + 1, 36, 12, 1, 0.3); }
+    light.rect(98, 48, 62, 10, 0.12); light.rect(98, 48, 62, 1, 0.3); light.rect(104, 62, 36, 28, 0.1); for (let y = 63; y < 90; y += 3) light.rect(105, y, 34, 2, 0.24); light.rect(108, 71, 28, 11, 0.94); light.text(111, 74, "TO LET", 0.05); light.rect(145, 60, 13, G - 60, 0.1); light.rect(147, 63, 9, 14, 0.2); light.set(147, 80, 0.8);
+    // the one that's open: a bakery, in stripes
+    brick(0, 14, 96, G - 14, 0.44, lamp(40, 66, 50)); light.rect(-1, 10, 99, 5, 0.12); light.rect(-1, 10, 99, 1, 0.45);
+    for (const x of [12, 58]) { light.rect(x - 2, 19, 24, 20, 0.75); light.rect(x, 20, 20, 18, 0.95); light.rect(x + 9, 20, 2, 18, 0.35); light.rect(x, 28, 20, 1, 0.35); light.rect(x, 20, 4, 18, 0.62); light.rect(x + 16, 20, 4, 18, 0.62); light.rect(x - 3, 38, 26, 2, 0.8); for (let i = 0; i < 9; i++) light.disc(x - 1 + i * 2.8, 37 - (i % 2), 1.4, 0.5 + r() * 0.45); }
+    light.rect(4, 43, 88, 12, 0.04); light.rect(5, 44, 86, 10, 0.96); write(light, 48 - wideOf("BAKERY", 1, 4) / 2, 46, "BAKERY", 0.03, 1, 4);
+    light.rect(8, 64, 56, 28, 0.08); light.rect(10, 65, 52, 26, (x, y) => 0.62 + 0.3 * Math.exp(-(((x - 36) / 24) ** 2) - ((y - 70) / 14) ** 2)); light.rect(10, 80, 52, 1, 0.3); light.rect(8, 91, 56, 2, 0.75);
+    GOODS.bakery(light, 11, 91, 1); GOODS.bakery(light, 35, 91, 1); for (let i = 0; i < 6; i++) { light.rect(13 + i * 8, 76, 6, 4, 0.5); light.rect(14 + i * 8, 75, 4, 1, 0.85); }
+    light.rect(70, 60, 20, G - 60, 0.06); light.rect(72, 62, 16, G - 62, 0.78); athlete(light, 80, G, 34, { shirt: 0.97, trim: 0.4, shorts: 0.13, socks: 0.13, long: true }, lookOf("Otto"), { view: "front", arms: "hips" });
+    for (let y = 56; y < 66; y++) { const out = (y - 56) * 0.35; light.rect(4 - out, y, 63 + out * 2, 1, (x) => (Math.floor((x - 4 + out) / 7) & 1 ? 0.07 : 0.98) * (1 - (y - 56) * 0.018)); } for (let i = 0; i < 10; i++) light.disc(3.5 + i * 7, 66, 3, i & 1 ? 0.07 : 0.82);
+    // lamps strung from one to the other, for whenever it's taken
+    for (let i = 0; i <= 11; i++) { const x = 90 + i * 6.2, y = 17 + Math.sin((i / 11) * Math.PI) * 8; light.rect(x - 3, y - 1 , 7, 1, 0.1); light.rect(x, y, 2, 2, 1); light.glow(x + 1, y + 1, 7, 0.24); }
+    // the pavement, the kerb and the road, all still wet
+    light.rect(0, G, W, 13, (x, y) => (y % 6 === 3 || (x + (y > G + 6 ? 9 : 0)) % 18 === 0 ? 0.24 : 0.36) * (0.6 + 1.25 * Math.exp(-(((x - 40) / 46) ** 2)))); light.rect(0, G + 12, W, 2, 0.66); light.rect(0, G + 14, W, 12, (x, y) => 0.1 + 0.34 * Math.exp(-(((x - 40) / (20 + (y - G) * 0.7)) ** 2)) * (y & 1 ? 1 : 0.5));
+    cat(light, 58, G + 3, 1.1, {});
+    // the dice
+    const die = (x, y, s, pips) => { light.shape([[x + 2, y + s + 2], [x + s + 7, y + s + 2], [x + s + 3, y + s - 3], [x, y + s - 3]], 0.05); light.rect(x, y, s, s, 0.03); light.rect(x + 1, y + 1, s - 2, s - 2, 0.98); light.shape([[x, y], [x + 4, y - 4], [x + s + 4, y - 4], [x + s, y]], 0.8); light.shape([[x + s, y], [x + s + 4, y - 4], [x + s + 4, y + s - 4], [x + s, y + s]], 0.42); for (const [i, j] of pips) light.rect(x + 3 + i * 4, y + 3 + j * 4, 3, 3, 0.03); };
+    die(98, 92, 17, [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]]); die(124, 97, 17, [[0, 0], [1, 1], [2, 2]]);
+    p.wash(0, 0, W, H, (x, y) => light.level[y * W + x]);
   },
   "sports-ground"(p) {
     // from behind the one who's about to hit it: the wall of light, the whole valley along the rail, and a keeper who already knows

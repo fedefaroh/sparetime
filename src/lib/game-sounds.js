@@ -252,6 +252,26 @@ export function trackSound(moment) {
   }
 }
 
+/** High Street. Each goes with something moving in the picture, and lasts as long as it does. */
+export function highStreetSound(what) {
+  if (what === "dice") [0, 0.07].forEach((after, i) => { // two of them, coming to rest
+    rustle({ after, length: 0.045, pitch: 980 - i * 160, sharp: 3, level: 0.12, fade: 5 });
+    note(196 - i * 20, { after, length: 0.06, level: 0.02 });
+  });
+  else if (what === "step") rustle({ length: 0.03, pitch: 420, sharp: 1.2, level: 0.05, fade: 6 }); // one for each shopfront
+  else if (what === "clock") [659.3, 523.3].forEach((pitch, i) => note(pitch, { after: i * 0.3, length: 0.9, level: 0.026 }));
+  else if (what === "coin") [1174.7, 1568].forEach((pitch, i) => note(pitch, { after: i * 0.07, length: 0.16, level: 0.014 }));
+  else if (what === "pay") [1568, 1174.7].forEach((pitch, i) => note(pitch, { after: i * 0.07, length: 0.16, level: 0.014 })); // the same two, going the other way
+  else if (what === "open") { // up goes the shutter, slowing, and then the bell over the door
+    for (let slat = 0; slat < 9; slat += 1) rustle({ after: 1.1 * (1 - Math.sqrt(1 - slat / 9)), length: 0.04, pitch: 760 + slat * 40, sharp: 2.2, level: 0.08, fade: 5 });
+    [1318.5, 1760].forEach((pitch, i) => note(pitch, { after: 1.1 + i * 0.08, length: 0.5, level: 0.016 }));
+  } else if (what === "paint") for (let k = 0; k < 6; k += 1) stroke({ after: k * 0.262, length: 0.2, pitch: k % 2 ? 1500 : 1900, to: k % 2 ? 1900 : 1500, level: 0.05, soft: true }); // Jack's arm, down and up
+  else if (what === "dab") stroke({ length: 0.2, pitch: 1900, to: 1500, level: 0.05, soft: true });
+  else if (what === "bus") [987.8, 987.8].forEach((pitch, i) => note(pitch, { after: i * 0.14, length: 0.3, level: 0.018 }));
+  else if (what === "shut") rustle({ length: 0.08, pitch: 560, sharp: 1.6, level: 0.1, fade: 4 });
+  else if (what === "end") [523.3, 392].forEach((pitch, i) => note(pitch, { after: 0.1 + i * 0.4, length: 1.4, level: 0.028 }));
+}
+
 /** A fight, one sound for each thing that happens in this step. */
 export function fightSound(events) {
   for (const { type, damage } of events) {

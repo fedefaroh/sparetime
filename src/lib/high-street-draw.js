@@ -1,0 +1,1055 @@
+// The street, drawn: two rows of shopfronts with a pavement all the way round. What each shop looks like says who has it and how it's doing.
+import { Light } from "./night-drive-light.js";
+import { athlete, LOOKS } from "./sports-ground-athletes.js";
+import { limb, speck, mix } from "./sports-ground-people.js";
+import { cat } from "./sports-ground-oval.js";
+import { PLACES, ROUND, nextDoor } from "./high-street-rules.js";
+import { wideOf, write } from "./high-street-letters.js";
+export const WIDE = 640,
+  HIGH = 330;
+const LANE = 52,
+  STEP = 67,
+  BACK = 136,
+  FRONT = 282;
+const ease = (a, b, v) => {
+  const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/** People who aren't at The Sports Ground, and what everybody wears here. */
+export const FACES = {
+  ...LOOKS,
+  Tomas: { skin: 0.46, hair: 0.08, style: "curls", beard: 0.1 },
+  Odile: { skin: 0.72, hair: 0.06, style: "scarf", hat: 0.92 },
+  Ottoline: { skin: 0.8, hair: 0.94, style: "curls", glasses: true, frame: 0.05 },
+  Felix: { skin: 0.74, hair: 0.7, style: "bald", glasses: true, frame: 0.06 },
+  Ida: { skin: 0.36, hair: 0.05, style: "bun", glasses: true },
+  Rosa: { skin: 0.56, hair: 0.1, style: "tail" },
+  Clare: { skin: 0.78, hair: 0.3, style: "bun" },
+  Abel: { skin: 0.4, hair: 0.6, style: "cap", hat: 0.08, beard: 0.6 },
+};
+const COATS = {
+  Sid: [0.92, 0.3],
+  Hal: [0.5, 0.8],
+  Jack: [0.16, 0.5],
+  Otto: [0.96, 0.5],
+  Ines: [0.24, 0.8],
+  Tomas: [0.38, 0.8],
+  Nell: [0.88, 0.4],
+  Odile: [0.12, 0.95],
+  Ottoline: [0.55, 0.2],
+  Felix: [0.2, 0.7],
+  Ida: [0.96, 0.7],
+  Vera: [0.2, 0.9],
+  Rosa: [0.78, 0.2],
+  Clare: [0.1, 0.9],
+  Joan: [0.42, 0.9],
+  Amos: [0.72, 0.3],
+  Peg: [0.94, 0.3],
+  Abel: [0.14, 0.7],
+};
+export const coat = (name) => {
+  const [shirt, trim] = COATS[name] ?? [0.5, 0.2];
+  return { shirt, trim, shorts: 0.13, socks: 0.13, long: true };
+};
+export function face(name, size = 72) {
+  const p = new Light(size, size);
+  p.rect(0, 0, size, size, (x, y) => 0.13 + 0.3 * Math.exp(-((x - size / 2) ** 2 + (y - size * 0.55) ** 2) / (size * size * 0.14)));
+  athlete(p, size / 2, size * 2.55, size * 2.35, coat(name), { ...FACES[name], tall: 1 }, { view: "front" });
+  return p;
+}
+export function wireless() {
+  const p = new Light(72, 72);
+  p.rect(0, 0, 72, 72, 0.13);
+  limb(p, 50, 22, 62, 8, 2, 0.6);
+  p.rect(10, 22, 52, 36, 0.62);
+  p.rect(10, 22, 52, 3, 0.85);
+  p.rect(14, 29, 26, 24, (x, y) => (y % 4 < 2 ? 0.14 : 0.4));
+  p.rect(44, 29, 14, 8, 0.95);
+  p.rect(50, 29, 1, 8, 0.1);
+  p.disc(51, 47, 5, 0.18);
+  p.disc(51, 47, 2, 0.8);
+  return p;
+}
+
+/** Whose is whose: four cloths. `u` and `v` count in little squares. */
+export const cloth = (who, x, y, s = 4) => {
+  const [u, v] = [Math.floor(x / s), Math.floor(y / s)];
+  return who === 0 ? (u & 1 ? 0.08 : 0.98) : who === 1 ? ((u + v) & 1 ? 0.12 : 0.72) : who === 2 ? (((x % (s * 2)) - s) ** 2 + ((y % (s * 2)) - s) ** 2 < s * s * 0.42 ? 0.98 : 0.13) : 0.99;
+};
+export function swatch(who, w = 44, h = 28) {
+  const p = new Light(w, h);
+  p.rect(0, 0, w, h, 0.03);
+  p.rect(2, 2, w - 4, h - 4, (x, y) => cloth(who, x - 2, y - 2, 6));
+  return p;
+}
+
+/** Where a place is: the middle of its front, and where somebody stands. */
+export function spot(at) {
+  if (at === 0) return { x: 26, y: 236, box: [2, 92, 48, 150] };
+  if (at === 9) return { x: 614, y: 236, box: [590, 164, 48, 78] };
+  const back = at < 9;
+  const x = back ? LANE + STEP * (at - 1) + 33.5 : LANE + STEP * (17 - at) + 33.5;
+  return { x, y: back ? 149 : 297, box: [x - 33, back ? 42 : 188, 66, back ? 110 : 112] };
+}
+export const placeAt = (x, y) =>
+  PLACES.findIndex((_, i) => {
+    const [a, b, w, h] = spot(i).box;
+    return x >= a && x < a + w && y >= b && y < b + h;
+  });
+/** Somewhere along the pavement, `far` places round from the clock. */
+export function along(far) {
+  const from = ((Math.floor(far) % ROUND) + ROUND) % ROUND,
+    t = far - Math.floor(far);
+  const a = spot(from),
+    b = spot((from + 1) % ROUND);
+  const corner = { 0: [26, 149], 8: [614, 149], 9: [614, 297], 17: [26, 297] }[from];
+  if (!corner) return { x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), dir: Math.sign(b.x - a.x) };
+  const one = Math.hypot(corner[0] - a.x, corner[1] - a.y),
+    two = Math.hypot(b.x - corner[0], b.y - corner[1]),
+    d = t * (one + two);
+  return d < one
+    ? { x: mix(a.x, corner[0], d / one), y: mix(a.y, corner[1], d / one), dir: Math.sign(corner[0] - a.x) || 1 }
+    : { x: mix(corner[0], b.x, (d - one) / two), y: mix(corner[1], b.y, (d - one) / two), dir: Math.sign(b.x - corner[0]) || 1 };
+}
+
+/** What's in the window, about 30 across and 17 up from the sill. */
+export const GOODS = {
+  barber: (p, x, y, n) => {
+    p.rect(x + 3, y - 14, 9, 12, 0.7);
+    p.rect(x + 4, y - 13, 7, 10, 0.3);
+    p.rect(x + 18, y - 9, 7, 3, 0.5);
+    p.rect(x + 23, y - 14, 2, 8, 0.5);
+    p.rect(x + 20, y - 6, 2, 6, 0.6);
+    if (n) for (let i = 0; i < 4; i += 1) p.rect(x + 13 + (i & 1) * 2, y - 4 - i, 2, 4, 0.2 + i * 0.2);
+  },
+  honey: (p, x, y, n) => {
+    for (let r = 0; r <= (n ? 1 : 0); r += 1)
+      for (let i = 0; i < 5; i += 1) {
+        p.rect(x + 1 + i * 6, y - 6 - r * 8, 5, 6, 0.55);
+        p.rect(x + 1 + i * 6, y - 7 - r * 8, 5, 2, 0.95);
+      }
+  },
+  iron: (p, x, y, n) => {
+    limb(p, x + 4, y - 1, x + 4, y - 14, 1.5, 0.6);
+    p.rect(x + 1, y - 15, 7, 3, 0.7);
+    limb(p, x + 13, y - 1, x + 13, y - 13, 1.5, 0.55);
+    p.rect(x + 10, y - 4, 6, 4, 0.7);
+    if (n) {
+      p.disc(x + 23, y - 6, 5, 0.6);
+      p.disc(x + 23, y - 6, 3, 0.15);
+    }
+  },
+  bakery: (p, x, y, n) => {
+    for (let i = 0; i < 4; i += 1) {
+      p.rect(x + 1 + i * 7, y - 4, 6, 4, 0.72);
+      p.rect(x + 2 + i * 7, y - 5, 4, 1, 0.9);
+    }
+    if (n) {
+      p.rect(x + 9, y - 11, 13, 6, 0.95);
+      p.rect(x + 12, y - 15, 7, 4, 0.85);
+      p.rect(x + 15, y - 17, 1, 2, 0.6);
+    }
+  },
+  post: (p, x, y, n) => {
+    p.rect(x + 2, y - 9, 11, 8, 0.72);
+    limb(p, x + 7, y - 9, x + 7, y - 2, 1, 0.2);
+    p.rect(x + 2, y - 6, 11, 1, 0.2);
+    if (n) {
+      p.rect(x + 16, y - 6, 12, 5, 0.6);
+      p.rect(x + 18, y - 12, 8, 6, 0.85);
+    }
+  },
+  radio: (p, x, y, n) => {
+    p.rect(x + 2, y - 9, 13, 9, 0.62);
+    p.rect(x + 4, y - 7, 5, 5, 0.15);
+    p.rect(x + 10, y - 7, 4, 2, 0.98);
+    if (n) {
+      p.disc(x + 23, y - 9, 5, 0.6);
+      p.disc(x + 23, y - 9, 2, 0.1);
+      p.rect(x + 20, y - 4, 7, 4, 0.7);
+    }
+  },
+  cheese: (p, x, y, n) => {
+    p.rect(x + 2, y - 5, 11, 5, 0.9);
+    p.rect(x + 2, y - 1, 11, 1, 0.5);
+    p.shape(
+      [
+        [x + 15, y],
+        [x + 27, y],
+        [x + 27, y - 7],
+      ],
+      0.8,
+    );
+    if (n) {
+      p.rect(x + 4, y - 9, 8, 4, 0.75);
+      p.rect(x + 20, y - 13, 6, 5, 0.65);
+    }
+  },
+  hats: (p, x, y, n) => {
+    for (let i = 0; i < (n ? 3 : 2); i += 1) {
+      const k = x + 2 + i * 10,
+        up = i === 1 ? 7 : 3;
+      p.rect(k + 3, y - up, 1, up, 0.4);
+      p.rect(k, y - up - 2, 8, 2, 0.85 - i * 0.3);
+      p.rect(k + 2, y - up - 6, 4, 4, 0.85 - i * 0.3);
+    }
+  },
+  finch: (p, x, y, n) => {
+    p.rect(x + 2, y - 8, 3, 8, 0.6);
+    p.disc(x + 3, y - 10, 3, 0.85);
+    p.rect(x + 9, y - 6, 8, 6, 0.42);
+    p.rect(x + 11, y - 9, 4, 3, 0.7);
+    if (n) {
+      p.rect(x + 20, y - 13, 7, 13, 0.55);
+      p.disc(x + 23.5, y - 9, 2, 0.95);
+    }
+  },
+  books: (p, x, y, n) => {
+    for (let r = 0; r <= (n ? 1 : 0); r += 1)
+      for (let i = 0; i < 9; i += 1) {
+        const tall = 4 + speck(i, r) * 4;
+        p.rect(x + 1 + i * 3, y - tall - r * 8, 2, tall, 0.35 + speck(i, r + 9) * 0.6);
+      }
+  },
+  chemist: (p, x, y, n) => {
+    for (let i = 0; i < 3; i += 1) {
+      p.disc(x + 5 + i * 9, y - 4, 3.4, 0.45 + i * 0.2);
+      p.rect(x + 4 + i * 9, y - 10, 2, 4, 0.8);
+    }
+    if (n) {
+      p.rect(x + 13, y - 16, 2, 6, 1);
+      p.rect(x + 11, y - 14, 6, 2, 1);
+    }
+  },
+  clocks: (p, x, y, n) => {
+    p.disc(x + 7, y - 6, 5, 0.95);
+    p.rect(x + 7, y - 9, 1, 4, 0.05);
+    p.rect(x + 7, y - 6, 3, 1, 0.05);
+    p.rect(x + 16, y - 13, 6, 13, 0.5);
+    p.disc(x + 18.5, y - 10, 2, 0.95);
+    if (n) {
+      p.disc(x + 26, y - 12, 2.6, 0.9);
+      p.disc(x + 26, y - 4, 2.6, 0.8);
+    }
+  },
+  tea: (p, x, y, n) => {
+    p.rect(x + 3, y - 6, 9, 6, 0.95);
+    p.rect(x + 12, y - 5, 2, 2, 0.8);
+    p.rect(x + 5, y - 8, 5, 1, 0.8);
+    p.rect(x + 17, y - 3, 10, 3, 0.75);
+    if (n) {
+      p.rect(x + 18, y - 8, 8, 5, 0.95);
+      p.rect(x + 26, y - 7, 2, 2, 0.8);
+    }
+  },
+  regal: (p, x, y, n) => {
+    p.rect(x + 1, y - 15, 12, 14, 0.85);
+    p.rect(x + 2, y - 14, 10, 8, 0.25);
+    p.disc(x + 7, y - 10, 2.4, 0.8);
+    p.rect(x + 16, y - 15, 12, 14, n ? 0.85 : 0.4);
+    p.rect(x + 17, y - 14, 10, 8, 0.14);
+    limb(p, x + 18, y - 7, x + 26, y - 13, 1.4, 0.7);
+  },
+};
+const tint = (o, v) => Object.fromEntries(Object.entries(o).map(([k, x]) => [k, typeof x === "number" && !["tall", "wide"].includes(k) ? x * v : x]));
+/** What gets put out on the pavement once the sign's been painted. `x` is its middle and `y` the ground. */
+const box = (p, x, y, w, h, tone) => {
+  p.rect(x - w / 2, y - h, w, h, tone);
+  p.rect(x - w / 2, y - h, w, 1, Math.min(1, tone * 1.4));
+  p.rect(x - w / 2, y - h * 0.5, w, 1, tone * 0.5);
+};
+const OUTSIDE = {
+  barber: (p, x, y) => {
+    p.rect(x - 3, y - 27, 6, 23, (c, r) => ((c + r) % 6 < 3 ? 0.98 : 0.12));
+    p.disc(x, y - 29, 3, 0.9);
+    p.rect(x - 4, y - 4, 8, 4, 0.2);
+  },
+  honey: (p, x, y) => {
+    box(p, x, y, 14, 8, 0.4);
+    for (let i = 0; i < 3; i += 1) p.disc(x - 4 + i * 4, y - 9, 2.2, i & 1 ? 0.9 : 0.68);
+  },
+  iron: (p, x, y) => {
+    for (const [k, t] of [
+      [-4, 0.55],
+      [4, 0.75],
+    ]) {
+      p.shape(
+        [
+          [x + k - 4, y - 8],
+          [x + k + 4, y - 8],
+          [x + k + 3, y],
+          [x + k - 3, y],
+        ],
+        t,
+      );
+      p.rect(x + k - 4, y - 9, 8, 1, 0.95);
+    }
+    limb(p, x + 6, y - 6, x + 9, y - 24, 1.4, 0.85);
+  },
+  bakery: (p, x, y) => {
+    box(p, x, y, 14, 9, 0.44);
+    for (let i = 0; i < 4; i += 1) limb(p, x - 5 + i * 3, y - 8, x - 6 + i * 4, y - 17, 2, 0.8 - (i & 1) * 0.14);
+  },
+  post: (p, x, y) => {
+    p.rect(x - 5, y - 23, 10, 23, 0.24);
+    p.rect(x - 6, y - 25, 12, 3, 0.36);
+    p.disc(x, y - 25, 4, 0.36);
+    p.rect(x - 3, y - 19, 6, 2, 0.02);
+    p.rect(x - 3, y - 14, 6, 5, 0.94);
+    p.rect(x - 6, y - 2, 12, 2, 0.1);
+  },
+  radio: (p, x, y) => {
+    box(p, x, y, 13, 9, 0.5);
+    p.disc(x - 1, y - 18, 6, 0.8);
+    p.disc(x - 1, y - 18, 3, 0.2);
+    limb(p, x + 2, y - 14, x + 4, y - 9, 1.6, 0.7);
+  },
+  cheese: (p, x, y) => {
+    p.shape(
+      [
+        [x - 4, y - 14],
+        [x + 4, y - 14],
+        [x + 6, y],
+        [x - 6, y],
+      ],
+      0.78,
+    );
+    p.rect(x - 3, y - 18, 6, 4, 0.86);
+    p.rect(x - 4, y - 19, 8, 1, 0.98);
+    p.rect(x - 5, y - 9, 10, 1, 0.4);
+  },
+  hats: (p, x, y) => {
+    p.rect(x - 0.5, y - 27, 1.4, 27, 0.4);
+    p.rect(x - 4, y - 1, 9, 1, 0.3);
+    for (const [a, b, t] of [
+      [0, -27, 0.96],
+      [-4, -19, 0.2],
+      [4, -14, 0.7],
+    ]) {
+      p.rect(x + a - 5, y + b, 10, 2, t);
+      p.rect(x + a - 2, y + b - 4, 5, 4, t);
+    }
+  },
+  finch: (p, x, y) => {
+    p.rect(x - 5, y - 21, 2, 21, 0.5);
+    p.rect(x - 5, y - 11, 11, 3, 0.62);
+    p.rect(x + 4, y - 9, 2, 9, 0.5);
+    p.rect(x - 5, y - 18, 8, 1, 0.5);
+    p.rect(x - 1, y - 18, 6, 7, 0.86);
+    p.disc(x + 2, y - 15, 1.4, 0.2);
+  },
+  books: (p, x, y) => {
+    p.rect(x - 8, y - 12, 16, 9, 0.36);
+    for (let i = 0; i < 7; i += 1) p.rect(x - 7 + i * 2, y - 18 + (i % 3), 2, 7, 0.4 + speck(i, 3) * 0.6);
+    for (const k of [-5, 5]) {
+      p.disc(x + k, y - 2, 2.4, 0.1);
+      p.set(x + k, y - 2, 0.8);
+    }
+  },
+  chemist: (p, x, y) => {
+    p.shape(
+      [
+        [x - 7, y],
+        [x - 5, y - 18],
+        [x + 5, y - 18],
+        [x + 7, y],
+      ],
+      0.94,
+    );
+    p.rect(x - 1, y - 15, 3, 10, 0.12);
+    p.rect(x - 4, y - 12, 9, 3, 0.12);
+  },
+  clocks: (p, x, y) => {
+    p.rect(x - 4, y - 30, 9, 30, 0.34);
+    p.rect(x - 5, y - 31, 11, 2, 0.6);
+    p.disc(x, y - 25, 3.4, 0.98);
+    p.rect(x, y - 27, 1, 3, 0.04);
+    p.rect(x - 2, y - 18, 5, 12, 0.12);
+    p.rect(x, y - 17, 1, 8, 0.8);
+    p.disc(x, y - 9, 1.5, 0.95);
+  },
+  tea: (p, x, y) => {
+    p.rect(x - 8, y - 12, 16, 2, 0.98);
+    p.rect(x - 7, y - 10, 14, 3, 0.74);
+    p.rect(x - 0.5, y - 8, 1.6, 8, 0.4);
+    p.rect(x - 4, y, 9, 1, 0.3);
+    p.rect(x - 5, y - 16, 4, 4, 0.9);
+    p.rect(x + 2, y - 15, 3, 3, 0.86);
+    p.rect(x + 9, y - 15, 1.4, 15, 0.5);
+    p.rect(x + 5, y - 7, 5, 1.4, 0.5);
+  },
+  regal: (p, x, y) => {
+    p.rect(x - 6, y - 26, 13, 20, 0.94);
+    p.rect(x - 5, y - 25, 11, 13, 0.2);
+    p.disc(x, y - 19, 4, 0.75);
+    p.rect(x - 3, y - 10, 8, 1, 0.3);
+    for (const k of [-6, 6]) p.rect(x + k, y - 26, 1, 26, 0.5);
+  },
+};
+/** Each front: [wall, how it's built, how high, the roof, how high that is, which side the door is]. */
+export const FRONTS = {
+  barber: [0.5, "brick", 82, "flat", 6, 1],
+  honey: [0.68, "beam", 78, "gable", 15, -1],
+  iron: [0.34, "brick", 84, "slate", 12, 1],
+  bakery: [0.74, "plain", 80, "gable", 16, -1],
+  post: [0.44, "stone", 88, "flat", 7, 1],
+  radio: [0.6, "brick", 80, "slate", 13, -1],
+  cheese: [0.78, "beam", 78, "gable", 15, 1],
+  hats: [0.62, "plain", 86, "slate", 10, -1],
+  finch: [0.4, "brick", 78, "gable", 14, 1],
+  books: [0.52, "beam", 82, "gable", 14, -1],
+  chemist: [0.72, "stone", 84, "flat", 7, 1],
+  clocks: [0.46, "brick", 80, "slate", 13, -1],
+  tea: [0.76, "plain", 79, "gable", 15, 1],
+  regal: [0.56, "stone", 90, "round", 10, -1],
+};
+/** One shopfront. Things that shine are kept in `glow` and put on after the daylight's been taken off. */
+function front(p, id, short, mid, base, { owner, level, shut }, dark, glow) {
+  const [wall, built, high, roof, up, doorSide] = FRONTS[id];
+  const x = Math.round(mid - 32),
+    w = 64,
+    top = base - high;
+  const open = owner !== null;
+  const grain = (c, r) => (speck(c, r) - 0.5) * 0.035;
+  p.rect(x, top, w, high, (c, r) => {
+    const [a, b] = [c - x, r - top];
+    let t = wall;
+    if (built === "brick") t *= b % 5 === 0 || (a + (Math.floor(b / 5) & 1) * 5) % 10 === 0 ? 0.8 : 0.96 + speck(Math.floor((a + (Math.floor(b / 5) & 1) * 5) / 10), Math.floor(b / 5)) * 0.12;
+    if (built === "stone") t *= b % 11 === 0 || (a + (Math.floor(b / 11) & 1) * 8) % 17 === 0 ? 0.84 : 1;
+    if (built === "beam" && b < high - 54 && (a < 3 || a > 60 || (a > 30 && a < 34) || b < 3 || Math.abs(((a + b * 1.4) % 31) - 15) < 0)) t = 0.16;
+    return t * (a < 1 || a > 62 ? 0.6 : 1) + grain(c, r);
+  });
+  // The roof, and a chimney.
+  const slate = (c, r) => (r % 4 === 0 || (c + (Math.floor(r / 4) & 1) * 3) % 7 === 0 ? 0.15 : 0.25) + grain(c, r);
+  const pot = x + (doorSide > 0 ? 9 : 46);
+  if (roof !== "round" && roof !== "flat") {
+    p.rect(pot, top - up - 3, 8, up + 2, 0.34);
+    p.rect(pot - 1, top - up - 4, 10, 2, 0.5);
+  }
+  if (roof === "gable") {
+    p.shape(
+      [
+        [x - 2, top],
+        [x + 32, top - up],
+        [x + 66, top],
+      ],
+      built === "beam" ? wall * 0.96 : wall,
+    );
+    for (const s of [-1, 1]) limb(p, x + 32, top - up, x + 32 + s * 34, top, 3, 0.18);
+    p.disc(x + 32, top - up * 0.36, 2.4, 0.12);
+  } else if (roof === "slate")
+    p.shape(
+      [
+        [x - 1, top],
+        [x + 7, top - up],
+        [x + 57, top - up],
+        [x + 65, top],
+      ],
+      slate,
+    );
+  else if (roof === "round") {
+    p.shape(
+      [
+        [x, top],
+        [x + 8, top - 6],
+        [x + 20, top - up],
+        [x + 44, top - up],
+        [x + 56, top - 6],
+        [x + 64, top],
+      ],
+      wall,
+    );
+    p.rect(x + 28, top - up + 3, 8, 6, 0.95);
+  } else {
+    p.rect(x - 1, top - up, 66, up, wall * 0.92);
+    p.rect(x - 2, top - up, 68, 2, Math.min(1, wall * 1.35));
+  }
+  p.rect(x - 1, top, 66, 2, wall * 0.6);
+  // Upstairs.
+  for (const k of [13, 39]) {
+    p.rect(x + k - 1, base - 76, 14, 17, wall > 0.6 ? 0.24 : 0.82);
+    p.rect(x + k, base - 75, 12, 15, 0.1);
+    p.rect(x + k + 5.5, base - 75, 1, 15, 0.5);
+    p.rect(x + k, base - 68, 12, 1, 0.5);
+    p.rect(x + k - 2, base - 60, 16, 2, 0.7);
+    if (open) {
+      p.rect(x + k, base - 75, 3, 13, 0.62);
+      p.rect(x + k + 9, base - 75, 3, 13, 0.62);
+      p.rect(x + k, base - 75, 12, 2, 0.7);
+    }
+    p.rect(x + k - 1, base - 78, 14, 1, Math.min(1, wall * 1.3));
+    if (!shut && (level > 2 || (dark > 0.55 && speck(mid, k) > 0.45)))
+      glow.push((q) => {
+        for (const [a, b] of [
+          [0, 0],
+          [6.5, 0],
+          [0, 8],
+          [6.5, 8],
+        ])
+          q.rect(x + k + a, base - 75 + b, a ? 5.5 : 5, 7, level > 2 ? 0.86 : 0.5);
+        if (open) {
+          q.rect(x + k, base - 75, 2, 15, 0.4);
+          q.rect(x + k + 10, base - 75, 2, 15, 0.4);
+        }
+      });
+  }
+  // The sign: bare, lettered, and then freshly painted.
+  const fresh = level > 0;
+  const words = wideOf(short, 1, 2);
+  const letter = (q, tone) => {
+    write(q, x + 32.5 - words / 2, base - 52, short, tone, 1, 2);
+  };
+  const sign = open ? (fresh ? 0.96 : 0.14) : 0.24,
+    ink = open ? (fresh ? 0.03 : 0.8) : 0.62;
+  p.rect(x + 1, base - 56, 62, 15, fresh ? 0.05 : sign * 0.6);
+  p.rect(x + 2, base - 55, 60, 13, sign);
+  if (open) {
+    p.rect(x + 4, base - 54, 56, 1, fresh ? 0.5 : 0.34);
+    p.rect(x + 4, base - 44, 56, 1, fresh ? 0.5 : 0.34);
+  }
+  letter(p, ink);
+  if (!fresh && dark > 0.25) glow.push((q) => letter(q, mix(ink, open ? 0.62 : 0.4, dark)));
+  if (fresh && dark > 0.25)
+    glow.push((q) => {
+      q.rect(x + 2, base - 55, 60, 13, mix(0.96, 0.84, dark));
+      q.rect(x + 4, base - 54, 56, 1, 0.5);
+      q.rect(x + 4, base - 44, 56, 1, 0.5);
+      letter(q, 0.02);
+    });
+  // The door and the window.
+  const door = doorSide > 0 ? x + 47 : x + 4,
+    pane = doorSide > 0 ? x + 5 : x + 23;
+  const wood = open ? 0.2 : 0.3;
+  p.rect(door - 1, base - 31, 14, 31, 0.08);
+  p.rect(door, base - 30, 12, 30, wood);
+  p.rect(door + 2, base - 27, 8, 13, open ? 0.42 : 0.12);
+  p.disc(door + (doorSide > 0 ? 2 : 10), base - 11, 1, 0.9);
+  p.rect(pane - 2, base - 28, 38, 25, 0.1);
+  p.rect(pane - 2, base - 4, 38, 4, wall * 0.7);
+  p.rect(pane, base - 26, 34, 21, open ? 0.16 : 0.3);
+  if (!open || shut) {
+    p.rect(pane, base - 28, 34, 23, (c, r) => ((r - base + 60) % 4 === 0 ? 0.14 : 0.42));
+    if (!open) {
+      p.rect(pane + 3, base - 21, 28, 10, 0.95);
+      p.text(pane + 5, base - 18, "TO LET", 0.06);
+      p.rect(pane + 16, base - 23, 1, 2, 0.8);
+    }
+  } else {
+    const lit = level > 1 || dark > 0.4;
+    if (lit) p.rect(pane, base - 26, 34, 21, 0.38);
+    const put = (q) => GOODS[id](q, pane + 2, base - 5, level > 1);
+    put(p);
+    if (lit)
+      glow.push((q) => {
+        const v = level > 1 ? 0.62 : 0.4;
+        q.rect(pane, base - 26, 34, 21, (c, r) => v * (0.72 + 0.5 * (1 - (r - base + 26) / 21)));
+        put(q);
+        q.rect(door + 2, base - 27, 8, 13, v);
+        q.glow(pane + 17, base + 5, 30, 0.34 * (level > 1 ? 1 : 0.5) * (0.35 + dark), base + 24);
+      });
+    if (level > 1) {
+      p.rect(pane - 2, base - 5, 38, 4, 0.24);
+      for (let i = 0; i < 9; i += 1) {
+        p.disc(pane + 1 + i * 4, base - 6, 1.4, i & 1 ? 0.95 : 0.6);
+      }
+    }
+  }
+  p.rect(x, base - 2, 64, 2, wall * 0.42);
+  p.rect(x - 1, base, 66, 4, (c, r) => p.level[r * WIDE + c] * (0.62 + (r - base) * 0.09));
+  // Whose it is: the awning, in their cloth.
+  if (open) {
+    const a = pane - 5;
+    const drop = shut ? 5 : 11;
+    const hang = (q, v) => {
+      for (let r = 0; r < drop; r += 1) {
+        const out = shut ? 0 : r * 0.32;
+        q.rect(a - out, base - 40 + r, 44 + out * 2, 1, (c) => cloth(owner, c - a + 40, r) * v);
+      }
+      if (!shut) for (let i = 0; i < 12; i += 1) q.rect(a - 4 + i * 4.4, base - 29, 3, 2, cloth(owner, i * 4, 8) * v);
+    };
+    hang(p, 0.96);
+    if (dark > 0.2) glow.push((q) => hang(q, mix(0.96, 0.68, dark)));
+    p.rect(a - 1, base - 41, 46, 1, 0.04);
+    if (!shut) p.rect(a - 1, base - 27, 46, 2, 0.06);
+  }
+  if (open && !shut) {
+    p.rect(door, base - 30, 12, 30, 0.07);
+    p.rect(doorSide > 0 ? door + 11 : door - 1, base - 30, 3, 30, 0.42);
+    const name = PLACES.find((one) => one.id === id).keeper;
+    const stand = (q, v) => athlete(q, door + 6, base + 1, 27, tint(coat(name), v), tint(FACES[name], v), { view: "front", arms: "hips" });
+    stand(p, 1);
+    if (dark > 0.25)
+      glow.push((q) => {
+        q.rect(door, base - 30, 12, 29, 0.36);
+        stand(q, mix(1, 0.8, dark));
+      });
+  }
+  if (level > 0 && !shut) {
+    const at = doorSide > 0 ? x + 5 : x + 58;
+    OUTSIDE[id](p, at, base + 9, doorSide > 0 ? 1 : -1);
+    if (dark > 0.4 && level > 1) glow.push((q) => q.glow(at, base + 2, 14, 0.22));
+  }
+  // Known for miles: flags along the roof, a lamp each side, and somebody's lit the fire.
+  if (level > 2 && !shut) {
+    for (let i = 0; i <= 8; i += 1) {
+      const k = x + 2 + i * 7.4,
+        s = top + 4 + Math.sin((i / 8) * Math.PI) * 5;
+      p.shape(
+        [
+          [k, s],
+          [k + 6, s],
+          [k + 3, s + 7],
+        ],
+        i & 1 ? 0.98 : 0.1,
+      );
+    }
+    for (const k of [x + 1, x + 62]) {
+      p.rect(k - 1, base - 39, 3, 5, 0.95);
+      glow.push((q) => {
+        q.rect(k - 1, base - 39, 3, 5, 1);
+        q.glow(k, base - 36, 15, 0.4);
+      });
+    }
+  }
+}
+function yard(p, x, base, dark, glow) {
+  p.rect(x, base - 46, 64, 46, (c, r) => 0.2 + speck(c >> 2, r) * 0.03);
+  p.rect(x, base - 58, 64, 14, (c) => ((c - x) % 5 === 0 ? 0.2 : 0.44));
+  p.rect(x + 4, base - 58, 56, 13, 0.92);
+  write(p, x + 19, base - 55, "YARD", 0.04, 1, 2);
+  for (const k of [0, 60]) p.rect(x + k, base - 62, 4, 62, 0.5);
+  for (const k of [12, 19]) limb(p, x + k, base - 1, x + k + 9, base - 42, 1.6, 0.82);
+  for (let i = 1; i < 7; i += 1) p.rect(x + 13 + i * 1.3, base - 2 - i * 6, 7, 1.4, 0.82);
+  for (let i = 0; i < 4; i += 1) p.rect(x + 31 - i, base - 6 - i * 4, 27, 3, 0.62 + i * 0.08);
+  for (const [k, t] of [
+    [33, 0.95],
+    [41, 0.3],
+    [49, 0.6],
+  ]) {
+    p.rect(x + k, base - 29, 7, 8, 0.5);
+    p.rect(x + k, base - 30, 7, 2, t);
+    p.rect(x + k + 5, base - 29, 1, 4, t);
+  }
+  if (dark > 0.4) glow.push((q) => q.glow(x + 34, base - 40, 34, 0.4));
+}
+function green(p, x, base, dark, glow) {
+  p.rect(x, base - 52, 64, 52, (c, r) => {
+    const e = (r - base + 52) / 52;
+    return (e < 0.24 ? 0.16 : 0.34 + speck(c, r) * 0.1) * (1 - Math.abs(c - x - 32) * 0.002);
+  });
+  p.rect(x + 13, base - 48, 5, 40, 0.16);
+  for (const [a, b, r, t] of [
+    [15, 66, 13, 0.28],
+    [6, 56, 10, 0.24],
+    [25, 57, 10, 0.32],
+    [16, 75, 9, 0.38],
+  ])
+    p.disc(x + a, base - b, r, 0.9 * t);
+  for (let i = 0; i < 60; i += 1) p.rect(x - 2 + speck(i, 1) * 36, base - 84 + speck(i, 2) * 38, 2, 1, 0.5 * speck(i, 5) + 0.1);
+  // The stall: a table, a cloth, an urn and a cake.
+  p.rect(x + 32, base - 34, 30, 2, 0.9);
+  for (let i = 0; i < 8; i += 1)
+    p.shape(
+      [
+        [x + 32 + i * 3.8, base - 32],
+        [x + 35.8 + i * 3.8, base - 32],
+        [x + 34 + i * 3.8, base - 28],
+      ],
+      i & 1 ? 0.2 : 0.95,
+    );
+  for (const k of [33, 60]) p.rect(x + k, base - 34, 1.4, 34, 0.75);
+  p.rect(x + 34, base - 13, 26, 11, (c) => ((c >> 1) % 4 === 0 ? 0.6 : 0.88));
+  p.rect(x + 37, base - 21, 6, 8, 0.62);
+  p.rect(x + 38, base - 23, 4, 2, 0.8);
+  p.rect(x + 48, base - 17, 9, 4, 0.98);
+  p.rect(x + 51, base - 19, 3, 2, 0.5);
+  if (dark > 0.4) glow.push((q) => q.glow(x + 46, base - 24, 26, 0.45));
+}
+function tower(p, x, base, hourAt, dark, glow) {
+  p.rect(x - 13, base - 106, 26, 106, (c, r) => (((r - base) % 9 === 0 || (c + (Math.floor((r - base) / 9) & 1) * 6) % 12 === 0 ? 0.46 : 0.6) + (speck(c, r) - 0.5) * 0.04) * (c > x + 6 ? 0.74 : 1));
+  p.rect(x - 16, base - 8, 32, 8, 0.5);
+  p.rect(x - 15, base - 109, 30, 4, 0.76);
+  p.rect(x - 15, base - 143, 30, 3, 0.76);
+  p.rect(x - 14, base - 140, 28, 32, 0.52);
+  p.shape(
+    [
+      [x - 17, base - 143],
+      [x, base - 166],
+      [x + 17, base - 143],
+    ],
+    (c, r) => (r % 4 === 0 ? 0.14 : 0.25),
+  );
+  p.rect(x - 0.5, base - 174, 1, 9, 0.8);
+  p.rect(x - 4, base - 172, 8, 1, 0.8);
+  p.rect(x - 5, base - 25, 10, 25, 0.12);
+  p.rect(x - 2, base - 66, 4, 12, 0.1);
+  const dial = (q) => {
+    q.disc(x, base - 124, 12, 0.08);
+    q.disc(x, base - 124, 10.6, 0.98);
+    for (let i = 0; i < 12; i += 1) q.set(x + Math.sin((i * Math.PI) / 6) * 9, base - 124 - Math.cos((i * Math.PI) / 6) * 9, 0.1);
+    const h = (hourAt / 12) * Math.PI * 2,
+      m = (hourAt % 1) * Math.PI * 2;
+    limb(q, x, base - 124, x + Math.sin(h) * 5.4, base - 124 - Math.cos(h) * 5.4, 2, 0.04);
+    limb(q, x, base - 124, x + Math.sin(m) * 8.4, base - 124 - Math.cos(m) * 8.4, 1, 0.04);
+  };
+  dial(p);
+  glow.push((q) => {
+    dial(q);
+    q.glow(x, base - 124, 30, 0.35 * dark);
+  });
+}
+function shelter(p, x, base, dark, glow) {
+  p.rect(x - 21, base - 42, 42, 4, 0.3);
+  p.rect(x - 22, base - 44, 44, 3, 0.8);
+  p.rect(x - 18, base - 38, 36, 34, 0.24);
+  p.rect(x - 16, base - 36, 15, 20, 0.42);
+  p.rect(x + 1, base - 36, 15, 20, 0.42);
+  for (const k of [-20, 18]) p.rect(x + k, base - 42, 2, 42, 0.6);
+  p.rect(x - 15, base - 12, 30, 3, 0.72);
+  for (const k of [-12, 10]) p.rect(x + k, base - 9, 2, 9, 0.5);
+  p.rect(x - 1, base - 66, 2, 24, 0.7);
+  p.rect(x - 9, base - 72, 18, 14, 0.95);
+  p.text(x - 3, base - 70, "4", 0.04, 2);
+  if (dark > 0.4)
+    glow.push((q) => {
+      q.glow(x, base - 26, 30, 0.45);
+      q.rect(x - 9, base - 72, 18, 14, 0.9);
+      q.text(x - 3, base - 70, "4", 0.04, 2);
+    });
+}
+/** Everything that stands still, for one moment of the game. `day` runs 0 to 1 from nine till nine; `shut` says which shops have closed. */
+export function drawTown(g, day, sky = "clear", shut = () => false) {
+  const p = new Light(WIDE, HIGH);
+  const dark = ease(0.42, 0.95, day),
+    glow = [];
+  const low = sky === "clear" ? 0 : 0.16;
+  // Hills, the mast, and the sky.
+  const dusk = Math.exp(-(((day - 0.66) / 0.13) ** 2)),
+    dawn = Math.exp(-((day / 0.12) ** 2));
+  p.rect(0, 0, WIDE, 140, (x, y) => {
+    const down = Math.min(1, y / 78);
+    return mix(mix(0.66, 0.97, down) - low, mix(0.03, 0.2, down), dark) + (sky === "clear" ? dusk * down ** 2 * 0.42 * (1 - Math.abs(x - 470) / 1100) + dawn * down * 0.05 : 0);
+  });
+  if (sky === "clear") {
+    for (let i = 0; i < 130; i += 1) if (dark > 0.4) p.add(speck(i, 1) * WIDE, speck(i, 2) * 62, 0.85 * (dark - 0.3) * speck(i, 3) ** 2);
+    if (dark > 0.6) {
+      p.glow(196, 19, 36, 0.3 * dark);
+      p.disc(196, 19, 9, 0.98);
+      p.disc(192, 16, 2, 0.8);
+      p.disc(199, 22, 2.4, 0.84);
+    } else {
+      const sx = 90 + day * 640,
+        sy = 40 - Math.sin(day * 4.2) * 28;
+      p.glow(sx, sy, 52, 0.34);
+      p.disc(sx, sy, 7, 1);
+    }
+    for (const [cx, cy, n] of [
+      [118, 17, 5],
+      [330, 13, 4],
+      [468, 24, 6],
+      [560, 12, 3],
+    ])
+      for (let k = 0; k < n; k += 1) {
+        const r = 6 + speck(k, cx) * 7,
+          mx = cx + k * 10;
+        for (let y = -r; y < r * 0.35; y += 1) {
+          const h = Math.sqrt(Math.max(0, r * r - y * y));
+          p.rect(mx - h, cy + y, h * 2, 1, (c, q) => Math.max(p.level[q * WIDE + c], mix(y < -r * 0.3 ? 1 : 0.86, 0.13, dark) - dusk * (y < 0 ? 0.3 : 0)));
+        }
+      }
+  } else for (let y = 0; y < 60; y += 1) for (let x = 0; x < WIDE; x += 1) p.level[y * WIDE + x] -= (0.5 + 0.5 * Math.sin(x / 47 + Math.sin(y / 9) * 2)) * 0.1 * (1 - y / 60) * (1 - dark * 0.8);
+  const hill = (x, a) => 60 - Math.sin(x / 97 + a) * 14 - Math.sin(x / 41 + a * 2) * 6;
+  const far = mix(0.64, 0.07, dark) - dusk * 0.16,
+    near = mix(0.4, 0.04, dark) - dusk * 0.1;
+  p.rect(0, 0, WIDE, 140, (x, y) => {
+    const a = hill(x, 4) - 6,
+      b = hill(x, 1) + 14;
+    return y > b ? near * (y - b < 2 ? 1.25 : 1) + (speck(x >> 1, y >> 1) - 0.5) * 0.03 : y > a ? far + (y - a < 1.5 ? 0.06 : 0) - ((x + y * 2) % 23 < 1 ? 0.04 : 0) : p.level[y * WIDE + x];
+  });
+  for (let i = 0; i < 74; i += 1) {
+    const x = speck(i, 21) * WIDE,
+      y = hill(x, 1) + 15 + speck(i, 22) * 3,
+      t = 5 + speck(i, 23) * 8;
+    p.shape(
+      [
+        [x - t * 0.32, y],
+        [x, y - t],
+        [x + t * 0.32, y],
+      ],
+      near * 0.72,
+    );
+  } // firs along the near hill
+  for (const x of [9, 598, 619, 634, 24]) {
+    const y = hill(x, 1) + 22 + speck(x, 1) * 12;
+    p.rect(x - 4, y - 5, 9, 6, mix(0.72, 0.1, dark));
+    p.shape(
+      [
+        [x - 6, y - 5],
+        [x + 0.5, y - 10],
+        [x + 7, y - 5],
+      ],
+      mix(0.22, 0.03, dark),
+    );
+    if (dark > 0.35)
+      glow.push((q) => {
+        q.rect(x - 1, y - 3, 2, 2, 0.95);
+        q.glow(x, y - 2, 7, 0.25);
+      });
+  }
+  const mast = 588,
+    foot = hill(588, 4) - 4;
+  for (const s of [-1, 1]) limb(p, mast + s * 6, foot, mast, foot - 46, 1, 0.16);
+  for (let i = 1; i < 6; i += 1) p.rect(mast - 6 + i, foot - i * 8, 12 - i * 2, 1, 0.16);
+  glow.push((q) => {
+    q.rect(mast - 1, foot - 48, 3, 3, dark > 0.3 ? 1 : 0.2);
+    q.glow(mast, foot - 47, 14, dark * 0.6);
+  });
+  // Paving all the way round, the road through the middle, and the road out front.
+  const flag = (x, y) => (y % 8 === 0 || (x + ((y >> 3) & 1) * 9) % 18 === 0 ? 0.5 : 0.62) + (speck(x >> 4, y >> 3) - 0.5) * 0.06;
+  const cobble = (x, y) => (y % 4 === 0 || (x + ((y >> 2) & 1) * 3) % 6 === 0 ? 0.2 : 0.29) + (speck(x, y) - 0.5) * 0.03;
+  p.rect(0, 128, WIDE, HIGH, flag);
+  p.rect(LANE, 153, WIDE - LANE * 2, 33, cobble);
+  p.rect(LANE, 152, WIDE - LANE * 2, 2, 0.8);
+  p.rect(0, 303, WIDE, 30, cobble);
+  p.rect(0, 301, WIDE, 2, 0.82);
+  for (let x = 20; x < WIDE; x += 74) p.rect(x, 317, 34, 2, 0.62);
+  p.rect(LANE, 184, WIDE - LANE * 2, 98, (x, y) => (y < 187 ? 0.55 : 0.12));
+  for (let x = LANE; x < WIDE - LANE; x += 9) p.disc(x + 4, 190, 6, 0.2 + speck(x, 3) * 0.08); // a hedge behind the near row
+  PLACES.forEach((place, i) => {
+    const { x } = spot(i),
+      base = i < 9 ? BACK : FRONT;
+    if (place.shop) front(p, place.id, place.short, x, base, { ...g.shops[place.id], shut: shut(place.id) }, dark, glow);
+  });
+  yard(p, Math.round(spot(4).x - 32), BACK, dark, glow);
+  green(p, Math.round(spot(13).x - 32), FRONT, dark, glow);
+  tower(p, 26, 222, 9 + day * 12, dark, glow);
+  shelter(p, 614, 222, dark, glow);
+  // Next door to each other: a string of lamps across the join.
+  PLACES.forEach((place, i) => {
+    const after = PLACES[i + 1];
+    if (!place.shop || !after?.shop || !nextDoor(g, place.id) || g.shops[after.id].owner !== g.shops[place.id].owner || shut(place.id)) return;
+    const a = spot(i),
+      b = spot(i + 1),
+      y = (i < 9 ? BACK : FRONT) - 60;
+    for (let k = 0; k <= 6; k += 1) {
+      const x = mix(a.x, b.x, 0.22 + k * 0.0935),
+        s = y + Math.sin((k / 6) * Math.PI) * 5;
+      p.disc(x, s, 2.1, 0.03);
+      p.disc(x, s, 1.4, 1);
+      glow.push((q) => {
+        q.disc(x, s, 1.4, 1);
+        q.glow(x, s, 9, 0.3 * (0.3 + dark));
+      });
+    }
+  });
+  for (const x of [118, 252, 386, 520]) {
+    p.rect(x - 1, 134, 2, 31, 0.1);
+    p.rect(x - 2, 160, 4, 5, 0.1);
+    p.shape(
+      [
+        [x - 4, 126],
+        [x + 4, 126],
+        [x + 2.5, 134],
+        [x - 2.5, 134],
+      ],
+      0.8,
+    );
+    p.rect(x - 5, 125, 10, 2, 0.08);
+    p.rect(x - 2, 122, 4, 3, 0.08);
+    p.rect(x - 5, 137, 10, 1, 0.1);
+    glow.push((q) => {
+      if (dark > 0.25) {
+        q.rect(x - 3, 127, 6, 6, 1);
+        q.glow(x, 130, 34, 0.4 * dark);
+        q.glow(x, 168, 44, 0.3 * dark);
+      }
+    });
+  }
+  // Take the daylight off, then put on whatever shines.
+  const light = mix(1, 0.33, dark) - dusk * 0.12 - (sky === "clear" ? 0 : 0.08);
+  for (let i = 0; i < p.level.length; i += 1) p.level[i] *= mix(1, light, Math.max(0, Math.min(1, (i / WIDE - 24) / 30)));
+  if (sky === "clear" && day < 0.62)
+    for (let y = 128; y < 301; y += 1)
+      for (let x = 0; x < WIDE; x += 1) {
+        if (y >= 136 && y < 182 && y - 136 < 15 - day * 10 && x > LANE && x < WIDE - LANE) p.level[y * WIDE + x] *= 0.84;
+      }
+  glow.forEach((put) => put(p));
+  const wet = sky === "rain" ? 0.36 : dark * 0.14;
+  if (wet > 0.02)
+    for (const [from, to, line] of [
+      [155, 183, 151],
+      [305, HIGH, 299],
+    ])
+      for (let y = from; y < to; y += 1)
+        for (let x = 1; x < WIDE - 1; x += 1) {
+          const up = Math.max(0, Math.round(line - (y - from) * 1.9 - 4));
+          const wave = Math.round(Math.sin(y * 1.7 + x * 0.05) * 1.4);
+          if (x > (from < 200 ? LANE : 0) && x < WIDE - (from < 200 ? LANE : 0))
+            p.level[y * WIDE + x] += Math.max(0, p.level[up * WIDE + Math.max(0, Math.min(WIDE - 1, x + wave))] - 0.12) * wet * (1 - (y - from) / 46) * (speck(x >> 2, y) > 0.2 ? 1 : 0.55);
+        }
+  if (sky === "snow") {
+    for (let i = 0; i < WIDE; i += 1) {
+      p.rect(i, 128 + 25, 1, 2, 0.9);
+      p.rect(i, 299, 1, 3 + speck(i, 4) * 2, 0.92);
+    }
+  }
+  if (sky === "fog")
+    for (let y = 0; y < HIGH; y += 1)
+      for (let x = 0; x < WIDE; x += 1) {
+        const k = y * WIDE + x,
+          f = 0.42 + 0.16 * Math.sin(x / 70 + y / 23) + (y < 100 ? 0.14 : 0);
+        p.level[k] = mix(p.level[k], mix(0.72, 0.32, dark), Math.max(0, Math.min(0.75, f)));
+      }
+  return p;
+}
+
+const WALKERS = ["Ottoline", "Finlay", "Bea", "Clement", "Dot"];
+/** Whoever's about, on top of a town already drawn. `people`: [{ seat, name, far, moving, turn }], `ways`: [{ at, label, on }]. */
+export function drawPeople(p, { people, ways = [], look = null, time = 0, sky = "clear", day = 0, bus = null, calm = false, smoke = [], tags = [], painter = null }) {
+  const lit = mix(1, 0.62, ease(0.42, 0.95, day));
+  const all = [];
+  WALKERS.forEach((name, i) => {
+    const pace = calm ? 0 : 5 + i * 1.3,
+      room = WIDE - 2 * LANE,
+      dir = i & 1 ? -1 : 1;
+    const x = LANE + ((((speck(i, 5) * room + time * pace * dir) % room) + room) % room);
+    all.push({ y: 172 + (i % 3) * 4, draw: () => person(p, x, 172 + (i % 3) * 4, 25, name, dir, calm ? 0.8 : (time * pace) / 5, calm ? 0 : 0.35, 0.8 * lit) });
+  });
+  if (painter)
+    all.push({
+      y: 400,
+      draw: () => {
+        const { x, y } = painter;
+        for (const k of [-5, 4]) limb(p, x + k, y, x + k * 0.6, y - 62, 1.4, 0.8);
+        for (let i = 1; i < 9; i += 1) p.rect(x - 4, y - i * 7, 8, 1, 0.8);
+        person(p, x, y - 24, 32, "Jack", 1, 0, 0, 1, "back");
+        limb(p, x + 3, y - 44, x + 9, y - 54 + Math.sin(painter.age * 12) * 3, 2, 0.5);
+        p.rect(x + 7, y - 58 + Math.sin(painter.age * 12) * 3, 5, 4, 0.98);
+      },
+    });
+  if (bus !== null) all.push({ y: 179, draw: () => drawBus(p, bus, 181) });
+  const here = {};
+  people.forEach((who) => {
+    const k = Math.round(who.far * 100);
+    (here[k] ??= []).push(who.seat);
+  });
+  people.forEach((who) => {
+    const at = along(who.far);
+    const same = here[Math.round(who.far * 100)];
+    const n = same.indexOf(who.seat);
+    const lane = at.x < LANE || at.x > WIDE - LANE;
+    const x = at.x + (same.length < 2 ? 0 : lane ? ((n & 1) * 2 - 1) * 10 : (n - (same.length - 1) / 2) * 15),
+      y = at.y + (lane ? (n >> 1) * 40 - (same.length > 2 ? 2 : 0) : n & 1 ? 2 : 0);
+    all.push({
+      y: y + (who.turn ? 0.5 : 0),
+      draw: () => {
+        person(p, x, y, 33, who.name, at.dir || 1, who.far * 9, who.moving ? 0.5 : 0, Math.max(0.85, lit), who.moving ? "side" : "front");
+        const f = Math.round(y - 47 - (who.turn && !calm ? Math.abs(Math.sin(time * 3)) * 2 : 0)),
+          l = Math.round(x - 7);
+        p.rect(l - 1, f - 1, 16, 12, 0.02);
+        p.rect(l, f, 14, 10, (c, r) => cloth(who.seat, c - l, r - f, 3));
+        if (who.turn)
+          p.shape(
+            [
+              [x - 4, f + 11],
+              [x + 4, f + 11],
+              [x, f + 15],
+            ],
+            1,
+          );
+      },
+    });
+  });
+  all.sort((a, b) => a.y - b.y).forEach((one) => one.draw());
+  cat(p, 318, 301, 1, { time, turn: Math.sin(time / 5) > 0 ? 1 : -1 });
+  if (!calm)
+    for (const { x, y } of smoke)
+      for (let i = 0; i < 5; i += 1) {
+        const t = (time * 0.35 + i / 5) % 1;
+        p.glow(x + t * 9 + Math.sin(time + i) * 1.5, y - t * 26, 3 + t * 5, 0.5 * (1 - t));
+      }
+  if (sky === "rain")
+    for (let i = 0; i < 230; i += 1) {
+      const fall = calm ? 0 : time * (230 + speck(i, 4) * 60);
+      const y = (speck(i, 1) * HIGH + fall) % HIGH,
+        x = (speck(i, 2) * WIDE + WIDE - ((fall * 0.16) % WIDE)) % WIDE;
+      for (let k = 0; k < 6; k += 1) p.add(x - k * 0.16, y + k, 0.22);
+    }
+  if (sky === "snow")
+    for (let i = 0; i < 220; i += 1) {
+      const fall = calm ? 0 : time * (18 + speck(i, 4) * 14);
+      p.rect((speck(i, 2) * WIDE + Math.sin(fall / 13 + i) * 6 + WIDE) % WIDE, (speck(i, 1) * HIGH + fall) % HIGH, i % 3 ? 1 : 2, i % 3 ? 1 : 2, 0.98);
+    }
+  if (ways.length) {
+    const boxes = ways.map(({ at }) => spot(at).box),
+      on = people.find((who) => who.turn);
+    const me = on && along(on.far);
+    for (let y = 0, i = 0; y < HIGH; y += 1)
+      for (let x = 0; x < WIDE; x += 1, i += 1) if (!boxes.some(([a, b, w, h]) => x >= a && x < a + w && y >= b && y < b + h) && !(me && Math.abs(x - me.x) < 13 && y > me.y - 50 && y < me.y + 4)) p.level[i] *= 0.5;
+  }
+  tags.forEach(({ x, y, words, age }) => {
+    const w = wideOf(words, 2) + 8,
+      l = Math.round(x - w / 2),
+      t = Math.round(y - (calm ? 8 : Math.min(1, age * 1.6) * 16));
+    p.rect(l - 1, t - 1, w + 2, 22, 0.02);
+    p.rect(l, t, w, 20, 0.98);
+    write(p, l + 4, t + 3, words, 0.02, 2);
+  });
+  ways.forEach(({ at, label, on }) => frame(p, spot(at).box, on ? 1 : 0.8, on, label));
+  if (look !== null) frame(p, spot(look).box, 0.95, false);
+}
+function frame(p, [x, y, w, h], tone, thick, label) {
+  const t = thick ? 3 : 1;
+  for (const [a, b, c, d] of [
+    [x, y, w, t],
+    [x, y + h - t, w, t],
+    [x, y, t, h],
+    [x + w - t, y, t, h],
+  ]) {
+    p.rect(a - 1, b - 1, c + 2, d + 2, 0.02);
+  }
+  for (const [a, b, c, d] of [
+    [x, y, w, t],
+    [x, y + h - t, w, t],
+    [x, y, t, h],
+    [x + w - t, y, t, h],
+  ])
+    p.rect(a, b, c, d, tone);
+  if (label) {
+    const wide = label.length * 12 + 8;
+    const l = Math.round(x + w / 2 - wide / 2);
+    p.rect(l - 1, y - 8, wide + 2, 22, 0.02);
+    p.rect(l, y - 7, wide, 20, tone);
+    write(p, l + (wide - wideOf(label, 2)) / 2, y - 4, label, 0.02, 2);
+  }
+}
+function person(p, x, y, h, name, side, run, speed, lit, view = "side") {
+  const kit = coat(name),
+    look = FACES[name] ?? LOOKS.Finlay;
+  const dim = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === "number" && !["tall", "wide"].includes(k) ? v * lit : v]));
+  for (let i = -7; i < 8; i += 1) p.add(x + i, y, -0.12);
+  athlete(p, x, y, h, dim(kit), dim(look), { view, side, run, speed });
+}
+export function drawBus(p, x, y) {
+  p.rect(x - 34, y - 32, 68, 27, 0.72);
+  p.rect(x - 34, y - 34, 68, 3, 0.9);
+  p.rect(x - 34, y - 14, 68, 3, 0.12);
+  for (let i = 0; i < 5; i += 1) p.rect(x - 30 + i * 12, y - 28, 10, 11, 0.98);
+  p.rect(x + 30, y - 28, 4, 13, 0.98);
+  p.rect(x - 8, y - 12, 16, 7, 0.2);
+  p.text(x - 2, y - 11, "4", 0.95);
+  for (const k of [-20, 20]) {
+    p.disc(x + k, y - 4, 5, 0.05);
+    p.disc(x + k, y - 4, 2, 0.6);
+  }
+  p.glow(x + 38, y - 9, 20, 0.5);
+}
+/** Where the smoke comes from. */
+export const chimneys = (g) =>
+  PLACES.flatMap((place, i) => {
+    if (!place.shop || g.shops[place.id].level < 3) return [];
+    const [, , high, roof, up, side] = FRONTS[place.id];
+    if (roof === "flat" || roof === "round") return [];
+    return [{ x: spot(i).x - 32 + (side > 0 ? 13 : 50), y: (i < 9 ? BACK : FRONT) - high - up - 6 }];
+  });
