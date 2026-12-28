@@ -1,6 +1,6 @@
 // The people who play, each one as they are in the valley. Seen from the side, the front or the back, at any size.
 // `h` is how tall they stand in pixels, and everything is measured in twenty-sixths of it.
-import { KITS, limb } from "./sports-ground-people.js";
+import { limb } from "./sports-ground-people.js";
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /** What each of them looks like. `wide` is their build and `tall` their height, and the rest is hair, hats and beards. */
@@ -14,12 +14,16 @@ export const LOOKS = {
   Jack: { skin: 0.44, hair: 0.05, style: "short", beard: 0.06, wide: 1.26, tall: 1.05 },
   Peg: { skin: 0.8, hair: 0.88, style: "bun", tall: 0.95 },
   Amos: { skin: 0.34, hair: 0.66, style: "short", tall: 1.08, wide: 0.94 },
+  Vera: { skin: 0.78, hair: 0.86, style: "bun", glasses: true, frame: 0.05, tall: 0.95 },
+  Otto: { skin: 0.7, hair: 0.3, style: "cap", hat: 0.95, beard: 0.28, wide: 1.2 },
+  Sid: { skin: 0.42, hair: 0.04, style: "tail", tall: 1.05, wide: 0.95 },
   Nell: { skin: 0.7, hair: 0.2, style: "scarf", hat: 0.62 },
 };
 const EVERY = Object.values(LOOKS);
 export const lookOf = (name, i = 0) => LOOKS[name] ?? EVERY[i % EVERY.length];
 
-function head(p, x, y, u, look, view, side) {
+/** Only the head, for people sitting a little way off. */
+export function head(p, x, y, u, look, view, side) {
   const r = 2.75 * u;
   const px = (v) => Math.max(1, Math.round(v * u));
   const { skin, hair, style } = look;
@@ -54,15 +58,16 @@ for (let k = 0; k <= Math.round(2 * r); k += 1) {
   const eye = skin > 0.42 ? 0.04 : 0.02;
   const eyes = turned ? [1.35 * turned] : [-1.2, 1.2];
   for (const e of eyes) p.rect(Math.round(x + e * u - 0.3 * u), Math.round(y - 0.2 * u), px(0.65), px(0.8), eye);
-  if (look.glasses && u > 1.4) for (const e of eyes) { p.rect(x + e * u - 1 * u, y - 0.7 * u, px(2), Math.max(1, 0.35 * u), 0.85); p.rect(x + e * u - 1 * u, y + 0.8 * u, px(2), Math.max(1, 0.35 * u), 0.85); }
+  if (look.glasses && u > 1.4) for (const e of eyes) { p.rect(x + e * u - 1 * u, y - 0.7 * u, px(2), Math.max(1, 0.35 * u), look.frame ?? 0.85); p.rect(x + e * u - 1 * u, y + 0.8 * u, px(2), Math.max(1, 0.35 * u), look.frame ?? 0.85); if (look.frame !== undefined) for (const k of [-1.2, 0.8]) p.rect(x + e * u + k * u, y - 0.7 * u, Math.max(1, 0.4 * u), px(1.8), look.frame); }
   if (u > 2.6 && !turned) { p.rect(x - 0.8 * u, y + 1.35 * u, px(1.6), px(0.35), look.beard !== undefined ? skin * 0.6 : shade * 0.7); p.rect(x - 0.3 * u, y + 0.35 * u, px(0.6), px(0.5), shade); }
 }
 
 /**
  * Somebody with their feet at [x, y]. `pose`: view, side, run (how far they've come), speed 0 to 1, lean, kick 1 to 0, slide, dive,
- * low 0 to 1, up (off the ground), arms "down" | "up" | "hold" | "hips" | "cup" | "round", number.
+ * low 0 to 1, up (off the ground), arms "down" | "up" | "hold" | "hips" | "cup" | "round", or on the court "dribble" (with `bounce`, how high the ball is) |
+ * "follow" | "lay" | "push" | "guard"; tuck, how far the knees are drawn up; number.
  */
-export function athlete(p, x, y, h, kit, look, { view = "side", side = 1, run = 0, speed = 0, lean = 0, kick = 0, slide = 0, dive = 0, low = 0, up = 0, arms = "down", number = 0, sway = 0 } = {}) {
+export function athlete(p, x, y, h, kit, look, { view = "side", side = 1, run = 0, speed = 0, lean = 0, kick = 0, slide = 0, dive = 0, low = 0, up = 0, arms = "down", number = 0, sway = 0, bounce = 0, tuck = 0 } = {}) {
   const u = (h * (look.tall ?? 1)) / 26;
   const wide = look.wide ?? 1;
   const px = (v) => Math.max(1, Math.round(v * u));
@@ -101,6 +106,7 @@ export function athlete(p, x, y, h, kit, look, { view = "side", side = 1, run = 
       if (kick > 0 && which) { a = 1.25 * kick; bend = 0.1; }
       a += low * 0.8;
       bend += low * 1.3;
+      if (tuck) { a = which ? 0.75 * tuck : 0.05; bend = which ? 1.5 * tuck : 0.55 * tuck; }
       knee = [x + side * Math.sin(a) * 5.7 * u, hip + Math.cos(a) * 5.7 * u];
       foot = [knee[0] + side * Math.sin(a - bend) * 5.4 * u, Math.min(base - 0.6 * u, knee[1] + Math.cos(a - bend) * 5.4 * u)];
     } else {
@@ -110,7 +116,7 @@ export function athlete(p, x, y, h, kit, look, { view = "side", side = 1, run = 
       foot = [x + s * (2 + (speed ? 0 : 0.3)) * wide * u, base - 0.6 * u - lift];
     }
     limb(p, x + (view === "side" ? 0 : (which ? 1.7 : -1.7) * wide * u), hip, ...knee, px(3), wear(kit.long ? kit.shorts : skin, far));
-    limb(p, x + (view === "side" ? 0 : (which ? 1.7 : -1.7) * wide * u), hip, x + (knee[0] - x) * 0.6 + (view === "side" ? 0 : (which ? 0.7 : -0.7) * wide * u), hip + (knee[1] - hip) * 0.6, px(3.8), wear(kit.shorts, far));
+    limb(p, x + (view === "side" ? 0 : (which ? 1.7 : -1.7) * wide * u), hip, x + (knee[0] - x) * (kit.vest ? 0.92 : 0.6) + (view === "side" ? 0 : (which ? 0.7 : -0.7) * wide * u), hip + (knee[1] - hip) * (kit.vest ? 0.92 : 0.6), px(kit.vest ? 4.3 : 3.8), wear(kit.shorts, far));
     limb(p, ...knee, ...foot, px(2.4), wear(kit.long ? kit.shorts : kit.socks, far));
     if (view === "side") p.rect(Math.round(foot[0] - (side > 0 ? 1 : 2.9) * u), Math.round(foot[1] - 0.8 * u), px(3.9), px(1.7), 0.05);
     else p.rect(Math.round(foot[0] - 1.3 * u), Math.round(foot[1] - 0.8 * u), px(2.7), px(1.8), 0.05);
@@ -121,6 +127,11 @@ export function athlete(p, x, y, h, kit, look, { view = "side", side = 1, run = 
     const out = view === "side" ? side : which ? 1 : -1;
     let [a, b] = view === "side" ? (speed > 0.12 ? [swing * 0.95 * speed, swing * 0.95 * speed + 1.35] : [which ? 0.12 : -0.18, which ? 0.4 : 0.1]) : speed > 0.12 ? [0.35, 0.35 + swing * 0.9] : [0.16, 0.04];
     if (arms === "up") [a, b] = view === "side" ? [which ? 2.7 : 2.4, which ? 2.9 : 2.5] : [2.5, 2.95];
+    if (arms === "dribble" && which) [a, b] = view === "side" ? [0.35 + bounce * 0.25, 0.7 + bounce * 0.95] : [0.5, 0.2 + bounce * 0.5];
+    if (arms === "follow") [a, b] = view === "side" ? (which ? [2.35, 1.35] : [2.2, 2.6]) : [2.6, 2.2];
+    if (arms === "lay") [a, b] = view === "side" ? (which ? [2.75, 2.5] : [0.5, 1.5]) : which ? [2.8, 3] : [0.5, 0.9];
+    if (arms === "push") [a, b] = [1.35, 1.5];
+    if (arms === "guard") [a, b] = view === "side" ? [which ? 0.9 : 0.5, which ? 2.3 : 1.9] : [1, 2.35];
     if (arms === "wide") [a, b] = [1.45, 1.6];
     if (arms === "hold") [a, b] = view === "side" ? [0.5, 1.7] : [0.2, -1.6];
     if (arms === "hips") [a, b] = view === "side" ? [-0.6, 0.7] : [0.85, -0.85];
@@ -129,7 +140,7 @@ export function athlete(p, x, y, h, kit, look, { view = "side", side = 1, run = 
     const elbow = [from[0] + out * Math.sin(a) * 4.3 * u, from[1] + Math.cos(a) * 4.3 * u];
     const hand = [elbow[0] + out * Math.sin(b) * 4 * u, elbow[1] + Math.cos(b) * 4 * u];
     limb(p, ...elbow, ...hand, px(1.8), wear(kit.gloves ? kit.shirt : skin, far));
-    limb(p, ...from, from[0] + (elbow[0] - from[0]) * 0.75, from[1] + (elbow[1] - from[1]) * 0.75, px(2.7), wear(kit.shirt, far));
+    limb(p, ...from, from[0] + (elbow[0] - from[0]) * 0.75, from[1] + (elbow[1] - from[1]) * 0.75, px(kit.vest ? 2.2 : 2.7), wear(kit.vest ? skin : kit.shirt, far));
     if (kit.gloves) p.rect(hand[0] - 1.2 * u, hand[1] - 1.2 * u, px(2.5), px(2.5), hands);
     if (arms === "cup" && which) { p.rect(hand[0] - 1.1 * u, hand[1] - 2.4 * u, px(2.3), px(2.2), 0.95); p.rect(hand[0] - 0.7 * u, hand[1] - 2.4 * u, px(1.4), px(0.5), 0.3); }
     return hand;
@@ -145,10 +156,12 @@ export function athlete(p, x, y, h, kit, look, { view = "side", side = 1, run = 
     const lit = 1 - clamp((view === "side" ? -across * side : across) + 1.2, 0, 5) * 0.045;
     if (r >= hip - 0.6 * u) return kit.shorts * lit;
     if (r < neck + 0.9 * u && Math.abs(across) < 1.7) return kit.trim;
+    if (kit.vest && !kit.bars && view !== "side" && r < neck + 3.4 * u && Math.abs(across) > 3 * wide) return kit.trim * lit;
     if (kit.bars && Math.floor((across + 21) / 2) % 2) return kit.trim * lit;
     if (kit.sash && Math.abs(across * (view === "side" ? side : view === "back" ? -1 : 1) - ((r - neck) / u - 4) * 0.8) < 1.15) return kit.trim * lit;
     return kit.shirt * lit;
   });
+  if (kit.vest && number && view === "front" && u > 1.3) { const k = Math.max(1, Math.round(u * 0.5)); const [nx, ny] = [Math.round(x + tilt * 0.6 - 1.5 * k), Math.round(neck + 3 * u)]; p.rect(nx - k, ny - k, 5 * k, 7 * k, kit.shirt); p.text(nx, ny, String(number), kit.shirt > 0.5 ? 0.05 : 0.95, k); }
   if (number && view === "back" && u > 1.3) { const s = Math.max(1, Math.round(u * 0.65)); const [nx, ny] = [Math.round(x + tilt * 0.6 - 1.5 * s), Math.round(neck + 2.2 * u)]; p.rect(nx - s, ny - s, 5 * s, 7 * s, kit.shirt); p.text(nx, ny, String(number), kit.shirt > 0.5 ? 0.05 : 0.95, s); }
   if (view === "side") arm(1, false);
   else if (arms === "hold" || arms === "cup" || arms === "hips") { arm(0, false); arm(1, false); }
@@ -158,8 +171,8 @@ export function athlete(p, x, y, h, kit, look, { view = "side", side = 1, run = 
 /** Which way round somebody is seen, for the way they're facing. */
 export const viewOf = (face) => (Math.abs(Math.sin(face)) > 0.86 ? (Math.sin(face) > 0 ? "front" : "back") : "side");
 /** A head and shoulders, for beside their name. */
-export function bust(p, name, team, keeper) {
+export function bust(p, name, kit) {
   const { width: w, height: h } = p;
   p.rect(0, 0, w, h, (x, y) => 0.13 + 0.3 * Math.exp(-((x - w / 2) ** 2 + (y - h * 0.55) ** 2) / (w * w * 0.14)));
-  athlete(p, w / 2, h * 2.55, h * 2.35, keeper ? KITS.keeper : team ? KITS.farms : KITS.harbour, { ...LOOKS[name], tall: 1 }, { view: "front" });
+  athlete(p, w / 2, h * 2.55, h * 2.35, kit, { ...LOOKS[name], tall: 1 }, { view: "front" });
 }

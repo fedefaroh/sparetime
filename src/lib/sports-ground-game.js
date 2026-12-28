@@ -1,20 +1,40 @@
-// A game of soccer as the window plays it: the match itself, what the radio says about it, the goals
-// shown once more, and the six lessons. No React and no drawing, so it can be played in a test.
-import { LESSONS, lesson, practise } from "./sports-ground-practice.js";
-import { createRadio } from "./sports-ground-radio.js";
-import { createMatch, secondHalf, step } from "./sports-ground-soccer.js";
+// A match as the window plays it, whichever sport it is: the match itself, what the radio says about it, goals shown
+// once more, and the six lessons. No React and no drawing, so it can be played in a test.
+import * as basketball from "./sports-ground-basketball.js";
+import * as courtPractice from "./sports-ground-court-practice.js";
+import { createRadio as courtRadio } from "./sports-ground-court-radio.js";
+import * as pitchPractice from "./sports-ground-practice.js";
+import { createRadio as pitchRadio } from "./sports-ground-radio.js";
+import * as soccer from "./sports-ground-soccer.js";
 
-export { LESSONS };
 const FILM = 190; // sixtieths of a second kept, for showing a goal again
 const CUT = 22; // and how many come off its end, once everybody's celebrating
 const PAUSE = 105; // sixtieths between one lesson and the next
-const PRAISE = ["That’s it.", "Good. Your breath comes back when you slow down.", "Lovely. Now you’re Eli.", "It’s in!", "Now you’re Wen. The empty arrow shows who’s next.", "Yours. That’s everything you need."];
 const NOTHING = { x: 0, z: 0, pass: false, shoot: false, fast: false };
+/** What's different about each sport. `again` shows every goal once more; basketball is straight off the other way. */
+const RULES = {
+  soccer: {
+    ...soccer, ...pitchPractice, createRadio: pitchRadio, again: true,
+    half: (lead) => `${lead === null ? "Level" : `${lead ? "The farms" : "Harbour"} in front`} at the break. Tea’s being poured in the clubhouse.`,
+    end: "That’s the whistle. The lights stay on a little longer, for anybody walking home.",
+    praise: ["That’s it.", "Good. Your breath comes back when you slow down.", "Lovely. Now you’re Eli.", "It’s in!", "Now you’re Wen. The empty arrow shows who’s next.", "Yours. That’s everything you need."],
+  },
+  basketball: {
+    ...basketball, ...courtPractice, createRadio: courtRadio, again: false,
+    half: (lead) => `${lead === null ? "Level" : `${lead ? "Town" : "Harbour"} in front`} at the break. Somebody’s passing a flask along the wall.`,
+    end: "And that’s that. They’ll leave the ball by the wall, for anybody who wants it.",
+    praise: courtPractice.PRAISE,
+  },
+};
+const HINTS = { soon: "A little too soon. Let go at the very top.", late: "A little too late. Let go at the very top." };
+/** What ends a step worth telling the window about. */
+const NEWS = ["goal", "basket", "against", "golden", "half", "over"];
 
-export const createGame = ({ level, evening, random = Math.random }) => ({
-  practice: false, level, evening, match: createMatch({ level, random }), radio: createRadio(random), said: "", heard: [], seconds: 0, film: [], replay: null, scene: null,
+export const createGame = ({ sport = "soccer", level, evening, random = Math.random }) => ({
+  sport, practice: false, level, evening, match: RULES[sport].createMatch({ level, random }), radio: RULES[sport].createRadio(random), said: "", heard: [], seconds: 0, film: [], replay: null, scene: null,
 });
-export const createPractice = () => ({ practice: true, level: "gentle", evening: "clear", match: lesson(0), praise: null, waiting: 0, heard: [], replay: null, scene: null });
+export const createPractice = (sport = "soccer") => ({ sport, practice: true, level: "gentle", evening: "clear", match: RULES[sport].lesson(0), praise: null, hint: null, waiting: 0, heard: [], replay: null, scene: null });
+export const lessonsOf = (sport) => RULES[sport].LESSONS;
 
 /** Everybody where they are now, for the film. */
 function frame(match) {
@@ -26,7 +46,11 @@ function frame(match) {
 export const shownIn = ({ match, replay }) => replay?.film[Math.floor(replay.at)] ?? match;
 /** Whether the two buttons mean what they do with the ball. */
 export const hasBall = ({ match }) => match.ball.owner?.team === 0 || (!match.ball.owner && match.me?.wants > 0);
-export const lessonNow = ({ match, praise }) => ({ ...LESSONS[match.lesson], number: match.lesson + 1, praise });
+export const lessonNow = ({ sport, match, praise, hint }) => {
+  const lessons = lessonsOf(sport);
+  const { keys, says, phone } = lessons[match.lesson];
+  return { keys, says: hint ?? says, phone: hint ?? phone, number: match.lesson + 1, of: lessons.length, praise };
+};
 
 /** Moves on, and adds the moment a ball is struck, which nothing else says. */
 function listen(game, move) {
@@ -38,6 +62,7 @@ function listen(game, move) {
 }
 
 function teach(game, input) {
+  const { LESSONS, lesson, practise, praise } = RULES[game.sport];
   if (game.waiting) {
     game.waiting -= 1;
     practise(game.match, NOTHING);
@@ -45,6 +70,7 @@ function teach(game, input) {
     if (game.match.lesson + 1 === LESSONS.length) return "learnt";
     game.match = lesson(game.match.lesson + 1);
     game.praise = null;
+    game.hint = null;
     return "lesson";
   }
   const how = listen(game, () => {
@@ -53,26 +79,29 @@ function teach(game, input) {
     return done;
   });
   if (how === "done") {
-    game.praise = PRAISE[game.match.lesson];
+    game.praise = praise[game.match.lesson];
     game.waiting = PAUSE;
     game.match.ring = null;
   }
+  if (HINTS[how]) game.hint = HINTS[how];
   if (how === "again") {
     game.match = lesson(game.match.lesson);
+    game.hint = null;
     return "lesson";
   }
   return null;
 }
 
 /**
- * Moves the game on by a sixtieth of a second. `game.heard` is what happened, for the sounds. Returns "goal", "against",
- * "half" or "over" as they happen, "cut" when the picture jumps to or from a goal shown again, "lesson" when another
+ * Moves the game on by a sixtieth of a second. `game.heard` is what happened, for the sounds. Returns "goal", "basket", "against",
+ * "golden" (the next one wins), "half" or "over" as they happen, "cut" when the picture jumps to or from a goal shown again, "lesson" when another
  * lesson is set out, "learnt" after the last, or null.
  */
 export function play(game, input, { calm = false } = {}) {
   game.heard = [];
   if (game.practice) return teach(game, input);
   const { match, replay } = game;
+  const { step, again, half, end } = RULES[game.sport];
   if (replay) {
     replay.at += 0.5;
     if (replay.at < replay.film.length && !(replay.at > 12 && (input.pass || input.shoot))) return null;
@@ -87,30 +116,35 @@ export function play(game, input, { calm = false } = {}) {
     game.said = game.radio(game.heard, game.seconds) ?? game.said;
     return now;
   });
-  game.film.push(frame(match));
+  if (again) game.film.push(frame(match));
   if (game.film.length > FILM) game.film.shift();
   if (news === "half") {
     const [ours, theirs] = match.score;
-    game.said = ours === theirs ? "Level at the break. Tea’s being poured in the clubhouse." : `${ours > theirs ? "Harbour" : "The farms"} in front at the break. Tea’s being poured in the clubhouse.`;
+    game.said = half(ours === theirs ? null : Number(theirs > ours));
   }
-  if (news === "over") game.said = "That’s the whistle. The lights stay on a little longer, for anybody walking home.";
-  if (match.state === "goal" && match.wait < 0.75 && match.wait > 0 && !calm) {
+  if (news === "over") game.said = end;
+  if (again && match.state === "goal" && match.wait < 0.75 && match.wait > 0 && !calm) {
     game.replay = { film: game.film.slice(0, -CUT), at: 0 };
     game.film = [];
     return "cut";
   }
-  return ["goal", "against", "half", "over"].includes(news) ? news : null;
+  return NEWS.includes(news) ? news : null;
 }
 export const playOn = (game) => {
-  secondHalf(game.match);
+  RULES[game.sport].secondHalf(game.match);
   game.film = [];
 };
 
 /** Begun, and not finished: worth coming back to. */
 const isUnderWay = (game) => Boolean(game) && !game.practice && game.seconds > 0 && game.match.state !== "over";
-// A match you closed the window on, kept in memory and paused. A refresh starts afresh; results are saved separately.
-let kept = null;
-export const keepGame = (game) => {
-  kept = isUnderWay(game) ? game : null;
-};
-export const keptGame = () => kept;
+// The matches you closed the window on, one for each sport, kept in memory and paused. A refresh starts afresh; results
+// are saved separately.
+const kept = new Map();
+export function keepGame(sport, game) {
+  kept.delete(sport);
+  if (isUnderWay(game)) kept.set(sport, game);
+}
+export const keptGame = (sport) => kept.get(sport) ?? null;
+/** The sport you were last in the middle of, or null. */
+export const lastSport = () => [...kept.keys()].at(-1) ?? null;
+export const forgetGames = () => kept.clear();

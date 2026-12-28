@@ -150,6 +150,30 @@ export function pitchSound(moment) {
   else if (moment) whistle({ start: 1, half: 2, end: 3 }[moment]);
 }
 
+/** The ball on the court: a soft knock, lower than a boot. */
+const bounceSound = () => {
+  rustle({ length: 0.04, pitch: 260, sharp: 1.1, level: 0.12, fade: 5 });
+  note(98, { length: 0.07, level: 0.022 });
+};
+/** The one thing to hear in this step of the basketball, or null. Harbour's hoop has a chain for a net and Town's has string. While a shot's in the air there is nothing to hear at all. */
+export function courtMoment(heard) {
+  const happened = (what) => heard.some((one) => one.what === what);
+  const basket = heard.find(({ what }) => what === "basket");
+  if (basket) return basket.who.team ? "string" : "chain";
+  return ["end", "half", "block", "rim", "steal", "bounce"].find(happened) ?? null;
+}
+/** Basketball at the Sports Ground. */
+export function courtSound(moment) {
+  if (moment === "chain") [2637, 3322, 2960, 3729, 2794].forEach((pitch, i) => note(pitch, { after: i * 0.035, length: 0.09, level: 0.011 }));
+  if (moment === "string") stroke({ length: 0.2, pitch: 1900, to: 900, level: 0.12, soft: true });
+  if (moment === "chain" || moment === "string") stroke({ after: 0.14, length: 0.8, pitch: 620, to: 860, back: true, level: 0.05, soft: true }); // the people on the wall
+  else if (moment === "rim") [311, 746].forEach((pitch, over) => note(pitch, { length: over ? 0.14 : 0.3, level: over ? 0.013 : 0.034 }));
+  else if (moment === "block") bumpSound();
+  else if (moment === "steal") rustle({ length: 0.05, pitch: 520, sharp: 1.3, level: 0.12, fade: 5 });
+  else if (moment === "bounce") bounceSound();
+  else if (moment) whistle({ half: 2, end: 3 }[moment]);
+}
+
 /** A fight, one sound for each thing that happens in this step. */
 export function fightSound(events) {
   for (const { type, damage } of events) {

@@ -9,5 +9,6 @@ export function limb(p, ax, ay, bx, by, thick, tone) {
 export const KITS = {
   harbour: { shirt: 0.93, trim: 0.5, shorts: 0.2, socks: 0.9, bars: true },
   farms: { shirt: 0.1, trim: 0.78, shorts: 0.82, socks: 0.1, sash: true },
+  town: { shirt: 0.12, trim: 0.92, shorts: 0.12, socks: 0.9, vest: true },
   keeper: { shirt: 0.5, trim: 0.75, shorts: 0.1, socks: 0.5, gloves: true },
 };

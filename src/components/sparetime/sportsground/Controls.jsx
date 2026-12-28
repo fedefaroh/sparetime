@@ -1,19 +1,11 @@
 const Key = ({ wide = false, children }) => <kbd className={`st-sport-key ${wide ? "st-sport-key-wide" : ""}`}>{children}</kbd>;
 const ARROWS = ["←", "↑", "↓", "→"];
 
-const WITH_KEYS = [
-  ["Arrows", "Run"], ["Space", "Sprint, until the ring round your feet is empty"], ["A", "With the ball, pass. Without it, switch player"],
-  ["S", "With the ball, hold and let go to shoot. Without it, steal"], ["P", "Pause"],
-];
-const WITH_THUMBS = [
-  ["Left thumb", "Run"], ["Sprint", "Run flat out, until the ring round your feet is empty"], ["Pass", "Pass to whoever has the arrow"],
-  ["Shoot", "Hold for power, then let go. Point up or down for a corner"], ["Switch", "When they have it, become another player"], ["Steal", "When you’re close to the ball, take it"],
-];
-/** Everything you can do, on one card. */
-export function Manual({ touching }) {
+/** Everything you can do, on one card. `rows` is [[key, what it does], …]. */
+export function Manual({ touching, rows }) {
   return (
     <dl className="st-sport-manual">
-      {(touching ? WITH_THUMBS : WITH_KEYS).map(([key, does]) => (
+      {rows.map(([key, does]) => (
         <div key={key} className="contents">
           <dt className="font-semibold">{touching ? key : <Key>{key}</Key>}</dt>
           <dd>{does}</dd>
