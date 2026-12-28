@@ -1,17 +1,10 @@
-import { useEffect, useRef } from "react";
-import { Light } from "@/lib/night-drive-light";
+import { useCallback } from "react";
+import Face from "@/components/sparetime/sportsground/Face";
 import { bust } from "@/lib/sports-ground-athletes";
 
-const FACE = 72;
-
-function Face({ name, kit }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const picture = new Light(FACE, FACE);
-    bust(picture, name, kit);
-    picture.show(ref.current.getContext("2d"));
-  }, [name, kit]);
-  return <canvas ref={ref} width={FACE} height={FACE} aria-hidden="true" className="h-16 w-16 shrink-0 rounded-[var(--st-radius)] bg-[#0d0d0d]" style={{ imageRendering: "pixelated" }} />;
+function Person({ name, kit }) {
+  const draw = useCallback((picture) => bust(picture, name, kit), [name, kit]);
+  return <Face draw={draw} />;
 }
 
 /** Who's playing, and what each of them is like. `kit(team, i)` is what they wear. */
@@ -27,7 +20,7 @@ export default function Squads({ foe, squads, kit }) {
             <ul>
               {squads[team].map(({ name, about }, i) => (
                 <li key={name} className="flex items-center gap-3.5 border-t border-[var(--st-line)] py-2">
-                  <Face name={name} kit={kit(team, i)} />
+                  <Person name={name} kit={kit(team, i)} />
                   <span className="w-14 shrink-0 font-semibold">{name}</span>
                   <span className="text-[15px]">{about}</span>
                 </li>

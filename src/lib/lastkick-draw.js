@@ -2,6 +2,7 @@
 // is fixed black, white and grey, and never follows the system appearance.
 import { BALL, BAR, CX, GOAL_Y, VIEW_H, VIEW_W, aimX, blockerX, keeperX, pathAt, windAt } from "@/lib/lastkick-engine";
 import { makePen } from "@/lib/lastkick-pen";
+import { FONT } from "@/lib/night-drive-light";
 import { H, HORIZON, PLACES, W } from "@/lib/lastkick-places";
 import { readPalette } from "@/lib/mothlight-draw";
 
@@ -152,7 +153,7 @@ function kicker(p, run) {
   else if (run.charging) { pose = "run"; x = 80 - run.charge * 8; }
   const jump = pose === "cheer" && phase === "result" ? Math.abs(Math.sin(run.t * 8)) * 4 : 0;
   p.oval(x, foot, Math.round(h / 5), 1, p.c.low, 2);
-  p.person(x, foot - jump, h, { pose, stride: run.clock * 9, back: true, shirt: run.spec.age < 4 ? "light" : "dark", scarf: run.spec.id === "snow" });
+  p.person(x, foot - jump, h, { pose, stride: run.clock * 9, back: true, shirt: run.shirt ?? (run.spec.age < 4 ? "light" : "dark"), scarf: run.spec.id === "snow" });
 }
 
 function aimLine(p, run) {
@@ -180,7 +181,10 @@ export function drawKick(ctx, run, still = false) {
   const at = ballAt(run);
   ctx.drawImage(backdrop(place, c), 0, 0);
   PLACES[place].moving(p, t, still, wind, scored && !still);
-  if (place === "lights" && scored) { // two-one
+  if (run.board) { // a shootout has its own score
+    p.rect(87, 4, 46, 14, c.bg);
+    [...run.board].forEach((letter, i, all) => p.sprite((FONT[letter] ?? []).map((row) => [4, 2, 1].map((bit) => (row & bit ? "X" : ".")).join("")), 110 - all.length * 2 + i * 4, 8));
+  } else if (place === "lights" && scored) { // two-one
     p.rect(92, 8, 3, 5, c.bg);
     p.sprite(["XXX", "..X", "XXX", "X..", "XXX"], 92, 8);
   }
@@ -198,7 +202,7 @@ export function drawKick(ctx, run, still = false) {
   if (run.spec.keeper) keeper(p, run);
   if (at.held) ball(p, at.x * S, (at.y - at.z) * S + 1, 2, 0);
 
-  if (run.phase === "aim") aimLine(p, run);
+  if (run.phase === "aim" && !run.theirs) aimLine(p, run);
   const blockers = run.spec.blockers ?? [];
   const passed = (blocker) => at.y < blocker.y;
   if (!behind && !at.held) if (blockers.some(passed)) showBall();

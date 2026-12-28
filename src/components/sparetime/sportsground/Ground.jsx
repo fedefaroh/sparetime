@@ -6,8 +6,8 @@ import { HIGH, WIDE, drawGround, sportAt } from "@/lib/sports-ground-map";
 
 const EVERY = 3; // sixtieths between one picture and the next, which is plenty from up here
 
-/** The front of the Sports Ground: the whole place from the hill. Press where you want to play. `sports` is [{ id, name, line }]. */
-export default function Ground({ sports, onChoose }) {
+/** The front of the Sports Ground: the whole place from the hill. Press where you want to play, or the clubhouse for The Cup. `sports` is [{ id, name, line }], and `cup` a line about how the week stands. */
+export default function Ground({ sports, cup, onChoose }) {
   const { reduceMotion } = useSparetime();
   const canvasRef = useRef(null);
   const tick = useRef(60);
@@ -36,7 +36,7 @@ export default function Ground({ sports, onChoose }) {
         width={WIDE}
         height={HIGH}
         role="img"
-        aria-label="The sports ground in the evening, from the hill above it. There’s soccer on the pitch, with the running track round it, basketball on the court in front, football on the field beside it, and golf up behind the clubhouse."
+        aria-label="The sports ground in the evening, from the hill above it. There’s soccer on the pitch, with the running track round it, basketball on the court in front, football on the field beside it, and golf up behind the clubhouse. The clubhouse has its windows lit, and The Cup is in there."
         onPointerMove={(event) => event.pointerType === "mouse" && setOver(under(event))}
         onPointerLeave={leave}
         onClick={(event) => {
@@ -46,8 +46,8 @@ export default function Ground({ sports, onChoose }) {
         className={`st-sport-map ${over ? "cursor-pointer" : ""}`}
       />
       <div className="st-sport-places">
-        {sports.map(({ id, name, line }) => (
-          <button key={id} type="button" onClick={() => onChoose(id)} onPointerEnter={() => setOver(id)} onPointerLeave={leave} onFocus={() => setOver(id)} onBlur={leave} className={`st-hand st-sport-place ${over === id ? "st-on" : ""}`}>
+        {[{ id: "cup", name: "The Cup", line: cup }, ...sports].map(({ id, name, line }) => (
+          <button key={id} type="button" onClick={() => onChoose(id)} onPointerEnter={() => setOver(id)} onPointerLeave={leave} onFocus={() => setOver(id)} onBlur={leave} className={`st-hand st-sport-place ${id === "cup" ? "st-sport-place-cup" : ""} ${over === id ? "st-on" : ""}`}>
             <span className="block font-display text-[1.375rem] leading-tight">{name}</span>
             <span className="mt-1 block text-[15px]">{line}</span>
           </button>

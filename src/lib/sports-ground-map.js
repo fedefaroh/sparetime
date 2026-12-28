@@ -8,6 +8,7 @@ const TRACK = { x: -62, d: 268, half: 36, r: 36 };
 const FIELD = { x: 88, d: 285, w: 45, h: 23 };
 const COURT = { x: 40, d: 213, w: 19, h: 11 };
 const HOLE = [[140, 338], [154, 362], [128, 388], [84, 398], [40, 422]];
+const HOUSE = [0, 345];
 const oval = (x, d) => Math.hypot(Math.max(0, Math.abs(x - TRACK.x) - TRACK.half), d - TRACK.d);
 function fairway(x, d) {
   let least = Infinity;
@@ -19,9 +20,11 @@ function fairway(x, d) {
   return least;
 }
 const place = (px, py) => { const d = DROP / Math.max(1, py + 0.5 - HORIZON); return [((px + 0.5 - WIDE / 2) * d) / F, d]; };
-/** What can be played at a pixel: the pitch, the goal at its right-hand end for penalties, the court, the football field, the golf course, the track, or null. */
+/** What can be played at a pixel: the pitch, the goal at its right-hand end for penalties, the court, the football field, the golf course, the track, the clubhouse for The Cup, or null. */
 export function sportAt(px, py) {
   if (py <= LAND) return null;
+  const [hx, hy, m] = spot(...HOUSE);
+  if (Math.abs(px - hx) < 22 * m && py > hy - 15 * m && py < hy + 2 * m) return "cup";
   const [x, d] = place(px, py);
   if (Math.abs(x - COURT.x) < COURT.w + 4 && Math.abs(d - COURT.d) < COURT.h + 2) return "basketball";
   if (Math.abs(x - FIELD.x) < FIELD.w + 1 && Math.abs(d - FIELD.d) < FIELD.h + 2) return "football";
@@ -79,10 +82,11 @@ function base(p, chosen) {
     return tone * light;
   });
   // The clubhouse.
-  const [hx, hy, m] = spot(0, 345);
+  const [hx, hy, m] = spot(...HOUSE);
   p.rect(hx - 20 * m, hy - 9 * m, 40 * m, 9 * m, 0.2); p.shape([[hx - 22 * m, hy - 9 * m], [hx + 22 * m, hy - 9 * m], [hx + 17 * m, hy - 14 * m], [hx - 17 * m, hy - 14 * m]], 0.12);
   for (let i = 0; i < 5; i += 1) p.rect(hx - 16 * m + i * 7 * m, hy - 6.5 * m, 3.6 * m, 3.4 * m, 0.92);
   p.glow(hx, hy, 34, 0.13);
+  if (chosen === "cup") { p.glow(hx, hy - 4 * m, 62, 0.42); for (let i = 0; i < 5; i += 1) p.rect(hx - 16 * m + i * 7 * m, hy - 6.5 * m, 3.6 * m, 3.4 * m, 1); } // somebody's put all the lamps on
   for (const [x, d, tall] of trees) { const [c, r, s] = spot(x, d); if (c < -20 || c > WIDE + 20) continue; const h = tall * s; for (let k = 0; k < h; k += 1) { const w = (k / h) * h * 0.24 * (0.75 + speck(k, x) * 0.5); p.rect(c - w, r - h + k, w * 2 + 1, 1, 0.045 + speck(k >> 1, x) * 0.05); } }
   // Goals, posts, hoops and the flag.
   for (const side of [-1, 1]) { const at = (z, up) => { const [c, r, s] = spot(TRACK.x + side * 33, TRACK.d + z); return [c, r - up * s]; }; limb(p, ...at(-5, 0), ...at(-5, 4), 1, 0.95); limb(p, ...at(5, 0), ...at(5, 4), 1, 0.95); limb(p, ...at(-5, 4), ...at(5, 4), 1, 0.95); }
@@ -90,7 +94,7 @@ function base(p, chosen) {
   for (const side of [-1, 1]) { const [c, r, s] = spot(COURT.x + side * (COURT.w + 1), COURT.d); limb(p, c, r, c, r - 5 * s, 1, 0.3); p.rect(c - side * 2 * s - 1, r - 7 * s, 2, 3 * s, 0.95); limb(p, c, r - 5 * s, c - side * 2.5 * s, r - 5 * s, 1, 0.6); }
   const [gx, gy, gs] = spot(...HOLE.at(-1)); limb(p, gx, gy, gx, gy - 14 * gs, 1, 0.9); p.shape([[gx + 1, gy - 14 * gs], [gx + 8, gy - 12 * gs], [gx + 1, gy - 9 * gs]], 0.95);
 }
-/** The ground in the evening, with whoever's out on it. `chosen` is what has its floodlights on: "soccer", "basketball", "football", "golf", "track", "penalties" or null. */
+/** The ground in the evening, with whoever's out on it. `chosen` is what has its floodlights on: "soccer", "basketball", "football", "golf", "track", "penalties", "cup" or null. */
 export function drawGround(p, chosen, tick = 0) {
   if (!drawn.has(chosen)) {
     base(p, chosen);

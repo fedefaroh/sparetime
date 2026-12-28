@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { KeyBar, Manual, Thumbs } from "@/components/sparetime/sportsground/Controls";
+import Levels from "@/components/sparetime/sportsground/Levels";
 import Panel from "@/components/sparetime/sportsground/Panel";
 import Slate from "@/components/sparetime/sportsground/Slate";
 import Squads from "@/components/sparetime/sportsground/Squads";
@@ -11,7 +12,7 @@ import { useGameLoop } from "@/hooks/useGameLoop";
 import { Light } from "@/lib/night-drive-light";
 import { comeBack, createGame, createPractice, hasBall, keepGame, keptGame, lessonNow, play, playOn, shownIn } from "@/lib/sports-ground-game";
 import { eveningOf } from "@/lib/sports-ground-match";
-import { LEVEL_NAMES, resultLine } from "@/lib/sports-ground-saved";
+import { resultLine } from "@/lib/sports-ground-saved";
 
 const PHOTO_EVERY = 3; // sixtieths between one picture of everybody standing about and the next
 const newEvening = () => eveningOf(Math.random());
@@ -44,27 +45,20 @@ function outcomeOf(foe, [ours, theirs]) {
   return ours > theirs ? { title: `Harbour win, ${line([ours, theirs])}`, won: 0 } : { title: `${foe} win, ${line([theirs, ours])}`, won: 1 };
 }
 
-function Levels({ foe, level, onLevel }) {
-  return (
-    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-      <span id="st-sport-level">{foe} are</span>
-      <div role="group" aria-labelledby="st-sport-level" className="st-night-switch st-night-many">
-        {Object.entries(LEVEL_NAMES).map(([id, name]) => (
-          <button key={id} type="button" aria-pressed={level === id} onClick={() => onLevel(id)} className={`st-hand st-button ${level === id ? "st-on" : ""}`}>{name}</button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** A match, in whichever `sport` it is (sports.js). `sports` is what's been saved; `onResult(level, score)` is told how each one ended, and `onLeave` goes back to the ground. */
-export default function Match({ sport, sports, onLevel, onResult, onLeave }) {
+/**
+ * A match, in whichever `sport` it is (sports.js). `sports` is what's been saved; `onResult(level, score, evening)` is told how each one ended, and `onLeave` goes back to the ground.
+ * An evening in The Cup is the same match with `cup`: { keep, level, evening, name, next }. It's kept under `keep`, its level was chosen in the clubhouse,
+ * it can't be started again, and `next` is what there is to press at the end of it.
+ */
+export default function Match({ sport, sports, cup = null, onLevel, onResult, onLeave }) {
   const { reduceMotion } = useSparetime();
-  const level = sports.levels[sport];
+  const level = cup?.level ?? sports.levels[sport];
+  const keep = cup?.keep ?? sport;
+  const newGame = (evening = newEvening()) => createGame({ sport, level, evening });
   const { name, foe, start, label, keys, thumbs, squads, kit, scored, next: decider, whistle = "Full time", replay = "Play again", arrows, slate, sound, tally, draw: art } = MATCH_SPORTS[sport];
   // The game on screen, and what's happening to it: "start", "play", "paused", "half" or "over".
-  const [game, setGame] = useState(() => keptGame(sport) ?? createGame({ sport, level, evening: newEvening() }));
-  const [shown, setShown] = useState(() => (keptGame(sport) ? (keptGame(sport).match.state === "half" ? "half" : "paused") : "start"));
+  const [game, setGame] = useState(() => keptGame(keep) ?? newGame(cup?.evening));
+  const [shown, setShown] = useState(() => (keptGame(keep) ? (keptGame(keep).match.state === "half" ? "half" : "paused") : "start"));
   const [words, setWords] = useState(() => wordsOf(game));
   const [news, setNews] = useState(""); // for anybody who can't see it
   const boxRef = useRef(null);
@@ -79,9 +73,9 @@ export default function Match({ sport, sports, onLevel, onResult, onLeave }) {
 
   // Closing the window, or going back to the ground, keeps a match that isn't finished.
   useEffect(() => {
-    keepGame(sport, null);
-    return () => keepGame(sport, game);
-  }, [sport, game]);
+    keepGame(keep, null);
+    return () => keepGame(keep, game);
+  }, [keep, game]);
 
   const draw = useCallback(() => {
     const context = canvasRef.current?.getContext("2d");
@@ -119,18 +113,22 @@ export default function Match({ sport, sports, onLevel, onResult, onLeave }) {
     setShown("play");
     canvasRef.current?.focus({ preventScroll: true });
   };
+  const leave = () => {
+    keepGame(keep, game); // before the clubhouse looks to see whether there's one
+    onLeave();
+  };
   const lessonWords = (one) => {
     const { says, phone, praise } = lessonNow(one);
     return praise ?? (hands.touching ? phone : says);
   };
   const front = () => {
-    const next = createGame({ sport, level, evening: newEvening() });
+    const next = newGame(cup?.evening);
     letGo();
     setGame(next);
     setWords(wordsOf(next));
     setShown("start");
   };
-  const begin = () => go(createGame({ sport, level, evening: shown === "start" ? game.evening : newEvening() }));
+  const begin = () => go(newGame(shown === "start" ? game.evening : undefined));
 
   const happened = (what) => {
     const { score } = game.match;
@@ -144,7 +142,7 @@ export default function Match({ sport, sports, onLevel, onResult, onLeave }) {
     }
     if (what === "over") {
       setNews(`${whistle}. ${outcomeOf(foe, score).title}.`);
-      onResult(game.level, score);
+      onResult(game.level, score, game.evening);
       stop("over");
     }
   };
@@ -171,11 +169,11 @@ export default function Match({ sport, sports, onLevel, onResult, onLeave }) {
   const want = lesson && playing && !lesson.praise ? lesson.keys : [];
   const panels = {
     start: { title: `Harbour v ${foe.replace(/^The /, "the ")}`, actions: [{ label: start, onClick: begin }, { label: "Practise first", onClick: () => go(createPractice(sport)) }] },
-    paused: { title: "Paused", actions: [{ label: "Carry on", onClick: () => go() }, { label: game.practice ? "Leave practice" : "Start again", onClick: front }] },
+    paused: { title: "Paused", actions: [{ label: "Carry on", onClick: () => go() }, ...(cup && !game.practice ? [] : [{ label: game.practice ? "Leave practice" : "Start again", onClick: front }])] },
     half: { title: `Half time, ${line(match.score)}`, actions: [{ label: "Second half", onClick: () => { playOn(game); go(); } }] },
-    over: { title: outcomeOf(foe, match.score).title, actions: [{ label: replay, onClick: begin }, { label: "Practise", onClick: () => go(createPractice(sport)) }] },
+    over: { title: outcomeOf(foe, match.score).title, actions: cup ? [cup.next] : [{ label: replay, onClick: begin }, { label: "Practise", onClick: () => go(createPractice(sport)) }] },
   };
-  const choosing = shown === "start" || shown === "over";
+  const choosing = !cup && (shown === "start" || shown === "over");
   const results = resultLine(sports, sport, level);
   const card = playing ? (hands.touching ? words.saysPhone : words.says) : "";
 
@@ -183,8 +181,8 @@ export default function Match({ sport, sports, onLevel, onResult, onLeave }) {
     <div ref={boxRef} className="st-sport" onPointerDownCapture={hands.onTouch}>
       <div className={`st-sport-game ${hands.touching ? "st-sport-touch" : ""} ${playing ? "" : "st-sport-stopped"}`}>
         <div className="st-sport-line">
-          <button type="button" onClick={onLeave} className="st-hand st-button">The ground</button>
-          <p className="min-w-0 text-center text-[15px] font-semibold tabular-nums">{lesson ? `Practice, ${lesson.number} of ${lesson.of}` : name}</p>
+          <button type="button" onClick={leave} className="st-hand st-button">{cup ? "The clubhouse" : "The ground"}</button>
+          <p className="min-w-0 text-center text-[15px] font-semibold tabular-nums">{lesson ? `Practice, ${lesson.number} of ${lesson.of}` : cup?.name ?? name}</p>
           <button type="button" onClick={pause} disabled={!playing} className="st-hand st-button">Pause</button>
         </div>
         <div className="st-sport-stage" style={{ "--wide": width, "--high": art.HIGH }}>
@@ -205,7 +203,7 @@ export default function Match({ sport, sports, onLevel, onResult, onLeave }) {
           {playing ? null : (
             <Panel {...panels[shown]}>
               {shown === "half" || shown === "over" ? <p className="mt-1.5 text-[15px] tabular-nums">{tally(match)}</p> : <Manual touching={hands.touching} rows={hands.touching ? thumbs : keys} />}
-              {choosing ? <Levels foe={foe} level={level} onLevel={onLevel} /> : null}
+              {choosing ? <Levels who={foe} level={level} onLevel={onLevel} /> : null}
               {choosing && results ? <p className="mt-2 text-[15px] tabular-nums text-[var(--st-ink-soft)]">{results}</p> : null}
             </Panel>
           )}

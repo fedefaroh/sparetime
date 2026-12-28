@@ -2,16 +2,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import GameOverlay from "@/components/sparetime/game/GameOverlay";
 import Controls from "@/components/sparetime/lastkick/Controls";
 import PowerBar from "@/components/sparetime/lastkick/PowerBar";
+import { useKickKeys } from "@/components/sparetime/lastkick/useKickKeys";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { useGameLoop } from "@/hooks/useGameLoop";
 import { EXTRA_TIME, LAST, findChapter } from "@/lib/lastkick-chapters";
 import { CANVAS, drawKick } from "@/lib/lastkick-draw";
 import { ballSound, kickMoment, kickSound } from "@/lib/game-sounds";
-import { VIEW_W, aimAt, ballsLeft, cancelCharge, kick, setBend, startCharge, step, stepAim, windAt } from "@/lib/lastkick-engine";
+import { ballsLeft, cancelCharge, kick, setBend, startCharge, step, stepAim, windAt } from "@/lib/lastkick-engine";
 
 const some = (number, one, many) => `${number} ${number === 1 ? one : many}`;
-const BENDS = [0, -1, 1];
-const KICKS = ["Space", "KeyS"]; // S is what shoots in every sport at the Sports Ground
 
 function windWords(run) {
   if (!run.spec.wind) return null;
@@ -107,41 +106,7 @@ export default function Match({ run, startPaused, best, onResult, onAgain, onNex
   });
   useEffect(draw, [draw, over]);
 
-  useEffect(() => {
-    if (!live) return undefined;
-    const onKeyDown = (event) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (event.key === "Escape" || event.code === "KeyP") {
-        event.preventDefault(); // pauses, instead of closing the window
-        if (!event.repeat) pause();
-      } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-        event.preventDefault();
-        act((now) => stepAim(now, event.key === "ArrowLeft" ? -1 : 1));
-      } else if (KICKS.includes(event.code)) {
-        event.preventDefault();
-        if (!event.repeat) act(startCharge);
-      } else if (event.code === "KeyB" && !event.repeat) {
-        act((now) => setBend(now, BENDS[(BENDS.indexOf(now.bend) + 1) % 3]));
-      }
-    };
-    const onKeyUp = (event) => {
-      if (!KICKS.includes(event.code)) return;
-      event.preventDefault();
-      act(kick);
-    };
-    window.addEventListener("keydown", onKeyDown, true);
-    window.addEventListener("keyup", onKeyUp, true);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown, true);
-      window.removeEventListener("keyup", onKeyUp, true);
-    };
-  }, [live, act, pause]);
-
-  const aimWith = (event) => {
-    if (event.type === "pointermove" && !event.buttons) return;
-    const box = event.currentTarget.getBoundingClientRect();
-    act((now) => aimAt(now, ((event.clientX - box.left) / box.width) * VIEW_W));
-  };
+  const aimWith = useKickKeys({ live, act, onPause: pause });
 
   const again = { label: "Play again", onClick: onAgain };
   const places = { label: "All places", onClick: onPlaces };

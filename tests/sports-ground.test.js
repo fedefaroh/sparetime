@@ -546,15 +546,15 @@ test("results are saved for each sport and level, and damage is put right", () =
   assert.deepEqual(SAVED_DATA["sports-ground"].keys, [SPORTS_GROUND_KEY]);
 });
 
-test("the picture is the menu: the pitch, its goal, the court, the field, the golf course and the track can be pressed, and nothing else can", () => {
+test("the picture is the menu: the pitch, its goal, the court, the field, the golf course, the track and the clubhouse can be pressed, and nothing else can", () => {
   const found = {};
   for (let y = 0; y < MAP_HIGH; y += 2) for (let x = 0; x < MAP_WIDE; x += 2) {
     const id = sportAt(x, y);
     found[id] = (found[id] ?? 0) + 1;
   }
-  assert.deepEqual(Object.keys(found).sort(), ["basketball", "football", "golf", "null", "penalties", "soccer", "track"]);
-  for (const id of ["penalties", "basketball", "football", "golf", "track"]) assert.ok(found[id] > 60, "big enough to press");
-  const shots = ["soccer", "penalties", null, "basketball", "football", "golf", "track"].map((chosen) => {
+  assert.deepEqual(Object.keys(found).sort(), ["basketball", "cup", "football", "golf", "null", "penalties", "soccer", "track"]);
+  for (const id of ["penalties", "basketball", "football", "golf", "track", "cup"]) assert.ok(found[id] > 60, "big enough to press");
+  const shots = ["soccer", "penalties", null, "basketball", "football", "golf", "track", "cup"].map((chosen) => {
     const p = new Light(MAP_WIDE, MAP_HIGH);
     drawGround(p, chosen, 60);
     assert.ok(p.level.every(Number.isFinite));
@@ -566,6 +566,7 @@ test("the picture is the menu: the pitch, its goal, the court, the field, the go
   assert.notDeepEqual(shots[4], shots[2]);
   assert.notDeepEqual(shots[5], shots[2]);
   assert.notDeepEqual(shots[6], shots[2]);
+  assert.notDeepEqual(shots[7], shots[2]);
 });
 
 test("the match draws on every evening, wide and narrow, with the time on the board", () => {
@@ -621,7 +622,8 @@ test("penalties are Last Kick's, sharing what's been done, with the ground's key
   const places = read("src/components/sparetime/lastkick/Places.jsx");
   assert.match(places, /LASTKICK_RECORDS_KEY/);
   for (const program of ["LastKickProgram", "SportsGroundProgram"]) assert.match(read(`src/components/sparetime/programs/${program}.jsx`), /<Places \/>/);
-  const match = read("src/components/sparetime/lastkick/Match.jsx");
-  assert.match(match, /"Space", "KeyS"/);
-  assert.match(match, /"KeyP"/);
+  const keys = read("src/components/sparetime/lastkick/useKickKeys.js");
+  for (const file of ["lastkick/Match", "sportsground/Shootout"]) assert.match(read(`src/components/sparetime/${file}.jsx`), /useKickKeys\(/);
+  assert.match(keys, /"Space", "KeyS"/);
+  assert.match(keys, /"KeyP"/);
 });

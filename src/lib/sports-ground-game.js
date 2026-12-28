@@ -173,7 +173,7 @@ export const playOn = (game) => {
 
 /** Begun, and not finished: worth coming back to. */
 const isUnderWay = (game) => Boolean(game) && !game.practice && game.seconds > 0 && game.match.state !== "over";
-// The matches you closed the window on, one for each sport, kept in memory and paused. A refresh starts afresh; results
+// The matches you closed the window on, one for each sport and one for The Cup ("cup"), kept in memory and paused. A refresh starts afresh; results
 // are saved separately.
 const kept = new Map();
 export function keepGame(sport, game) {
