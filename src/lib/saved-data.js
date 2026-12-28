@@ -12,6 +12,7 @@ import { forgetInternet, INTERNET_KEY } from "./internet-store.js";
 import { forgetNotes, NOTES_KEY } from "./notes-store.js";
 import { forgetPattern } from "./pattern-store.js";
 import { forgetDrawing } from "./pixel-draw-store.js";
+import { forgetSports } from "./sports-ground-saved.js";
 
 // keys: exact storage keys. backups: prefixes of the copies kept when saved data
 // could not be read. forget: drops the copy a store still holds in memory.
@@ -33,6 +34,7 @@ export const SAVED_DATA = {
   windowsill: { keys: ["sparetime.windowsill"] },
   "night-drive": { keys: ["sparetime.night-drive", "sparetime.night-drive.ghosts", "sparetime.night-drive.match", "sparetime.night-drive.attempts", "sparetime.night-drive.garage", "sparetime.night-drive.bench", "sparetime.night-drive.roads", "sparetime.night-drive.table", "sparetime.night-drive.nights", "sparetime.night-drive.left", "sparetime.night-drive.shift", "sparetime.night-drive.photographs"] },
   "night-post": { keys: ["sparetime.night-post"] },
+  "sports-ground": { keys: ["sparetime.sports-ground"], forget: forgetSports },
   chess: { keys: ["sparetime.chess", "sparetime.chess.records"] },
   roundhouse: { keys: ["sparetime.roundhouse.records"] },
   mothlight: { keys: ["sparetime.mothlight.records"] },

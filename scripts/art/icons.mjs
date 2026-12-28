@@ -26,6 +26,11 @@ export const ICONS = {
     for (const x of [6, 17]) { p.disc(x, 13, 2, O); p.set(x, 13, I); } p.rect(9, 14, 6, 1, O); p.rect(10, 12, 4, 1, M);
     for (const [x, d] of [[5, -1], [18, 1]]) for (let i = 0; i < 3; i++) p.rect(x + d * i - (d < 0 ? 1 : 0), 21 + i, 2, 1, M); p.rect(9, 21, 2, 1, L); p.rect(13, 21, 2, 1, L);
   },
+  "sports-ground"(p) {
+    // two floodlights over one pitch
+    for (const x of [1, 14]) { p.rect(x, 1, 9, 6, I); for (const [i, j] of [[1, 1], [4, 1], [6, 1], [1, 4], [4, 4], [6, 4]]) p.rect(x + i, 1 + j, i === 4 ? 1 : 2, 1, O); p.rect(x + 4, 7, 1, 7, I); }
+    poly(p, [[4, 13], [20, 13], [24, 23], [0, 23]], I); poly(p, [[5, 14], [19, 14], [22, 22], [2, 22]], L); p.rect(11, 14, 2, 8, M); p.rect(8, 17, 8, 1, I); p.rect(8, 19, 8, 1, I); p.rect(7, 18, 1, 1, I); p.rect(16, 18, 1, 1, I); p.rect(11, 17, 2, 3, I);
+  },
   windowsill(p) {
     p.rect(5, 14, 14, 3, I); p.rect(6, 15, 12, 1, L); poly(p, [[6, 17], [18, 17], [16, 22], [8, 22]], I); p.rect(8, 17, 8, 4, L); p.rect(8, 17, 2, 4, O); p.rect(2, 22, 20, 2, I);
     p.rect(11, 6, 2, 8, I); poly(p, [[11, 12], [7, 8], [3, 8], [5, 12]], I); poly(p, [[12, 11], [16, 7], [21, 7], [18, 11]], I); p.rect(6, 10, 3, 1, M); p.rect(16, 9, 3, 1, M);

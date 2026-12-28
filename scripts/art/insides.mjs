@@ -132,6 +132,14 @@ export const INSIDES = {
     box(p, 64, 9, 52, 66); for (let y = 0; y < 8; y += 1) for (let x = 0; x < 6; x += 1) sprite(p, 66 + x * 8, 10 + y * 8, tile, INK);
     for (let i = 0; i < 4; i += 1) key(p, 6 + i * 13, 65, 10, 10, i === 0);
   },
+  "sports-ground"(p) {
+    p.wash(0, 0, W, H, (x, y) => (y < 26 ? 0.08 + y / 260 : 0.32 + ((x >> 4) % 2) * 0.07));
+    for (let x = 2; x < W; x += 5) { p.rect(x, 20 + (x % 3), 4, 6, x % 2 ? DIM : 52); p.set(x + 1, 18 + (x % 3), PALE); } p.rect(0, 25, W, 3, MID);
+    box(p, 29, 3, 64, 11, INK, SOFT); text(p, 33, 6, "2", PAPER); text(p, 54, 6, "0", PAPER); p.set(59, 7, PAPER); p.set(59, 9, PAPER); text(p, 61, 6, "45", PAPER); text(p, 86, 6, "1", PAPER);
+    p.rect(0, 30, W, 1, PALE); p.rect(60, 30, 1, H, PALE); ring(p, 60, 56, 13, PALE); p.rect(108, 42, 1, 30, PAPER); for (let y = 42; y < 72; y += 3) p.rect(109, y, 9, 1, SOFT);
+    for (const [x, y, g] of [[22, 44, PAPER], [40, 66, PAPER], [74, 48, PAPER], [48, 40, INK], [84, 64, INK], [98, 50, INK]]) { p.rect(x, y + 11, 9, 1, INK); p.rect(x + 2, y, 3, 3, PALE); p.rect(x + 1, y + 3, 5, 5, g); p.rect(x + 1, y + 8, 2, 4, g); p.rect(x + 4, y + 8, 2, 3, g); }
+    ring(p, 77, 60, 6, PAPER); p.disc(83, 60, 1, PAPER);
+  },
   "last-kick"(p) {
     p.wash(0, 0, W, H, (x, y) => (y < 30 ? 0.94 : 0.76 + (((y - 30) >> 3) % 2) * 0.1)); for (let x = 0; x < W; x += 1) { const t = Math.round(20 + Math.sin(x * 0.09) * 4); p.rect(x, t, 1, 30 - t, SOFT); } p.rect(0, 30, W, 1, INK);
     for (let x = 34; x < 89; x += 4) p.line(x, 13, x, 42, SOFT); for (let y = 16; y < 42; y += 4) p.line(33, y, 89, y, SOFT); p.rect(32, 11, 59, 2, INK); p.rect(32, 11, 2, 33, INK); p.rect(89, 11, 2, 33, INK);

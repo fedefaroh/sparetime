@@ -1,5 +1,8 @@
 // Every app's App Store cover: a scene somewhere in the valley outside Sparetime's
 // window, 160 by 120. The Alder Street mast is somewhere in each one.
+import { Light } from "../../src/lib/night-drive-light.js";
+import { athlete, lookOf } from "../../src/lib/sports-ground-athletes.js";
+import { KITS } from "../../src/lib/sports-ground-people.js";
 import { pip } from "./deck.mjs";
 import { drawPlant, drawPot } from "../../src/lib/windowsill-draw.js";
 import { toneOf } from "../../src/lib/pixel-buffer.js";
@@ -196,6 +199,32 @@ export const COVERS = {
     // the last houses, and the rain over everything
     house(p, 6, 118, 15, 9, 30, 13, 247, 204); house(p, 27, 119, 12, 7, 30, 13, 232); house(p, 143, 118, 14, 9, 30, 13, 247, 13);
     for (let i = 0; i < 95; i++) { const x = r() * W, y = r() * H, l = 2 + r() * 3; for (let k = 0; k < l; k++) p.set(Math.round(x - k * 0.4), Math.round(y + k), beam(x, y) > 0.2 ? 247 : 84); }
+  },
+  "sports-ground"(p) {
+    // from behind the one who's about to hit it: the wall of light, the whole valley along the rail, and a keeper who already knows
+    const r = seeded(53), light = new Light(W, H), T = 62;
+    light.rect(0, 0, W, T, (x, y) => 0.1 + (y / T) ** 2 * 0.24);
+    for (let i = 0; i < 60; i++) light.set(r() * W, r() * 34, 0.35 + r() * 0.6);
+    for (let x = 0; x < W; x++) { const y = 40 - Math.sin(x * 0.034 + 0.6) * 7 - Math.sin(x * 0.09) * 2; light.rect(x, y, 1, T - y, 0.09); }
+    // the clubhouse, with the kettle on
+    light.rect(55, 38, 52, 20, 0.22); light.shape([[51, 38], [111, 38], [103, 29], [59, 29]], 0.07); light.rect(75, 22, 12, 9, 0.24); light.disc(81, 26, 3, 0.98); for (const x of [59, 68, 88, 97]) light.rect(x, 42, 6, 7, 0.95); light.rect(78, 42, 6, 14, 0.85);
+    for (let x = 2; x < W; x += 5) for (const back of [1, 0]) if (r() > 0.18) { const y = 53 - back * 4 + r() * 2, up = r() > 0.8; light.rect(x - 1, y + 2, 5, 9, 0.06 + r() * 0.3); light.disc(x + 1, y, 1.4, 0.4 + r() * 0.4); if (up) light.rect(x - 2, y - 3, 7, 1, 0.92); }
+    light.rect(0, 60, W, 5, 0.5); light.rect(0, 60, W, 1, 0.8);
+    // the grass, with a stripe for each time across with the mower
+    light.rect(0, 65, W, H, (x, y) => { const d = (y - 58) / 62, band = Math.floor((x - 80) / (14 + d * 34) + 40) % 2; return (0.3 + band * 0.07 + (r() - 0.5) * 0.05) * (0.7 + 0.75 * Math.exp(-(((x - 80) / 62) ** 2) - ((y - 82) / 26) ** 2)); });
+    light.line(0, 67, W, 67, 0.75); light.line(22, 67, 6, 84, 0.72); light.line(138, 67, 154, 84, 0.72); light.line(6, 84, 154, 84, 0.72);
+    // the goal and its net
+    for (let x = 41; x < 121; x += 4) light.line(x, 41, x + (x - 80) * -0.08, 66, 0.4); for (let y = 43; y < 67; y += 4) light.line(42, y, 118, y, 0.4);
+    light.rect(39, 38, 83, 2, 1); light.rect(39, 38, 2, 30, 1); light.rect(120, 38, 2, 30, 1);
+    athlete(light, 92, 68, 25, KITS.keeper, lookOf("Hal"), { view: "front", dive: 1 });
+    athlete(light, 28, 82, 33, KITS.farms, lookOf("Jack"), { view: "side", side: 1, run: 1, speed: 1 });
+    // two banks of lamps, high enough to be the only thing you can see
+    for (const x of [17, 143]) { light.rect(x - 1, 12, 2, 50, 0.16); light.rect(x - 13, 2, 27, 13, 0.14); for (let i = 0; i < 4; i++) for (const y of [5, 11]) light.disc(x - 9 + i * 6, y, 2, 1); light.glow(x, 8, 40, 0.5, 60); }
+    // her four shadows, and the ball on its way
+    for (const [dx, dy] of [[-30, 4], [30, 4], [-24, -9], [24, -9]]) for (let i = 0; i < 40; i++) { const t = i / 40, w = 3 - t; light.rect(66 + dx * t - w, 114 + dy * t, w * 2, 1, 0.13); }
+    athlete(light, 66, 116, 62, KITS.harbour, lookOf("Joan"), { view: "back", number: 4, run: 0.7, speed: 0.75 });
+    for (let i = 0; i < 6; i++) light.disc(83 + i * 4.6, 98 - i * 7.6, 0.8 + i * 0.1, 0.62 + i * 0.05); light.disc(112, 48, 3.4, 0.03); light.disc(112, 48, 2.5, 1); light.set(112, 48, 0.1);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) p.shade(x, y, light.level[y * W + x]);
   },
   windowsill(p) {
     // from the street at night: one lit window, somebody watering, and a vine that has got out and is coming down the wall

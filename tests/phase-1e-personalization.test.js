@@ -27,7 +27,7 @@ const ALL_PAID = new Set(["signal-room", "mothlight", "photo-booth", "pattern-ma
 const APPROVED = [
   "notes", "calendar", "clock", "calculator", "internet", "exchange",
   "camera", "pixel-draw", "photo-booth", "pattern-maker", "music-box",
-    "tic-tac-toe", "mothlight", "falcon", "hangman", "dice", "cards", "lamplight", "night-post", "windowsill", "night-drive", "chess", "roundhouse", "last-kick", "signal-room",
+    "tic-tac-toe", "mothlight", "falcon", "hangman", "dice", "cards", "lamplight", "night-post", "windowsill", "night-drive", "sports-ground", "chess", "roundhouse", "last-kick", "signal-room",
     "radio", "video", "bulletin", "more-programs", "settings",
 ];
 
@@ -118,7 +118,7 @@ test("1E appearance: game artwork and drawings never follow the appearance", () 
 test("1E order: default order is the approved Phase 1D order", () => {
   assert.equal(PROGRAM_ORDER_KEY, "sparetime.program-order");
   assert.deepEqual(DEFAULT_ORDER, APPROVED);
-  assert.deepEqual(ids(orderPrograms(libraryPrograms({ owned: ALL_PAID, testAccess: true, installed: new Set([...ALL_PAID, "falcon", "hangman", "dice", "cards", "lamplight", "night-post", "music-box", "windowsill", "night-drive", "chess", "roundhouse", "exchange", "bulletin"]) }), null)), APPROVED.filter((id) => id !== "bulletin" && id !== "night-drive" && id !== "video")); // private, and put away
+  assert.deepEqual(ids(orderPrograms(libraryPrograms({ owned: ALL_PAID, testAccess: true, installed: new Set([...ALL_PAID, "falcon", "hangman", "dice", "cards", "lamplight", "night-post", "music-box", "windowsill", "night-drive", "sports-ground", "chess", "roundhouse", "exchange", "bulletin"]) }), null)), APPROVED.filter((id) => id !== "bulletin" && id !== "sports-ground" && id !== "video")); // private, and put away
 });
 
 test("1E order: stored values are validated (duplicates, unknown, malformed)", () => {

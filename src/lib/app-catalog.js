@@ -143,6 +143,20 @@ const ENTRIES = [
     ],
   },
   {
+    id: "sports-ground",
+    name: "The Sports Ground",
+    icon: "/icons/sports-ground.svg",
+    category: "play",
+    blurb: "Soccer and penalties, under the floodlights.",
+    note: "Free",
+    details: [
+      "One ground at the edge of the valley, in the evening, with the lights coming up over whatever you choose. There’s no menu: the picture of the ground is where you press.",
+      "Soccer is five a side, in two short halves. You’re Harbour, and you’re always the one with a name over them. Pass, sprint, shoot for a corner, and take the ball back when you lose it. Hill Farms can be easy, even or hard.",
+      "Everybody playing lives in the valley already, and what they’re like there is what they’re like here: Eli never wastes a pass, and Amos can run all evening. It gets dark during the first half, and some evenings it rains.",
+      "Penalties are the seven places from Last Kick, from the back yard to one ball under the lights. Anything you’ve done in Last Kick is already done here.",
+    ],
+  },
+  {
     id: "chess",
     name: "Chess",
     icon: "/icons/chess.svg",
@@ -344,7 +358,7 @@ export const BUILT_IN_ID_SET = new Set(APP_STORE_PROGRAMS.filter((program) => pr
 
 /** The App Store's front page, by what someone feels like doing. Every app sits on one shelf. */
 export const SHELVES = [
-  { id: "five", name: "Five minutes", line: "Quick to start, easy to leave.", apps: ["falcon", "dice", "mothlight", "last-kick", "night-drive"] },
+  { id: "five", name: "Five minutes", line: "Quick to start, easy to leave.", apps: ["falcon", "dice", "mothlight", "last-kick", "night-drive", "sports-ground"] },
   { id: "friend", name: "With a friend", line: "Pull up a chair. They’re good alone, too.", apps: ["chess", "tic-tac-toe", "roundhouse", "hangman"] },
   { id: "settle", name: "Settle in", line: "Something to stay with.", apps: ["cards", "lamplight", "night-post", "windowsill", "signal-room", "exchange", "internet", "radio", "video"] },
   { id: "make", name: "Make something", line: "Small things, made by you.", apps: ["pixel-draw", "music-box", "pattern-maker", "photo-booth", "camera"] },
@@ -353,7 +367,7 @@ export const SHELVES = [
 ];
 
 // Today's pick goes round these, a day each.
-const PICKS = ["mothlight", "cards", "chess", "lamplight", "night-post", "signal-room", "last-kick", "pixel-draw", "music-box", "hangman", "windowsill", "radio", "exchange", "roundhouse", "internet", "pattern-maker", "tic-tac-toe", "clock"];
+const PICKS = ["mothlight", "night-drive", "cards", "chess", "lamplight", "night-post", "signal-room", "last-kick", "pixel-draw", "music-box", "hangman", "windowsill", "radio", "exchange", "roundhouse", "internet", "pattern-maker", "tic-tac-toe", "clock"];
 
 /** The app put forward on a day, by the visitor's own calendar, among the ones that can be opened. */
 export function pickFor(date, programs) {
