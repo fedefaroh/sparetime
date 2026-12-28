@@ -8,7 +8,15 @@ import { withNeighbour, withPeople } from "@/lib/high-street-saved";
 import { NEIGHBOURS } from "@/lib/high-street-words";
 
 const PEOPLE = [[1, "Only me"], [2, "2"], [3, "3"], [4, "4"]];
-const LENGTHS = [[12, "Short, 12 rounds"], [24, "Long, 24 rounds"]];
+const MODES = [["nine", "Till Nine"], ["last", "Last One Standing"]];
+const LENGTHS = {
+  nine: [[12, "Short, 12 rounds"], [24, "Long, 24 rounds"]],
+  last: [[12, "Short, about 35 rounds"], [24, "Long, about 55 rounds"]],
+};
+const HOW = {
+  nine: "One day. The best street when it shuts has it, and nobody’s turned out.",
+  last: "Day after day, until one of you is left. Run out of money and you’re out.",
+};
 
 /** A morning with half the shops taken, to look at before anybody's opened anything. */
 function aMorning() {
@@ -24,13 +32,17 @@ export default function Setup({ set, results, onSet, onOpen, onBack }) {
   const scene = useMemo(() => createScene(null), []);
   const idle = useMemo(aMorning, []);
   return (
-    <section aria-label="High Street" className="st-street">
+    <section aria-label="High Street" className="st-street st-street-before">
       <div className="st-street-hour">
         <b>Nearly nine</b>
         <p>Walk round the town, open shops, do them up, and charge whoever stops by.</p>
       </div>
       <Picture scene={scene} idle={idle} label="The High Street before it opens: two rows of shops with a pavement all the way round, the town clock at one end and the bus stop at the other." />
       <div className="st-street-set">
+        <div className="st-street-mode">
+          <Choice label="How to play" options={MODES} value={set.mode} onChange={(mode) => onSet({ ...set, mode })} />
+          <p className="text-[15px]">{HOW[set.mode]}</p>
+        </div>
         <Choice label="People, on this one device" options={PEOPLE} value={set.people} onChange={(people) => onSet(withPeople(set, people))} />
         {set.people < 4 ? (
           <div role="group" aria-label="Neighbours" className="space-y-2">
@@ -42,14 +54,14 @@ export default function Setup({ set, results, onSet, onOpen, onBack }) {
             </div>
           </div>
         ) : null}
-        <Choice label="How long" options={LENGTHS} value={set.hours} onChange={(hours) => onSet({ ...set, hours })} />
+        <Choice label="How long" options={LENGTHS[set.mode]} value={set.hours} onChange={(hours) => onSet({ ...set, hours })} />
         <div className="st-street-open">
           {onBack ? <button type="button" onClick={onBack} className="st-hand st-button st-button-primary">Back to your street</button> : null}
           <button type="button" onClick={onOpen} className={`st-hand st-button ${onBack ? "" : "st-button-primary"}`}>{onBack ? "Clear it and open a new one" : "Open the street"}</button>
           {results ? <p className="text-[15px]">{results}</p> : null}
         </div>
       </div>
-      <Notes g={null} />
+      <Notes g={null} mode={set.mode} />
     </section>
   );
 }

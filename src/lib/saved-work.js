@@ -144,8 +144,9 @@ const LINES = {
     return all.length > 2 ? both(all.slice(0, -1).join(", "), all.at(-1)) : both(...all);
   },
   "high-street"(read) {
-    const { game, played } = parseStreet(read(HIGH_STREET_KEY));
-    return both(isStreetUnderWay(game) && "a street in progress", played > 0 && `${some(played, "street", "streets")} finished`);
+    const { game, played, lasted } = parseStreet(read(HIGH_STREET_KEY));
+    const finished = played + lasted;
+    return both(isStreetUnderWay(game) && "a street in progress", finished > 0 && `${some(finished, "street", "streets")} finished`);
   },
   "sports-ground"(read) {
     const matches = matchesPlayed(parseSports(read(SPORTS_GROUND_KEY)));

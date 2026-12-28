@@ -5,10 +5,10 @@ import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { makeNews } from "@/lib/high-street-news";
 import { createGame } from "@/lib/high-street-rules";
-import { HIGH_STREET_KEY, isUnderWay, parseStreet, resultsLine, seatsFor, streetText, withResult } from "@/lib/high-street-saved";
+import { HIGH_STREET_KEY, isUnderWay, newsFor, parseStreet, resultsLine, seatsFor, streetText, withResult } from "@/lib/high-street-saved";
 import { readStoredString, writeStoredString } from "@/lib/storage";
 
-/** High Street: Sparetime's board game. One day in the valley's town, from nine until nine, with the shops to share out. */
+/** High Street: Sparetime's board game. The valley's town, with the shops to share out: for one day, or until there's one person left. */
 export default function HighStreetProgram() {
   const closeProgram = useCloseProgram();
   const [all, setAll] = useState(() => parseStreet(readStoredString(HIGH_STREET_KEY)));
@@ -22,7 +22,7 @@ export default function HighStreetProgram() {
   };
   const open = () => {
     const { set } = latest.current;
-    save({ game: createGame({ seats: seatsFor(set), hours: set.hours, news: makeNews(set.hours) }) });
+    save({ game: createGame({ mode: set.mode, seats: seatsFor(set), hours: set.hours, news: makeNews(newsFor(set)) }) });
     setAt("street");
   };
   return (

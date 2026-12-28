@@ -4,7 +4,7 @@ import Drawn from "@/components/sparetime/highstreet/Drawn";
 import { useFreshKeys } from "@/components/sparetime/game/useFreshKeys";
 import { face, wireless } from "@/lib/high-street-draw";
 import { drawPlace, drawRoom } from "@/lib/high-street-rooms";
-import { PLACES } from "@/lib/high-street-rules";
+import { PLACES, dayOf } from "@/lib/high-street-rules";
 
 const radio = wireless();
 const faces = new Map();
@@ -29,7 +29,7 @@ function Says({ name, children }) {
 /** Inside wherever you've stopped, with whoever keeps it. */
 function Room({ g, at, level }) {
   const place = PLACES[at];
-  const day = Math.min(1, g.hour / g.hours);
+  const day = dayOf(g);
   const owner = g.shops[place.id]?.owner ?? null;
   const picture = useMemo(() => (place.shop ? drawRoom(place.id, { owner, level }, day) : drawPlace(place.id, day)), [place, owner, level, day]);
   return <Drawn picture={picture} className="st-street-room-picture" />;

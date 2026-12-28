@@ -1723,6 +1723,11 @@ button.st-score-row:hover { background: var(--st-hover); }
 .st-street-purses i { display: none; }
 .st-street-purses span { display: block; margin-top: 0.1875rem; font-family: var(--font-display); font-size: 1.1875rem; font-weight: 600; line-height: 1; }
 .st-street-purses small { display: block; margin-top: 0.1875rem; font-family: var(--font-body); font-size: 12px; font-weight: 400; line-height: 1.2; }
+.st-street-purses li[data-out] { color: var(--st-ink-soft); }
+.st-street-purses li[data-out] canvas { opacity: 0.45; }
+.st-street-purses li[data-warn] small { font-weight: 600; }
+.st-street-rates { margin-top: 0.375rem; padding-inline: 0.4375rem; font-size: 14px; line-height: 1.35; }
+.st-street-mode { display: grid; flex: 1 0 100%; gap: 0.5rem 1rem; }
 .st-street-set { display: flex; flex-wrap: wrap; gap: 1rem 2rem; padding-top: 0.875rem; }
 .st-street-open { display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
 .st-street-notes { display: grid; gap: 1.5rem 3rem; margin-top: 2.25rem; font-size: 15px; }
@@ -1737,6 +1742,9 @@ button.st-score-row:hover { background: var(--st-hover); }
   .st-street-hour button { grid-area: auto; }
   .st-street-town { max-width: max(35rem, calc((100dvh - 27rem) * 640 / 330)); margin-inline: auto; }
   .st-street-town canvas { width: 100%; }
+  .st-street-before .st-street-town { max-width: max(26rem, calc((100dvh - 32.5rem) * 640 / 330)); }
+  .st-street-mode { grid-template-columns: auto 1fr; align-items: end; }
+  .st-street-mode p { padding-bottom: 0.625rem; }
   .st-street-under { display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, 20.5rem); align-items: start; gap: 1.5rem; }
   .st-street-room { grid-template-columns: minmax(0, 18.75rem) minmax(0, 1fr); gap: 1.25rem; }
   .st-street-room-picture { grid-row: auto; height: auto; aspect-ratio: 224 / 126; object-fit: fill; }
@@ -1760,7 +1768,7 @@ button.st-score-row:hover { background: var(--st-hover); }
   .st-street-hour { grid-template-columns: auto 1fr auto; min-height: 0; margin: 0; }
   .st-street-hour p { grid-area: auto; min-height: 0; font-size: 14px; line-height: 1.25; }
   .st-street-hour button { grid-area: auto; }
-  .st-street-town { max-width: none; }
+  .st-street-town, .st-street-before .st-street-town { max-width: none; }
   .st-street-town canvas { width: 100%; }
   .st-street-under { display: flex; flex-direction: column-reverse; gap: 0.5rem; padding: 0; }
   .st-street-now { min-height: 0; }
@@ -1777,6 +1785,8 @@ button.st-score-row:hover { background: var(--st-hover); }
   .st-street-purses canvas { width: 1rem; height: 0.75rem; margin-right: 0.25rem; }
   .st-street-purses b { font-size: 14px; }
   .st-street-purses i, .st-street-purses small { display: none; }
+  .st-street-purses li[data-warn] small { display: block; }
+  .st-street-rates { margin: 0; padding-inline: 0.375rem; font-size: 13px; }
   .st-street-purses span { margin-top: 0.1875rem; font-size: 1rem; text-align: left; }
   .st-street-set { padding: 0; }
 }

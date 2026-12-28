@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { GOODS, HIGH, WIDE, along, chimneys, drawPeople, drawTown, face, placeAt, spot } from "../src/lib/high-street-draw.js";
 import { BIG, SMALL, makeNews, newsAt, newsNumber } from "../src/lib/high-street-news.js";
 import { drawPlace, drawRoom } from "../src/lib/high-street-rooms.js";
-import { LEANINGS, PLACES, ROUND, START, TOP, charge, chooseJob, chooseStop, chooseWay, clockPays, createGame, doUp, jobs, mine, next, openShop, priceOf, ride, roll, standings, usual, walk, ways, worth } from "../src/lib/high-street-rules.js";
-import { HIGH_STREET_KEY, isUnderWay, parseStreet, resultsLine, seatsFor, streetText, withNeighbour, withPeople, withResult } from "../src/lib/high-street-saved.js";
-import { arrival, clockWords, done, ending, jobActs, meaning, standing, turnTitle } from "../src/lib/high-street-talk.js";
+import { DAY, FLOOR, LEANINGS, PLACES, ROUND, START, TOP, charge, clockGives, chooseJob, chooseStop, chooseWay, clockPays, createGame, dayOf, doUp, isIn, jobs, mine, next, openShop, playOut, priceOf, ratesAt, ride, roll, standings, usual, walk, ways, worth } from "../src/lib/high-street-rules.js";
+import { HIGH_STREET_KEY, isUnderWay, newsFor, parseStreet, resultsLine, seatsFor, streetText, withNeighbour, withPeople, withResult } from "../src/lib/high-street-saved.js";
+import { arrival, clockWords, done, ending, falling, jobActs, meaning, ratesLine, ratesNews, standing, turnTitle, warning } from "../src/lib/high-street-talk.js";
 import { CLOSING, KEEPERS, NEIGHBOURS, PLACE_WORDS } from "../src/lib/high-street-words.js";
 import { Light } from "../src/lib/night-drive-light.js";
 import { SAVED_DATA } from "../src/lib/saved-data.js";
@@ -18,8 +18,9 @@ const seeded = (seed) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 const SHOPS = PLACES.filter((place) => place.shop);
-const alone = { people: 1, near: NEIGHBOURS, hours: 12 };
-const street = (set = alone, seed = 4) => createGame({ seats: seatsFor(set), hours: set.hours, news: makeNews(set.hours, seeded(seed)), random: seeded(seed) });
+const alone = { mode: "nine", people: 1, near: NEIGHBOURS, hours: 12 };
+const last = { ...alone, mode: "last" };
+const street = (set = alone, seed = 4) => createGame({ mode: set.mode, seats: seatsFor(set), hours: set.hours, news: makeNews(newsFor(set), seeded(seed)), random: seeded(seed) });
 const quiet = (seats = 2) => createGame({ seats: Array.from({ length: seats }, (_, i) => ({ person: i === 0, name: i ? NEIGHBOURS[i - 1] : "You" })), news: [] });
 
 /** One turn, played well. `see` is called after every step of it. */
@@ -47,7 +48,7 @@ test("the town: eighteen places in a ring, fourteen of them shops, each with som
   assert.equal(new Set(SHOPS.map((place) => place.keeper)).size, 14);
   for (const { id, keeper } of SHOPS) {
     assert.ok(GOODS[id], id);
-    for (const when of ["empty", "opened", "yours", "paid", "done"]) assert.ok(KEEPERS[keeper][when], `${keeper} ${when}`);
+    for (const when of ["empty", "opened", "yours", "paid", "done", "shut"]) assert.ok(KEEPERS[keeper][when], `${keeper} ${when}`);
   }
   for (const place of PLACES.filter((one) => !one.shop)) assert.equal(PLACE_WORDS[place.id].length, 2, place.id);
   for (const who of ["you", "person", "tied", ...NEIGHBOURS]) assert.ok(CLOSING[who].length, who);
@@ -154,16 +155,16 @@ test("many whole days: the money adds up, every line makes sense, and nobody's p
 });
 
 test("leaving at any moment: the street comes back exactly as it was, and nothing can be had twice", () => {
-  for (const set of [alone, { people: 3, near: ["Peg"], hours: 24 }, { people: 4, near: [], hours: 12 }]) {
+  for (const set of [alone, { mode: "nine", people: 3, near: ["Peg"], hours: 24 }, { mode: "nine", people: 4, near: [], hours: 12 }, last, { ...last, people: 2, near: ["Amos"], hours: 24 }]) {
     const g = street(set, 9);
     const seen = new Set();
     const check = () => {
       seen.add(g.stage);
-      const back = parseStreet(streetText({ set, game: g, played: 2, best: 1 }));
-      const plain = ({ random, counted, ...rest }) => ({ ...rest, seats: rest.seats.map(({ name, figure, person, money, at }) => ({ name, figure, person, money, at })) });
+      const back = parseStreet(streetText({ set, game: g, played: 2, best: 1, lasted: 3, stood: 1 }));
+      const plain = ({ random, counted, fell, ...rest }) => ({ ...rest, seats: rest.seats.map(({ name, figure, person, money, at, low, out }) => ({ name, figure, person, money, at, low, out })) });
       assert.ok(back.game, g.stage);
       assert.deepEqual(plain(back.game), plain(g));
-      assert.deepEqual([back.played, back.best, back.set], [2, 1, set]);
+      assert.deepEqual([back.played, back.best, back.lasted, back.stood, back.set], [2, 1, 3, 1, set]);
     };
     while (!g.over) turn(g, check);
     check();
@@ -182,7 +183,7 @@ test("a damaged street is put away, and the rest is kept", () => {
     assert.equal(back.played, 3);
   }
   assert.ok(parseStreet(JSON.stringify(good)).game);
-  for (const raw of [null, "", "{", "[]", "null", '{"version":9}', '{"version":1,"set":{"people":9,"near":"Joan","hours":5},"played":-1,"best":4,"game":[]}']) assert.deepEqual(parseStreet(raw), { set: { ...alone }, game: null, played: 0, best: 0 }, String(raw));
+  for (const raw of [null, "", "{", "[]", "null", '{"version":9}', '{"version":1,"set":{"people":9,"near":"Joan","hours":5},"played":-1,"best":4,"game":[]}']) assert.deepEqual(parseStreet(raw), { set: { ...alone }, game: null, played: 0, best: 0, lasted: 0, stood: 0 }, String(raw));
 });
 
 test("who plays: never one alone, and never more than four", () => {
@@ -255,4 +256,123 @@ test("standings and what was just done read as they should", () => {
   openShop(g);
   assert.equal(done(g, { open: "honey" }, 20), "You open the honey shop for £20. It’s next door to another, so they both charge more.");
   assert.equal(standings(g)[0].seat, 0);
+});
+
+const pair = (hours = 12) => createGame({ mode: "last", hours, seats: [{ person: true, name: "You" }, { person: false, name: "Joan" }, { person: false, name: "Amos" }], news: [] });
+
+test("Last One Standing: out at £50 on the slate, or at the end of a second turn running with nothing", () => {
+  const g = pair();
+  g.shops.tea = { owner: 0, level: 2 };
+  g.seats[0].money = FLOOR + 1;
+  next(g);
+  assert.deepEqual([g.seats[0].out, g.seats[0].low, warning(g, 0), g.fell], [null, true, "one turn left", null]);
+  next(g);
+  next(g);
+  assert.equal(g.turn, 0);
+  assert.match(standing(g), /this is the turn to put it right/);
+  next(g);
+  assert.deepEqual([g.seats[0].out, g.fell.why, g.shops.tea], [1, "round", { owner: null, level: 0 }]);
+  assert.equal(falling(g, g.fell).what, "You are out: two turns running with nothing. There’s a sign up at the tea rooms, to let again.");
+  next(g);
+  next(g);
+  assert.equal(g.turn, 1, "whoever's out is passed over");
+  assert.equal(g.hour, 2);
+  g.seats[1].money = FLOOR;
+  assert.ok(next(g), "and that leaves one");
+  assert.deepEqual([g.over, g.turn, g.fell.why, ending(g).heading], [true, 2, "slate", "Amos is the last one standing"]);
+  assert.deepEqual(standings(g).map(({ seat }) => seat), [2, 1, 0]);
+
+  const saved = pair();
+  saved.seats[0].money = 0;
+  next(saved);
+  assert.ok(saved.seats[0].low, "nothing is nothing, on the slate or not");
+  saved.seats[0].money = 6; // Joan stopped by
+  next(saved);
+  next(saved);
+  assert.equal(saved.seats[0].low, false, "being paid in between puts it right");
+});
+
+test("Till Nine still never puts anybody out, and has no rates", () => {
+  const g = quiet();
+  g.seats[0].money = -400;
+  for (let i = 0; i < 12; i += 1) next(g);
+  assert.ok(g.seats.every(isIn) && !g.seats[0].low);
+  assert.deepEqual([ratesAt(g, 40), ratesLine(g), clockGives(g, 0)], [0, "", 10]);
+});
+
+test("the rates start on the second morning, go up all the time, and are always said first", () => {
+  const g = pair();
+  assert.deepEqual([0, DAY - 1, DAY, DAY + 1, DAY + 2, DAY * 2].map((hour) => ratesAt(g, hour)), [0, 0, 20, 20, 40, 140]);
+  assert.deepEqual([DAY, DAY + 2, DAY + 3].map((hour) => ratesAt(pair(24), hour)), [20, 20, 40]);
+  assert.equal(ratesLine(g), "No rates today. From Tuesday morning the clock takes £20, and more as it goes on.");
+  g.hour = DAY;
+  assert.deepEqual([clockWords(g), dayOf(g)], ["Tuesday, nine o’clock", 0]);
+  assert.equal(ratesNews(g), "Rates are due from today: £20 each time you pass the clock, and £20 more every two hours.");
+  assert.equal(ratesLine(g), "The clock takes £20 in rates. £40 from eleven o’clock.");
+  assert.equal(ratesLine({ ...g, hour: DAY * 2 - 1 }), "The clock takes £120 in rates. £140 from nine o’clock on Wednesday.");
+  Object.assign(g.seats[0], { at: 16, money: 5, low: true });
+  g.dice = [2, 6];
+  const [short, long] = ways(g);
+  assert.equal(meaning(g, short), "Takes £10, with the rates. That would put you out.");
+  assert.equal(meaning(g, long), "Do up a shop for half price. The clock takes £10. That would put you out.");
+  walk(g, 2);
+  assert.deepEqual([g.out.passed, g.out.rates, g.seats[0].money], [10, 20, -5]);
+  assert.match(arrival(g).what, /collect £10\. £20 goes on the rates\. .*out of turns/);
+});
+
+test("many whole streets of it: every one ends, with one left, everybody gets a chance, and the words hold up", () => {
+  const wins = { You: 0, Joan: 0, Amos: 0, Peg: 0 };
+  let rounds = 0;
+  for (let n = 0; n < 240; n += 1) {
+    const g = street({ ...last, hours: n % 6 ? 12 : 24 }, n + 1);
+    while (!g.over) {
+      const outs = g.seats.filter((seat) => !isIn(seat)).length;
+      turn(g, () => {
+        const words = [turnTitle(g), standing(g), clockWords(g), ratesLine(g), ratesNews(g), arrival(g).what, ...jobActs(g).flatMap((act) => [act.label, act.small ?? ""]), ...(g.stage === "walk" ? ways(g).map((way) => meaning(g, way)) : [])].join(" ");
+        if (/undefined|NaN|null|£-/.test(words)) assert.fail(words);
+        assert.ok(isIn(g.seats[g.turn]));
+      });
+      assert.equal(g.seats.filter((seat) => !isIn(seat)).length, outs + (g.fell ? 1 : 0));
+      if (g.fell) {
+        const { heading, keeper, says, what } = falling(g, g.fell);
+        assert.doesNotMatch([heading, keeper, says, what].join(" "), /undefined|NaN|null/);
+      }
+      for (const { owner } of Object.values(g.shops)) assert.ok(owner === null || isIn(g.seats[owner]));
+      assert.ok(g.hour < 150, "it has to end");
+    }
+    const { winners, said, table } = ending(g);
+    assert.deepEqual([winners, table.length, g.seats.filter(isIn).length], [[g.turn], 4, 1]);
+    assert.ok(said.length);
+    wins[g.seats[g.turn].name] += 1;
+    if (n % 6) rounds += g.hour / 200;
+  }
+  assert.ok(rounds > 28 && rounds < 46, `about 35 rounds, not ${rounds}`);
+  for (const [name, n] of Object.entries(wins)) assert.ok(n / 240 > 0.12 && n / 240 < 0.42, `${name} ${n}`);
+});
+
+test("Last One Standing: the rest can be played out, results are kept apart, and a damaged one is put away", () => {
+  const g = street(last, 3);
+  g.seats[0].money = FLOOR;
+  next(g);
+  assert.ok(g.fell && !g.over);
+  playOut(g);
+  assert.ok(g.over && g.turn > 0);
+  let all = withResult(parseStreet(null), g);
+  assert.deepEqual([all.played, all.best, all.lasted, all.stood], [0, 0, 1, 0]);
+  assert.equal(resultsLine({ ...all, set: last }), "It’s come down to one once.");
+  assert.equal(resultsLine({ ...all, set: alone }), "");
+  const mineToo = street(last, 5);
+  for (const seat of mineToo.seats.slice(1)) seat.money = FLOOR;
+  while (!mineToo.over) next(mineToo);
+  all = withResult(all, mineToo);
+  assert.equal(resultsLine({ ...all, set: last }), "It’s come down to one twice. You were the last one standing once.");
+  assert.equal(ending(mineToo).heading, "You are the last one standing");
+
+  const going = street(last, 8);
+  for (const seat of going.seats.slice(0, 1)) seat.money = FLOOR;
+  next(going);
+  const good = JSON.parse(streetText({ set: last, game: going, played: 0, best: 0, lasted: 0, stood: 0 }));
+  assert.ok(parseStreet(JSON.stringify(good)).game);
+  const everyone = (out) => good.game.seats.map((seat) => ({ ...seat, out }));
+  for (const change of [{ turn: 0 }, { seats: everyone(0) }, { stage: "over" }, { news: good.game.news.slice(1) }, { shops: { tea: { owner: 0, level: 1 } } }]) assert.equal(parseStreet(JSON.stringify({ ...good, game: { ...good.game, ...change } })).game, null, JSON.stringify(change).slice(0, 80));
 });

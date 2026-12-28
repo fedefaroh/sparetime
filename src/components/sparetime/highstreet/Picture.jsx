@@ -3,7 +3,7 @@ import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { useGameLoop } from "@/hooks/useGameLoop";
 import { TAKES } from "@/hooks/useHighStreet";
 import { HIGH, WIDE, chimneys, drawPeople, drawTown, placeAt, spot } from "@/lib/high-street-draw";
-import { newsOf } from "@/lib/high-street-rules";
+import { dayOf, isIn, newsOf, ratesAt } from "@/lib/high-street-rules";
 import { about } from "@/lib/high-street-talk";
 import { Light } from "@/lib/night-drive-light";
 
@@ -42,14 +42,15 @@ export default function Picture({ scene, idle, label, onPlace }) {
     if (!context) return;
     const now = performance.now();
     const { g } = scene;
-    const street = g ?? idle;
+    // Shops whose owner has just gone are still theirs until the last shutter's down.
+    const street = scene.leaving ? { ...g, shops: { ...g.shops, ...scene.leaving } } : (g ?? idle);
     const at = shown.current;
-    // The light goes a little at a time, and starts from the hour it is.
-    const to = g ? Math.min(1, g.hour / g.hours) : 0.04;
-    at.day = reduceMotion || at.day === null || Math.abs(to - at.day) < 0.002 ? to : at.day + (to - at.day) * 0.05;
+    // The light goes a little at a time, and starts from the hour it is. The next morning is simply there.
+    const to = g ? dayOf(g) : 0.04;
+    at.day = reduceMotion || at.day === null || to < at.day || Math.abs(to - at.day) < 0.002 ? to : at.day + (to - at.day) * 0.05;
     const day = Math.round(at.day * 48) / 48;
     const sky = (g && !g.over && newsOf(g).sky) || "clear";
-    const key = JSON.stringify([street.shops, day, sky, scene.shut && [...scene.shut]]);
+    const key = JSON.stringify([street.shops, day, sky, scene.shut && [...scene.shut], ratesAt(street)]);
     if (key !== at.key) {
       at.key = key;
       scene.town = drawTown(street, day, sky, (id) => Boolean(scene.shut?.has(id)));
@@ -57,7 +58,7 @@ export default function Picture({ scene, idle, label, onPlace }) {
     picture.level.set(scene.town.level);
     const painter = scene.change ? changing(picture, scene.change, now) : null;
     drawPeople(picture, {
-      people: g ? g.seats.map((seat, i) => ({ seat: i, name: seat.figure, far: scene.far[i], moving: scene.moving === i, turn: !g.over && g.turn === i })) : [],
+      people: g ? g.seats.map((seat, i) => ({ seat: i, name: seat.figure, far: scene.far[i], moving: scene.moving === i, turn: !g.over && g.turn === i, out: !isIn(seat) })) : [],
       ways: scene.ways.map((way) => ({ at: way.to, label: String(way.steps), on: scene.hot === way.to })),
       look: scene.looking, time: reduceMotion ? 0 : now / 1000, sky, day, bus: scene.bus, calm: reduceMotion, smoke: chimneys(street), painter,
       tags: scene.tags.map((tag) => ({ ...tag, age: Math.max(0, (now - tag.born) / 1000) })),

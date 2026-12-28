@@ -27,9 +27,20 @@ export const START = 80;
 export const STALL = 10;
 export const TUNE = { charge: [0.3, 0.7, 1.15, 1.7], next: 0.5, take: 0.4, up: 0.4, wage: 10, late: 3 };
 
-export function createGame({ seats, hours = 12, news = [], random = Math.random }) {
+/**
+ * There are two ways to play. "nine" is one day, and the best street when it shuts. "last" goes on, a day after a day,
+ * until there's one person left: out at once with FLOOR on the slate, or at the end of a second turn running with nothing.
+ * In "last", `hours` is only how fast the rates climb.
+ */
+export const DAY = 12; // rounds from nine till nine, when there's more than one day
+export const FLOOR = -50;
+const RATES = 20;
+const AHEAD = 10; // how far a neighbour looks when there's no end in sight
+
+export function createGame({ seats, mode = "nine", hours = 12, news = [], random = Math.random }) {
   return {
-    seats: seats.map((seat, i) => ({ ...seat, money: START + i * TUNE.late, at: 0, paid: 0, got: 0 })),
+    mode,
+    seats: seats.map((seat, i) => ({ ...seat, money: START + i * TUNE.late, at: 0, paid: 0, got: 0, low: false, out: null })),
     shops: Object.fromEntries(PLACES.filter((p) => p.shop).map((p) => [p.id, { owner: null, level: 0 }])),
     hours,
     hour: 0,
@@ -39,11 +50,20 @@ export function createGame({ seats, hours = 12, news = [], random = Math.random 
     stage: "roll",
     half: false,
     out: {},
+    fell: null,
     random,
     over: false,
   };
 }
-export const newsOf = (g) => g.news[g.hour] ?? {};
+export const newsOf = (g) => g.news[g.hour % g.news.length] ?? {};
+export const isLast = (g) => g.mode === "last";
+export const isIn = (seat) => seat.out === null;
+/** How far through the day it is, 0 at nine in the morning and 1 at nine at night. */
+export const dayOf = (g) => (g.over ? 1 : isLast(g) ? (g.hour % DAY) / DAY : Math.min(1, g.hour / g.hours));
+/** How many rounds it is between one rise in the rates and the next. */
+export const ratesEvery = (g) => (g.hours > 12 ? 3 : 2);
+/** What the clock takes from whoever passes it. There aren't any on the first day. */
+export const ratesAt = (g, hour = g.hour) => (isLast(g) && hour >= DAY ? RATES * (Math.floor((hour - DAY) / ratesEvery(g)) + 1) : 0);
 const index = (id) => PLACES.findIndex((p) => p.id === id);
 /** Shops next door that belong to the same person. The yard, the green and the lanes come between. */
 export function nextDoor(g, id) {
@@ -66,6 +86,8 @@ export const upCost = (g, id, half = g.half) => Math.round(PLACES[index(id)].pri
 export const mine = (g, who) => PLACES.filter((p) => p.shop && g.shops[p.id].owner === who).map((p) => p.id);
 /** What passing the clock pays. */
 export const clockPays = (g, who) => (TUNE.wage + mine(g, who).reduce((sum, id) => sum + takings(g, id), 0)) * (newsOf(g).chimes ? 2 : 1);
+/** What passing the clock comes to, once the rates are paid. Often less than nothing. */
+export const clockGives = (g, who) => clockPays(g, who) - ratesAt(g);
 /** Money, and every shop at what it cost to open. Doing up isn't counted. */
 export const worth = (g, who) => g.seats[who].money + mine(g, who).reduce((sum, id) => sum + PLACES[index(id)].price, 0);
 
@@ -80,17 +102,31 @@ export function ways(g) {
   const set = newsOf(g).short ? [a, b] : [a, b, a + b];
   return [...new Set(set)].sort((x, y) => x - y).map((steps) => ({ steps, to: (g.seats[g.turn].at + steps) % ROUND, passes: g.seats[g.turn].at + steps >= ROUND }));
 }
-/** Goes there, passing the clock if it's on the way. What happened is kept as `out`: { passed, paid, to, stall }. */
+/** Goes there, passing the clock if it's on the way. What happened is kept as `out`: { passed, rates, paid, to, stall }. */
 export function walk(g, steps) {
   const seat = g.seats[g.turn];
   const out = {};
   if (seat.at + steps >= ROUND) {
     out.passed = clockPays(g, g.turn);
     seat.money += out.passed;
+    const rates = ratesAt(g);
+    if (rates) {
+      out.rates = rates;
+      seat.money -= rates;
+    }
   }
   seat.at = (seat.at + steps) % ROUND;
   return (g.out = Object.assign(out, arrive(g)));
 }
+/** What somebody would have after walking there, before any job. */
+export function moneyAfter(g, { to, passes }) {
+  const place = PLACES[to];
+  const { owner } = g.shops[place.id] ?? { owner: null };
+  const pays = owner !== null && owner !== g.turn ? charge(g, place.id) : 0;
+  return g.seats[g.turn].money + (passes ? clockGives(g, g.turn) : 0) + (place.id === "green" ? STALL : 0) - pays;
+}
+/** Whether ending a turn with this much would put them out. */
+export const wouldFall = (g, money, seat = g.seats[g.turn]) => isLast(g) && (money <= FLOOR || (money <= 0 && seat.low));
 /** The bus: off at any shop. It doesn't go past the clock. */
 export function ride(g, id) {
   g.seats[g.turn].at = index(id);
@@ -150,48 +186,76 @@ export function doUp(g, id) {
   g.stage = "done";
   return true;
 }
-/** The next person, and the next hour once everybody's been. True when the street shuts. */
+/** At the end of a turn: out, or warned, or neither. Whoever goes leaves their shops to let. It's kept as `fell`: { seat, why, shops }. */
+function reckon(g) {
+  const seat = g.seats[g.turn];
+  if (!wouldFall(g, seat.money, seat)) {
+    seat.low = isLast(g) && seat.money <= 0;
+    return;
+  }
+  const shops = mine(g, g.turn).map((id) => ({ id, ...g.shops[id] }));
+  g.fell = { seat: g.turn, why: seat.money <= FLOOR ? "slate" : "round", shops };
+  seat.out = g.hour;
+  seat.low = false;
+  for (const { id } of shops) g.shops[id] = { owner: null, level: 0 };
+}
+/** The next person, and the next hour once everybody's been. True when it's all over. */
 export function next(g) {
+  g.fell = null;
+  reckon(g);
   g.half = false;
   g.out = {};
   g.dice = null;
   g.stage = "roll";
-  g.turn += 1;
-  if (g.turn < g.seats.length) return false;
-  g.turn = 0;
-  g.hour += 1;
-  if (g.hour >= g.hours) {
+  const shut = () => {
     g.over = true;
     g.stage = "over";
     return true;
+  };
+  if (isLast(g) && g.seats.filter(isIn).length < 2) {
+    g.turn = g.seats.findIndex(isIn);
+    return shut();
   }
-  const { gift } = newsOf(g);
-  if (gift)
-    g.seats.forEach((seat) => {
-      seat.money += gift;
-    });
+  do {
+    g.turn += 1;
+    if (g.turn < g.seats.length) continue;
+    g.turn = 0;
+    g.hour += 1;
+    if (!isLast(g) && g.hour >= g.hours) return shut();
+    const { gift } = newsOf(g);
+    if (gift)
+      g.seats.filter(isIn).forEach((seat) => {
+        seat.money += gift;
+      });
+  } while (!isIn(g.seats[g.turn]));
+  // Somebody stopping at your shop is as good as passing the clock.
+  if (g.seats[g.turn].money > 0) g.seats[g.turn].low = false;
   return false;
 }
+/** Best first. When it's the last one standing, that's whoever lasted longest. */
 export function standings(g) {
-  return g.seats.map((seat, i) => ({ seat: i, money: seat.money, shops: mine(g, i).length, worth: worth(g, i) })).sort((a, b) => b.worth - a.worth);
+  return g.seats.map((seat, i) => ({ seat: i, money: seat.money, shops: mine(g, i).length, worth: worth(g, i), out: seat.out })).sort((a, b) => (isLast(g) ? (b.out ?? Infinity) - (a.out ?? Infinity) || b.seat - a.seat : b.worth - a.worth));
 }
 
 // How the neighbours play. Each looks at every way to walk and the job at the end of it, and has a leaning.
+// `keep` is what they won't spend below when having nothing would put them out.
 export const LEANINGS = {
-  Joan: { up: 1.15, open: 0.95, door: 1, care: 1, slip: 9 }, // looks after what's already there
-  Amos: { up: 0.7, open: 1.3, door: 0.4, care: 1.3, slip: 14 }, // buys anything with a door
-  Peg: { up: 0.95, open: 1, door: 2, care: 0.7, slip: 11 }, // wants a row
+  Joan: { up: 1.15, open: 0.95, door: 1, care: 1, slip: 9, keep: 15 }, // looks after what's already there
+  Amos: { up: 0.7, open: 1.3, door: 0.4, care: 1.3, slip: 14, keep: 40 }, // buys anything with a door
+  Peg: { up: 0.95, open: 1, door: 2, care: 0.7, slip: 11, keep: 25 }, // wants a row
 };
-const visits = (g) => (g.hours - g.hour) * (g.seats.length - 1) * 0.05;
-const clocks = (g) => (g.hours - g.hour) * 0.33;
+const ahead = (g) => (isLast(g) ? AHEAD : g.hours - g.hour);
+const visits = (g) => ahead(g) * (g.seats.filter(isIn).length - 1) * 0.05;
+const clocks = (g) => ahead(g) * 0.33;
 const earns = (g, id, level, doors) => usual(g, id, level, doors) * (visits(g) + TUNE.take * clocks(g));
 function bestJob(g, who, at, money, lean, half) {
   let best = { value: 0, job: null };
   const place = PLACES[at];
+  const purse = isLast(g) ? money - (lean.keep ?? 15) : money;
   const try_ = (value, job) => {
     if (value > best.value) best = { value, job };
   };
-  if (place.shop && g.shops[place.id].owner === null && priceOf(g, place.id) <= money) {
+  if (place.shop && g.shops[place.id].owner === null && priceOf(g, place.id) <= purse) {
     const near = [at - 1, at + 1].filter((k) => PLACES[k]?.shop && g.shops[PLACES[k].id].owner === who).length;
     try_((earns(g, place.id, 0, near) + PLACES[at].price * 0.25 + near * 8 * lean.door + (PLACES[at].price - priceOf(g, place.id))) * lean.open, { open: place.id });
   }
@@ -199,15 +263,15 @@ function bestJob(g, who, at, money, lean, half) {
     const { level } = g.shops[id];
     if (level >= TOP) continue;
     const cost = upCost(g, id, half === true || half === id);
-    if (cost > money) continue;
+    if (cost > purse) continue;
     const d = nextDoor(g, id);
     try_((earns(g, id, level + 1, d) - earns(g, id, level, d)) * lean.up - cost, { up: id, cost });
   }
   return best;
 }
-function endValue(g, who, at, lean) {
+function endValue(g, who, at, lean, passes = false) {
   const place = PLACES[at];
-  let money = g.seats[who].money;
+  let money = g.seats[who].money + (isLast(g) && passes ? clockGives(g, who) : 0);
   let value = 0;
   let half = place.id === "yard";
   if (place.id === "green") {
@@ -223,14 +287,15 @@ function endValue(g, who, at, lean) {
       value -= c * lean.care * (1 + 1 / g.seats.length);
     }
   }
+  if (wouldFall(g, money, g.seats[who])) value -= 500;
   return { ...bestJob(g, who, at, money, lean, half), base: value };
 }
 /** Which way to walk. */
 export function chooseWay(g, lean = LEANINGS.Joan, slip = lean.slip) {
   let best = null;
   for (const way of ways(g)) {
-    const seen = way.to === 9 ? chooseStop(g, lean, slip).score : (({ value, base }) => value + base)(endValue(g, g.turn, way.to, lean));
-    const score = seen + (way.passes ? clockPays(g, g.turn) : 0) + way.steps * 1.2 + (g.random() - 0.5) * slip * 2;
+    const seen = way.to === 9 ? chooseStop(g, lean, slip).score : (({ value, base }) => value + base)(endValue(g, g.turn, way.to, lean, way.passes));
+    const score = seen + (way.passes ? clockGives(g, g.turn) : 0) + way.steps * 1.2 + (g.random() - 0.5) * slip * 2;
     if (!best || score > best.score) best = { ...way, score };
   }
   return best;
@@ -244,5 +309,18 @@ export function chooseStop(g, lean = LEANINGS.Joan, slip = lean.slip) {
     if (!best || score > best.score) best = { id: place.id, score };
   });
   return best;
+}
+/** The rest of it, played straight through by whoever's left, for when nobody at the table is still in. */
+export function playOut(g) {
+  while (!g.over) {
+    const lean = LEANINGS[g.seats[g.turn].name];
+    if (g.stage === "roll") roll(g);
+    if (g.stage === "walk") walk(g, chooseWay(g, lean).steps);
+    if (g.stage === "bus") ride(g, chooseStop(g, lean).id);
+    const job = g.stage === "job" ? chooseJob(g, lean) : null;
+    if (job?.open) openShop(g);
+    else if (job?.up) doUp(g, job.up);
+    next(g);
+  }
 }
 export const chooseJob = (g, lean = LEANINGS.Joan) => bestJob(g, g.turn, g.seats[g.turn].at, g.seats[g.turn].money, lean, g.half).job;

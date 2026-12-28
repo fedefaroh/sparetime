@@ -3,7 +3,7 @@ import { Light } from "./night-drive-light.js";
 import { athlete, LOOKS } from "./sports-ground-athletes.js";
 import { limb, speck, mix } from "./sports-ground-people.js";
 import { cat } from "./sports-ground-oval.js";
-import { PLACES, ROUND, nextDoor } from "./high-street-rules.js";
+import { PLACES, ROUND, nextDoor, ratesAt } from "./high-street-rules.js";
 import { wideOf, write } from "./high-street-letters.js";
 export const WIDE = 640,
   HIGH = 330;
@@ -699,6 +699,20 @@ function tower(p, x, base, hourAt, dark, glow) {
     q.glow(x, base - 124, 30, 0.35 * dark);
   });
 }
+/** What the clock takes, on a board under the dial. Nothing until there are rates to pay. */
+function board(p, x, rates, dark, glow) {
+  if (!rates) return;
+  const words = `£${rates}`;
+  const wide = wideOf(words, 1) + 8;
+  const left = Math.round(x - wide / 2);
+  const put = (q) => {
+    q.rect(left - 1, 119, wide + 2, 15, 0.04);
+    q.rect(left, 120, wide, 13, 0.97);
+    write(q, left + 4, 123, words, 0.04, 1);
+  };
+  put(p);
+  if (dark > 0.4) glow.push(put);
+}
 function shelter(p, x, base, dark, glow) {
   p.rect(x - 21, base - 42, 42, 4, 0.3);
   p.rect(x - 22, base - 44, 44, 3, 0.8);
@@ -824,6 +838,7 @@ export function drawTown(g, day, sky = "clear", shut = () => false) {
   yard(p, Math.round(spot(4).x - 32), BACK, dark, glow);
   green(p, Math.round(spot(13).x - 32), FRONT, dark, glow);
   tower(p, 26, 222, 9 + day * 12, dark, glow);
+  board(p, 26, ratesAt(g), dark, glow);
   shelter(p, 614, 222, dark, glow);
   // Next door to each other: a string of lamps across the join.
   PLACES.forEach((place, i) => {
@@ -905,7 +920,7 @@ export function drawTown(g, day, sky = "clear", shut = () => false) {
 }
 
 const WALKERS = ["Ottoline", "Finlay", "Bea", "Clement", "Dot"];
-/** Whoever's about, on top of a town already drawn. `people`: [{ seat, name, far, moving, turn }], `ways`: [{ at, label, on }]. */
+/** Whoever's about, on top of a town already drawn. `people`: [{ seat, name, far, moving, turn, out }], `ways`: [{ at, label, on }]. */
 export function drawPeople(p, { people, ways = [], look = null, time = 0, sky = "clear", day = 0, bus = null, calm = false, smoke = [], tags = [], painter = null }) {
   const lit = mix(1, 0.62, ease(0.42, 0.95, day));
   const all = [];
@@ -929,7 +944,14 @@ export function drawPeople(p, { people, ways = [], look = null, time = 0, sky = 
       },
     });
   if (bus !== null) all.push({ y: 179, draw: () => drawBus(p, bus, 181) });
+  // Whoever's out sits the rest of it out on the green, with the flask.
+  const gone = people.filter((who) => who.out);
+  gone.forEach((who, i) => {
+    const x = spot(13).x - 24 + i * 15;
+    all.push({ y: FRONT + 3, draw: () => person(p, x, FRONT + 3, 31, who.name, i & 1 ? -1 : 1, 0, 0, Math.max(0.8, lit), "front") });
+  });
   const here = {};
+  people = people.filter((who) => !who.out);
   people.forEach((who) => {
     const k = Math.round(who.far * 100);
     (here[k] ??= []).push(who.seat);
