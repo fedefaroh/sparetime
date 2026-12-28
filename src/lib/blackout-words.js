@@ -29,6 +29,7 @@ export function nearOf(w, touching) {
   if (w.reload) return "Reloading";
   const { kind, ammo } = held(w);
   if (ammo <= GUNS[kind].mag * 0.25) return touching ? `Press ${load}` : `${load} to reload`;
+  if (w.place.unlit && !w.torched && !w.near && w.shine < 0.06) return touching ? "Torch lights the way" : "F for your torch";
   return w.near ? `${touching ? "Use" : "E"} to swap your ${GUNS[kind].name.toLowerCase()} for the ${GUNS[w.near.kind].name.toLowerCase()}` : "";
 }
 

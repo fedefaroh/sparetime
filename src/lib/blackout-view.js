@@ -1,6 +1,7 @@
 // Draws Blackout: the place, the people and your gun in real light and shadow, brought down to a few greys.
 import * as T from "three";
 import { buildOrchard } from "./blackout-grove.js";
+import { buildHotel } from "./blackout-rooms.js";
 import { buildTown } from "./blackout-town.js";
 import { folk } from "./blackout-folk.js";
 import { MADE } from "./blackout-guns.js";
@@ -11,7 +12,7 @@ const grey = (v) => new T.Color(v, v, v), mat = (v, more) => new T.MeshLambertMa
 const cube = new T.BoxGeometry(1, 1, 1);
 const block = (parent, m, x, y, z, w, h, d) => { const b = new T.Mesh(cube, m); b.position.set(x, y, z); b.scale.set(w, h, d); b.castShadow = b.receiveShadow = true; parent.add(b); return b; };
 
-const BUILD = { street: buildTown, orchard: buildOrchard };
+const BUILD = { street: buildTown, orchard: buildOrchard, hotel: buildHotel };
 
 export function createView(canvas, w0) {
   const { id, LAMPS, rise } = w0.place;
@@ -109,6 +110,11 @@ export function createView(canvas, w0) {
       if (w.back) { // up over the yard, to see it all wake
         const t = min(1, max(0, (w.time - w.back - 0.7) / 3.6)), up = calm ? (t > 0.1 ? 1 : 0) : t * t * (3 - 2 * t); cam.position.set(ex * (1 - up), ey + (rise.y - ey) * (rise.late ? up ** 3 : up), ez + (rise.z - ez) * up); cam.rotation.set(w.pitch * (1 - up) - 0.02 * up, calm && up ? PI : w.yaw, 0);
       }
+      let fade = 1;
+      if (w.back && rise.cut) { // too far in to go up and look, so it's seen from outside
+        const t = w.time - w.back; fade = t < rise.cut ? min(1, (rise.cut - t) / 0.3) : min(1, (t - rise.cut) / 0.5);
+        cam.position.set(ex, ey, ez); cam.rotation.set(w.pitch, w.yaw, 0); if (t >= rise.cut) { cam.position.set(rise.x, rise.y, rise.z); cam.rotation.set(0.1, rise.yaw, 0); }
+      }
       cam.fov = 74 - 24 * w.aim * w.aim * (3 - 2 * w.aim) + (calm ? 0 : w.run * 5); cam.updateProjectionMatrix();
       // Lamps. One of them has its shadows done again each time, so people cross the light.
       turnOf = (turnOf + 1) % lamps.length;
@@ -131,9 +137,9 @@ export function createView(canvas, w0) {
       for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i]; b.life -= dt; if (b.soft) { b.m.scale.setScalar(0.03 + (0.9 - b.life) * 0.07); b.v[0] *= 0.97; b.v[2] *= 0.97; } else b.v[1] -= 9 * dt; b.m.position.x += b.v[0] * dt; b.m.position.y = max(0.02, b.m.position.y + b.v[1] * dt); b.m.position.z += b.v[2] * dt; if (b.life <= 0) { scene.remove(b.m); spare.push(b.m); bits.splice(i, 1); } }
       for (let i = lines.length - 1; i >= 0; i--) { const l = lines[i]; l.t += dt * 160; l.m.visible = true; if (l.t > l.d) { scene.remove(l.m); spare.push(l.m); l.m.rotation.set(0, 0, 0); lines.splice(i, 1); } else l.m.position.lerpVectors(l.a, l.b, min(1, (l.t + l.long / 2) / l.d)); }
       const since = w.morning ? w.power : w.back, back = since ? w.time - since : 0, dawn = w.morning ? min(1, max(0, (w.time / HOUR - 4.5) / 1.6)) ** 1.5 : 0;
-      const when = w.morning ? w.time / HOUR : 20.87 + (back > 1 ? (back - 1) * 0.02 : 0); town.day.material.opacity = dawn; town.day.visible = dawn > 0; town.moonFace.visible = dawn < 0.35; scene.fog.color.setScalar(max(haze, dawn * 0.3)); town.wake({ back, when, calm }); // ten to nine, when it all went off
+      const when = w.morning ? w.time / HOUR : 20.87 + (back > 1 ? (back - 1) * 0.02 : 0); town.day.material.opacity = dawn; town.day.visible = dawn > 0; town.moonFace.visible = dawn < 0.35; scene.fog.color.setScalar(max(haze, dawn * 0.3)); town.wake({ back, when, calm }); town.tick?.(w, dt, calm); // ten to nine, when it all went off
       { const p = w.pulling ? w.pulling.pull / PULL : 0; town.lever.rotation.x = 0.35 - (since ? 1 - p * p : w.use * w.use) * 2.5; }
-      home.intensity = min(w.morning ? 0.5 : 0.9, max(0, back - 0.6) * 0.28) + dawn * 0.9; home.position.set(-6, 20 - dawn * 9, 14 + dawn * 22); night.intensity = 0.12 + min(w.morning ? 0.2 : 0.3, max(0, back - 0.6) * 0.1) + dawn * 0.45;
+      home.intensity = min(w.morning ? 0.5 : 0.9, max(0, back - 0.6) * 0.28) + dawn * 0.9; home.position.set(-6, 20 - dawn * 9, 14 + dawn * 22); night.intensity = (town.dim ?? 0.12) + min(w.morning ? 0.2 : 0.3, max(0, back - 0.6) * 0.1) + dawn * 0.45;
       // The gun: out to one side, up to your eye, down when you run, and off to the side to load.
       const quick = 1 - exp(-dt * 12);
       handX += (max(-1, min(1, (lastYaw - w.yaw) * 14)) - handX) * quick; handY += (max(-1, min(1, (w.pitch - lastPitch) * 14)) - handY) * quick; lastYaw = w.yaw; lastPitch = w.pitch;
@@ -152,7 +158,7 @@ export function createView(canvas, w0) {
       for (const one of lying) { for (const [name, g] of Object.entries(one.kinds)) g.visible = name === one.l.kind; one.mark.position.set(one.l.x, one.l.y + 0.42, one.l.z); one.mark.rotation.y = calm ? 0 : w.time * 1.5; one.mark.visible = !w.back; }
       const on = w.shine ?? 0.05; ownNight.intensity = 0.24 + min(0.5, on * 0.4); ownLight.intensity = 0.55 + min(1, on) * 1.6; ownFlash.intensity = calm ? 0 : glow * 0.55;
       ownCam.fov = 56 - 14 * a; ownCam.updateProjectionMatrix();
-      post.uniforms.hurt.value = w.state === "down" ? 1.5 : max(0, 1 - w.hp / 100) ** 0.8; post.uniforms.up.value = w.state === "down" ? 0.5 : 1;
+      post.uniforms.hurt.value = w.state === "down" ? 1.5 : max(0, 1 - w.hp / 100) ** 0.8; post.uniforms.up.value = (w.state === "down" ? 0.5 : 1) * fade;
       town.round.position.set(cam.position.x, 0, cam.position.z);
       if (town.ground) {
         under.position.set(cam.position.x, -cam.position.y, cam.position.z); under.rotation.set(-cam.rotation.x, cam.rotation.y, -cam.rotation.z); under.fov = cam.fov; under.aspect = cam.aspect; under.updateProjectionMatrix();

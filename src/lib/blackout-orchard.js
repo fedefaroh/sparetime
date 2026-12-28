@@ -94,7 +94,7 @@ export const ORCHARD = {
   id: "orchard", name: "the orchard", START, SWITCH, STARTS, CREW, LAMPS, LOOSE, boxes,
   parts: [99, -37, -78],
   grid: { x: -28, z: -113, wide: 56, deep: 114 }, inside: (x, z) => Math.abs(x) <= EDGE - 0.1 && z <= -0.3 && z >= NORTH, most: 20000, sky: 0.17, // nothing overhead but twigs and the moon
-  flank: { x: 22, z: -3 }, see: "There! In the trees!",
+  flank: { x: 22, z: -3 }, see: "There! In the trees!", floor: (x, z) => (z < -99.6 || Math.abs(x) < 1.1 ? "stone" : "grass"),
   rise: { y: 4.6, z: -90, late: true },
   words: {
     go: "Go up through the trees to the pump house.", near: "The switch is in the pump house, on the back wall.", nearAt: -86,

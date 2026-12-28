@@ -98,7 +98,15 @@ export function blackoutSound(e, w) {
     noise(now, 0.1, 620, 0.12 + e.hard * 0.25);
     tone(now, 0.09, 90, 48, 0.12 + e.hard * 0.3);
   } else if (e.type === "step") {
-    if (e.loud) noise(now, 0.07, e.loud > 8 ? 900 : 620, e.loud > 8 ? 0.2 : 0.11);
+    const on = w.place.floor?.(w.x, w.z) ?? "stone";
+    if (e.loud && on === "grass") noise(now, 0.11, e.loud > 8 ? 2100 : 1700, e.loud > 8 ? 0.1 : 0.055, 0, "bandpass");
+    else if (e.loud) noise(now, on === "carpet" ? 0.05 : 0.07, (e.loud > 8 ? 900 : 620) * (on === "carpet" ? 0.55 : 1), e.loud > 8 ? 0.2 : 0.11);
+  } else if (e.type === "door") {
+    const pan = side(e.x, e.z);
+    const level = 1 / (1 + Math.hypot(e.x - w.x, e.z - w.z) * 0.12);
+    click(now, 0.2 * level, 900, pan);
+    if (e.loud) tone(now, 0.12, 120, 60, 0.6 * level, pan);
+    else tone(now + 0.03, 0.22, 310, 240, 0.035 * level, pan, "triangle");
   } else if (e.type === "hit") click(now + 0.02, 0.4, 1500);
   else if (e.type === "down") {
     click(now + 0.02, 0.5, 1900);
