@@ -1,5 +1,6 @@
 // Draws Blackout: the place, the people and your gun in real light and shadow, brought down to a few greys.
 import * as T from "three";
+import { buildAirfield } from "./blackout-field.js";
 import { buildOrchard } from "./blackout-grove.js";
 import { buildHotel } from "./blackout-rooms.js";
 import { buildTown } from "./blackout-town.js";
@@ -12,7 +13,7 @@ const grey = (v) => new T.Color(v, v, v), mat = (v, more) => new T.MeshLambertMa
 const cube = new T.BoxGeometry(1, 1, 1);
 const block = (parent, m, x, y, z, w, h, d) => { const b = new T.Mesh(cube, m); b.position.set(x, y, z); b.scale.set(w, h, d); b.castShadow = b.receiveShadow = true; parent.add(b); return b; };
 
-const BUILD = { street: buildTown, orchard: buildOrchard, hotel: buildHotel };
+const BUILD = { street: buildTown, orchard: buildOrchard, hotel: buildHotel, airfield: buildAirfield };
 
 export function createView(canvas, w0) {
   const { id, LAMPS, rise } = w0.place;
@@ -108,7 +109,7 @@ export function createView(canvas, w0) {
       cam.position.set(ex, ey + Math.abs(sin(step)) * 0.035 * sway * (w.ground ? 1 : 0) - dipT * 0.13 - min(fell * 1.1, w.tall - 0.4), ez);
       cam.rotation.set(w.pitch + w.kick + (calm ? 0 : (Math.random() - 0.5) * shake * 0.012), w.yaw + w.twist, -w.lean * 0.11 + sin(step) * 0.004 * sway + (calm ? 0 : fell * 0.6));
       if (w.back) { // up over the yard, to see it all wake
-        const t = min(1, max(0, (w.time - w.back - 0.7) / 3.6)), up = calm ? (t > 0.1 ? 1 : 0) : t * t * (3 - 2 * t); cam.position.set(ex * (1 - up), ey + (rise.y - ey) * (rise.late ? up ** 3 : up), ez + (rise.z - ez) * up); cam.rotation.set(w.pitch * (1 - up) - 0.02 * up, calm && up ? PI : w.yaw, 0);
+        const t = min(1, max(0, (w.time - w.back - 0.7) / 3.6)), up = calm ? (t > 0.1 ? 1 : 0) : t * t * (3 - 2 * t); cam.position.set(ex * (1 - up), ey + (rise.y - ey) * (rise.late ? up ** 3 : up), ez + (rise.z - ez) * up); cam.rotation.set(w.pitch * (1 - up) - (rise.look ?? 0.02) * up, calm && up ? PI : w.yaw, 0);
       }
       let fade = 1;
       if (w.back && rise.cut) { // too far in to go up and look, so it's seen from outside

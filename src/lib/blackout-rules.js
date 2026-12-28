@@ -1,4 +1,5 @@
 // Blackout: moving, shooting, light, and what the crew do about you. No drawing in here.
+import { AIRFIELD } from "./blackout-airfield.js";
 import { HOTEL } from "./blackout-hotel.js";
 import { ORCHARD } from "./blackout-orchard.js";
 import { STREET } from "./blackout-street.js";
@@ -32,7 +33,7 @@ const SAYS = {
 export function cast(x, y, z, dx, dy, dz, far, low = 0) {
   let best = null;
   for (const b of boxes) {
-    if (b.y1 <= low || b.open) continue;
+    if (b.y1 <= low || b.open || b.wire) continue;
     let t0 = 0, t1 = best ? best.t : far, n = 0;
     const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9);
     let a = (b.x0 - x) * ix, c = (b.x1 - x) * ix; if (a > c) [a, c] = [c, a]; if (a > t0) { t0 = a; n = 1; } if (c < t1) t1 = c; if (t0 > t1) continue;
@@ -150,7 +151,7 @@ function shove(w, who, near, loud) {
   });
 }
 /** The places there are, by name. */
-export const MAPS = { street: STREET, orchard: ORCHARD, hotel: HOTEL };
+export const MAPS = { street: STREET, orchard: ORCHARD, hotel: HOTEL, airfield: AIRFIELD };
 export function createNight({ random = Math.random, hard = "fair", place: id = "street" } = {}) {
   const place = MAPS[id], { START, LOOSE, LAMPS, CREW } = place;
   visit(place);
@@ -346,7 +347,7 @@ export function step(w, i, dt) {
   for (const e of w.crew) crew(w, e, dt, ex, ey, ez);
   // Getting on: doorways, and the switch.
   for (let k = STARTS.length - 1; k > w.from; k--) if (w.z < STARTS[k].z - 1) { w.from = k; w.events.push({ type: "reached" }); break; }
-  w.atSwitch = !w.back && hypot(w.x - SWITCH.x, w.z - SWITCH.z) < 1.9;
+  w.atSwitch = !w.back && hypot(w.x - SWITCH.x, w.z - SWITCH.z) < 1.9 && (SWITCH.y < 3 || w.y > SWITCH.y - 2); // not from the floor below
   if (w.morning) { night(w, dt, i); return; }
   w.busy = w.crew.some((e) => !e.dead && e.state === "fight" && hypot(e.x - w.x, e.z - w.z) < 40); // not while you're being shot at
   if (w.atSwitch && i.use && !w.busy) { w.use += dt / 1.2; if (w.use >= 1) { w.back = w.time; w.state = "done"; w.events.push({ type: "power" }); for (const e of w.crew) if (!e.dead) e.state = "gone"; } } else w.use = max(0, w.use - dt * 2);

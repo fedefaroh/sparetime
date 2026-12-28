@@ -1,0 +1,111 @@
+// The airfield with the power off, in plain boxes. x runs along the runway, z runs north (minus), y is up. Metres.
+export const boxes = [];   // solid: they stop people and shots. A `wire` one only stops people
+const box = (x0, x1, y0, y1, z0, z1, tone = 0.4, kind = "", more) => { const b = { x0: Math.min(x0, x1), x1: Math.max(x0, x1), y0, y1, z0: Math.min(z0, z1), z1: Math.max(z0, z1), tone, kind, ...more }; boxes.push(b); return b; };
+export const EDGE = 34, NORTH = -126;
+export const START = { x: 0, z: -2.2, yaw: 0 };
+/** The runway, across the middle, and the last thing you do: up in the tower, looking down on it. */
+export const RUNWAY = { z0: -70, z1: -54 };
+export const SWITCH = { x: 0, y: 5.1, z: -110.55 };
+
+// The fence, and the gate you came in by. Where the runway goes out through it they've pulled wire across.
+const wire = (x0, x1, z0, z1, high = 2.4, kind = "fence") => box(x0, x1, 0, high, z0, z1, 0.3, kind, { wire: true });
+for (const s of [-1, 1]) { wire(s * EDGE, s * (EDGE + 0.1), -53, 0); wire(s * EDGE, s * (EDGE + 0.1), NORTH, -71); wire(s * EDGE, s * (EDGE + 0.9), -71, -53, 2.4, "coil"); wire(s * 2, s * EDGE, 0, 0.1); }
+wire(-2, 2, 0.1, 0.2, 2.2, "gate"); wire(-EDGE, EDGE, NORTH - 0.1, NORTH);
+
+/** A hangar, open at one end, with a small door in one side. `open` is which way it faces: 1 south, -1 north. */
+const T = 0.15;
+export const HANGARS = [{ x0: -30, x1: -11, z0: -34, z1: -13, open: -1, side: 1, at: -19, number: 1 }, { x0: 11, x1: 30, z0: -106, z1: -85, open: 1, side: -1, at: -101, number: 2 }];
+export const EAVES = 5.4, WAY = 6.6, OVER = 4.6; // the walls, half the big doorway, and the top of it
+for (const { x0, x1, z0, z1, open, side, at } of HANGARS) {
+  const wall = (a, b, c, d, y0 = 0, y1 = EAVES) => box(a, b, y0, y1, c, d, 0.42, "tin"), mid = (x0 + x1) / 2, face = open > 0 ? z1 : z0, back = open > 0 ? z0 : z1, sx = side > 0 ? x1 : x0, plain = side > 0 ? x0 : x1;
+  wall(x0, x1, back - T, back + T); wall(plain - T, plain + T, z0, z1);
+  wall(sx - T, sx + T, z0, at - 0.8); wall(sx - T, sx + T, at + 0.8, z1); wall(sx - T, sx + T, at - 0.8, at + 0.8, 2.3);
+  wall(x0, mid - WAY, face - T, face + T); wall(mid + WAY, x1, face - T, face + T); wall(mid - WAY, mid + WAY, face - T, face + T, OVER);
+  box(x0 - 0.2, x1 + 0.2, EAVES, EAVES + 0.2, z0 - 0.2, z1 + 0.2, 0.3, "ceiling");
+}
+
+/** The small aeroplanes, one in each hangar: high wings, so you can walk under them. `way` is where the nose points. */
+export const LIGHT = [{ x: -20.5, z: -22.6, way: -1 }, { x: 20.5, z: -96, way: 1 }];
+for (const { x, z } of LIGHT) { box(x - 0.55, x + 0.55, 0.3, 1.95, z - 3, z + 3, 0.6, "light"); box(x - 5, x + 5, 2.05, 2.2, z - 0.8, z + 0.8, 0.7, "light"); }
+/** The big one, on the apron, with its nose to the runway. Its wheels are something to get behind, and you can see feet under it. */
+export const BIG = { x: 5, nose: -50.4, tail: -35.6, belly: 1.15, back: 3.65, engines: [-0.6, 10.6] };
+box(3.8, 6.2, 1.15, 3.65, -50, -37, 0.62, "big"); box(-8, 18, 2.35, 2.65, -45.8, -42.8, 0.66, "big"); box(0.8, 9.2, 2.9, 3.05, -37.6, -36, 0.66, "big");
+for (const x of BIG.engines) { box(x - 0.6, x + 0.6, 1.85, 3, -47.6, -43, 0.5, "big"); box(x - 0.32, x + 0.32, 0, 1.15, -45.2, -44.1, 0.1, "wheel"); box(x - 0.08, x + 0.08, 1.15, 1.9, -44.75, -44.55, 0.4, "leg"); }
+box(4.75, 5.25, 0, 1.15, -49, -48.3, 0.1, "wheel");
+/** And one that came down short. */
+export const WRECK = { x: -16.5, z: -61.5 };
+box(-17.3, -15.7, 0, 1.5, -63.4, -60, 0.4, "wreck"); box(-20.6, -17.3, 0, 0.55, -63.2, -61.8, 0.4, "wreck");
+
+// What there is to get behind out in the open, which isn't much.
+const bags = (x0, x1, z0, z1) => box(x0, x1, 0, 1.05, z0, z1, 0.5, "bags"), crates = (x, z, w, d, h = 1.15) => box(x, x + w, 0, h, z, z + d, 0.5, "wood"), drums = (x, z, w, d) => box(x, x + w, 0, 0.98, z, z + d, 0.35, "drums");
+bags(-7.4, -4.4, -52.4, -51.7); bags(6.4, 9.6, -71.9, -71.2); bags(-7.2, -3.8, -74.4, -73.7); bags(24, 24.7, -76.4, -73.2); bags(-27, -23.8, -77.2, -76.5); bags(-2.4, 1, -88.2, -87.5); bags(10.6, 13.4, -81, -80.3); bags(-28.6, -28, -48, -45);
+box(-4.6, -2, 0.35, 1.2, -62.6, -61.4, 0.45, "trolley"); box(1.4, 3.8, 0, 1.3, -63, -61.4, 0.4, "tug"); // the luggage, stopped halfway over
+box(19, 21.4, 0.3, 2.6, -59.6, -53.2, 0.45, "bowser"); box(19.2, 21.2, 0, 0.3, -59.3, -53.6, 0.1, "under");
+drums(23.4, -13.4, 2.4, 1.2); drums(18.4, -21.6, 1.2, 2.4); drums(27.4, -27, 2.4, 1.2); drums(-31.8, -83, 1.2, 2.4); drums(12.4, -34.4, 2.4, 1.2);
+box(12, 12.5, 0, 1.6, -19.4, -11.6, 0.5, "stone"); box(12.5, 17, 0, 1.6, -11.9, -11.4, 0.5, "stone"); // the wall round the fuel
+crates(-5.8, -24.6, 1.2, 1.2); crates(4.4, -28.8, 2.4, 1.2); crates(-13.6, -38.4, 1.2, 1.2); crates(-9, -95.6, 1.2, 1.2); crates(4.6, -97.4, 1.2, 2.4); crates(-15.6, -82.6, 2.4, 1.2); crates(8.4, -104, 1.2, 1.2, 1.7);
+crates(-28.6, -17, 1.2, 1.2, 1.7); crates(-13.8, -31, 1.2, 1.2); crates(12.6, -89.4, 1.2, 1.2); crates(26.8, -104.4, 2.4, 1.2, 1.7);
+box(-29.6, -28.6, 0, 0.95, -28.6, -23.4, 0.5, "bench"); box(28.6, 29.6, 0, 0.95, -99, -93.6, 0.5, "bench");
+box(-5.3, -4.9, 0, 1.15, -5.15, -4.75, 0.5, "post"); // the barrier
+/** The hut by the gate. */
+export const HUT = { x0: 5.4, x1: 9.4, z0: -9.6, z1: -5.6 };
+{ const { x0, x1, z0, z1 } = HUT, w = (a, b, c, d, y0 = 0, y1 = 2.5) => box(a, b, y0, y1, c, d, 0.5, "plank");
+  w(x0, x1, z0, z0 + 0.15, 0, 1); w(x0, x1, z0, z0 + 0.15, 2, 2.5); w(x1 - 0.15, x1, z0, z1); w(x0, x1, z1 - 0.15, z1); w(x0, x0 + 0.15, z0, -8.3); w(x0, x0 + 0.15, -7, z1); w(x0, x0 + 0.15, -8.3, -7, 2.15);
+  box(x0 - 0.2, x1 + 0.2, 2.5, 2.65, z0 - 0.2, z1 + 0.2, 0.3, "ceiling"); box(8.2, 9.2, 0, 0.9, -9, -6.6, 0.5, "table"); }
+/** The fire shed, open along the front, with the engine in it. */
+export const SHED = { x0: -31, x1: -21, z0: -101, z1: -93 };
+{ const { x0, x1, z0, z1 } = SHED, w = (a, b, c, d) => box(a, b, 0, 3.4, c, d, 0.42, "brick");
+  w(x0, x1, z0, z0 + 0.25); w(x0, x0 + 0.25, z0, z1); w(x1 - 0.25, x1, z0, -98.4); w(x1 - 0.25, x1, -96.8, z1); w(-26.2, -25.8, z1 - 0.4, z1);
+  box(x0 - 0.2, x1 + 0.2, 3.4, 3.6, z0 - 0.2, z1 + 0.2, 0.3, "ceiling"); box(-29.8, -27.6, 0.3, 2.3, -99.8, -94.4, 0.4, "engine"); box(-29.6, -27.8, 0, 0.3, -99.6, -94.6, 0.1, "under"); }
+
+/** The tower. In at the bottom, up the stairs along the back, and the switch is on the desk under the big windows. */
+export const TOWER = { x: 4, front: -110, back: -118, floor: 3.8, sill: 4.75, head: 6.15, top: 6.6 };
+{ const { x, front, back, floor, sill, head, top } = TOWER, t = 0.25, w = (a, b, c, d, y0, y1) => box(a, b, y0, y1, c, d, 0.75, "tower");
+  w(-x, 1, front - t, front, 0, sill); w(2.4, x, front - t, front, 0, sill); w(1, 2.4, front - t, front, 2.3, sill); // the front door
+  w(-x, x, back, back + t, 0, sill); w(x - t, x, back + t, front - t, 0, sill);
+  w(-x, -x + t, back + t, -114.4, 0, sill); w(-x, -x + t, -113, front - t, 0, sill); w(-x, -x + t, -114.4, -113, 2.3, sill); // and one at the side
+  for (const a of [-1, 1]) for (const c of [front - t, back]) w(a * x, a * (x - t), c, c + t, sill, head);
+  w(-x, x, back, front, head, top); box(-x - 0.5, x + 0.5, top, top + 0.2, back - 0.5, front + 0.5, 0.35, "ceiling");
+  box(-x + t, x - t, floor - 0.2, floor, -116.35, front - t, 0.4, "floor"); box(-x + t, -2.8, floor - 0.2, floor, back + t, -116.35, 0.4, "floor");
+  box(-2.8, x - t, floor, floor + 0.95, -116.4, -116.3, 0.3, "rail");
+  for (let i = 0; i < 19; i++) box(2.9 - (i + 1) * 0.3, 2.9 - i * 0.3, 0, (i + 1) * 0.2, back + t, -116.35, 0.45, "stair");
+  box(-2.6, 2.6, floor, floor + 0.85, -110.95, front - t, 0.4, "desk"); box(-3.4, -2, 0, 0.9, -112, -110.6, 0.5, "table"); }
+
+/** The crew's lamps. Each can be shot out. `hang` is how high up it's hung from; the rest stand on legs. */
+export const LAMPS = [[-2.6, 2.5, -15, 12], [-20.5, 4.1, -28.6, 14, EAVES], [0.6, 2.5, -40, 12], [15, 2.5, -64.6, 13], [20.5, 4.1, -90, 14, EAVES], [-5.6, 2.5, -104, 12], [2.4, 5.9, -114, 9, 6.6]].map(([x, y, z, r, hang]) => ({ x, y, z, r, hang }));
+/** Where the crew are, and what they're like. `to` is the other end of a walk. */
+export const CREW = [
+  { kind: "lamp", x: 3, z: -20, to: [-7, -18], part: 0 },
+  { kind: "steady", x: -18, z: -30, part: 0 },
+  { kind: "rush", x: 21, z: -29, to: [21, -17], part: 0 },
+  { kind: "round", x: -26, z: -20, part: 0 },
+  { kind: "steady", x: -2, z: -42, to: [-2, -49], part: 1 },
+  { kind: "steady", x: 13, z: -60, to: [24, -63], part: 1 },
+  { kind: "rush", x: -24, z: -56, to: [-12, -67], part: 1 },
+  { kind: "steady", x: -2, z: -76, to: [8, -75], part: 1 },
+  { kind: "round", x: 27, z: -79, part: 1 },
+  { kind: "steady", x: -20, z: -73.6, part: 1 },
+  { kind: "steady", x: 17, z: -88.4, part: 2 },
+  { kind: "rush", x: 25, z: -92, part: 2 },
+  { kind: "steady", x: 9.4, z: -94, to: [9.4, -84], part: 2 },
+  { kind: "round", x: -23.4, z: -92, to: [-14, -88], part: 2 },
+  { kind: "steady", x: -3, z: -100, to: [5, -102], part: 2 },
+  { kind: "steady", x: 1.6, z: -113.4, part: 2 },
+];
+/** Guns lying about: one on the table in the hut, one on the bench in the second hangar. */
+export const LOOSE = [{ kind: "shotgun", x: 8.6, y: 0.95, z: -7.6 }, { kind: "smg", x: 28.9, y: 1, z: -96 }];
+/** Places to start again from, once you've got that far. */
+export const STARTS = [START, { x: -9.4, z: -32, yaw: 0 }, { x: -31, z: -50, yaw: 0 }, { x: -12, z: -84.4, yaw: 0 }];
+
+/** Everything the rules, the picture and the words need to know about being here. */
+export const AIRFIELD = {
+  id: "airfield", name: "the airfield", START, SWITCH, STARTS, CREW, LAMPS, LOOSE, boxes,
+  parts: [99, -35, -79],
+  grid: { x: -35, z: -127, wide: 70, deep: 128 }, inside: (x, z) => Math.abs(x) <= EDGE - 0.3 && z <= -0.3 && z >= NORTH + 0.3, most: 26000, sky: 0.19, // nothing overhead at all
+  flank: { x: 30, z: -3 }, see: "There! Out in the open!", floor: (x, z) => (z < -34 && z > -84 ? "stone" : HANGARS.some((h) => x > h.x0 && x < h.x1 && z > h.z0 && z < h.z1) || (Math.abs(x) < 4.6 && (z < -84 || z > -34)) ? "stone" : "grass"),
+  rise: { y: 19, z: -101, late: true, look: 0.3 }, // out through the window, and up to look down on it
+  words: {
+    go: "Get across the runway to the control tower.", near: "The switch is at the top of the control tower, up the stairs.", nearAt: -80,
+    safe: "the last safe spot you got to", waits: "Nothing’s taking off just yet.", title: "The airfield has its lights back", text: "The runway’s lit, and somebody up there is waggling their wings.",
+  },
+};
