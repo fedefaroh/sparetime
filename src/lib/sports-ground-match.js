@@ -11,14 +11,14 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const row = (z) => TOP + (z + WIDE / 2) * S * K;
 const col = (x) => (x + LONG / 2 + SIDE) * S;
 const FULL = Math.round((LONG + SIDE * 2) * S);
-const [LAMPS, HOUSE, BEACON] = [[196, 884], 452, 168];
+const [LAMPS, HOUSE] = [[196, 884], 452];
+export const [SKYLINE, BEACON, MAST] = [118, 168, 598]; // the row the valley comes down to, and where its two lamps are
 /** What sort of evening it is. It only changes how things look, never how they play. */
 export const EVENINGS = ["clear", "rain", "mist"];
 export const eveningOf = (chance) => (chance < 0.5 ? "clear" : chance < 0.75 ? "rain" : "mist");
 
 // The valley, which is a long way off and so moves less as you follow the ball.
-function valley(evening, late) {
-  const w = Math.round(FULL * 0.86);
+export function valley(evening, late, w = Math.round(FULL * 0.86)) {
   const p = new Light(w, TOP);
   const dull = evening === "clear" ? 1 : evening === "rain" ? 0.4 : 0.6;
   // The last of the light goes during the first half.
@@ -41,8 +41,7 @@ function valley(evening, late) {
   for (let i = 0; i < 46; i += 1) { const [x, y] = [280 + speck(i, 7) * (w - 280), 66 + speck(i, 8) * 22]; if (speck(i, 9) < (late ? 0.95 : 0.6)) { p.rect(x, y, 2, 2, 0.75); p.glow(x, y, 5, 0.12); } }
   return p;
 }
-function clubhouse(p) {
-  const x = HOUSE;
+export function clubhouse(p, x = HOUSE) {
   p.shape([[x - 12, 52], [x + 188, 52], [x + 170, 28], [x + 6, 28]], (c, r) => 0.1 + (r % 4 === 0 ? 0.035 : 0) + (speck(c >> 2, r >> 2) - 0.5) * 0.02);
   p.rect(x, 52, 176, 52, (c) => 0.19 + (c % 7 === 0 ? -0.05 : 0)); p.rect(x - 12, 51, 200, 2, 0.34);
   // The clock over the door, with its own little roof, and a chimney with somebody's kettle under it.
@@ -133,7 +132,7 @@ function backdrop(p, scene, from, g, still) {
   for (let k = 4; k < long; k += 1) { const x = Math.round(bx + way * k); if (x < 0 || x >= w) continue; const half = 1 + k * 0.045; const tone = 0.2 * (1 - k / long) * Math.abs(turn); for (let y = Math.max(0, Math.round(41 - half)); y < Math.min(78, 41 + half); y += 1) if (open(x, y)) p.level[y * w + x] += tone; }
   if (bx > -30 && bx < w + 30) p.glow(bx, 41, 12 + 10 * (1 - Math.abs(turn)), 0.35 + 0.4 * (1 - Math.abs(turn)), 78);
   // The mast's lamp, slowly on and off, and the kettle.
-  const mast = 598 - off;
+  const mast = MAST - off;
   if (Math.floor(time / 60) % 3) { p.set(mast, 11, 1); p.glow(mast, 11, 8, 0.4); }
   for (let i = 0; i < 5; i += 1) { const t = ((time / 200 + i / 5) % 1); p.glow(HOUSE + 146 - from + Math.sin(t * 5 + i) * 5 * t + t * 8, 15 - t * 24, 3 + t * 6, 0.16 * (1 - t)); }
   // The clubhouse clock shows how much of the half has gone.
@@ -185,7 +184,8 @@ const post = (p, goal, side) => {
   else { limb(p, x, near, x, near - tall, 4, 1); p.rect(x + 1, near - tall, 1, tall, 0.72); }
 };
 /** One shadow for each lamp. The two in front are fainter. */
-function shade(p, x, y, long, much, wide = 1) {
+/** The four faint shadows somebody has under floodlights. */
+export function shade(p, x, y, long, much, wide = 1) {
   for (const [dx, dy, dark] of [[-0.62, 0.2, 1], [0.62, 0.2, 1], [-0.5, -0.15, 0.55], [0.5, -0.15, 0.55]]) {
     const steps = Math.ceil(long * 0.75);
     for (let i = 0; i < steps; i += 1) {

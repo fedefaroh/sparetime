@@ -216,6 +216,32 @@ export function courseSound(moment) {
   } else if (moment === "hum") [196, 220, 246.9, 196].forEach((pitch, i) => note(pitch, { after: i * 0.3, length: 0.34, level: 0.016 })); // Edie, before a swing
 }
 
+/** The one thing to hear in this step of the track, or null: Hal's bell as it swings, whoever's first through the tape, and otherwise you, your feet and your breath. */
+export function trackMoment(heard) {
+  const happened = (what) => heard.some((one) => one.what === what);
+  if (heard.some(({ what, first }) => what === "home" && first)) return "tape";
+  if (["smooth", "hand", "late"].some(happened)) return "baton";
+  if (heard.some(({ what, left }) => what === "breath" && left < 0.5)) return "breath";
+  return ["ding", "clip", "set", "go", "land", "foot"].find(happened) ?? null;
+}
+/** Track at the Sports Ground. */
+export function trackSound(moment) {
+  if (moment === "foot") rustle({ length: 0.028, pitch: 380, sharp: 1.1, level: 0.05, fade: 6 }); // cinders
+  else if (moment === "land") rustle({ length: 0.05, pitch: 250, sharp: 1, level: 0.12, fade: 5 });
+  else if (moment === "breath") stroke({ length: 0.24, pitch: 1100, to: 640, level: 0.03, soft: true });
+  else if (moment === "ding") [1568, 4215].forEach((pitch, over) => note(pitch, { length: over ? 0.16 : 0.5, level: over ? 0.005 : 0.018 }));
+  else if (moment === "clip") [310, 560].forEach((pitch, over) => note(pitch, { length: over ? 0.04 : 0.07, level: over ? 0.012 : 0.034 }));
+  else if (moment === "baton") {
+    rustle({ length: 0.03, pitch: 1400, sharp: 1.6, level: 0.09, fade: 6 });
+    note(740, { length: 0.05, level: 0.018 });
+  } else if (moment === "set") note(988, { length: 0.05, level: 0.01 }); // the lantern's handle
+  else if (moment === "go") stroke({ length: 0.7, pitch: 620, to: 840, back: true, level: 0.04, soft: true });
+  else if (moment === "tape") {
+    stroke({ length: 0.12, pitch: 1700, to: 1000, level: 0.08, soft: true });
+    stroke({ after: 0.1, length: 1.3, pitch: 620, to: 900, back: true, level: 0.08, soft: true }); // everybody along the rail
+  }
+}
+
 /** A fight, one sound for each thing that happens in this step. */
 export function fightSound(events) {
   for (const { type, damage } of events) {

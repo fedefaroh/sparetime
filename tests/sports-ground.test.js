@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { courseMoment, courtMoment, fieldMoment, pitchMoment } from "../src/lib/game-sounds.js";
+import { courseMoment, courtMoment, fieldMoment, pitchMoment, trackMoment } from "../src/lib/game-sounds.js";
 import { Light } from "../src/lib/night-drive-light.js";
 import { SAVED_DATA } from "../src/lib/saved-data.js";
 import { HOOP, jumping } from "../src/lib/sports-ground-basketball.js";
@@ -13,7 +13,9 @@ import { comeBack, createGame, createPractice, keepGame, keptGame, lastSport, le
 import { FOX, HOLES, lightAt, plan, putting } from "../src/lib/sports-ground-golf.js";
 import { HIGH as MAP_HIGH, WIDE as MAP_WIDE, drawGround, sportAt } from "../src/lib/sports-ground-map.js";
 import { EVENINGS, HIGH, createScene, drawBoard, drawMatch, eveningOf, look } from "../src/lib/sports-ground-match.js";
+import * as oval from "../src/lib/sports-ground-oval.js";
 import { SPORTS_GROUND_KEY, addMatch, matchesPlayed, parseSports, resultLine, setLevel, sportsText } from "../src/lib/sports-ground-saved.js";
+import { HOP, MARKS, RACES, SQUADS, ahead, handing, line, nextHurdle } from "../src/lib/sports-ground-track.js";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const seeded = (seed) => () => {
@@ -378,6 +380,131 @@ test("golf practice sets out six lessons in turn, and never breaks however it's 
   for (const { says, phone } of lessonsOf("golf")) assert.ok(says && phone);
 });
 
+/** The same somebody on the track: spends their breath in bursts, jumps in time, and hands over late along the chalk. */
+function trackHands() {
+  let burst = false;
+  return ({ match }) => {
+    const { me, state, race, tick, leg, next } = match;
+    if (state === "ready") return { ...NOTHING, shoot: tick % 40 > 30 };
+    if (state !== "run") return NOTHING;
+    const left = race.to - me.d;
+    const hurdle = nextHurdle(match, me);
+    burst = me.b > (burst ? 0.65 : 0.95);
+    const [front, gap] = ahead(match, me);
+    return {
+      x: 0, z: front && gap < 4 && front.v < 6 ? 1 : 0,
+      fast: burst || left < 70,
+      shoot: hurdle === null ? left < 1.8 : (hurdle - me.d) / Math.max(1, me.v) < HOP / 2,
+      pass: handing(match, me) === "yes" && next[0].d > MARKS[leg[0]] + 2,
+    };
+  };
+}
+test("track is three races, everybody finishes, nobody ends level, and it waits until you're ready", () => {
+  const heard = new Set();
+  for (const seed of [4, 55, 666]) for (const level of ["gentle", "hard"]) {
+    const game = createGame({ sport: "track", level, evening: "clear", random: seeded(seed) });
+    const { match } = game;
+    for (let i = 0; i < 1200; i += 1) play(game, NOTHING);
+    assert.equal(match.state, "ready", "take as long as you like");
+    const input = trackHands();
+    const news = {};
+    for (let i = 0; i < 60 * 600 && match.state !== "over"; i += 1) {
+      const what = play(game, input(game));
+      if (what) news[what] = (news[what] ?? 0) + 1;
+      heard.add(trackMoment(game.heard));
+      for (const { d, o, b } of match.runners) assert.ok(Number.isFinite(d + o) && b >= 0 && b <= 1);
+    }
+    assert.equal(match.state, "over");
+    assert.deepEqual(news, { go: 3, race: 3, line: 2, over: 1 });
+    assert.deepEqual(match.card.map(({ race }) => race.id), RACES.map(({ id }) => id));
+    for (const { race, home, got } of match.card) {
+      assert.equal(home.length, race.id === "relay" ? 2 : 4, "nobody's out");
+      assert.equal(got[0] + got[1], race.id === "relay" ? 5 : 6);
+    }
+    assert.notEqual(match.score[0], match.score[1]);
+    assert.equal(game.said, "That’s everybody home. I’ll leave the lamp on.");
+  }
+  for (const what of ["foot", "land", "breath", "ding", "baton", "set", "go", "tape"]) assert.ok(heard.has(what), what);
+});
+
+test("on the track your breath runs out and comes back, and A changes who you are only before a race", () => {
+  const game = createGame({ sport: "track", level: "fair", evening: "clear", random: seeded(8) });
+  const { match } = game;
+  line(match, 1);
+  const { who } = match.me;
+  play(game, { ...NOTHING, pass: true });
+  assert.notEqual(match.me.who, who);
+  play(game, { ...NOTHING, shoot: true });
+  for (let i = 0; i < 60 * 14; i += 1) play(game, { ...NOTHING, fast: true });
+  assert.ok(match.me.spent || match.me.b < 0.3);
+  const least = match.me.b;
+  const mine = match.me;
+  for (let i = 0; i < 60 * 8; i += 1) play(game, { ...NOTHING, pass: i % 8 < 4 });
+  assert.equal(match.me, mine);
+  assert.ok(mine.b > least + 0.2 && !mine.spent);
+});
+
+test("the track draws in every race, on every evening, wide and narrow, and so do the team pictures", () => {
+  for (const [n, evening] of ["clear", "rain", "mist"].entries()) for (const width of [800, 450]) {
+    const game = createGame({ sport: "track", level: "fair", evening, random: seeded(3) });
+    const { match } = game;
+    const scene = oval.createScene(evening);
+    const p = new Light(width, oval.HIGH);
+    const input = trackHands();
+    line(match, n);
+    let camera = null;
+    for (let i = 0; i < 60 * 200 && match.at === n && match.state !== "over"; i += 1) {
+      play(game, input(game));
+      if (i % 90) continue;
+      camera = oval.look(match, width, camera, { still: n === 2 });
+      oval.drawTrack(p, match, camera, scene, { still: n === 2 });
+      oval.drawBoard(p, match);
+      assert.ok(p.level.every(Number.isFinite), `${match.race.name}, ${evening}`);
+    }
+    for (const kind of ["before", "after"]) for (const won of [0, 1]) {
+      oval.drawPhoto(p, scene, kind, won, n);
+      assert.ok(p.level.every(Number.isFinite));
+    }
+  }
+});
+
+test("on the track there's one thing to hear at a time, and your breath only once it's short", () => {
+  assert.equal(trackMoment([]), null);
+  assert.equal(trackMoment([{ what: "breath", left: 0.9 }]), null);
+  assert.equal(trackMoment([{ what: "breath", left: 0.2 }, { what: "foot" }]), "breath");
+  assert.equal(trackMoment([{ what: "home", first: false }]), null);
+  assert.equal(trackMoment([{ what: "home", first: true }, { what: "ding" }]), "tape");
+});
+
+test("track practice has five lessons, and says why before one is set out again", () => {
+  const game = createPractice("track");
+  assert.equal(lessonsOf("track").length, 5);
+  for (const { says, phone } of lessonsOf("track")) assert.ok(says && phone);
+  // Catching Clement is only a matter of running harder.
+  let done = false;
+  for (let i = 0; i < 60 * 30 && game.match.lesson === 0; i += 1) {
+    play(game, { ...NOTHING, fast: game.match.me.b > 0.2 });
+    done ||= Boolean(lessonNow(game).praise);
+  }
+  assert.ok(done);
+  assert.equal(game.match.lesson, 1);
+  // Letting Ivo go, and the same lesson again.
+  const before = game.match;
+  let why = null;
+  for (let i = 0; i < 60 * 40 && game.match === before; i += 1) {
+    play(game, { ...NOTHING, fast: true });
+    why = lessonNow(game).praise ?? why;
+  }
+  assert.equal(why, "They got away. Once more.");
+  assert.equal(game.match.lesson, 1);
+  assert.equal(lessonNow(game).praise, null);
+});
+
+test("everybody on the track is somebody with something about them", () => {
+  assert.deepEqual(SQUADS.map((squad) => squad.length), [4, 4]);
+  for (const { name, about } of SQUADS.flat()) assert.ok(name && about);
+});
+
 test("a match you leave is kept in each sport, and one that's finished, unstarted or practice isn't", () => {
   const game = createGame({ level: "fair", evening: "mist", random: seeded(5) });
   keepGame("soccer", game);
@@ -401,14 +528,14 @@ test("a match you leave is kept in each sport, and one that's finished, unstarte
 
 test("results are saved for each sport and level, and damage is put right", () => {
   let sports = parseSports(null);
-  assert.deepEqual(sports.levels, { soccer: "gentle", basketball: "gentle", football: "gentle", golf: "gentle" });
+  assert.deepEqual(sports.levels, { soccer: "gentle", basketball: "gentle", football: "gentle", golf: "gentle", track: "gentle" });
   assert.equal(resultLine(sports, "soccer", "gentle"), "");
   sports = addMatch(addMatch(addMatch(sports, "soccer", "gentle", [2, 1]), "soccer", "gentle", [0, 0]), "soccer", "hard", [0, 3]);
   sports = setLevel(addMatch(sports, "basketball", "fair", [31, 28]), "basketball", "hard");
   assert.equal(resultLine(sports, "soccer", "gentle"), "Won 1, drawn 1.");
   assert.equal(resultLine(sports, "soccer", "hard"), "Lost 1.");
   assert.equal(resultLine(sports, "basketball", "fair"), "Won 1.");
-  assert.deepEqual(sports.levels, { soccer: "gentle", basketball: "hard", football: "gentle", golf: "gentle" });
+  assert.deepEqual(sports.levels, { soccer: "gentle", basketball: "hard", football: "gentle", golf: "gentle", track: "gentle" });
   assert.equal(matchesPlayed(sports), 4);
   assert.deepEqual(parseSports(sportsText(sports)), sports);
   // What soccer saved before there was basketball.
@@ -419,15 +546,15 @@ test("results are saved for each sport and level, and damage is put right", () =
   assert.deepEqual(SAVED_DATA["sports-ground"].keys, [SPORTS_GROUND_KEY]);
 });
 
-test("the picture is the menu: the pitch, its goal, the court, the field and the golf course can be pressed, and nothing else can", () => {
+test("the picture is the menu: the pitch, its goal, the court, the field, the golf course and the track can be pressed, and nothing else can", () => {
   const found = {};
   for (let y = 0; y < MAP_HIGH; y += 2) for (let x = 0; x < MAP_WIDE; x += 2) {
     const id = sportAt(x, y);
     found[id] = (found[id] ?? 0) + 1;
   }
-  assert.deepEqual(Object.keys(found).sort(), ["basketball", "football", "golf", "null", "penalties", "soccer"]);
-  for (const id of ["penalties", "basketball", "football", "golf"]) assert.ok(found[id] > 60, "big enough to press");
-  const shots = ["soccer", "penalties", null, "basketball", "football", "golf"].map((chosen) => {
+  assert.deepEqual(Object.keys(found).sort(), ["basketball", "football", "golf", "null", "penalties", "soccer", "track"]);
+  for (const id of ["penalties", "basketball", "football", "golf", "track"]) assert.ok(found[id] > 60, "big enough to press");
+  const shots = ["soccer", "penalties", null, "basketball", "football", "golf", "track"].map((chosen) => {
     const p = new Light(MAP_WIDE, MAP_HIGH);
     drawGround(p, chosen, 60);
     assert.ok(p.level.every(Number.isFinite));
@@ -438,6 +565,7 @@ test("the picture is the menu: the pitch, its goal, the court, the field and the
   assert.notDeepEqual(shots[3], shots[2]);
   assert.notDeepEqual(shots[4], shots[2]);
   assert.notDeepEqual(shots[5], shots[2]);
+  assert.notDeepEqual(shots[6], shots[2]);
 });
 
 test("the match draws on every evening, wide and narrow, with the time on the board", () => {

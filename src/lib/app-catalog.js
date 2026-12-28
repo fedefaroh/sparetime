@@ -147,7 +147,7 @@ const ENTRIES = [
     name: "The Sports Ground",
     icon: "/icons/sports-ground.svg",
     category: "play",
-    blurb: "Soccer, basketball, football, golf and penalties, under the floodlights.",
+    blurb: "Soccer, basketball, football, golf, track and penalties, under the floodlights.",
     note: "Free",
     details: [
       "One ground at the edge of the valley, in the evening, with the lights coming up over whatever you choose. There’s no menu: the picture of the ground is where you press.",
@@ -155,6 +155,7 @@ const ENTRIES = [
       "Basketball is three a side against Town, on the court beside the track. Hold to jump and let go at the top to shoot, get back for the rebound, and go up with them to block. If it’s level at the end, the next basket wins.",
       "Football is five a side against the Airfield, on the field beside the runway. Choose a play drawn in chalk, snap it, and then you’re in it: throw to whoever’s got free, or run, and sidestep whoever comes for you. You get four tries to reach the chalk line, and once a match the mail plane comes over.",
       "Golf is two a side against the Forest, one ball each, over six short holes behind the clubhouse. Choose who hits: Ines goes low and careful, Finlay long and high. Hold to run a light out along the grass, and let go to send the ball there. It gets darker as you go round, with a lantern on every flag, and if you’re level after six, the next hole won settles it.",
+      "Track is three races against the Mast, the people who run Alder Street radio: hurdles, two laps with a bell for the last, and a relay. You run by yourself, and all of it is about when to spend your breath, which you can see in the cold air. Tuck in behind somebody to save it. Nobody falls and nobody’s out, and the night desk describes it very quietly, because everybody else is running.",
       "Everybody playing lives in the valley already, and what they’re like there is what they’re like here: Eli never wastes a pass, Vera mends clocks and is never late for a block, and Lou, who drives the fuel lorry, is slow to start and very hard to stop. It gets dark during the first half, and some evenings it rains.",
       "Penalties are the seven places from Last Kick, from the back yard to one ball under the lights. Anything you’ve done in Last Kick is already done here.",
     ],

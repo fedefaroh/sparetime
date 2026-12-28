@@ -19,17 +19,19 @@ function fairway(x, d) {
   return least;
 }
 const place = (px, py) => { const d = DROP / Math.max(1, py + 0.5 - HORIZON); return [((px + 0.5 - WIDE / 2) * d) / F, d]; };
-/** What can be played at a pixel: the pitch, the goal at its right-hand end for penalties, the court, the football field, the golf course, or null. */
+/** What can be played at a pixel: the pitch, the goal at its right-hand end for penalties, the court, the football field, the golf course, the track, or null. */
 export function sportAt(px, py) {
   if (py <= LAND) return null;
   const [x, d] = place(px, py);
   if (Math.abs(x - COURT.x) < COURT.w + 4 && Math.abs(d - COURT.d) < COURT.h + 2) return "basketball";
   if (Math.abs(x - FIELD.x) < FIELD.w + 1 && Math.abs(d - FIELD.d) < FIELD.h + 2) return "football";
   if (fairway(x, d) < 15) return "golf";
+  const o = oval(x, d);
+  if (o > TRACK.r - 11 && o < TRACK.r + 1) return "track";
   if (Math.abs(x - TRACK.x) >= 35 || Math.abs(d - TRACK.d) >= 22) return null;
   return x - TRACK.x > 18 ? "penalties" : "soccer";
 }
-const LAMPS = { soccer: [[-97, 246], [-27, 246], [-97, 292], [-27, 292]], football: [[40, 260], [136, 260], [40, 312], [136, 312]], basketball: [[18, 213], [62, 213]], golf: [[52, 424], [96, 380], [144, 372], [122, 338]] };
+const LAMPS = { soccer: [[-97, 246], [-27, 246], [-97, 292], [-27, 292]], football: [[40, 260], [136, 260], [40, 312], [136, 312]], basketball: [[18, 213], [62, 213]], golf: [[52, 424], [96, 380], [144, 372], [122, 338]], track: [[-134, 246], [10, 246], [-134, 292], [10, 292]] };
 const GOAL_LAMPS = LAMPS.soccer.filter(([x]) => x === -27);
 const litBy = (chosen) => (chosen === "penalties" ? GOAL_LAMPS : LAMPS[chosen] ?? []);
 const trees = Array.from({ length: 150 }, (_, i) => [(speck(i, 1) - 0.5) * 800, 250 + speck(i, 2) * 265, 7 + speck(i, 3) * 8]).filter(([x, d]) => oval(x, d) > 52 && fairway(x, d) > 19 && !(Math.abs(x - FIELD.x) < 66 && Math.abs(d - FIELD.d) < 40) && !(Math.abs(x - COURT.x) < 40 && d < 250) && !(Math.abs(x) < 34 && Math.abs(d - 345) < 22) && !(d < 330 && Math.abs(x) < 150)).sort((a, b) => b[1] - a[1]);
@@ -88,7 +90,7 @@ function base(p, chosen) {
   for (const side of [-1, 1]) { const [c, r, s] = spot(COURT.x + side * (COURT.w + 1), COURT.d); limb(p, c, r, c, r - 5 * s, 1, 0.3); p.rect(c - side * 2 * s - 1, r - 7 * s, 2, 3 * s, 0.95); limb(p, c, r - 5 * s, c - side * 2.5 * s, r - 5 * s, 1, 0.6); }
   const [gx, gy, gs] = spot(...HOLE.at(-1)); limb(p, gx, gy, gx, gy - 14 * gs, 1, 0.9); p.shape([[gx + 1, gy - 14 * gs], [gx + 8, gy - 12 * gs], [gx + 1, gy - 9 * gs]], 0.95);
 }
-/** The ground in the evening, with whoever's out on it. `chosen` is what has its floodlights on: "soccer", "basketball", "football", "golf", "penalties" or null. */
+/** The ground in the evening, with whoever's out on it. `chosen` is what has its floodlights on: "soccer", "basketball", "football", "golf", "track", "penalties" or null. */
 export function drawGround(p, chosen, tick = 0) {
   if (!drawn.has(chosen)) {
     base(p, chosen);

@@ -25,6 +25,10 @@ export const LOOKS = {
   Birdie: { skin: 0.8, hair: 0.1, style: "tail", tall: 0.98 },
   Rowan: { skin: 0.5, hair: 0.1, style: "scarf", hat: 0.34, beard: 0.1, tall: 1.05 },
   Edie: { skin: 0.74, hair: 0.9, style: "curls", wide: 1.14 },
+  Clement: { skin: 0.76, hair: 0.42, style: "short", tall: 1.1, wide: 0.92 },
+  Maud: { skin: 0.62, hair: 0.8, style: "tail", tall: 0.97, wide: 1.08 },
+  Ivo: { skin: 0.44, hair: 0.08, style: "short", glasses: true, beard: 0.1 },
+  Dot: { skin: 0.34, hair: 0.06, style: "curls", tall: 0.95 },
 };
 const EVERY = Object.values(LOOKS).slice(0, 13); // the faces in every crowd, which stay the same however many people come to play
 export const lookOf = (name, i = 0) => LOOKS[name] ?? EVERY[i % EVERY.length];
