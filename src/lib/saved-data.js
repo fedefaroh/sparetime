@@ -1,5 +1,6 @@
 // What each app keeps on this device. Uninstalling never touches it; deleting it
 // is a separate choice on the app's store page. An app missing here saves nothing.
+import { BLACKOUT_KEY, forgetNight } from "./blackout-saved.js";
 import { CALCULATOR_KEY } from "./calculator-desk.js";
 import { ASIDE_PREFIX, CALENDAR_KEY, forgetCalendar } from "./calendar-store.js";
 import { CLOCK_KEY } from "./clock-core.js";
@@ -35,6 +36,7 @@ export const SAVED_DATA = {
   "night-drive": { keys: ["sparetime.night-drive", "sparetime.night-drive.ghosts", "sparetime.night-drive.match", "sparetime.night-drive.attempts", "sparetime.night-drive.garage", "sparetime.night-drive.bench", "sparetime.night-drive.roads", "sparetime.night-drive.table", "sparetime.night-drive.nights", "sparetime.night-drive.left", "sparetime.night-drive.shift", "sparetime.night-drive.photographs"] },
   "night-post": { keys: ["sparetime.night-post"] },
   "high-street": { keys: ["sparetime.high-street"] },
+  blackout: { keys: [BLACKOUT_KEY], forget: forgetNight },
   "sports-ground": { keys: ["sparetime.sports-ground"], forget: forgetSports },
   chess: { keys: ["sparetime.chess", "sparetime.chess.records"] },
   roundhouse: { keys: ["sparetime.roundhouse.records"] },

@@ -231,6 +231,30 @@ export const COVERS = {
     die(98, 92, 17, [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]]); die(124, 97, 17, [[0, 0], [1, 1], [2, 2]]);
     p.wash(0, 0, W, H, (x, y) => light.level[y * W + x]);
   },
+  blackout(p) {
+    // the whole street dark, one torch going up it, and somebody at the far end who has just seen it
+    const r = seeded(83), light = new Light(W, H), VX = 92, VY = 58;
+    light.rect(0, 0, W, H, (x, y) => 0.07 + (y / 70) * 0.13); for (let i = 0; i < 70; i++) light.set(r() * W, r() * 46, 0.3 + r() * 0.6);
+    light.shape([[40, 60], [66, 47], [96, 34], [116, 30], [138, 41], [160, 52], [160, 64], [40, 64]], 0.1);
+    // two rows of shops running away from you, every window out
+    const row = (s, wide) => { for (let i = 5; i >= 0; i--) { const at = (k) => 0.14 + 0.86 * 0.62 ** k, [a, b] = [at(i), at(i + 1)], X = (k) => VX + s * wide * k, Y = (h, k) => VY + h * k, tall = 58 + ((i * 7) % 4) * 7, tone = 0.17 + (i % 2) * 0.05 + (s > 0 ? 0.05 : 0);
+      light.shape([[X(a), Y(-tall, a)], [X(b), Y(-tall, b)], [X(b), Y(38, b)], [X(a), Y(38, a)]], (x, y) => tone * ((y + ((x * s) >> 2)) % 5 === 0 ? 0.76 : 1)); light.line(X(a), Y(-tall, a), X(b), Y(-tall, b), 0.42);
+      const w = (t) => a + (b - a) * t, pane = (t0, t1, h0, h1, v) => light.shape([[X(w(t0)), Y(h0, w(t0))], [X(w(t1)), Y(h0, w(t1))], [X(w(t1)), Y(h1, w(t1))], [X(w(t0)), Y(h1, w(t0))]], v);
+      pane(0.14, 0.42, -44, -24, 0.035); pane(0.58, 0.86, -44, -24, 0.035); pane(0.05, 0.95, -13, -5, 0.33); pane(0.1, 0.6, 0, 27, 0.03); pane(0.7, 0.92, 0, 38, 0.045); } };
+    row(-1, 96); row(1, 84);
+    // the road, and how far the torch gets along it
+    light.shape([[VX - 14, VY + 5], [VX + 12, VY + 5], [W + 40, H], [-40, H]], (x, y) => { const d = (y - VY) / 62, k = Math.exp(-(((x - (VX + 6 - d * 34)) / (7 + d * 26)) ** 2)) * Math.max(0, 1.05 - Math.abs(d - 0.36) * 1.25), row = Math.floor(40 / Math.max(0.08, d)); return 0.09 + d * 0.05 + k * ((row + Math.floor((x - VX) / (d * 9 + 1))) % 2 ? 0.86 : 0.62); });
+    // their lamp, strung over the road, and the two under it
+    light.line(VX - 26, VY - 17, VX + 25, VY - 19, 0.05); light.glow(VX + 6, VY - 13, 30, 0.5); light.glow(VX + 6, VY + 8, 17, 0.45); light.rect(VX + 4, VY - 16, 5, 4, 1);
+    const man = (x, foot, tall, g) => { const u = tall / 20; light.disc(x, foot - tall + 2 * u, 2 * u, g); light.rect(x - 2.6 * u, foot - tall + 4.4 * u, 5.4 * u, 8 * u, g); light.rect(x - 2.4 * u, foot - 8 * u, 2 * u, 8 * u, g); light.rect(x + 0.6 * u, foot - 8 * u, 2 * u, 8 * u, g); light.rect(x - 7 * u, foot - tall + 6 * u, 6 * u, 1.3 * u, g); };
+    man(VX + 1, VY + 15, 19, 0.02); man(VX + 15, VY + 13, 16, 0.02);
+    p.wash(0, 0, W, H, (x, y) => light.level[y * W + x]); mast(p, 116, 31, 20, 122, 3, 30);
+    // and you, from behind: a wool hat, a long scarf and a big coat
+    limb(p, 47, 112, 46, 124, 5, 5, 13); limb(p, 59, 112, 61, 124, 5, 5, 13); poly(p, [[38, 79], [44, 73], [62, 73], [68, 79], [69, 114], [37, 114]], 13); poly(p, [[40, 80], [45, 75], [61, 75], [66, 80], [67, 112], [39, 112]], (x) => 0.42 + (x > 58 ? 0.12 : 0) - (x < 43 ? 0.12 : 0)); p.rect(39, 98, 28, 3, 52); p.rect(52, 101, 1, 11, 52);
+    limb(p, 40, 81, 38, 97, 4, 3, 13); limb(p, 40, 81, 38, 96, 3, 2, 84); limb(p, 66, 81, 74, 88, 4, 3, 13); limb(p, 66, 81, 73, 87, 3, 2, 140); limb(p, 73, 88, 80, 82, 2, 2, 13); p.rect(80, 78, 4, 5, 247);
+    p.disc(53, 66, 7, 13); p.disc(53, 66, 6, 122); p.rect(46, 58, 15, 7, 13); poly(p, [[47, 63], [48, 59], [51, 57], [56, 57], [59, 59], [60, 63]], 52); p.rect(47, 62, 13, 2, 163); p.disc(53, 56, 2, 163);
+    p.rect(45, 71, 17, 5, 13); p.rect(46, 72, 15, 3, 232); p.rect(47, 75, 5, 17, 13); p.rect(48, 75, 3, 15, 232); for (const y of [79, 85]) p.rect(48, y, 3, 1, 84); p.rect(48, 91, 1, 2, 204); p.rect(50, 91, 1, 2, 204);
+  },
   "sports-ground"(p) {
     // from behind the one who's about to hit it: the wall of light, the whole valley along the rail, and a keeper who already knows
     const r = seeded(53), light = new Light(W, H), T = 62;

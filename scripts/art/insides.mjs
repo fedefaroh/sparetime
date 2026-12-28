@@ -139,6 +139,16 @@ export const INSIDES = {
     for (const [x, pips] of [[8, [[1, 1]]], [27, [[0, 0], [2, 0], [0, 2], [2, 2]]]]) { box(p, x, 58, 15, 15, PAPER); for (const [i, j] of pips) p.rect(x + 3 + i * 4, 61 + j * 4, 2, 2, INK); }
     key(p, 50, 58, 30, 15, true); lines(p, 54, 63, [20, 14], PAPER); for (let i = 0; i < 3; i += 1) { box(p, 88, 55 + i * 9, 9, 6, i === 1 ? INK : PAPER); p.rect(101, 57 + i * 9, 15 - i * 3, 2, MID); }
   },
+  blackout(p) {
+    // up the street, through your own eyes
+    p.wash(0, 0, W, H, (x, y) => 0.05 + Math.max(0, 0.2 - Math.hypot(x - 78, y - 34) / 160));
+    for (const s of [-1, 1]) { const X = (d) => Math.round(61 + s * d); poly(p, [[X(61), 0], [X(16), 24], [X(16), 44], [X(61), 74]], (x, y) => 0.14 + ((x + y * 2) % 9 === 0 ? 0.06 : 0)); for (const [d, y, w, h] of [[24, 28, 5, 7], [36, 23, 7, 10], [51, 16, 8, 14]]) p.rect(X(d) - (w >> 1), y, w, h, 13); }
+    poly(p, [[45, 44], [77, 44], [122, 74], [122, 84], [0, 84], [0, 74]], (x, y) => 0.12 + 0.5 * Math.exp(-(((x - 78) / 22) ** 2) - ((y - 54) / 13) ** 2) + (y % 4 === 0 ? -0.05 : 0));
+    p.rect(77, 24, 1, 23, DIM); p.rect(75, 23, 5, 4, PAPER); for (const [x, y, k] of [[69, 36, 1], [87, 39, 1.2]]) { p.rect(x, y, 3, 3, INK); p.rect(x - 1, y + 3, 5, Math.round(7 * k), INK); p.rect(x - 1, y + 9, 2, Math.round(6 * k), INK); p.rect(x + 2, y + 9, 2, Math.round(6 * k), INK); p.rect(x - 4, y + 5, 4, 1, INK); }
+    for (const [x, y, w, h] of [[60, 33, 2, 5], [60, 46, 2, 5], [52, 41, 5, 2], [65, 41, 5, 2]]) p.rect(x, y, w, h, PAPER);
+    poly(p, [[74, 84], [70, 66], [75, 63], [82, 66], [96, 84]], INK); poly(p, [[77, 84], [73, 67], [76, 66], [80, 68], [91, 84]], DIM); poly(p, [[84, 84], [82, 74], [88, 72], [100, 84]], SOFT); p.rect(73, 60, 2, 6, INK);
+    lines(p, 5, 6, [34, 22], PAPER, 4); text(p, 104, 74, "20", PAPER);
+  },
   "sports-ground"(p) {
     p.wash(0, 0, W, H, (x, y) => (y < 26 ? 0.08 + y / 260 : 0.32 + ((x >> 4) % 2) * 0.07));
     for (let x = 2; x < W; x += 5) { p.rect(x, 20 + (x % 3), 4, 6, x % 2 ? DIM : 52); p.set(x + 1, 18 + (x % 3), PALE); } p.rect(0, 25, W, 3, MID);

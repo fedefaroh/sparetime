@@ -43,6 +43,7 @@ export const PROGRAM_AVAILABILITY = Object.freeze({
   "night-drive": INSTALLABLE,
   // Being built, one sport at a time. Only the previews have it.
   "high-street": Object.freeze({ state: PRIVATE, installable: true }),
+  blackout: Object.freeze({ state: PRIVATE, installable: true }),
   "sports-ground": Object.freeze({ state: PRIVATE, installable: true }),
   chess: INSTALLABLE,
   roundhouse: INSTALLABLE,
