@@ -3,6 +3,7 @@ import * as T from "three";
 import { buildAirfield } from "./blackout-field.js";
 import { buildOrchard } from "./blackout-grove.js";
 import { buildHotel } from "./blackout-rooms.js";
+import { buildForest } from "./blackout-wood.js";
 import { buildTown } from "./blackout-town.js";
 import { folk } from "./blackout-folk.js";
 import { MADE } from "./blackout-guns.js";
@@ -13,7 +14,7 @@ const grey = (v) => new T.Color(v, v, v), mat = (v, more) => new T.MeshLambertMa
 const cube = new T.BoxGeometry(1, 1, 1);
 const block = (parent, m, x, y, z, w, h, d) => { const b = new T.Mesh(cube, m); b.position.set(x, y, z); b.scale.set(w, h, d); b.castShadow = b.receiveShadow = true; parent.add(b); return b; };
 
-const BUILD = { street: buildTown, orchard: buildOrchard, hotel: buildHotel, airfield: buildAirfield };
+const BUILD = { street: buildTown, orchard: buildOrchard, hotel: buildHotel, airfield: buildAirfield, forest: buildForest };
 
 export function createView(canvas, w0) {
   const { id, LAMPS, rise } = w0.place;
@@ -41,7 +42,11 @@ export function createView(canvas, w0) {
     return { light, bulb };
   });
   const spot = (power, far, wide) => { const s = new T.SpotLight(0xffffff, 0, far, wide, 0.35, 1.1); s.castShadow = true; s.shadow.mapSize.set(1024, 1024); s.shadow.camera.near = 0.15; s.shadow.bias = -0.002; s.shadow.normalBias = 0.03; scene.add(s, s.target); s.power0 = power; return s; };
-  const torch = spot(26, 34, 0.36), beam = spot(24, 28, 0.32);
+  const torch = spot(26, 34, 0.36), beams = Array.from({ length: LAMPS.length ? 1 : 4 }, () => spot(24, 28, 0.32)); // where there are no lamps, there's room for more of theirs
+  // Out in the dark you can see the light itself, all the way back to whoever's holding it.
+  const shafts = LAMPS.length ? [] : beams.map(() => { const long = 13, m = new T.Mesh(new T.CylinderGeometry(0.06, 2.5, long, 20, 1, true).translate(0, -long / 2, 0).rotateX(-PI / 2), new T.ShaderMaterial({ blending: T.AdditiveBlending, transparent: true, depthWrite: false, side: T.DoubleSide,
+    vertexShader: "varying float far; varying vec3 n; varying vec3 v; void main() { far = clamp(position.z / 13., 0., 1.); vec4 p = modelViewMatrix * vec4(position, 1.); n = normalMatrix * normal; v = -p.xyz; gl_Position = projectionMatrix * p; }",
+    fragmentShader: "varying float far; varying vec3 n; varying vec3 v; void main() { float soft = abs(dot(normalize(n), normalize(v))); gl_FragColor = vec4(vec3(.5 * soft * soft * pow(1. - far, 1.3) * smoothstep(.6, 3., length(v))), 1.); }" })); scene.add(m); return m; });
   const flash = new T.PointLight(0xffffff, 0, 12, 1.4), theirs = new T.PointLight(0xffffff, 0, 11, 1.4), home = new T.DirectionalLight(0xffffff, 0); home.position.set(-6, 20, 14);
   scene.add(flash, theirs, home);
   const person = (e) => { const p = folk(e); scene.add(p.g); return p; };
@@ -118,19 +123,20 @@ export function createView(canvas, w0) {
       }
       cam.fov = 74 - 24 * w.aim * w.aim * (3 - 2 * w.aim) + (calm ? 0 : w.run * 5); cam.updateProjectionMatrix();
       // Lamps. One of them has its shadows done again each time, so people cross the light.
-      turnOf = (turnOf + 1) % lamps.length;
+      turnOf = (turnOf + 1) % max(1, lamps.length);
       const close = lamps.map((_, i) => i).sort((a, b) => hypot(LAMPS[a].x - ex, LAMPS[a].z - ez) - hypot(LAMPS[b].x - ex, LAMPS[b].z - ez));
       lamps.forEach(({ light, bulb }, i) => { const on = w.lamps[i].on; light.intensity = on ? 30 : 0; bulb.material.color.copy(grey(on ? 1 : 0.03)); });
-      lamps[close[turnOf % 2]].light.shadow.needsUpdate = true;
+      if (lamps.length) lamps[close[turnOf % 2]].light.shadow.needsUpdate = true;
       const f = [-sin(cam.rotation.y) * cos(cam.rotation.x), sin(cam.rotation.x), -cos(cam.rotation.y) * cos(cam.rotation.x)], c = cos(w.yaw), s = sin(w.yaw);
       torch.intensity = w.torch ? torch.power0 : 0; torch.position.set(ex - c * 0.22, ey - 0.16, ez + s * 0.22); torch.target.position.set(ex + f[0] * 12, ey + f[1] * 12, ez + f[2] * 12);
       glow *= exp(-dt * 6); theirGlow *= exp(-dt * 6);
       flash.intensity = glow * (calm ? 0 : 5); flash.position.set(ex + f[0] * 1.1, ey + f[1] * 1.1, ez + f[2] * 1.1); theirs.intensity = theirGlow * (calm ? 0 : 6);
-      beam.intensity = 0;
+      let lit = 0; for (const one of beams) one.intensity = 0; for (const one of shafts) one.visible = false;
+      const holding = LAMPS.length ? null : w.crew.filter((e) => e.kind === "lamp" && !e.dead && e.state !== "gone").sort((p, q) => hypot(p.x - ex, p.z - ez) - hypot(q.x - ex, q.z - ez)).slice(0, beams.length);
       w.crew.forEach((e, i) => {
         const p = folkOf(e); p.pose(e, w, dt, i);
         if (e.dead || e.state === "gone") return;
-        if (e.kind === "lamp") { const S = sin(e.yaw), C = cos(e.yaw); beam.intensity = beam.power0; beam.position.set(e.x - S * 0.5 - C * 0.26, tallOf(e) - 0.4, e.z - C * 0.5 + S * 0.26); beam.target.position.set(e.x - S * 10, e.state === "fight" ? 1.1 : 0.2, e.z - C * 10); }
+        if (e.kind === "lamp" && (!holding || holding.includes(e))) { const S = sin(e.yaw), C = cos(e.yaw), n = lit++ % beams.length, beam = beams[n]; beam.intensity = beam.power0; beam.position.set(e.x - S * 0.5 - C * 0.26, tallOf(e) - 0.4, e.z - C * 0.5 + S * 0.26); beam.target.position.set(e.x - S * 10, e.state === "fight" ? 1.1 : 0.2, e.z - C * 10); if (shafts[n]) { shafts[n].visible = true; shafts[n].position.copy(beam.position); shafts[n].lookAt(beam.target.position); } }
         p.seen -= dt * (e.moving > 2 ? 1.6 : 1); if (p.seen < 0) { p.seen = 2.6 + (i % 4) * 0.3; if (hypot(e.x - ex, e.z - ez) < 26) p.puffs = 5; }
         if (p.puffs > 0 && (p.gap = (p.gap ?? 0) - dt) <= 0) { p.puffs--; p.gap = 0.07; breath(p.mouth(e), [-sin(e.yaw) + (Math.random() - 0.5) * 0.3, -cos(e.yaw) + (Math.random() - 0.5) * 0.3], 1); }
       });
@@ -140,7 +146,7 @@ export function createView(canvas, w0) {
       const since = w.morning ? w.power : w.back, back = since ? w.time - since : 0, dawn = w.morning ? min(1, max(0, (w.time / HOUR - 4.5) / 1.6)) ** 1.5 : 0;
       const when = w.morning ? w.time / HOUR : 20.87 + (back > 1 ? (back - 1) * 0.02 : 0); town.day.material.opacity = dawn; town.day.visible = dawn > 0; town.moonFace.visible = dawn < 0.35; scene.fog.color.setScalar(max(haze, dawn * 0.3)); town.wake({ back, when, calm }); town.tick?.(w, dt, calm); // ten to nine, when it all went off
       { const p = w.pulling ? w.pulling.pull / PULL : 0; town.lever.rotation.x = 0.35 - (since ? 1 - p * p : w.use * w.use) * 2.5; }
-      home.intensity = min(w.morning ? 0.5 : 0.9, max(0, back - 0.6) * 0.28) + dawn * 0.9; home.position.set(-6, 20 - dawn * 9, 14 + dawn * 22); night.intensity = (town.dim ?? 0.12) + min(w.morning ? 0.2 : 0.3, max(0, back - 0.6) * 0.1) + dawn * 0.45;
+      home.intensity = min(w.morning ? 0.5 : 0.9, max(0, back - 0.6) * 0.28) * (town.home ?? 1) + dawn * 0.9; home.position.set(-6, 20 - dawn * 9, 14 + dawn * 22); night.intensity = (town.dim ?? 0.12) + min(w.morning ? 0.2 : 0.3, max(0, back - 0.6) * 0.1) * (town.home ?? 1) + dawn * 0.45;
       // The gun: out to one side, up to your eye, down when you run, and off to the side to load.
       const quick = 1 - exp(-dt * 12);
       handX += (max(-1, min(1, (lastYaw - w.yaw) * 14)) - handX) * quick; handY += (max(-1, min(1, (w.pitch - lastPitch) * 14)) - handY) * quick; lastYaw = w.yaw; lastPitch = w.pitch;

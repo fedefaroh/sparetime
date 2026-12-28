@@ -8,7 +8,7 @@ export const PLACES = [
   { id: "orchard", name: "The orchard", at: [324, 208], what: "Up through the rows of bare trees, to the switch in the pump house.", ready: true },
   { id: "hotel", name: "The hotel", at: [356, 168], what: "In by the front, down the corridors, and through to the boiler room.", ready: true },
   { id: "airfield", name: "The airfield", at: [190, 136], what: "Over the runway, with not much to hide behind, and up the control tower.", ready: true },
-  { id: "forest", name: "The forest", at: [430, 196], what: "No lamps at all. Follow the line through the trees." },
+  { id: "forest", name: "The forest", at: [430, 196], what: "No lamps at all. Follow the line through the trees, and watch for torches.", ready: true },
   { id: "mast", name: "The mast", at: [282, 86], what: "Up the hill. The last switch, and the whole valley comes back." },
 ];
 const far = (x) => 118 - 26 * Math.exp(-(((x - 282) / 74) ** 2)) - 14 * Math.exp(-(((x - 60) / 60) ** 2)) - 5 * sin(x / 31) - 2 * sin(x / 9), mid = (x) => 146 - 9 * sin(x / 70 + 1) - 4 * sin(x / 23) - 12 * Math.exp(-(((x - 372) / 60) ** 2)), low = (x) => 176 + 5 * sin(x / 55 + 2) + 3 * sin(x / 19), hill = (x) => 236 - 17 * Math.exp(-(((x - 392) / 92) ** 2)) + 5 * sin(x / 60);
