@@ -1,11 +1,14 @@
 // A match as the window plays it, whichever sport it is: the match itself, what the radio says about it, goals shown
 // once more, and the six lessons. No React and no drawing, so it can be played in a test.
 import * as basketball from "./sports-ground-basketball.js";
+import * as coursePractice from "./sports-ground-course-practice.js";
+import { createRadio as courseRadio } from "./sports-ground-course-radio.js";
 import * as courtPractice from "./sports-ground-court-practice.js";
 import { createRadio as courtRadio } from "./sports-ground-court-radio.js";
 import * as fieldPractice from "./sports-ground-field-practice.js";
 import { createRadio as fieldRadio } from "./sports-ground-field-radio.js";
 import * as football from "./sports-ground-football.js";
+import * as golf from "./sports-ground-golf.js";
 import * as pitchPractice from "./sports-ground-practice.js";
 import { createRadio as pitchRadio } from "./sports-ground-radio.js";
 import * as soccer from "./sports-ground-soccer.js";
@@ -34,10 +37,17 @@ const RULES = {
     end: "And that’s that. Bea’s gone to see about the runway lights.",
     praise: fieldPractice.PRAISE,
   },
+  golf: {
+    ...golf, ...coursePractice, step: golf.round, createRadio: courseRadio, again: false,
+    // Coming back to a swing you'd paused puts the club down, so nothing's hit by accident.
+    settle: (match) => { if (match.side === 0) Object.assign(match, { charge: null, held: true }); },
+    end: "And that’s that. The lanterns are coming in, one at a time.",
+    praise: coursePractice.PRAISE,
+  },
 };
 const HINTS = { short: "Not hard enough. Let go just past the white mark.", wide: "The wind took it. Aim a little the other way.", soon: "A little too soon. Let go at the very top.", late: "A little too late. Let go at the very top." };
 /** What ends a step worth telling the window about. */
-const NEWS = ["goal", "basket", "score", "against", "golden", "half", "over"];
+const NEWS = ["goal", "basket", "score", "against", "golden", "won", "lost", "halved", "hole", "half", "over"];
 
 export const createGame = ({ sport = "soccer", level, evening, random = Math.random }) => ({
   sport, practice: false, level, evening, match: RULES[sport].createMatch({ level, random }), radio: RULES[sport].createRadio(random), said: "", heard: [], seconds: 0, film: [], replay: null, scene: null,
@@ -103,7 +113,7 @@ function teach(game, input) {
 
 /**
  * Moves the game on by a sixtieth of a second. `game.heard` is what happened, for the sounds. Returns "goal", "basket", "score", "against",
- * "golden" (the next one wins), "half" or "over" as they happen, "cut" when the picture jumps to or from a goal shown again, "lesson" when another
+ * "golden" (the next one wins), "won", "lost" or "halved" (a hole), "hole" (the next one), "half" or "over" as they happen, "cut" when the picture jumps to or from a goal shown again, "lesson" when another
  * lesson is set out, "learnt" after the last, or null.
  */
 export function play(game, input, { calm = false } = {}) {
@@ -123,7 +133,7 @@ export function play(game, input, { calm = false } = {}) {
     choose?.(match, input);
     const now = step(match, input);
     game.heard = match.events.splice(0);
-    game.said = game.radio(game.heard, game.seconds) ?? game.said;
+    game.said = game.radio(game.heard, game.seconds, match) ?? game.said;
     return now;
   });
   if (again) game.film.push(frame(match));
@@ -140,6 +150,8 @@ export function play(game, input, { calm = false } = {}) {
   }
   return NEWS.includes(news) ? news : null;
 }
+/** Carrying on after a pause. */
+export const comeBack = ({ sport, match }) => RULES[sport].settle?.(match);
 export const playOn = (game) => {
   RULES[game.sport].secondHalf(game.match);
   game.film = [];

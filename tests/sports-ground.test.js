@@ -1,14 +1,16 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { courtMoment, fieldMoment, pitchMoment } from "../src/lib/game-sounds.js";
+import { courseMoment, courtMoment, fieldMoment, pitchMoment } from "../src/lib/game-sounds.js";
 import { Light } from "../src/lib/night-drive-light.js";
 import { SAVED_DATA } from "../src/lib/saved-data.js";
 import { HOOP, jumping } from "../src/lib/sports-ground-basketball.js";
+import * as course from "../src/lib/sports-ground-course.js";
 import * as court from "../src/lib/sports-ground-court.js";
 import * as field from "../src/lib/sports-ground-field.js";
 import { callsFor, choosing, kickFrom, room } from "../src/lib/sports-ground-football.js";
-import { createGame, createPractice, keepGame, keptGame, lastSport, lessonNow, lessonsOf, play, playOn, shownIn } from "../src/lib/sports-ground-game.js";
+import { comeBack, createGame, createPractice, keepGame, keptGame, lastSport, lessonNow, lessonsOf, play, playOn, shownIn } from "../src/lib/sports-ground-game.js";
+import { FOX, HOLES, lightAt, plan, putting } from "../src/lib/sports-ground-golf.js";
 import { HIGH as MAP_HIGH, WIDE as MAP_WIDE, drawGround, sportAt } from "../src/lib/sports-ground-map.js";
 import { EVENINGS, HIGH, createScene, drawBoard, drawMatch, eveningOf, look } from "../src/lib/sports-ground-match.js";
 import { SPORTS_GROUND_KEY, addMatch, matchesPlayed, parseSports, resultLine, setLevel, sportsText } from "../src/lib/sports-ground-saved.js";
@@ -252,6 +254,130 @@ for (const sport of ["soccer", "basketball", "football"]) test(`${sport} practic
   for (const { says, phone } of lessonsOf(sport)) assert.ok(says && phone);
 });
 
+/** The same somebody at golf: sees the best shot, turns to it, and lets go when the light gets there. */
+function courseHands(hurry = true) {
+  let want = null;
+  return ({ match }) => {
+    if (match.state !== "aim" || match.side === 1) return { ...NOTHING, fast: hurry };
+    if (want?.ball !== match.ball || want.shots !== match.ball.shots) want = { ...plan(match), ball: match.ball, shots: match.ball.shots };
+    if (match.held) return NOTHING;
+    if (match.who !== want.who) return { ...NOTHING, pass: match.tick % 8 < 4 };
+    const off = Math.atan2(Math.sin(want.a - match.turn), Math.cos(want.a - match.turn));
+    if (match.charge === null && Math.abs(off) > 0.02) return { ...NOTHING, x: Math.sign(off) };
+    return { ...NOTHING, shoot: match.charge === null || match.charge < 0.12 || lightAt(match) < want.far - 0.6 };
+  };
+}
+test("golf is six holes, the most holes wins, nobody ends level, and the fox changes nothing", () => {
+  const all = new Set();
+  let foxes = 0;
+  for (const seed of [11, 222, 3333]) for (const level of ["gentle", "hard"]) {
+    const game = createGame({ sport: "golf", level, evening: "clear", random: seeded(seed) });
+    const input = courseHands();
+    const news = {};
+    let mine = 0;
+    for (let i = 0; i < 60 * 900 && game.match.state !== "over"; i += 1) {
+      const what = play(game, input(game));
+      if (what) news[what] = (news[what] ?? 0) + 1;
+      if (game.heard.some((one) => one.what === "fox")) mine += 1;
+      const { guest } = game.match;
+      if (guest && game.match.at === guest.hole && game.match.tick - guest.at === FOX) assert.ok(guest.ball.shots > 0);
+      all.add(courseMoment(game.heard));
+    }
+    const { score, card, state } = game.match;
+    assert.equal(state, "over");
+    assert.ok(mine <= 1, "once at most");
+    foxes += mine;
+    assert.ok(card.length >= HOLES.length);
+    assert.equal(news.hole, card.length - 1);
+    assert.deepEqual(score, [0, 1].map((side) => card.filter(({ won }) => won === side).length));
+    assert.notEqual(score[0], score[1]);
+    assert.equal(game.said, "And that’s that. The lanterns are coming in, one at a time.");
+  }
+  assert.ok(foxes > 0, "it does come");
+  for (const heard of ["hit", "putt", "land", "hum", "given"]) assert.ok(all.has(heard), heard);
+});
+
+test("while the fox has a ball, nothing about the match moves on its account", () => {
+  const game = createGame({ sport: "golf", level: "fair", evening: "clear", random: seeded(11) });
+  const input = courseHands();
+  let before = null;
+  for (let i = 0; i < 60 * 900 && game.match.state !== "over"; i += 1) {
+    const { guest } = game.match;
+    play(game, guest ? NOTHING : input(game));
+    if (!game.match.guest) continue;
+    const { ball, x, z, at } = game.match.guest;
+    before ??= { shots: ball.shots };
+    if (game.match.ball === ball) break;
+    assert.deepEqual([ball.x, ball.z, ball.shots], [x, z, before.shots]);
+    if (game.match.tick - at > FOX) break;
+  }
+  assert.ok(before);
+});
+
+test("golf waits for you, and a swing you paused isn't hit when you come back", () => {
+  const game = createGame({ sport: "golf", level: "fair", evening: "clear", random: seeded(5) });
+  const { match } = game;
+  for (let i = 0; i < 60; i += 1) play(game, { ...NOTHING, shoot: true });
+  assert.equal(match.charge, null, "S was held all along");
+  for (let i = 0; i < 3600; i += 1) play(game, NOTHING);
+  assert.equal(match.state, "aim", "take as long as you like");
+  for (let i = 0; i < 40; i += 1) play(game, { ...NOTHING, shoot: true });
+  assert.ok(match.charge > 0.5);
+  comeBack(game);
+  for (let i = 0; i < 30; i += 1) play(game, NOTHING);
+  assert.equal(match.ball.shots, 0);
+  const { who } = match;
+  play(game, { ...NOTHING, pass: true });
+  assert.notEqual(match.who, who);
+});
+
+test("every golf hole draws, on every evening, near and far, and so do the team pictures", () => {
+  for (const [n, evening] of ["clear", "rain", "mist", "clear", "rain", "mist"].entries()) {
+    const width = n % 2 ? 450 : 800;
+    const { match } = createGame({ sport: "golf", level: "fair", evening, random: seeded(3) });
+    const scene = course.createScene(evening);
+    const p = new Light(width, course.HIGH);
+    Object.assign(match, { at: n, hole: HOLES[n], pin: { x: HOLES[n].pin[0], z: HOLES[n].pin[1] }, golden: false });
+    for (const change of [{}, { charge: 0.6 }, { ahead: true }, { guest: { at: match.tick - 170, hole: n, ball: match.balls[1], x: 40, z: 3 } }, { state: "rest", missed: match.tick, from: { x: 0, z: 0 }, sent: { turn: 0, far: 60, flat: false } }]) {
+      Object.assign(match, change);
+      course.drawGolf(p, match, course.look(match, width, null), scene, { still: n > 3 });
+      course.drawBoard(p, match);
+      assert.ok(p.level.every(Number.isFinite), `${HOLES[n].name}, far`);
+    }
+    Object.assign(match.ball, { x: match.pin.x - 6, z: match.pin.z + 1 });
+    Object.assign(match, { state: "aim", charge: 0.3, guest: null });
+    const view = course.look(match, width, null);
+    assert.ok(view.near && putting(match.hole, match.ball));
+    course.drawGolf(p, match, view, scene);
+    assert.ok(p.level.every(Number.isFinite), `${HOLES[n].name}, near`);
+    for (const kind of ["before", "after"]) {
+      course.drawPhoto(p, scene, kind, 0);
+      assert.ok(p.level.every(Number.isFinite));
+    }
+  }
+});
+
+test("on the golf course nothing is heard while a ball's in the air, and going in is the most important thing", () => {
+  assert.equal(courseMoment([]), null);
+  assert.equal(courseMoment([{ what: "turn" }, { what: "fox" }]), null);
+  assert.equal(courseMoment([{ what: "land" }, { what: "holed" }]), "holed");
+  assert.equal(courseMoment([{ what: "land" }, { what: "wall" }]), "wall");
+});
+
+test("golf practice sets out six lessons in turn, and never breaks however it's played", () => {
+  const random = seeded(7);
+  const game = createPractice("golf");
+  let done = 0;
+  for (let i = 0; i < 60 * 240; i += 1) {
+    if (play(game, i % 7 ? { x: random() * 2 - 1, z: random() * 2 - 1, pass: random() > 0.97, shoot: random() > 0.1, fast: random() > 0.5 } : NOTHING) === "learnt") done += 1;
+    assert.ok(Number.isFinite(game.match.ball.x + game.match.turn));
+    assert.ok(lessonNow(game).says);
+  }
+  assert.equal(done, 0, "nobody learns golf by accident");
+  assert.equal(lessonsOf("golf").length, 6);
+  for (const { says, phone } of lessonsOf("golf")) assert.ok(says && phone);
+});
+
 test("a match you leave is kept in each sport, and one that's finished, unstarted or practice isn't", () => {
   const game = createGame({ level: "fair", evening: "mist", random: seeded(5) });
   keepGame("soccer", game);
@@ -275,14 +401,14 @@ test("a match you leave is kept in each sport, and one that's finished, unstarte
 
 test("results are saved for each sport and level, and damage is put right", () => {
   let sports = parseSports(null);
-  assert.deepEqual(sports.levels, { soccer: "gentle", basketball: "gentle", football: "gentle" });
+  assert.deepEqual(sports.levels, { soccer: "gentle", basketball: "gentle", football: "gentle", golf: "gentle" });
   assert.equal(resultLine(sports, "soccer", "gentle"), "");
   sports = addMatch(addMatch(addMatch(sports, "soccer", "gentle", [2, 1]), "soccer", "gentle", [0, 0]), "soccer", "hard", [0, 3]);
   sports = setLevel(addMatch(sports, "basketball", "fair", [31, 28]), "basketball", "hard");
   assert.equal(resultLine(sports, "soccer", "gentle"), "Won 1, drawn 1.");
   assert.equal(resultLine(sports, "soccer", "hard"), "Lost 1.");
   assert.equal(resultLine(sports, "basketball", "fair"), "Won 1.");
-  assert.deepEqual(sports.levels, { soccer: "gentle", basketball: "hard", football: "gentle" });
+  assert.deepEqual(sports.levels, { soccer: "gentle", basketball: "hard", football: "gentle", golf: "gentle" });
   assert.equal(matchesPlayed(sports), 4);
   assert.deepEqual(parseSports(sportsText(sports)), sports);
   // What soccer saved before there was basketball.
@@ -293,15 +419,15 @@ test("results are saved for each sport and level, and damage is put right", () =
   assert.deepEqual(SAVED_DATA["sports-ground"].keys, [SPORTS_GROUND_KEY]);
 });
 
-test("the picture is the menu: the pitch, its goal, the court and the field can be pressed, and nothing dark can", () => {
+test("the picture is the menu: the pitch, its goal, the court, the field and the golf course can be pressed, and nothing else can", () => {
   const found = {};
   for (let y = 0; y < MAP_HIGH; y += 2) for (let x = 0; x < MAP_WIDE; x += 2) {
     const id = sportAt(x, y);
     found[id] = (found[id] ?? 0) + 1;
   }
-  assert.deepEqual(Object.keys(found).sort(), ["basketball", "football", "null", "penalties", "soccer"]);
-  for (const id of ["penalties", "basketball", "football"]) assert.ok(found[id] > 60, "big enough to press");
-  const shots = ["soccer", "penalties", null, "basketball", "football"].map((chosen) => {
+  assert.deepEqual(Object.keys(found).sort(), ["basketball", "football", "golf", "null", "penalties", "soccer"]);
+  for (const id of ["penalties", "basketball", "football", "golf"]) assert.ok(found[id] > 60, "big enough to press");
+  const shots = ["soccer", "penalties", null, "basketball", "football", "golf"].map((chosen) => {
     const p = new Light(MAP_WIDE, MAP_HIGH);
     drawGround(p, chosen, 60);
     assert.ok(p.level.every(Number.isFinite));
@@ -311,6 +437,7 @@ test("the picture is the menu: the pitch, its goal, the court and the field can 
   assert.notDeepEqual(shots[0], shots[2]);
   assert.notDeepEqual(shots[3], shots[2]);
   assert.notDeepEqual(shots[4], shots[2]);
+  assert.notDeepEqual(shots[5], shots[2]);
 });
 
 test("the match draws on every evening, wide and narrow, with the time on the board", () => {

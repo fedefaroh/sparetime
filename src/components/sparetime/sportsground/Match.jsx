@@ -9,7 +9,7 @@ import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { useSize } from "@/hooks/use-size";
 import { useGameLoop } from "@/hooks/useGameLoop";
 import { Light } from "@/lib/night-drive-light";
-import { createGame, createPractice, hasBall, keepGame, keptGame, lessonNow, play, playOn, shownIn } from "@/lib/sports-ground-game";
+import { comeBack, createGame, createPractice, hasBall, keepGame, keptGame, lessonNow, play, playOn, shownIn } from "@/lib/sports-ground-game";
 import { eveningOf } from "@/lib/sports-ground-match";
 import { LEVEL_NAMES, resultLine } from "@/lib/sports-ground-saved";
 
@@ -22,12 +22,13 @@ const line = ([ours, theirs]) => `${ours} – ${theirs}`;
 const wordsOf = (game) => {
   const ball = hasBall(game);
   const { without, doing, turn } = MATCH_SPORTS[game.sport];
-  const [pass, shoot] = doing ? doing(game.match) : ball ? ["Pass", "Shoot"] : ["Switch", without(game.match)];
+  const [pass, shoot, fast = "Sprint"] = doing ? doing(game.match) : ball ? ["Pass", "Shoot"] : ["Switch", without(game.match)];
   return {
     said: game.practice ? "" : game.said,
     pass: game.replay ? "Skip" : pass,
     shoot: game.replay ? "Skip" : shoot,
-    turn: turn?.(game.match) ?? "", // when there's a play to choose
+    fast,
+    turn: turn?.(game.match) ?? "", // when it's for you to choose, or to play
     lesson: game.practice ? game.match.lesson : null,
     praise: game.practice ? game.praise ?? game.hint : null,
   };
@@ -56,7 +57,7 @@ function Levels({ foe, level, onLevel }) {
 export default function Match({ sport, sports, onLevel, onResult, onLeave }) {
   const { reduceMotion } = useSparetime();
   const level = sports.levels[sport];
-  const { name, foe, start, label, keys, thumbs, squads, kit, scored, next: decider, slate, sound, tally, draw: art } = MATCH_SPORTS[sport];
+  const { name, foe, start, label, keys, thumbs, squads, kit, scored, next: decider, whistle = "Full time", arrows, slate, sound, tally, draw: art } = MATCH_SPORTS[sport];
   // The game on screen, and what's happening to it: "start", "play", "paused", "half" or "over".
   const [game, setGame] = useState(() => keptGame(sport) ?? createGame({ sport, level, evening: newEvening() }));
   const [shown, setShown] = useState(() => (keptGame(sport) ? (keptGame(sport).match.state === "half" ? "half" : "paused") : "start"));
@@ -85,7 +86,7 @@ export default function Match({ sport, sports, onLevel, onResult, onLeave }) {
     if (photo) art.photo(picture, game.scene, photo, photo === "after" ? outcomeOf(foe, game.match.score).won : null, reduceMotion ? 0 : ticks.current + 1);
     else {
       const now = shownIn(game);
-      camera.current = art.look(now, width, camera.current);
+      camera.current = art.look(now, width, camera.current, { still: reduceMotion });
       art.match(picture, now, camera.current, game.scene, { still: reduceMotion });
       if (game.replay) art.again(picture);
       if (!game.practice) art.board(picture, game.match);
@@ -107,6 +108,7 @@ export default function Match({ sport, sports, onLevel, onResult, onLeave }) {
   /** Puts a game on, or carries on with this one. */
   const go = (next = game) => {
     letGo();
+    comeBack(next);
     setGame(next);
     setWords(wordsOf(next));
     setNews(next.practice ? lessonWords(next) : "");
@@ -128,8 +130,8 @@ export default function Match({ sport, sports, onLevel, onResult, onLeave }) {
 
   const happened = (what) => {
     const { score } = game.match;
-    if (what === "cut" || what === "lesson") camera.current = null;
-    if (["goal", "basket", "score", "against"].includes(what)) setNews(scored(what, game.match));
+    if (["cut", "lesson", "hole"].includes(what)) camera.current = null;
+    if (["goal", "basket", "score", "against", "won", "lost", "halved", "hole"].includes(what)) setNews(scored(what, game.match));
     if (what === "golden") setNews(`Level, ${line(score)}. The next ${decider} wins.`);
     if (what === "learnt") front();
     if (what === "half") {
@@ -137,7 +139,7 @@ export default function Match({ sport, sports, onLevel, onResult, onLeave }) {
       stop("half");
     }
     if (what === "over") {
-      setNews(`Full time. ${outcomeOf(foe, score).title}.`);
+      setNews(`${whistle}. ${outcomeOf(foe, score).title}.`);
       onResult(game.level, score);
       stop("over");
     }
@@ -191,7 +193,7 @@ export default function Match({ sport, sports, onLevel, onResult, onLeave }) {
               className="block h-auto w-full outline-none"
               style={{ imageRendering: "pixelated" }}
             />
-            {words.turn && playing ? <Slate match={match} plays={slate.plays(match)} picked={match.pick} onCall={(play) => { slate.call(match, play); canvasRef.current?.focus({ preventScroll: true }); }} /> : null}
+            {slate && words.turn && playing ? <Slate match={match} plays={slate.plays(match)} picked={match.pick} onCall={(play) => { slate.call(match, play); canvasRef.current?.focus({ preventScroll: true }); }} /> : null}
             {lesson && playing ? <p className="st-sport-says">{lesson.praise ?? (hands.touching ? lesson.phone : lesson.says)}</p> : null}
           </div>
           {playing ? null : (
@@ -203,7 +205,7 @@ export default function Match({ sport, sports, onLevel, onResult, onLeave }) {
           )}
         </div>
         <p aria-hidden="true" className="st-sport-radio">{words.said}</p>
-        {hands.touching ? (playing ? <Thumbs hands={hands} pass={words.pass} shoot={words.shoot} want={want} /> : null) : <KeyBar down={hands.down} pass={words.pass} shoot={words.shoot} want={want} />}
+        {hands.touching ? (playing ? <Thumbs hands={hands} fast={words.fast} pass={words.pass} shoot={words.shoot} want={want} /> : null) : <KeyBar down={hands.down} arrows={arrows} fast={words.fast} pass={words.pass} shoot={words.shoot} want={want} />}
       </div>
       <p role="status" className="sr-only">{lesson && playing ? lessonWords(game) : playing && words.turn ? words.turn : news}</p>
       {playing ? null : <Squads foe={foe} squads={squads} kit={kit} />}

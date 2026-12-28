@@ -23,6 +23,8 @@ export const LOOKS = {
   Lou: { skin: 0.74, hair: 0.12, style: "cap", hat: 0.3, wide: 1.24, tall: 1.04 },
   Bea: { skin: 0.42, hair: 0.78, style: "bun", tall: 0.95 },
   Birdie: { skin: 0.8, hair: 0.1, style: "tail", tall: 0.98 },
+  Rowan: { skin: 0.5, hair: 0.1, style: "scarf", hat: 0.34, beard: 0.1, tall: 1.05 },
+  Edie: { skin: 0.74, hair: 0.9, style: "curls", wide: 1.14 },
 };
 const EVERY = Object.values(LOOKS).slice(0, 13); // the faces in every crowd, which stay the same however many people come to play
 export const lookOf = (name, i = 0) => LOOKS[name] ?? EVERY[i % EVERY.length];
@@ -70,9 +72,9 @@ for (let k = 0; k <= Math.round(2 * r); k += 1) {
 /**
  * Somebody with their feet at [x, y]. Returns where their right hand is. `pose`: view, side, run (how far they've come), speed 0 to 1, lean, kick 1 to 0, slide, dive,
  * low 0 to 1, up (off the ground), `prone` and which way they've fallen, `stiff` to fend somebody off, arms "down" | "up" | "hold" | "hips" | "cup" | "round", or on the court "dribble" (with `bounce`, how high the ball is) |
- * "follow" | "lay" | "push" | "guard"; tuck, how far the knees are drawn up; number.
+ * "follow" | "lay" | "push" | "guard"; tuck, how far the knees are drawn up; "grip" with `grip`, where both hands are; number.
  */
-export function athlete(p, x, y, h, kit, look, { view = "side", side = 1, run = 0, speed = 0, lean = 0, kick = 0, slide = 0, dive = 0, prone = 0, stiff = false, low = 0, up = 0, arms = "down", number = 0, sway = 0, bounce = 0, tuck = 0 } = {}) {
+export function athlete(p, x, y, h, kit, look, { view = "side", side = 1, run = 0, speed = 0, lean = 0, kick = 0, slide = 0, dive = 0, prone = 0, stiff = false, low = 0, up = 0, arms = "down", number = 0, sway = 0, bounce = 0, tuck = 0, grip = null } = {}) {
   const u = (h * (look.tall ?? 1)) / 26;
   const wide = look.wide ?? 1;
   const px = (v) => Math.max(1, Math.round(v * u));
@@ -163,6 +165,12 @@ export function athlete(p, x, y, h, kit, look, { view = "side", side = 1, run = 
     if (arms === "hips") [a, b] = view === "side" ? [-0.6, 0.7] : [0.85, -0.85];
     if (arms === "cup" && which) [a, b] = view === "side" ? [0.4, 2.1] : [0.25, -2.3];
     if (arms === "round" && view !== "side") [a, b] = [1.25, 1.75];
+    if (arms === "grip") { // both hands on one club
+      const hand = [x + grip[0] * u, neck + grip[1] * u];
+      const bent = [(from[0] + hand[0]) / 2 + out * 1.1 * u, (from[1] + hand[1]) / 2 + 0.8 * u];
+      limb(p, ...bent, ...hand, px(1.8), skin); limb(p, ...from, ...bent, px(2.6), wear(kit.shirt, far));
+      return hand;
+    }
     const elbow = [from[0] + out * Math.sin(a) * 4.3 * u, from[1] + Math.cos(a) * 4.3 * u];
     const hand = [elbow[0] + out * Math.sin(b) * 4 * u, elbow[1] + Math.cos(b) * 4 * u];
     limb(p, ...elbow, ...hand, px(1.8), wear(kit.gloves ? kit.shirt : skin, far));
@@ -173,7 +181,7 @@ export function athlete(p, x, y, h, kit, look, { view = "side", side = 1, run = 
   };
   const flip = view === "side" ? 0 : 1;
   let hand = null;
-  const front = ["hold", "cup", "hips"].includes(arms) || (view === "front" && ["carry", "cross", "brow"].includes(arms)); // arms that cross the chest
+  const front = ["hold", "cup", "hips", "grip"].includes(arms) || (view === "front" && ["carry", "cross", "brow"].includes(arms)); // arms that cross the chest
   if (view === "side") { arm(0, true); leg(0, true); leg(1, false); }
   else { leg(0, false); leg(1, false); if (!front) { arm(0, false); hand = arm(1, false); } }
   const half = (view === "side" ? 2.9 : 4) * wide * u;
