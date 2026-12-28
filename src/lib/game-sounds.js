@@ -129,6 +129,27 @@ export function ballSound({ post, net, stop, crowd }) {
   if (crowd) stroke({ after: 0.12, length: 1.3, pitch: 620, to: 900, back: true, level: 0.1, soft: true });
 }
 
+/** The referee's whistle, small and a long way off. */
+const whistle = (blows) => Array.from({ length: blows }, (_, index) => [2093, 2137].forEach((pitch) => note(pitch, { after: index * 0.3, length: index === blows - 1 ? 0.34 : 0.18, level: 0.012 })));
+/** The one thing to hear in this step of a match: "goal", "post", "save", "shot", "kick", "tackle", "start", "half", "end", or null. */
+export function pitchMoment(heard) {
+  const happened = (what) => heard.some((one) => one.what === what);
+  if (heard.some(({ what, who }) => what === "over" && !who)) return "end"; // with somebody's name to it, it went over the bar
+  if (happened("half")) return "half";
+  if (happened("kickoff")) return "start";
+  if (happened("steal")) return "tackle";
+  return ["goal", "post", "save", "shot", "kick"].find(happened) ?? null;
+}
+/** Soccer at the Sports Ground. */
+export function pitchSound(moment) {
+  if (moment === "goal") ballSound({ net: true, crowd: true });
+  else if (moment === "post") ballSound({ post: true });
+  else if (moment === "save") bumpSound();
+  else if (moment === "shot") kickSound();
+  else if (moment === "kick" || moment === "tackle") rustle({ length: 0.05, pitch: moment === "kick" ? 420 : 300, sharp: 1.2, level: 0.13, fade: 5 });
+  else if (moment) whistle({ start: 1, half: 2, end: 3 }[moment]);
+}
+
 /** A fight, one sound for each thing that happens in this step. */
 export function fightSound(events) {
   for (const { type, damage } of events) {

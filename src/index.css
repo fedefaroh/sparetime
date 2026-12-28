@@ -1708,3 +1708,75 @@ button.st-score-row:hover { background: var(--st-hover); }
 .st-dash-key:focus-visible { outline: 3px solid #f3f3f3; outline-offset: 1px; }
 .st-with-thumbs { display: none; }
 @media (pointer: coarse) { .st-with-thumbs { display: inline; } .st-with-keys { display: none; } }
+/* The Sports Ground: the picture takes the room there is, with what you can do always in sight under it. */
+.st-sport { container-type: inline-size; width: 100%; max-width: 68rem; margin-inline: auto; }
+.st-sport-map { display: block; width: 100%; max-width: calc((100dvh - 21rem) * 640 / 330); height: auto; aspect-ratio: 640 / 330; margin-inline: auto; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); background: #0d0d0d; image-rendering: pixelated; }
+.st-sport-places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; width: 100%; max-width: max(20rem, calc((100dvh - 21rem) * 640 / 330)); margin: 0.75rem auto 0; }
+.st-sport-place { min-height: 5rem; padding: 0.875rem 1rem; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); background: var(--st-surface); text-align: left; }
+.st-sport-place:hover { background: var(--st-hover); }
+.st-sport-game { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.st-sport-line { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.75rem; margin-bottom: 0.625rem; }
+.st-sport-line > :first-child { justify-self: start; }
+.st-sport-line > :last-child { justify-self: end; }
+.st-sport-stage { position: relative; --room: max(16rem, calc((100dvh - 23rem) * var(--wide) / var(--high))); }
+.st-sport-picture { position: relative; overflow: hidden; width: 100%; max-width: var(--room); margin-inline: auto; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); background: #0d0d0d; touch-action: none; }
+.st-sport-picture canvas:focus-visible { box-shadow: inset 0 0 0 2px #f3f3f3; }
+.st-sport-says { position: absolute; top: 0.75rem; left: 50%; width: max-content; max-width: calc(100% - 1.5rem); padding: 0.625rem 1rem; transform: translateX(-50%); border: 1px solid var(--st-border-strong); border-radius: var(--st-radius); background: var(--st-surface); text-align: center; pointer-events: none; }
+.st-sport-radio { display: flex; min-height: 2.75rem; align-items: center; font-size: 17px; }
+.st-sport-panel { margin-top: 0.5rem; }
+.st-sport-panel > div { padding: 1.125rem; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); background: var(--st-surface); }
+.st-sport-manual { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.4375rem 0.75rem; margin-top: 0.75rem; font-size: 15px; line-height: 1.35; }
+.st-sport-key { display: inline-flex; min-width: 1.875rem; height: 1.875rem; align-items: center; justify-content: center; padding: 0 0.4375rem; border: 1px solid var(--st-ink); border-radius: 5px; background: var(--st-surface); font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1; }
+.st-sport-key-wide { min-width: 5rem; }
+.st-sport-keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.st-sport-does { display: flex; min-height: 3.125rem; align-items: center; gap: 0.75rem; padding: 0.375rem 0.75rem; border: 1px solid var(--st-line); border-radius: var(--st-radius-lg); background: var(--st-surface); }
+.st-sport-want { outline: 2px solid var(--st-ink); outline-offset: 1px; }
+.st-sport-stick { position: relative; height: 10.5rem; flex: 1; max-width: 15rem; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); background: var(--st-surface); touch-action: none; }
+.st-sport-stick i { position: absolute; top: 50%; left: 50%; width: 3.5rem; height: 3.5rem; margin: -1.75rem; border-radius: 50%; background: var(--st-ink); pointer-events: none; }
+.st-sport-pads { display: grid; flex: 1; max-width: 15rem; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.st-sport-pad { min-height: 5rem; padding-inline: 0.25rem; touch-action: none; }
+.st-sport-pad-fast { grid-column: 1 / -1; }
+.st-button.st-sport-down { border-color: var(--st-ink); background: var(--st-selected); color: var(--st-ink); }
+.st-sport-touch:not(.st-sport-stopped) { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
+.st-sport-touch > .st-sport-line, .st-sport-touch > .st-sport-stage, .st-sport-touch > .st-sport-radio { width: 100%; }
+.st-sport-squads { display: grid; gap: 1.25rem 2rem; }
+@container (min-width: 40rem) {
+  .st-sport-panel { position: absolute; inset: 0; display: flex; overflow: auto; max-width: var(--room); margin: 0 auto; padding: 0.75rem; }
+  .st-sport-panel > div { width: 22.5rem; margin: auto 0 auto auto; }
+  .st-sport-keys { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .st-sport-squads { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Penalties: the way back to the ground takes a line above Last Kick's picture. */
+[data-window-wide="true"] .st-sport-penalties .st-kick-stage { max-width: min(75%, calc((100dvh - 14.5rem) * 1.1)); }
+/* On a phone, what you came to press is above what there is to read. */
+@container (max-width: 39.99rem) {
+  .st-sport-panel > div { display: flex; flex-direction: column; }
+  .st-sport-panel-actions { order: 1; }
+  .st-sport-manual { order: 2; margin-top: 1.25rem; }
+}
+/* A phone held sideways: a thumb on each side of the picture, and nothing under it. */
+@media (min-width: 40rem) and (max-height: 30rem) {
+  .st-sport-map { max-width: calc((100dvh - 13.5rem) * 640 / 330); }
+  .st-sport-ground { margin-block: -0.875rem; }
+  .st-sport-places { max-width: 38rem; margin-top: 0.5rem; }
+  .st-sport-place { min-height: 0; padding-block: 0.375rem; }
+  .st-sport-line { margin-bottom: 0.375rem; }
+  .st-sport-radio { display: none; }
+  .st-sport-stage { --room: calc((100dvh - 9.5rem) * var(--wide) / var(--high)); }
+  .st-sport-game:not(.st-sport-touch):not(.st-sport-stopped) .st-sport-stage { --room: calc((100dvh - 15.5rem) * var(--wide) / var(--high)); margin-bottom: 0.375rem; }
+  .st-sport-stopped .st-sport-stage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 0.75rem; }
+  .st-sport-stopped .st-sport-picture { position: sticky; top: 0; }
+  .st-sport-panel { position: static; display: block; max-width: none; margin: 0; padding: 0; }
+  .st-sport-panel > div { display: flex; width: auto; flex-direction: column; margin: 0; }
+  .st-sport-panel-actions { order: 1; }
+  .st-sport-manual { order: 2; margin-top: 1rem; }
+  .st-sport-touch:not(.st-sport-stopped) { display: grid; grid-template-columns: 8rem minmax(0, 1fr) 8rem; grid-template-rows: auto 1fr; gap: 0.5rem 0.75rem; margin-block: -0.875rem; }
+  .st-sport-touch:not(.st-sport-stopped) > .st-sport-line { display: contents; }
+  .st-sport-touch:not(.st-sport-stopped) > .st-sport-line > p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .st-sport-touch:not(.st-sport-stopped) > .st-sport-line > :first-child { grid-area: 1 / 1; justify-self: start; }
+  .st-sport-touch:not(.st-sport-stopped) > .st-sport-line > :last-child { grid-area: 1 / 3; justify-self: end; }
+  .st-sport-touch:not(.st-sport-stopped) > .st-sport-stick { height: auto; grid-area: 2 / 1; }
+  .st-sport-touch:not(.st-sport-stopped) > .st-sport-stage { grid-area: 1 / 2 / span 2; }
+  .st-sport-touch:not(.st-sport-stopped) > .st-sport-pads { grid-area: 2 / 3; grid-template-columns: 1fr; gap: 0.375rem; }
+  .st-sport-touch .st-sport-pad { min-height: 2.75rem; }
+}

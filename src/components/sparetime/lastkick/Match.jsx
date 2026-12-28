@@ -11,6 +11,7 @@ import { VIEW_W, aimAt, ballsLeft, cancelCharge, kick, setBend, startCharge, ste
 
 const some = (number, one, many) => `${number} ${number === 1 ? one : many}`;
 const BENDS = [0, -1, 1];
+const KICKS = ["Space", "KeyS"]; // S is what shoots in every sport at the Sports Ground
 
 function windWords(run) {
   if (!run.spec.wind) return null;
@@ -110,13 +111,13 @@ export default function Match({ run, startPaused, best, onResult, onAgain, onNex
     if (!live) return undefined;
     const onKeyDown = (event) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (event.key === "Escape") {
+      if (event.key === "Escape" || event.code === "KeyP") {
         event.preventDefault(); // pauses, instead of closing the window
         if (!event.repeat) pause();
       } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
         event.preventDefault();
         act((now) => stepAim(now, event.key === "ArrowLeft" ? -1 : 1));
-      } else if (event.code === "Space") {
+      } else if (KICKS.includes(event.code)) {
         event.preventDefault();
         if (!event.repeat) act(startCharge);
       } else if (event.code === "KeyB" && !event.repeat) {
@@ -124,7 +125,7 @@ export default function Match({ run, startPaused, best, onResult, onAgain, onNex
       }
     };
     const onKeyUp = (event) => {
-      if (event.code !== "Space") return;
+      if (!KICKS.includes(event.code)) return;
       event.preventDefault();
       act(kick);
     };
@@ -162,7 +163,7 @@ export default function Match({ run, startPaused, best, onResult, onAgain, onNex
           width={CANVAS.width}
           height={CANVAS.height}
           tabIndex={0}
-          aria-label={`${place.name}. Left and Right arrows aim. Hold Space to charge, and let go to kick.${run.spec.bend ? " B changes the bend." : ""}`}
+          aria-label={`${place.name}. Left and Right arrows aim. Hold Space or S to charge, and let go to kick.${run.spec.bend ? " B changes the bend." : ""}`}
           onPointerDown={aimWith}
           onPointerMove={aimWith}
           className="h-full w-full cursor-crosshair touch-none select-none outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--st-focus)]"
