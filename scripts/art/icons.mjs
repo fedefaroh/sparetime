@@ -32,6 +32,12 @@ export const ICONS = {
     for (let i = 0; i < 6; i++) { const g = i % 2 ? O : I; p.rect(i * 4, 9, 4, 5, g); } p.rect(0, 9, 24, 1, I); p.rect(0, 9, 1, 5, I); p.rect(23, 9, 1, 5, I); for (const i of [1, 3, 5]) p.rect(i * 4, 13, 4, 1, I);
     p.rect(4, 16, 9, 5, I); p.rect(5, 17, 7, 3, O); p.rect(6, 18, 2, 2, I); p.rect(9, 18, 2, 2, M); p.rect(15, 15, 5, 7, I); p.rect(16, 16, 3, 6, M); p.set(18, 19, I); p.rect(0, 22, 24, 2, I);
   },
+  blackout(p) {
+    // the big switch in the yard, thrown back over
+    p.rect(3, 1, 18, 22, I); p.rect(4, 2, 16, 20, L); p.rect(2, 4, 1, 2, I); p.rect(21, 4, 1, 2, I); p.rect(2, 18, 1, 2, I); p.rect(21, 18, 1, 2, I);
+    for (const x of [7, 14]) { p.rect(x, 15, 3, 4, I); p.set(x + 1, 17, O); p.rect(x, 7, 3, 3, I); p.rect(x + 1, 4, 1, 14, I); }
+    p.rect(7, 3, 10, 3, I); p.rect(8, 4, 8, 1, M); p.rect(6, 20, 12, 1, M);
+  },
   "sports-ground"(p) {
     // two floodlights over one pitch
     for (const x of [1, 14]) { p.rect(x, 1, 9, 6, I); for (const [i, j] of [[1, 1], [4, 1], [6, 1], [1, 4], [4, 4], [6, 4]]) p.rect(x + i, 1 + j, i === 4 ? 1 : 2, 1, O); p.rect(x + 4, 7, 1, 7, I); }

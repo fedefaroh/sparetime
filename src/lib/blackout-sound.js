@@ -1,0 +1,122 @@
+// What Blackout sounds like. Each sound goes with something that has just happened, and comes from
+// where it happened. Settings says whether it's heard, and how loud. No React.
+import { outFor, wakeSound } from "./system-sounds.js";
+
+const LOUD = 0.34;
+let made = null; // { audio, out, hiss }
+
+function tools() {
+  const audio = wakeSound("games");
+  if (!audio) return null;
+  if (made?.audio !== audio) {
+    const hiss = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+    const data = hiss.getChannelData(0);
+    for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1;
+    made = { audio, hiss, out: null };
+  }
+  if (!made.out) {
+    const out = audio.createGain();
+    const hold = audio.createDynamicsCompressor(); // so a whole street shooting is never louder than one of them
+    out.gain.value = LOUD;
+    out.connect(hold).connect(outFor(audio, "games"));
+    made.out = out;
+  }
+  return made;
+}
+
+/** Stops whatever is still going, as when the night is stopped. */
+export function quietBlackout() {
+  if (!made?.out) return;
+  made.out.gain.setTargetAtTime(0, made.audio.currentTime, 0.03);
+  made.out = null;
+}
+
+export function blackoutSound(e, w) {
+  const kit = tools();
+  if (!kit) return;
+  const { audio, out, hiss } = kit;
+  const now = audio.currentTime;
+  const side = (x, z) => -Math.sin(Math.atan2(-(x - w.x), -(z - w.z)) - w.yaw);
+  const to = (pan) => {
+    const place = audio.createStereoPanner();
+    place.pan.value = Math.max(-0.85, Math.min(0.85, pan));
+    place.connect(out);
+    return place;
+  };
+  const noise = (at, long, pitch, level, pan = 0, type = "lowpass") => {
+    const source = audio.createBufferSource();
+    const filter = audio.createBiquadFilter();
+    const volume = audio.createGain();
+    source.buffer = hiss;
+    filter.type = type;
+    filter.frequency.setValueAtTime(pitch, at);
+    if (type === "lowpass") filter.frequency.exponentialRampToValueAtTime(Math.max(90, pitch * 0.12), at + long);
+    volume.gain.setValueAtTime(level, at);
+    volume.gain.exponentialRampToValueAtTime(0.0008, at + long);
+    source.connect(filter).connect(volume).connect(to(pan));
+    source.start(at, Math.random() * 0.4, long + 0.02);
+  };
+  const tone = (at, long, from, down, level, pan = 0, type = "sine") => {
+    const wave = audio.createOscillator();
+    const volume = audio.createGain();
+    wave.type = type;
+    wave.frequency.setValueAtTime(from, at);
+    wave.frequency.exponentialRampToValueAtTime(down, at + long);
+    volume.gain.setValueAtTime(level, at);
+    volume.gain.exponentialRampToValueAtTime(0.0008, at + long);
+    wave.connect(volume).connect(to(pan));
+    wave.start(at);
+    wave.stop(at + long + 0.02);
+  };
+  const click = (at, level = 0.3, pitch = 2400, pan = 0) => {
+    noise(at, 0.035, pitch, level, pan, "bandpass");
+    tone(at, 0.03, pitch * 0.4, pitch * 0.2, level * 0.4, pan, "square");
+  };
+
+  if (e.type === "shot") {
+    const [long, bright, low, level] = { rifle: [0.2, 5200, 170, 0.85], pistol: [0.13, 6200, 210, 0.62], shotgun: [0.34, 3300, 120, 1.1], smg: [0.1, 5600, 190, 0.55] }[e.gun];
+    noise(now, long, bright, level);
+    noise(now + 0.012, long * 2.4, 1100, level * 0.3); // and back off the shopfronts
+    tone(now, long * 0.55, low, 44, level * 0.95);
+    if (e.gun === "shotgun") {
+      click(now + 0.36, 0.34, 1200);
+      click(now + 0.55, 0.38, 1700);
+    } else click(now + 0.045, 0.09, 3200);
+  } else if (e.type === "theirs") {
+    const level = 0.62 / (1 + Math.hypot(e.e.x - w.x, e.e.z - w.z) * 0.055);
+    const pan = side(e.e.x, e.e.z);
+    noise(now, 0.24, 2600, level, pan);
+    tone(now, 0.12, 130, 42, level * 0.7, pan);
+    if (e.past) noise(now + 0.02, 0.09, 3600, 0.16, -pan * 0.6, "bandpass");
+  } else if (e.type === "swap" || e.type === "take") {
+    click(now + 0.02, 0.16, 1500);
+    click(now + 0.22, 0.26, 2100);
+  } else if (e.type === "shell") click(now, 0.32, 1500);
+  else if (e.type === "reload") [[0.15, 0.32, 1700], [0.6, 0.42, 1300], [0.83, 0.3, 2600], [0.89, 0.34, 2100]].forEach(([when, level, pitch]) => click(now + e.long * when, level, pitch)); // out, in, and pulled back
+  else if (e.type === "jump") noise(now, 0.08, 700, 0.12);
+  else if (e.type === "land") {
+    noise(now, 0.1, 620, 0.12 + e.hard * 0.25);
+    tone(now, 0.09, 90, 48, 0.12 + e.hard * 0.3);
+  } else if (e.type === "step") {
+    if (e.loud) noise(now, 0.07, e.loud > 8 ? 900 : 620, e.loud > 8 ? 0.2 : 0.11);
+  } else if (e.type === "hit") click(now + 0.02, 0.4, 1500);
+  else if (e.type === "down") {
+    click(now + 0.02, 0.5, 1900);
+    click(now + 0.08, 0.36, 1200);
+    tone(now + 0.34, 0.14, 95, 48, 0.4);
+  } else if (e.type === "hurt") {
+    tone(now, 0.2, 110, 40, 0.9);
+    noise(now, 0.12, 700, 0.5);
+  } else if (e.type === "torch") click(now, 0.24, 2900);
+  else if (e.type === "lamp") for (let i = 0; i < 5; i += 1) tone(now + i * 0.03, 0.12, 2600 + Math.random() * 2400, 1900, 0.07);
+  else if (e.type === "cut") { // everything goes off at once
+    click(now, 0.5, 700);
+    tone(now, 1.1, 100, 34, 0.5, 0, "triangle");
+  } else if (e.type === "hands") for (let i = 0; i < 6; i += 1) click(now + i * 0.5, 0.26, 1100 + (i % 2) * 300, side(0, -77.5)); // somebody at the switch
+  else if (e.type === "power") { // the lever, the hum, and the windows one by one
+    tone(now, 0.09, 120, 60, 0.9);
+    click(now, 0.5, 900);
+    for (let i = 0; i < 9; i += 1) click(now + 0.6 + i * 0.32, 0.16, 1200 - i * 40);
+    tone(now + 0.5, 3.6, 100, 100, 0.16, 0, "triangle");
+  } else if (e.type === "dawn") [523, 659, 784, 1047].forEach((pitch, i) => tone(now + 0.6 + i * 0.42, 1.6, pitch, pitch * 0.998, 0.12)); // the town clock
+}

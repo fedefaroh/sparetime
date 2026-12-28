@@ -157,6 +157,20 @@ const ENTRIES = [
     ],
   },
   {
+    id: "blackout",
+    name: "Blackout",
+    icon: "/icons/blackout.svg",
+    category: "play",
+    blurb: "The valley’s power is off. Go and put it back on.",
+    note: "Free",
+    details: [
+      "One winter night the lights go out all over the valley, and there are people with guns making sure they stay out. You’ve got a rifle, a pistol and a torch, and the switch is at the far end of the High Street.",
+      "Light is what it’s about. They’ve strung their own lamps along the shopfronts, and you’re easy to see under one and hard to see away from it. Shoot a lamp out, go round by the arcade or through a shop, or use your torch and be seen using it. They call to each other, get behind things, come round the back, and lose you if you’re quiet.",
+      "The Night takes the valley back, one place at a time, beginning with the High Street. When the switch goes over, the windows come on one after another all the way down. Until Morning is the other side of it: the lights are on, everybody wants them off, and it’s a long way from midnight to six.",
+      "Four guns, and you carry two. There’s no score, nothing to unlock and nobody to beat but them. Play it with a mouse and keys, with keys alone, or with two thumbs.",
+    ],
+  },
+  {
     id: "sports-ground",
     name: "The Sports Ground",
     icon: "/icons/sports-ground.svg",
@@ -379,7 +393,7 @@ export const BUILT_IN_ID_SET = new Set(APP_STORE_PROGRAMS.filter((program) => pr
 export const SHELVES = [
   { id: "five", name: "Five minutes", line: "Quick to start, easy to leave.", apps: ["falcon", "dice", "mothlight", "last-kick", "night-drive", "sports-ground"] },
   { id: "friend", name: "With a friend", line: "Pull up a chair. They’re good alone, too.", apps: ["high-street", "chess", "tic-tac-toe", "roundhouse", "hangman"] },
-  { id: "settle", name: "Settle in", line: "Something to stay with.", apps: ["cards", "lamplight", "night-post", "windowsill", "signal-room", "exchange", "internet", "radio", "video"] },
+  { id: "settle", name: "Settle in", line: "Something to stay with.", apps: ["cards", "blackout", "lamplight", "night-post", "windowsill", "signal-room", "exchange", "internet", "radio", "video"] },
   { id: "make", name: "Make something", line: "Small things, made by you.", apps: ["pixel-draw", "music-box", "pattern-maker", "photo-booth", "camera"] },
   { id: "everyday", name: "Everyday", line: "For keeping track of things.", apps: ["notes", "calendar", "clock", "calculator"] },
   { id: "together", name: "Together", line: "Other people, at an easy pace.", apps: ["bulletin"] },

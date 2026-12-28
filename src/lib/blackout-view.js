@@ -1,0 +1,175 @@
+// Draws Blackout: the street, the people and your gun in real light and shadow, brought down to a few greys.
+import * as T from "three";
+import { LAMPS } from "./blackout-street.js";
+import { buildTown } from "./blackout-town.js";
+import { folk } from "./blackout-folk.js";
+import { MADE } from "./blackout-guns.js";
+import { Batch, surfaced } from "./blackout-make.js";
+import { HOUR, PULL, eyes, held, spread, tallOf } from "./blackout-rules.js";
+const { cos, exp, hypot, max, min, PI, sin } = Math;
+const grey = (v) => new T.Color(v, v, v), mat = (v, more) => new T.MeshLambertMaterial({ color: grey(v), ...more });
+const cube = new T.BoxGeometry(1, 1, 1);
+const block = (parent, m, x, y, z, w, h, d) => { const b = new T.Mesh(cube, m); b.position.set(x, y, z); b.scale.set(w, h, d); b.castShadow = b.receiveShadow = true; parent.add(b); return b; };
+
+export function createView(canvas, w0) {
+  const gl = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+  gl.outputColorSpace = T.LinearSRGBColorSpace; gl.shadowMap.enabled = true; gl.shadowMap.type = T.BasicShadowMap; gl.autoClear = false;
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(74, 16 / 9, 0.05, 140), own = new T.Scene(), ownCam = new T.PerspectiveCamera(56, 16 / 9, 0.01, 10);
+  scene.background = grey(0); scene.fog = new T.Fog(grey(0), 34, 125);
+  cam.rotation.order = "YXZ";
+  const night = new T.AmbientLight(0xffffff, 0.12), moon = new T.DirectionalLight(0xffffff, 0.34);
+  moon.position.set(26, 40, -8); moon.target.position.set(0, 0, -38); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048);
+  Object.assign(moon.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 120 }); moon.shadow.bias = -0.002; moon.shadow.normalBias = 0.05;
+  scene.add(night, moon, moon.target);
+  // The street, and a second look at it from underneath for the wet road to use.
+  const mirror = new T.WebGLRenderTarget(16, 9, { minFilter: T.NearestFilter, magFilter: T.NearestFilter }), under = new T.PerspectiveCamera(74, 16 / 9, 0.05, 140), water = new T.Plane(new T.Vector3(0, 1, 0), -0.03); under.rotation.order = "YXZ";
+  const wet = { mirror: { value: mirror.texture }, shape: { value: new T.Vector2(16, 9) }, shine: { value: 1 } }, town = buildTown(scene, wet);
+  // The crew's lamps.
+  const lamps = LAMPS.map((l) => {
+    const light = new T.PointLight(0xffffff, 0, l.r * 1.5, 1.5); light.position.set(l.x, l.y - 0.02, l.z); light.castShadow = true; light.shadow.mapSize.set(512, 512); light.shadow.camera.near = 0.2; light.shadow.bias = -0.004; light.shadow.normalBias = 0.04; light.shadow.autoUpdate = false; light.shadow.needsUpdate = true;
+    const bulb = new T.Mesh(cube, new T.MeshBasicMaterial({ color: grey(1) })); bulb.scale.set(0.3, 0.2, 0.3); bulb.position.set(l.x, l.y, l.z);
+    const stand = new T.Mesh(cube, mat(0.2)); const up = l.x > 8 || l.x < -8; stand.visible = false; const b = new Batch();
+    if (up) { b.rod([l.x, l.y + 0.1, l.z], [l.x, 3, l.z], 0.012, 0.2, { seg: 4 }); b.rod([l.x, l.y + 0.13, l.z], [l.x, l.y + 0.3, l.z], 0.24, 0.3, { seg: 9, end: 0.25 }); }
+    else { for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.5; b.rod([l.x + Math.sin(a) * 0.44, 0, l.z + Math.cos(a) * 0.44], [l.x, 1.1, l.z], 0.018, 0.55, { seg: 5 }); } b.rod([l.x, 0.9, l.z], [l.x, l.y - 0.12, l.z], 0.022, 0.5, { seg: 6 }); b.box(l.x - 0.24, l.x + 0.24, l.y + 0.12, l.y + 0.17, l.z - 0.2, l.z + 0.2, 0.4); for (const i of [-1, 1]) for (const j of [-1, 1]) b.box(l.x + i * 0.19 - 0.012, l.x + i * 0.19 + 0.012, l.y - 0.14, l.y + 0.14, l.z + j * 0.17 - 0.012, l.z + j * 0.17 + 0.012, 0.3); }
+    scene.add(light, bulb, b.mesh(surfaced(), { cast: false }));
+    return { light, bulb };
+  });
+  const spot = (power, far, wide) => { const s = new T.SpotLight(0xffffff, 0, far, wide, 0.35, 1.1); s.castShadow = true; s.shadow.mapSize.set(1024, 1024); s.shadow.camera.near = 0.15; s.shadow.bias = -0.002; s.shadow.normalBias = 0.03; scene.add(s, s.target); s.power0 = power; return s; };
+  const torch = spot(26, 34, 0.36), beam = spot(24, 28, 0.32);
+  const flash = new T.PointLight(0xffffff, 0, 12, 1.4), theirs = new T.PointLight(0xffffff, 0, 11, 1.4), home = new T.DirectionalLight(0xffffff, 0); home.position.set(-6, 20, 14);
+  scene.add(flash, theirs, home);
+  const person = (e) => { const p = folk(e); scene.add(p.g); return p; };
+  let people = new Map(); const folkOf = (e) => { if (!people.has(e)) people.set(e, person(e)); return people.get(e); }; w0.crew.forEach(folkOf);
+  // Your guns. They're drawn afterwards, so they never go into a wall. Each is: { g, clip, slide, left, tip, sight, near }.
+  const gun = new T.Group(); own.add(gun);
+  const ownNight = new T.AmbientLight(0xffffff, 0.5), ownLight = new T.DirectionalLight(0xffffff, 1), ownFlash = new T.PointLight(0xffffff, 0, 3, 1); ownLight.position.set(-0.6, 1.4, 0.7); own.add(ownNight, ownLight); gun.add(ownFlash);
+  const mine = Object.fromEntries(Object.entries(MADE).map(([kind, make]) => { const g = new T.Group(); gun.add(g); const m = { g, ...make(g, true) }; for (const k of ["clip", "slide", "left"]) m[`${k}0`] = m[k].position.clone(); return [kind, m]; }));
+  const blast = new T.Group(); gun.add(blast); for (const [x, y, s] of [[0, 0, 0.07], [0.045, 0.02, 0.035], [-0.04, 0.03, 0.03], [0.01, -0.045, 0.03]]) { const b = new T.Mesh(cube, new T.MeshBasicMaterial({ color: grey(1) })); b.position.set(x, y, 0); b.scale.setScalar(s); blast.add(b); }
+  // The ones lying about, each with a small light over it so it can be found.
+  const lying = w0.loose.map((l) => { const g = new T.Group(); g.position.set(l.x, l.y, l.z); g.scale.setScalar(1.35); g.rotation.set(0, 0.5, PI / 2); scene.add(g); const kinds = Object.fromEntries(Object.entries(MADE).map(([kind, make]) => { const one = new T.Group(); make(one, false); g.add(one); return [kind, one]; })); const mark = new T.Mesh(cube, new T.MeshBasicMaterial({ color: grey(1) })); mark.scale.setScalar(0.06); scene.add(mark); return { kinds, mark, l }; });
+  // What shots leave behind.
+  const bits = [], spare = [], holes = [], lines = [];
+  const bitOf = (v) => { const m = spare.pop() ?? new T.Mesh(cube, new T.MeshBasicMaterial()); m.material.color.copy(grey(v)); scene.add(m); return m; };
+  const puff = (at, n, many, v, speed = 2.4) => { for (let i = 0; i < many; i++) { const m = bitOf(v * (0.6 + Math.random() * 0.4)), s = 0.03 + Math.random() * 0.05; m.position.set(...at); m.scale.setScalar(s); bits.push({ m, v: [(n?.[0] ?? 0) * speed * Math.random() + (Math.random() - 0.5) * speed, (n?.[1] ?? 0) * speed * Math.random() + Math.random() * speed * 0.7, (n?.[2] ?? 0) * speed * Math.random() + (Math.random() - 0.5) * speed], life: 0.3 + Math.random() * 0.35, s }); } };
+  const breath = (at, way, big) => { if (bits.length > 300) return; const m = bitOf(0.2); m.position.set(...at); m.scale.setScalar(0.03); bits.push({ m, v: [way[0] * 0.35, 0.16, way[1] * 0.35], life: 0.9, s: 0.03, soft: big }); };
+  const holeMat = new T.MeshBasicMaterial({ color: grey(0.015) });
+  const hole = (at, n) => { const m = new T.Mesh(cube, holeMat); m.position.set(...at); m.scale.set(n[0] ? 0.012 : 0.06, n[1] ? 0.012 : 0.06, n[2] ? 0.012 : 0.06); scene.add(m); holes.push(m); if (holes.length > 90) scene.remove(holes.shift()); };
+  const streak = (from, to, v) => { const a = new T.Vector3(...from), b = new T.Vector3(...to), d = a.distanceTo(b); if (d < 1.5) return; const m = bitOf(v), long = min(2.6, d * 0.4); lines.push({ m, a, b, d, long, t: 0 }); m.scale.set(0.012, 0.012, long); m.lookAt(b); m.visible = false; };
+  // Down to a few greys, with the light broken into dots rather than smoothed, and a dark line round whatever stands in front.
+  const target = new T.WebGLRenderTarget(16, 9, { minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthTexture: new T.DepthTexture(16, 9) }), hands = new T.WebGLRenderTarget(16, 9, { minFilter: T.NearestFilter, magFilter: T.NearestFilter });
+  const post = new T.ShaderMaterial({ depthTest: false, uniforms: { pic: { value: target.texture }, deep: { value: target.depthTexture }, mine: { value: hands.texture }, size: { value: new T.Vector2() }, hurt: { value: 0 }, up: { value: 1 } },
+    vertexShader: "varying vec2 at; void main(){ at = uv; gl_Position = vec4(position.xy, 0., 1.); }",
+    fragmentShader: `uniform sampler2D pic; uniform sampler2D deep; uniform sampler2D mine; uniform vec2 size; uniform float hurt; uniform float up; varying vec2 at;
+      float b2(vec2 a){ a = floor(a); return fract(a.x * .5 + a.y * a.y * .75); }
+      float b4(vec2 a){ return b2(a * .5) * .25 + b2(a); }
+      float far(vec2 p){ float z = texture2D(deep, p).r * 2. - 1.; return .1 * 140. / (140.05 - z * 139.95) * .5; }
+      void main(){ vec2 p = floor(at * size), q0 = (p + .5) / size, o = 1. / size; float v = texture2D(pic, q0).r;
+        float d = far(q0), n1 = min(min(far(q0 + vec2(o.x, 0.)), far(q0 - vec2(o.x, 0.))), min(far(q0 + vec2(0., o.y)), far(q0 - vec2(0., o.y))));
+        if (d < 60. && d - n1 > .22 + d * .055) v *= .28;
+        vec4 g = texture2D(mine, q0); float rim = max(max(texture2D(mine, q0 + vec2(o.x, 0.)).a, texture2D(mine, q0 - vec2(o.x, 0.)).a), max(texture2D(mine, q0 + vec2(0., o.y)).a, texture2D(mine, q0 - vec2(0., o.y)).a));
+        v = g.a > .5 ? g.r : rim > .5 ? 0. : v;
+        v *= up * 1.15; v = v < .72 ? v : .72 + (1. - exp((.72 - v) * 1.6)) * .28; v = pow(clamp(v, 0., 1.), .6);
+        vec2 q = abs(at - .5) * 2.; float edge = max(q.x * .92 + q.y * q.y * .3, q.y * .96 + q.x * q.x * .24);
+        v *= 1. - smoothstep(1.12 - hurt * .62, 1.3 - hurt * .3, edge) * hurt;
+        float n = 10.; v = floor(v * n + (b4(p) + .03)) / n; gl_FragColor = vec4(vec3(.035 + v * .945), 1.); }` });
+  const quad = new T.Mesh(new T.PlaneGeometry(2, 2), post), flatScene = new T.Scene(), flatCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; flatScene.add(quad);
+  let wide = 0, turnOf = 0, handX = 0, handY = 0, shake = 0, boltT = 0, dipT = 0, glow = 0, theirGlow = 0, fell = 0, lastYaw = 0, lastPitch = 0;
+  const size = () => {
+    const r = canvas.getBoundingClientRect(), W = max(2, Math.round(r.width * devicePixelRatio)), H = max(2, Math.round(r.height * devicePixelRatio)), key = W * 1e5 + H;
+    if (key === wide) return; wide = key;
+    const h = 330, across = max(200, Math.round((h * W) / H));
+    gl.setPixelRatio(1); gl.setSize(W, H, false); target.setSize(across, h); hands.setSize(across, h); mirror.setSize(across >> 1, h >> 1); wet.shape.value.set(across, h); post.uniforms.size.value.set(across, h);
+    cam.aspect = ownCam.aspect = W / H; ownCam.updateProjectionMatrix();
+  };
+  const lose = (p) => { scene.remove(p.g); p.g.traverse((m) => m.geometry && m.geometry.type !== "BoxGeometry" && m.geometry.dispose()); };
+  return {
+    gl, scene, cam,
+    reset(w) { for (const p of people.values()) lose(p); people = new Map(); w.crew.forEach(folkOf); lying.forEach((one, i) => { one.l = w.loose[i]; }); },
+    took(event, w, calm) {
+      if (event.type === "shot") {
+        const [x, y, z] = eyes(w), c = cos(w.yaw), s = sin(w.yaw), from = [x + c * 0.12 * (1 - w.aim) - s * 0.7, y - 0.1, z - s * 0.12 * (1 - w.aim) - c * 0.7];
+        event.marks.forEach((m, k) => { if (k < 4) streak(from, m.at, 0.9); if (m.normal) { puff(m.at, m.normal, event.marks.length > 1 ? 3 : 7, 0.7); hole(m.at, m.normal); } });
+        boltT = 1; if (!calm) shake = min(1, shake + (event.marks.length > 1 ? 0.8 : 0.3)); glow = 1;
+      }
+      if (event.type === "land" && !calm) dipT = max(dipT, event.hard);
+      if (event.type === "theirs") { streak(event.from, event.at, 1); if (event.normal) { puff(event.at, event.normal, 6, 0.65); hole(event.at, event.normal); } theirs.position.set(...event.from); theirGlow = 1; }
+      if (event.type === "lamp") puff(event.at, [0, 0.4, 0], 22, 1, 3.4);
+      if (event.type === "hurt" && !calm) shake = 1;
+    },
+    draw(w, dt, calm) {
+      size();
+      const [ex, ey, ez] = eyes(w), walking = min(1, hypot(w.vx, w.vz) / 4), step = w.stride * PI, sway = calm ? 0 : walking * (1 - w.aim * 0.75);
+      shake *= exp(-dt * 9); dipT *= exp(-dt * 8); fell += ((w.state === "down" ? 1 : 0) - fell) * (1 - exp(-dt * 5));
+      cam.position.set(ex, ey + Math.abs(sin(step)) * 0.035 * sway * (w.ground ? 1 : 0) - dipT * 0.13 - min(fell * 1.1, w.tall - 0.4), ez);
+      cam.rotation.set(w.pitch + w.kick + (calm ? 0 : (Math.random() - 0.5) * shake * 0.012), w.yaw + w.twist, -w.lean * 0.11 + sin(step) * 0.004 * sway + (calm ? 0 : fell * 0.6));
+      if (w.back) { // up over the yard, to see the street wake
+        const t = min(1, max(0, (w.time - w.back - 0.7) / 3.6)), up = calm ? (t > 0.1 ? 1 : 0) : t * t * (3 - 2 * t); cam.position.set(ex * (1 - up), ey + (3.1 - ey) * up, ez + (-62.6 - ez) * up); cam.rotation.set(w.pitch * (1 - up) - 0.02 * up, calm && up ? PI : w.yaw, 0);
+      }
+      cam.fov = 74 - 24 * w.aim * w.aim * (3 - 2 * w.aim) + (calm ? 0 : w.run * 5); cam.updateProjectionMatrix();
+      // Lamps. One of them has its shadows done again each time, so people cross the light.
+      turnOf = (turnOf + 1) % lamps.length;
+      const close = lamps.map((_, i) => i).sort((a, b) => hypot(LAMPS[a].x - ex, LAMPS[a].z - ez) - hypot(LAMPS[b].x - ex, LAMPS[b].z - ez));
+      lamps.forEach(({ light, bulb }, i) => { const on = w.lamps[i].on; light.intensity = on ? 30 : 0; bulb.material.color.copy(grey(on ? 1 : 0.03)); });
+      lamps[close[turnOf % 2]].light.shadow.needsUpdate = true;
+      const f = [-sin(cam.rotation.y) * cos(cam.rotation.x), sin(cam.rotation.x), -cos(cam.rotation.y) * cos(cam.rotation.x)], c = cos(w.yaw), s = sin(w.yaw);
+      torch.intensity = w.torch ? torch.power0 : 0; torch.position.set(ex - c * 0.22, ey - 0.16, ez + s * 0.22); torch.target.position.set(ex + f[0] * 12, ey + f[1] * 12, ez + f[2] * 12);
+      glow *= exp(-dt * 6); theirGlow *= exp(-dt * 6);
+      flash.intensity = glow * (calm ? 0 : 5); flash.position.set(ex + f[0] * 1.1, ey + f[1] * 1.1, ez + f[2] * 1.1); theirs.intensity = theirGlow * (calm ? 0 : 6);
+      beam.intensity = 0;
+      w.crew.forEach((e, i) => {
+        const p = folkOf(e); p.pose(e, w, dt, i);
+        if (e.dead || e.state === "gone") return;
+        if (e.kind === "lamp") { const S = sin(e.yaw), C = cos(e.yaw); beam.intensity = beam.power0; beam.position.set(e.x - S * 0.5 - C * 0.26, tallOf(e) - 0.4, e.z - C * 0.5 + S * 0.26); beam.target.position.set(e.x - S * 10, e.state === "fight" ? 1.1 : 0.2, e.z - C * 10); }
+        p.seen -= dt * (e.moving > 2 ? 1.6 : 1); if (p.seen < 0) { p.seen = 2.6 + (i % 4) * 0.3; if (hypot(e.x - ex, e.z - ez) < 26) p.puffs = 5; }
+        if (p.puffs > 0 && (p.gap = (p.gap ?? 0) - dt) <= 0) { p.puffs--; p.gap = 0.07; breath(p.mouth(e), [-sin(e.yaw) + (Math.random() - 0.5) * 0.3, -cos(e.yaw) + (Math.random() - 0.5) * 0.3], 1); }
+      });
+      for (const [e, p] of people) if (!w.crew.includes(e)) { lose(p); people.delete(e); }
+      for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i]; b.life -= dt; if (b.soft) { b.m.scale.setScalar(0.03 + (0.9 - b.life) * 0.07); b.v[0] *= 0.97; b.v[2] *= 0.97; } else b.v[1] -= 9 * dt; b.m.position.x += b.v[0] * dt; b.m.position.y = max(0.02, b.m.position.y + b.v[1] * dt); b.m.position.z += b.v[2] * dt; if (b.life <= 0) { scene.remove(b.m); spare.push(b.m); bits.splice(i, 1); } }
+      for (let i = lines.length - 1; i >= 0; i--) { const l = lines[i]; l.t += dt * 160; l.m.visible = true; if (l.t > l.d) { scene.remove(l.m); spare.push(l.m); l.m.rotation.set(0, 0, 0); lines.splice(i, 1); } else l.m.position.lerpVectors(l.a, l.b, min(1, (l.t + l.long / 2) / l.d)); }
+      // The power coming back, a few windows at a time.
+      const since = w.morning ? w.power : w.back, back = since ? w.time - since : 0, dawn = w.morning ? min(1, max(0, (w.time / HOUR - 4.5) / 1.6)) ** 1.5 : 0;
+      town.windows.forEach((m, i) => { const on = back - (0.6 + (77 + m.position.z) * 0.045 + (i % 5) * 0.16); m.material.color.setScalar(on > 0 ? (on < 0.07 || (on > 0.14 && on < 0.19 && !calm) ? 0.5 : 0.95) : 0.05); });
+      town.heads.forEach((m) => m.material.color.setScalar(back > 0.5 + (77 + m.position.z) * 0.045 ? 1 : 0.07)); town.pools.opacity = min(0.8, max(0, back - 1.6) * 0.4);
+      town.signs.forEach((m) => { m.material.emissiveIntensity = back > 0.9 + (77 + m.position.z) * 0.045 ? 0.62 : 0.03; });
+      town.dial.material.color.setScalar(back > 0.35 ? 1 : 0.24); const when = w.morning ? w.time / HOUR : 20.87 + (back > 1 ? (back - 1) * 0.02 : 0); town.day.material.opacity = dawn; town.day.visible = dawn > 0; town.moonFace.visible = dawn < 0.35; scene.fog.color.setScalar(dawn * 0.3); town.hands[0].rotation.z = -(when / 12) * PI * 2; town.hands[1].rotation.z = -(when % 1) * PI * 2; // ten to nine, when it all went off
+      { const p = w.pulling ? w.pulling.pull / PULL : 0; town.lever.rotation.x = 0.35 - (since ? 1 - p * p : w.use * w.use) * 2.5; }
+      home.intensity = min(w.morning ? 0.5 : 0.9, max(0, back - 0.6) * 0.28) + dawn * 0.9; home.position.set(-6, 20 - dawn * 9, 14 + dawn * 22); night.intensity = 0.12 + min(w.morning ? 0.2 : 0.3, max(0, back - 0.6) * 0.1) + dawn * 0.45;
+      // The gun: out to one side, up to your eye, down when you run, and off to the side to load.
+      const quick = 1 - exp(-dt * 12);
+      handX += (max(-1, min(1, (lastYaw - w.yaw) * 14)) - handX) * quick; handY += (max(-1, min(1, (w.pitch - lastPitch) * 14)) - handY) * quick; lastYaw = w.yaw; lastPitch = w.pitch;
+      const a = w.aim * w.aim * (3 - 2 * w.aim), hip = 1 - a, load = w.reload ? 1 - w.reload / w.long : 0, dip = w.reload ? (held(w).kind === "shotgun" ? 0.6 : min(1, load * 6, (1 - load) * 6)) : 0, k = calm ? 0.4 : 1;
+      gun.visible = w.state !== "down" && !w.back;
+      const kind = held(w).kind, m = mine[kind], swap = w.swap ? (w.swap > 0.24 ? (0.42 - w.swap) / 0.18 : w.swap / 0.24) : 0, shells = kind === "shotgun" && w.reload > 0, kicked = kind === "shotgun" ? 2.4 : kind === "pistol" ? 1.3 : 1;
+      for (const [name, one] of Object.entries(mine)) one.g.visible = name === kind;
+      gun.position.set(0.2 * hip + handX * 0.02 * k * (hip + 0.15) + sin(step) * 0.009 * sway, -0.2 * hip - m.sight * a - w.run * 0.07 - dip * 0.02 - swap * 0.3 + (w.ground ? 0 : 0.012) - dipT * 0.03 + handY * 0.014 * k * hip + Math.abs(cos(step)) * 0.008 * sway, -0.5 * hip - m.near * a + w.flash * 0.032 * kicked * (1 - a * 0.35) + dip * 0.05);
+      gun.rotation.set(w.flash * 0.05 * kicked * hip + dip * 0.24 - w.run * 0.3 - swap * 0.5, w.run * 0.75 + handX * 0.05 * hip * k + dip * 0.28, -dip * 0.55 - w.lean * 0.05);
+      const outT = w.reload && !shells ? min(1, max(0, (load - 0.14) * 6)) - min(1, max(0, (load - 0.5) * 5)) : 0;
+      m.clip.position.copy(m.clip0); m.clip.position.y -= outT * 0.36; m.clip.visible = outT < 0.97; m.left.position.copy(m.left0);
+      if (shells) { const t = sin(load * PI); m.left.position.y -= 0.16 * (1 - t); m.left.position.z += 0.24; } else { m.left.position.y -= outT * 0.36; m.left.position.z += outT ? 0.2 * min(1, outT * 3) : 0; }
+      boltT = max(0, boltT - dt * (m.pump ? 1.9 : 12)); const pulled = m.pump ? sin(min(1, max(0, (0.72 - boltT) / 0.55)) * PI) * (boltT > 0 ? 1 : 0) : boltT;
+      m.slide.position.copy(m.slide0); m.slide.position.z += pulled * m.back + (w.reload && !shells && load > 0.8 ? sin(min(1, (load - 0.8) * 6) * PI) * 0.06 : 0);
+      blast.position.set(...m.tip); ownFlash.position.set(m.tip[0], 0.05, m.tip[2]); blast.visible = w.flash > 0.62 && !calm; blast.rotation.z = w.fired * 1.9; blast.scale.setScalar((0.8 + (w.fired % 3) * 0.25) * (kind === "shotgun" ? 1.8 : 1));
+      for (const one of lying) { for (const [name, g] of Object.entries(one.kinds)) g.visible = name === one.l.kind; one.mark.position.set(one.l.x, one.l.y + 0.42, one.l.z); one.mark.rotation.y = calm ? 0 : w.time * 1.5; one.mark.visible = !w.back; }
+      const on = w.shine ?? 0.05; ownNight.intensity = 0.24 + min(0.5, on * 0.4); ownLight.intensity = 0.55 + min(1, on) * 1.6; ownFlash.intensity = calm ? 0 : glow * 0.55;
+      ownCam.fov = 56 - 14 * a; ownCam.updateProjectionMatrix();
+      post.uniforms.hurt.value = w.state === "down" ? 1.5 : max(0, 1 - w.hp / 100) ** 0.8; post.uniforms.up.value = w.state === "down" ? 0.5 : 1;
+      town.round.position.set(cam.position.x, 0, cam.position.z);
+      under.position.set(cam.position.x, -cam.position.y, cam.position.z); under.rotation.set(-cam.rotation.x, cam.rotation.y, -cam.rotation.z); under.fov = cam.fov; under.aspect = cam.aspect; under.updateProjectionMatrix();
+      const shadows = gl.shadowMap.autoUpdate; gl.shadowMap.autoUpdate = false; gl.clippingPlanes = [water]; town.ground.visible = false; gl.setRenderTarget(mirror); gl.clear(); gl.render(scene, under); gl.clippingPlanes = []; gl.shadowMap.autoUpdate = shadows; town.ground.visible = true;
+      gl.setRenderTarget(target); gl.clear(); gl.render(scene, cam); gl.setRenderTarget(hands); gl.setClearColor(0, 0); gl.clear(); gl.render(own, ownCam); gl.setRenderTarget(null); gl.render(flatScene, flatCam);
+    },
+    /** Half the width of the crosshair's gap, as a share of the picture's height. */
+    gap: (w) => (spread(w) / Math.tan((cam.fov * PI) / 360)) * 0.5,
+    /** Gives everything back. The canvas can't be used again after this. */
+    dispose() {
+      for (const part of [scene, own, flatScene]) part.traverse((one) => {
+        one.geometry?.dispose();
+        for (const m of [one.material].flat()) if (m) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); }
+        if (one.isLight) one.dispose?.();
+      });
+      for (const m of spare) m.material.dispose();
+      for (const t of [mirror, target, hands]) { t.depthTexture?.dispose(); t.dispose(); }
+      gl.dispose(); gl.forceContextLoss();
+    },
+  };
+}

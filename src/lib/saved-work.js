@@ -1,6 +1,7 @@
 // "Your work" in Settings: what is really saved on this device, program by program,
 // in plain words. Reads only. A program that has saved nothing of the person's is left
 // out, even when it has stored its starting state. No React.
+import { BLACKOUT_KEY, parseBlackout } from "./blackout-saved.js";
 import { BULLETIN_KEY, parseGuest } from "./bulletin-guest.js";
 import { DRAFT_KEY, isStarted, parseDraft } from "./bulletin-draft.js";
 import { CALCULATOR_KEY, parseDesk } from "./calculator-desk.js";
@@ -147,6 +148,10 @@ const LINES = {
     const { game, played, lasted } = parseStreet(read(HIGH_STREET_KEY));
     const finished = played + lasted;
     return both(isStreetUnderWay(game) && "a street in progress", finished > 0 && `${some(finished, "street", "streets")} finished`);
+  },
+  blackout(read) {
+    const { lit, mornings } = parseBlackout(read(BLACKOUT_KEY));
+    return both(lit.length > 0 && `${some(lit.length, "place", "places")} with the lights back on`, mornings > 0 && `${some(mornings, "morning", "mornings")} seen`);
   },
   "sports-ground"(read) {
     const matches = matchesPlayed(parseSports(read(SPORTS_GROUND_KEY)));
