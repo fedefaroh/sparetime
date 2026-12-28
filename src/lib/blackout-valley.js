@@ -6,7 +6,7 @@ const { abs, cos, hypot, max, min, PI, sin } = Math, speck = (a, b = 0) => { con
 export const PLACES = [
   { id: "street", name: "The High Street", at: [226, 186], what: "Go up the street and throw the switch in the yard.", ready: true },
   { id: "orchard", name: "The orchard", at: [324, 208], what: "Up through the rows of bare trees, to the switch in the pump house.", ready: true },
-  { id: "hotel", name: "The hotel", at: [356, 168], what: "Forty rooms, one corridor at a time." },
+  { id: "hotel", name: "The hotel", at: [356, 168], what: "In by the front, down the corridors, and through to the boiler room.", ready: true },
   { id: "airfield", name: "The airfield", at: [190, 136], what: "Hangars, and a lot of open ground between them." },
   { id: "forest", name: "The forest", at: [430, 196], what: "No lamps at all. Follow the line through the trees." },
   { id: "mast", name: "The mast", at: [282, 86], what: "Up the hill. The last switch, and the whole valley comes back." },

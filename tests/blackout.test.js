@@ -182,3 +182,34 @@ test("the orchard: its switch puts its own lights back", () => {
   for (let i = 0; i < 20; i += 1) for (const one of [street, orchard]) run(one, 0.5, { my: 1 });
   assert.ok(street.z < -20 && orchard.z < -17);
 });
+
+test("the hotel: doors stop shots until somebody walks into them, and shut again for the next night", () => {
+  const w = alone(createNight({ random: seeded(4), place: "hotel" }));
+  assert.match(taskOf(w), /boiler room/);
+  const i = w.place.doors.findIndex(({ x, along }) => along === "x" && x === 0);
+  const door = w.place.doors[i];
+  Object.assign(w, { x: door.x, z: door.z + 1.5, yaw: 0 });
+  assert.ok(!w.doors[i].open && !door.box.open);
+  const heard = run(w, 1.5, { my: 1 });
+  assert.equal(heard.filter(({ type }) => type === "door").length, 1);
+  assert.ok(w.doors[i].open && w.z < door.z - 0.5);
+  // Another night has its own doors, and going back to the first finds them as they were left.
+  const next = alone(createNight({ random: seeded(4), place: "hotel" }));
+  run(next, 0.1);
+  assert.ok(!next.doors[i].open && !door.box.open);
+  run(w, 0.1);
+  assert.ok(door.box.open);
+});
+
+test("the hotel: its switch puts its own lights back, and the torch is mentioned once it's needed", () => {
+  const w = alone(createNight({ random: seeded(9), place: "hotel" }));
+  Object.assign(w, { x: -14.2, z: -15.6 });
+  run(w, 0.2);
+  assert.match(nearOf(w, false), /F for your torch/);
+  run(w, 0.2, {}, { torch: true });
+  assert.ok(!/torch/i.test(nearOf(w, false) ?? ""));
+  const { SWITCH: there } = MAPS.hotel;
+  Object.assign(w, { x: there.x, z: there.z + 1.1 });
+  assert.ok(run(w, 4, { use: 1 }).some(({ type }) => type === "power"));
+  assert.match(stoppedWords(w, "done").title, /hotel/);
+});

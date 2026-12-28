@@ -11,6 +11,14 @@ const RIGHT = [["BARBER", BRICK, "slate"], ["HONEY", PLASTER, "gable"], ["BOOKS"
 export const LOTS = [[-1, LEFT], [1, RIGHT]].flatMap(([s, list]) => list.map(([name, built, roof, open], i) => ({ s, name, built, roof, open: !!open, z: -6 - i * 8 })));
 const lotAt = (x, z) => LOTS.find((l) => Math.sign(x) === l.s && z < l.z && z > l.z - 8);
 
+/** What there is to see in a lit window: curtains, a plant, and sometimes somebody waving. */
+export const lookingOut = () => [0, 1, 2, 3, 4].map((k) => picture(22, 26, (rect) => {
+  rect(0, 0, 22, 26, k === 3 ? 0.7 : 0.92); rect(0, 0, 22, 3, 0.62); for (const s of [0, 1]) for (let i = 0; i < 5; i++) rect(s ? 21 - i : i, 0, 1, 26, i % 2 ? 0.5 : 0.62);
+  if (k === 1 || k === 4) { rect(8, 10, 6, 6, 0.08); rect(7, 8, 8, 3, k === 4 ? 0.3 : 0.08); rect(5, 16, 12, 10, 0.1); if (k === 4) { rect(16, 8, 2, 9, 0.1); rect(15, 6, 4, 3, 0.1); } } // somebody looking out, and somebody waving
+  if (k === 2) { rect(9, 19, 1, 7, 0.1); rect(6, 13, 7, 6, 0.3); rect(14, 21, 5, 5, 0.12); }
+  if (k === 3) { rect(5, 20, 12, 6, 0.2); rect(7, 16, 3, 4, 0.14); rect(12, 14, 3, 6, 0.14); }
+}));
+
 export function buildTown(scene, uniforms) {
   SHOPS.value = 1;
   const b = new Batch(), top = (l) => max(...boxes.filter((q) => q.z1 <= l.z + 0.01 && q.z0 >= l.z - 8.01 && Math.sign(q.x0 + q.x1) === l.s && abs(q.x0 + q.x1) > 16 && q.y1 > 5).map((q) => q.y1));
@@ -32,12 +40,7 @@ export function buildTown(scene, uniforms) {
     const m = new T.Mesh(new T.PlaneGeometry(7.4, 0.55), new T.MeshLambertMaterial({ map, emissive: grey(1), emissiveMap: map, emissiveIntensity: 0.03 })); m.position.set(l.s * 7.86, 3.025, l.z - 4); m.rotation.y = -l.s * PI / 2; m.receiveShadow = true; scene.add(m); return m;
   });
   // Windows: dark glass, and what's behind it once there's light.
-  const kinds = [0, 1, 2, 3, 4].map((k) => picture(22, 26, (rect) => {
-    rect(0, 0, 22, 26, k === 3 ? 0.7 : 0.92); rect(0, 0, 22, 3, 0.62); for (const s of [0, 1]) for (let i = 0; i < 5; i++) rect(s ? 21 - i : i, 0, 1, 26, i % 2 ? 0.5 : 0.62);
-    if (k === 1 || k === 4) { rect(8, 10, 6, 6, 0.08); rect(7, 8, 8, 3, k === 4 ? 0.3 : 0.08); rect(5, 16, 12, 10, 0.1); if (k === 4) { rect(16, 8, 2, 9, 0.1); rect(15, 6, 4, 3, 0.1); } } // somebody looking out, and somebody waving
-    if (k === 2) { rect(9, 19, 1, 7, 0.1); rect(6, 13, 7, 6, 0.3); rect(14, 21, 5, 5, 0.12); }
-    if (k === 3) { rect(5, 20, 12, 6, 0.2); rect(7, 16, 3, 4, 0.14); rect(12, 14, 3, 6, 0.14); }
-  }));
+  const kinds = lookingOut();
   const windows = panes.map((p, i) => { const m = new T.Mesh(new T.PlaneGeometry(p.w, p.h), new T.MeshBasicMaterial({ map: kinds[Math.floor(speck(i, 5) * 5)], color: grey(0.05) })); m.position.set(p.x + p.side * 0.005, p.y, p.z); m.rotation.y = -p.side * PI / 2; scene.add(m); return m; });
   // The road's own lamps.
   const lamp = new Batch().box(-0.13, 0.13, -0.17, 0.15, -0.13, 0.13, 1), heads = posts.map(({ x, z }) => { const m = lamp.mesh(new T.MeshBasicMaterial({ color: grey(0.07) }), { cast: false, take: false }); m.position.set(x, 4.28, z); scene.add(m); return m; });
@@ -135,7 +138,7 @@ function inside(b, { s, z, name }) {
   b.rod([at(4), 3, z - 4], [at(4), 2.86, z - 4], 0.02, 0.2, { seg: 5 });
 }
 function wheels(b, xs, ys, r, along) { for (const x of xs) for (const z of ys) { const [a, c] = along ? [[x - 0.1, r, z], [x + 0.1, r, z]] : [[z, r, x - 0.1], [z, r, x + 0.1]]; b.rod(a, c, r, 0.07, { seg: 12 }); const o = 0.115; b.rod(along ? [x - o, r, z] : [z, r, x - o], along ? [x + o, r, z] : [z, r, x + o], r * 0.55, 0.62, { seg: 8 }); } }
-function car(b, x0, x1, z0, z1, along, tone) {
+export function car(b, x0, x1, z0, z1, along, tone) {
   const [a0, a1, w0, w1] = along ? [z0, z1, x0, x1] : [x0, x1, z0, z1], L = a1 - a0, put = (pts, i, o, t, p) => b.cut(pts.map(([a, y]) => [a0 + a * L, y]), w0 + i, w1 - i + o, 0, along ? "z" : "x", t, p);
   put([[0, 0.3], [0, 0.72], [0.02, 0.84], [0.24, 0.93], [0.26, 0.95], [0.8, 0.97], [0.97, 0.88], [1, 0.7], [1, 0.3]], 0.02, 0, tone); put([[0.24, 0.94], [0.33, 1.38], [0.4, 1.44], [0.68, 1.44], [0.74, 1.38], [0.83, 0.96]], 0.12, 0, tone * 0.92); put([[0.275, 0.99], [0.345, 1.34], [0.5, 1.36], [0.5, 0.99]], 0.105, 0, 0.05); put([[0.53, 0.99], [0.53, 1.36], [0.69, 1.34], [0.785, 0.99]], 0.105, 0, 0.05);
   const q = (a, y0, y1, c0, c1, d, t) => { const u = a0 + a * L; if (along) b.box(c0, c1, y0, y1, u - d, u + d, t); else b.box(u - d, u + d, y0, y1, c0, c1, t); };
