@@ -39,7 +39,7 @@ export const APP_GUIDES = {
     goesWith: { radio: "Night Train was made for this.", "last-kick": "Another one that’s all about timing." },
   },
   "sports-ground": {
-    steps: ["Press the pitch for soccer, or the goal at the end of it for penalties. If it’s your first time, choose Practise first: it’s six short turns with nobody rushing you.", "Arrows run and Space sprints. A passes, and S shoots: hold it for power, then let go. On a phone there’s a stick for your left thumb and three buttons for your right.", "When the other side has the ball, A changes who you are and S takes it off them."],
+    steps: ["Press the pitch for soccer, the court for basketball, or the goal at the end of the pitch for penalties. If it’s your first time, choose Practise first: it’s six short turns with nobody rushing you.", "Arrows run and Space sprints. A passes, and S shoots: in soccer hold it for power, and in basketball hold it to jump and let go at the top. On a phone there’s a stick for your left thumb and three buttons for your right.", "When the other side has the ball, A changes who you are and S takes it off them. In basketball S also jumps to block a shot."],
     goesWith: { roundhouse: "The other place to go when you want a match.", radio: "Something for the walk home." },
   },
   chess: {

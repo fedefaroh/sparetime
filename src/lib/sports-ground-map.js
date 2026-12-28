@@ -19,16 +19,17 @@ function fairway(x, d) {
   return least;
 }
 const place = (px, py) => { const d = DROP / Math.max(1, py + 0.5 - HORIZON); return [((px + 0.5 - WIDE / 2) * d) / F, d]; };
-/** What can be played at a pixel: the pitch, the goal at its right-hand end for penalties, or null. */
+/** What can be played at a pixel: the pitch, the goal at its right-hand end for penalties, the court, or null. */
 export function sportAt(px, py) {
   if (py <= LAND) return null;
   const [x, d] = place(px, py);
+  if (Math.abs(x - COURT.x) < COURT.w + 4 && Math.abs(d - COURT.d) < COURT.h + 2) return "basketball";
   if (Math.abs(x - TRACK.x) >= 35 || Math.abs(d - TRACK.d) >= 22) return null;
   return x - TRACK.x > 18 ? "penalties" : "soccer";
 }
 const LAMPS = { soccer: [[-97, 246], [-27, 246], [-97, 292], [-27, 292]], football: [[40, 260], [136, 260], [40, 312], [136, 312]], basketball: [[18, 213], [62, 213]] };
 const GOAL_LAMPS = LAMPS.soccer.filter(([x]) => x === -27);
-const litBy = (chosen) => (chosen === "penalties" ? GOAL_LAMPS : chosen ? LAMPS.soccer : []);
+const litBy = (chosen) => (chosen === "penalties" ? GOAL_LAMPS : LAMPS[chosen] ?? []);
 const trees = Array.from({ length: 150 }, (_, i) => [(speck(i, 1) - 0.5) * 800, 250 + speck(i, 2) * 265, 7 + speck(i, 3) * 8]).filter(([x, d]) => oval(x, d) > 52 && fairway(x, d) > 19 && !(Math.abs(x - FIELD.x) < 66 && Math.abs(d - FIELD.d) < 40) && !(Math.abs(x - COURT.x) < 40 && d < 250) && !(Math.abs(x) < 34 && Math.abs(d - 345) < 22) && !(d < 330 && Math.abs(x) < 150)).sort((a, b) => b[1] - a[1]);
 const drawn = new Map(); // the ground without anybody on it, once for each way it can be lit
 function base(p, chosen) {
@@ -85,7 +86,7 @@ function base(p, chosen) {
   for (const side of [-1, 1]) { const [c, r, s] = spot(COURT.x + side * (COURT.w + 1), COURT.d); limb(p, c, r, c, r - 5 * s, 1, 0.3); p.rect(c - side * 2 * s - 1, r - 7 * s, 2, 3 * s, 0.95); limb(p, c, r - 5 * s, c - side * 2.5 * s, r - 5 * s, 1, 0.6); }
   const [gx, gy, gs] = spot(...HOLE.at(-1)); limb(p, gx, gy, gx, gy - 14 * gs, 1, 0.9); p.shape([[gx + 1, gy - 14 * gs], [gx + 8, gy - 12 * gs], [gx + 1, gy - 9 * gs]], 0.95);
 }
-/** The ground in the evening, with whoever's out on it. `chosen` is what has its floodlights on: "soccer", "penalties" or null. */
+/** The ground in the evening, with whoever's out on it. `chosen` is what has its floodlights on: "soccer", "basketball", "penalties" or null. */
 export function drawGround(p, chosen, tick = 0) {
   if (!drawn.has(chosen)) {
     base(p, chosen);
@@ -96,6 +97,11 @@ export function drawGround(p, chosen, tick = 0) {
   for (let i = 0; i < 10; i += 1) dot(TRACK.x + (speck(i, 21) - 0.5) * 54 + Math.sin(tick / 90 + i * 2) * 4, TRACK.d + (speck(i, 22) - 0.5) * 34 + Math.cos(tick / 70 + i) * 3, i % 2 ? 0.95 : 0.06, tick / 5 + i);
   for (let i = 0; i < 5; i += 1) { const lane = TRACK.r - 1.4 - i * 1.9; const long = 4 * TRACK.half + 2 * Math.PI * lane; let s = (tick * (0.13 + i * 0.004) + i * 5 + 60) % long; let [x, d] = [0, 0]; const h = TRACK.half; if (s < 2 * h) [x, d] = [-h + s, -lane]; else if ((s -= 2 * h) < Math.PI * lane) [x, d] = [h + Math.sin(s / lane) * lane, -Math.cos(s / lane) * lane]; else if ((s -= Math.PI * lane) < 2 * h) [x, d] = [h - s, lane]; else { s -= 2 * h; [x, d] = [-h - Math.sin(s / lane) * lane, Math.cos(s / lane) * lane]; } dot(TRACK.x + x, TRACK.d + d, i % 2 ? 0.95 : 0.12, tick / 3 + i); }
   for (let i = 0; i < 26; i += 1) dot(-134 + speck(i, 41) * 40 + (i > 12 ? 100 : 0), 228 - speck(i, 42) * 4, 0.1 + speck(i, 43) * 0.5);
+  // Three a side on the court, the ball going up now and then, and a few sitting along the wall.
+  for (let i = 0; i < 6; i += 1) dot(COURT.x + Math.sin(tick / 160) * 9 + (speck(i, 31) - 0.5) * 13 + Math.sin(tick / 50 + i * 2) * 2, COURT.d + (speck(i, 32) - 0.5) * 15 + Math.cos(tick / 60 + i) * 1.5, i % 2 ? 0.97 : 0.05, tick / 5 + i);
+  const [bx, by, bs] = spot(COURT.x + Math.sin(tick / 160) * 9 + Math.sin(tick / 45) * 4, COURT.d);
+  p.rect(bx, by - (2 + Math.abs(Math.sin(tick / 30)) * 6) * bs, 2, 2, 1);
+  for (let i = 0; i < 9; i += 1) dot(COURT.x - 16 + i * 4 + speck(i, 33) * 2, COURT.d + COURT.h + 3, 0.12 + speck(i, 34) * 0.5);
   const lit = litBy(chosen);
   for (const list of Object.values(LAMPS)) {
     for (const lamp of list) {

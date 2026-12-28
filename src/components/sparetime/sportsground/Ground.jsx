@@ -36,7 +36,7 @@ export default function Ground({ sports, onChoose }) {
         width={WIDE}
         height={HIGH}
         role="img"
-        aria-label="The sports ground in the evening, from the hill above it. The floodlights are on over the soccer pitch, inside the track. The football field, the basketball court and the golf course are dark."
+        aria-label="The sports ground in the evening, from the hill above it. There’s soccer on the pitch, inside the track, and basketball on the court in front. The football field and the golf course are dark."
         onPointerMove={(event) => event.pointerType === "mouse" && setOver(under(event))}
         onPointerLeave={leave}
         onClick={(event) => {
