@@ -40,14 +40,14 @@ export default function BlackoutProgram() {
           hard={all.hard}
           speed={all.speed}
           onSpeed={(speed) => save({ ...latest.current, speed })}
-          onDone={(mode) => save(mode === "morning" ? withMorning(latest.current) : withLights(latest.current, "street"))}
+          onDone={(mode, place) => save(mode === "morning" ? withMorning(latest.current) : withLights(latest.current, place))}
           onFront={(to) => {
             setPage(to);
             setNight(null);
           }}
         />
       ) : (
-        <Front key={page} from={page} all={all} onHard={(hard) => save({ ...latest.current, hard })} onStart={(mode) => setNight({ w: newNight(mode, latest.current.hard), mode, stopped: false })} />
+        <Front key={page} from={page} all={all} onHard={(hard) => save({ ...latest.current, hard })} onStart={(mode, place) => setNight({ w: newNight(mode, latest.current.hard, place), mode, stopped: false })} />
       )}
     </ProgramWindow>
   );

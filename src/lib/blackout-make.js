@@ -1,7 +1,9 @@
 // Making things out of simple solids, all with one material: each piece has a tone and a surface.
 import * as T from "three";
 export const grey = (v) => new T.Color(v, v, v);
-export const PLAIN = 0, BRICK = 1, STONE = 2, PLANK = 3, COBBLE = 4, SLATE = 5, SLAB = 6, PLASTER = 7, TIN = 8, SLAT = 9, CLOTH = 10;
+export const PLAIN = 0, BRICK = 1, STONE = 2, PLANK = 3, COBBLE = 4, SLATE = 5, SLAB = 6, PLASTER = 7, TIN = 8, SLAT = 9, CLOTH = 10, FROST = 12, BARK = 13;
+/** Whether the walls indoors are the High Street's. */
+export const SHOPS = { value: 1 };
 const cube = new T.BoxGeometry(1, 1, 1).toNonIndexed(), rounds = new Map(), M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3(), S = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
 const round = (top, seg) => { const k = `${top.toFixed(2)},${seg}`; if (!rounds.has(k)) rounds.set(k, new T.CylinderGeometry(top, 1, 1, seg, 1).toNonIndexed()); return rounds.get(k); };
 export class Batch {
@@ -26,13 +28,13 @@ export class Batch {
 }
 // The surfaces, worked out on a grid of small squares so they look drawn and not printed.
 const SURFACE = `
-  varying float vPat; varying vec3 vAt; varying vec3 vWay;
+  uniform float shops; varying float vPat; varying vec3 vAt; varying vec3 vWay;
   float speck(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float surface(float k, vec3 w, vec3 n, float far){
     if (k < .5) return 1.;
     vec2 p = abs(n.y) > .55 ? w.xz : abs(n.x) > abs(n.z) ? vec2(w.z, w.y) : vec2(w.x, w.y);
     if ((k > .5 && k < 2.5) || (k > 6.5 && k < 7.5)) { // indoors, and in the doorways, the walls are panelled and papered
-      if (abs(w.x) > 8.06 && abs(w.x) < 15.98 && w.y < 2.995 && w.z < -5.98 && w.z > -61.99) k = w.y < 1.02 ? 3. : 11.;
+      if (shops > .5 && abs(w.x) > 8.06 && abs(w.x) < 15.98 && w.y < 2.995 && w.z < -5.98 && w.z > -61.99) k = w.y < 1.02 ? 3. : 11.;
     }
     float px = 26.; vec2 q = floor(p * px + .01), g = q / px; float keep = 1. - smoothstep(8., 24., far), v = 1.;
     if (k < 1.5) { vec2 b = vec2(12., 5.); float r = floor(q.y / b.y); float c = q.x + mod(r, 2.) * 6.; float line = min(1., step(mod(q.y, b.y), .5) + step(mod(c, b.x), .5)); v = mix(.9 + speck(vec2(floor(c / b.x), r)) * .26, .62, line * keep); if (line < .5 && speck(vec2(floor(c / b.x), r) + 7.) > .94) v *= .78; }
@@ -45,6 +47,8 @@ const SURFACE = `
     else if (k < 8.5) v = mix(.9, mod(q.x, 6.) < 3. ? 1.1 : .66, keep);
     else if (k < 9.5) v = mix(.84, mod(q.y, 4.) < 1. ? .5 : .96, keep);
     else if (k < 10.5) v = 1. - step(.5, speck(q)) * .1 * keep;
+    else if (k > 12.5) { float c = floor(q.x / 3.); v = mix(.86 + speck(vec2(c, floor(q.y / 9.))) * .3, mod(q.x + floor(q.y / 9.), 3.) < 1. ? .6 : 1.05, keep); }
+    else if (k > 11.5) { float a = speck(floor(p * 1.7)), c = speck(floor(p * 7.)); v = .78 + a * .16 + step(.72, c) * .2 - step(c, .2) * .2 + (step(.8, speck(q)) * .5 - step(speck(q + 3.), .3) * .22) * keep; }
     else v = (w.y < 1.1 ? .7 : 1.) * (1. - (mod(q.x, 14.) < 2. ? .1 : 0.) * keep);
     return v;
   }`;
@@ -52,7 +56,7 @@ const SURFACE = `
 export function surfaced({ uniforms = {}, head = "", tail = "", inside = false } = {}) {
   const m = new T.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, uniforms);
+    Object.assign(s.uniforms, uniforms, { shops: SHOPS });
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float pat; varying float vPat; varying vec3 vAt; varying vec3 vWay;").replace("#include <begin_vertex>", `#include <begin_vertex>\nvPat = pat; vAt = ${inside ? "position" : "(modelMatrix * vec4(position, 1.)).xyz"}; vWay = normal;`);
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\n${SURFACE}\n${head}`).replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= surface(vPat, vAt, vWay, length(vViewPosition));").replace("#include <opaque_fragment>", `${tail}\n#include <opaque_fragment>`);
   };

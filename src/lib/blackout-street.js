@@ -73,7 +73,7 @@ box(-0.8, 0.8, 0, 2.1, -78, -77.6, 0.6, "metal");
 export const posts = [-10, -26, -42, -58].flatMap((z) => [{ x: -5.2, z }, { x: 5.2, z: z - 6 }]);
 for (const { x, z } of posts) box(x - 0.07, x + 0.07, 0, 4.2, z - 0.07, z + 0.07, 0.25, "post");
 /** The crew's lamps. Each can be shot out. */
-export const LAMPS = [[-4.6, 2.5, -22.5, 11], [-12.6, 2.6, -26, 8], [4.9, 2.5, -36, 11], [12.4, 2.6, -42, 8], [-3.4, 2.5, -51, 11], [7.2, 2.9, -69, 12], [-5.2, 2.9, -69.5, 12]].map(([x, y, z, r]) => ({ x, y, z, r }));
+export const LAMPS = [[-4.6, 2.5, -22.5, 11], [-12.6, 2.6, -26, 8], [4.9, 2.5, -36, 11], [12.4, 2.6, -42, 8], [-3.4, 2.5, -51, 11], [7.2, 2.9, -69, 12], [-5.2, 2.9, -69.5, 12]].map(([x, y, z, r]) => ({ x, y, z, r, hang: Math.abs(x) > 8 ? 3 : 0 })); // `hang` is how high up it's hung from; the rest stand on legs
 /** Where the crew are, and what they're like. `to` is the other end of a walk. */
 export const CREW = [
   { kind: "lamp", x: -1, z: -21, to: [3.5, -24], part: 0 },
@@ -90,3 +90,15 @@ export const CREW = [
 export const LOOSE = [{ kind: "shotgun", x: -11.3, y: 1.1, z: -26.6 }, { kind: "smg", x: 11.3, y: 1.1, z: -42.6 }];
 /** Doorways to start again from, once you've got that far. */
 export const STARTS = [START, { x: -8.6, z: -35.2, yaw: -Math.PI / 2 }, { x: 8.6, z: -57.1, yaw: Math.PI / 2 }];
+/** Everything the rules, the picture and the words need to know about being here. */
+export const STREET = {
+  id: "street", name: "the High Street", START, SWITCH, STARTS, CREW, LAMPS, LOOSE, boxes,
+  parts: [99, -21, -50], // how far up you have to be before each part of the crew minds you
+  grid: { x: -17, z: -79.5, wide: 34, deep: 80 }, inside: (x, z) => Math.abs(x) <= 15.9 && z <= -0.3 && z >= -78, most: 7000, sky: 0.05,
+  flank: { x: 7, z: -3 }, see: "There! By the shops!",
+  rise: { y: 3.1, z: -62.6 },
+  words: {
+    go: "Go up the street and put the power back on.", near: "The switch is in the yard, against the far wall.", nearAt: -60,
+    safe: "the last doorway that’s safe", waits: "The street waits for you.", title: "The High Street has its lights back", text: "Everybody’s at the window to see who did it.",
+  },
+};
