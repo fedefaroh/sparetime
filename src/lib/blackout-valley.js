@@ -20,13 +20,17 @@ export const PLACES = [
 export const MORNING = "morning";
 /** And the churchyard: Dead Hours. */
 export const DEAD = "dead";
-export const SPOTS = [...PLACES.map((one) => one.id), MORNING, DEAD];
+/** And the inn, where they all set out from: Last One Up. */
+export const EVERYBODY = "everybody";
+export const SPOTS = [...PLACES.map((one) => one.id), MORNING, DEAD, EVERYBODY];
 /** The order the power goes in. */
-export const GOING = ["mast", "airfield", "hotel", "forest", "orchard", "street", DEAD, MORNING];
+export const GOING = ["mast", "airfield", "hotel", "forest", "orchard", "street", EVERYBODY, DEAD, MORNING];
 
 /** Where each place stands, as parts of the picture across and down, and how big it is. */
-const WIDE_PLAN = { mast: [0.55, 0.375, 1], airfield: [0.215, 0.5, 1], hotel: [0.815, 0.51, 1], street: [0.425, 0.705, 1.24], morning: [0.66, 0.735, 1.18], orchard: [0.155, 0.83, 1.15], forest: [0.865, 0.85, 1.15], dead: [0.655, 0.872, 1.1], you: [0.5, 1, 1] };
-const TALL_PLAN = { mast: [0.74, 0.36, 0.8], airfield: [0.27, 0.45, 0.66], hotel: [0.7, 0.535, 0.62], street: [0.31, 0.655, 0.62], morning: [0.7, 0.71, 0.74], orchard: [0.245, 0.88, 0.68], forest: [0.78, 0.885, 0.7], dead: [0.26, 0.742, 0.68], you: [0.5, 1, 0.78] };
+const WIDE_PLAN = { mast: [0.55, 0.375, 1], airfield: [0.215, 0.5, 1], hotel: [0.815, 0.51, 1], street: [0.425, 0.705, 1.24], morning: [0.66, 0.735, 1.18], orchard: [0.155, 0.83, 1.15], forest: [0.865, 0.85, 1.15], dead: [0.655, 0.872, 1.1], everybody: [0.35, 0.9, 1.05], you: [0.5, 1, 1] };
+/** The smallest phones, where the signs are most of the picture. */
+const SMALL_PLAN = { ...WIDE_PLAN, morning: [0.73, 0.735, 1.18], orchard: [0.155, 0.785, 1.15], everybody: [0.27, 0.93, 1.05], dead: [0.625, 0.9, 1.1], forest: [0.865, 0.94, 1.15] };
+const TALL_PLAN = { mast: [0.74, 0.36, 0.8], airfield: [0.27, 0.45, 0.66], hotel: [0.7, 0.535, 0.62], street: [0.31, 0.655, 0.62], morning: [0.7, 0.71, 0.74], orchard: [0.245, 0.88, 0.68], forest: [0.78, 0.935, 0.7], dead: [0.26, 0.742, 0.68], everybody: [0.75, 0.775, 0.66], you: [0.5, 1, 0.78] };
 
 /** How many CSS pixels one of the picture's is. */
 export const scaleFor = (w, h) => (w >= 1500 && h >= 800 ? 3 : 2);
@@ -36,7 +40,7 @@ export const scaleFor = (w, h) => (w >= 1500 && h >= 800 ? 3 : 2);
  * on the place you're `looking` at, and the big sign as bright as `name`. `boxes` is where each place is: [left, top, right, bottom].
  */
 export function createValley(W, H) {
-  const p = new Light(W, H), tall = W / H < 1.2, tallName = max(2, min(5, floor((W - 26) / 47))), plan = tall ? TALL_PLAN : WIDE_PLAN;
+  const p = new Light(W, H), tall = W / H < 1.2, tallName = max(2, min(5, floor((W - 26) / 47))), plan = tall ? TALL_PLAN : W < 200 ? SMALL_PLAN : WIDE_PLAN;
   const fit = tall ? min(1.5, W / 195, H / 170) : min(W / 640, H / 330); // how big things are, next to the picture they were drawn for
   const letter = tall ? 1 : max(1, round(1.7 * fit)), hz = round(H * 0.37), boxes = {}, windows = [], signs = [], lamps = [];
   const at = (id) => [round(plan[id][0] * W), round(plan[id][1] * H), plan[id][2] * fit];
@@ -100,7 +104,7 @@ export function createValley(W, H) {
   const keep = (id, ...all) => { boxes[id] = [max(0, min(...all.map((b) => b[0]))), max(0, min(...all.map((b) => b[1]))), min(W, max(...all.map((b) => b[2]))), min(H, max(...all.map((b) => b[3])))]; };
 
   // Trees and hedges all over, further apart where there's something to see.
-  const clear = SPOTS.map((id) => { const [x, y, u] = at(id); return [x, y - 10 * u, (id === "street" ? 88 : id === "morning" || id === "dead" ? 40 : 66) * u, (id === "street" ? 34 : 28) * u]; });
+  const clear = SPOTS.map((id) => { const [x, y, u] = at(id); return [x, y - 10 * u, (id === "street" ? 88 : id === "morning" || id === "dead" || id === "everybody" ? 40 : 66) * u, (id === "street" ? 34 : 28) * u]; });
   for (let i = 0; i < (tall ? 130 : 210); i += 1) { const y = hz + 6 + speck(i, 21) ** 1.5 * (H - hz) * 0.86, x = speck(i, 22) * W, d = deep(y); if (abs(x - riverAt(d) * W) < (6 + d * 26) * fit || abs(x - roadAt(d) * W) < (4 + d * 24) * fit || clear.some(([a, b, w, h]) => abs(x - a) < w && abs(y - b) < h)) continue; if (speck(i, 23) > 0.42) tree(x, y, (4 + d * 26) * fit * (0.7 + speck(i, 24) * 0.6), 0.045 + (1 - d) * 0.03); else bush(x, y, round((1.5 + d * 6) * fit)); }
 
   // The line from the mast to everywhere else, on poles.
@@ -167,6 +171,14 @@ export function createValley(W, H) {
     for (let i = 0; i < 11; i += 1) { const a = x + (-38 + i * 6.6 + speck(i, 90) * 2) * u, b = y + (5 + (i % 3) * 3.4) * u, tall0 = (3.4 + speck(i, 91) * 2.4) * u, tip = (speck(i, 92) - 0.5) * 2 * u; if (i === 6) { p.rect(round(a - u), round(b - u), max(4, round(6 * u)), max(2, round(2 * u)), 0.01); p.rect(round(a - 2 * u), round(b - 2 * u), max(2, round(1.6 * u)), max(1, round(1.4 * u)), 0.3); continue; } for (let k = 0; k < tall0; k += 1) p.rect(round(a + (k / tall0) * tip), round(b - k), max(2, round(2.8 * u)), 1, k > tall0 - 1.5 ? 0.72 : 0.44 + speck(i, 93) * 0.1); }
     lamps.push([DEAD, l - 4 * u, y - 8 * u, 9 * u]);
     const s = sign(DEAD, x + (tall ? 13 : 12) * u, y + (tall ? 2 : 1) * u, "DEAD/HOURS", y + 2 * u); keep(DEAD, s, [l - 9 * u, y - 36 * u, x + 34 * u, y + 13 * u]);
+  }
+  { // The inn: long and low, with a lantern out on an arm and smoke going up.
+    const [x, y, u] = at(EVERYBODY), l = x - (tall ? 34 : 40) * u, w = 26 * u, h = 10 * u;
+    box(l, y - h, w, h, 0.4); for (const k of [0, 6.4, 12.8, 19.2, 25]) p.rect(round(l + k * u), round(y - h), 1, round(h), 0.13); gable(l - 1.5 * u, y - h, w + 3 * u, 8 * u, 0.12); box(l + 19 * u, y - 21 * u, 3 * u, 8 * u, 0.3);
+    for (let k = 0; k < 9 * u; k += 1) p.set(round(l + 20.5 * u + sin(k / 3) * u + k * 0.25), round(y - 22 * u - k), 0.24 - k * 0.012);
+    for (const k of [2, 8.2, 20.4]) pane(EVERYBODY, l + k * u, y - 7 * u, 3 * u, 3.4 * u); p.rect(round(l + 14 * u), round(y - 7 * u), max(2, round(3.8 * u)), round(7 * u), 0.03);
+    p.rect(round(l - 6 * u), round(y - 14 * u), 1, round(15 * u), 0.4); p.rect(round(l - 6 * u), round(y - 14 * u), max(3, round(4 * u)), 1, 0.5); p.rect(round(l - 3.4 * u), round(y - 13 * u), max(2, round(2 * u)), max(2, round(2.6 * u)), 0.7); lamps.push([EVERYBODY, l - 2.6 * u, y - 12 * u, 11 * u]);
+    const s = sign(EVERYBODY, x + (tall ? 14 : 27) * u, y + (tall ? 2 : 1) * u, "LAST/ONE UP", y + 2 * u); keep(EVERYBODY, s, [l - 7 * u, y - 24 * u, x + 26 * u, y + 4 * u]);
   }
   { // The orchard: rows of bare trees behind a wall, the pump house, and a gate.
     const [x, y, u] = at("orchard");

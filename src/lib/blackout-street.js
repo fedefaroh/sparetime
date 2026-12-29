@@ -113,6 +113,8 @@ const DEAD = {
   rise: { cut: 1.2, x: 0, y: 3.4, z: -7, yaw: 0 }, // where the morning's seen from
   boxes: [[-11.3, 1.05, -18.8], [-11.3, 1.05, -50.8], [11.3, 1.05, -34.8], [0, 1.15, -70.7], [0.95, 1.15, -38.7]],
 };
+/** For Last One Up: places to begin, well away from each other. */
+const APART = [[0, -2.5], [-8.6, -34.5], [8.6, -57.1], [-11.5, -16.2], [12.5, -43.5], [-12.8, -48.4], [0, -76], [12, -69], [-11, -64], [8.6, -17.1], [12.5, -32]];
 /** Guns lying about, on the counters of the open shops. */
 export const LOOSE = [{ kind: "shotgun", x: -11.3, y: 1.1, z: -26.6 }, { kind: "smg", x: 11.3, y: 1.1, z: -42.6 }];
 /** Doorways to start again from, once you've got that far. */
@@ -123,7 +125,7 @@ export const STREET = {
   parts: [99, -21, -50], // how far up you have to be before each part of the crew minds you
   grid: { x: -17, z: -79.5, wide: 34, deep: 80 }, inside: (x, z) => Math.abs(x) <= 15.9 && z <= -0.3 && z >= -78, most: 7000, sky: 0.05,
   flank: { x: 7, z: -3 }, see: "There! By the shops!",
-  rise: { y: 3.1, z: -62.6 }, job: JOB, dead: DEAD,
+  rise: { y: 3.1, z: -62.6 }, job: JOB, dead: DEAD, apart: APART,
   words: {
     go: "Go up the street and put the power back on.", near: "The switch is in the yard, against the far wall.", nearAt: -60,
     safe: "the last doorway that’s safe", waits: "The street waits for you.", title: "The High Street has its lights back", text: "Everybody’s at the window to see who did it.",

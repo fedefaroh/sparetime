@@ -7,7 +7,7 @@ import { LEVELS, READY, SPEEDS, WALL, blackoutText, fitsFor, parseBlackout, with
 import { blackoutSound, quietBlackout } from "../src/lib/blackout-sound.js";
 import { LAMPS, SWITCH } from "../src/lib/blackout-street.js";
 import { drawCabinet } from "../src/lib/blackout-cabinet.js";
-import { DEAD, MORNING, PLACES, SPOTS, createValley, scaleFor } from "../src/lib/blackout-valley.js";
+import { DEAD, EVERYBODY, MORNING, PLACES, SPOTS, createValley, scaleFor } from "../src/lib/blackout-valley.js";
 import { GUN_WORDS, LESSONS, clockOf, goalsOf, gunFacts, gunsOf, nearOf, stoppedWords, taskOf } from "../src/lib/blackout-words.js";
 import { SAVED_DATA } from "../src/lib/saved-data.js";
 
@@ -134,7 +134,7 @@ test("Until Morning: with nobody at the switch it's lost, and left alone it's si
 
 test("what's saved survives, and damage never does harm", () => {
   const plain = (...kinds) => kinds.map((kind) => ({ kind, fit: "plain" }));
-  const fresh = { hard: "fair", speed: 1, aim: 1, by: "both", kit: plain("rifle", "pistol"), knows: false, lit: [], mornings: 0, dead: 0 };
+  const fresh = { hard: "fair", speed: 1, aim: 1, by: "both", kit: plain("rifle", "pistol"), knows: false, lit: [], mornings: 0, dead: 0, last: 0 };
   for (const raw of [null, "", "{", "7", "null", "[]", '{"version":2,"mornings":9}', '{"version":1,"hard":"toString","speed":"x","lit":"street","mornings":-1}', '{"version":1,"lit":["moon","nowhere"],"mornings":1.5}', '{"version":1,"by":"feet","aim":null,"knows":1,"kit":[{"kind":"pistol"},{"kind":"toString"}]}']) assert.deepEqual(parseBlackout(raw), fresh, raw);
   const mine = withMorning(withLights({ ...fresh, hard: "hard", speed: 1.5 }, "street"));
   assert.deepEqual(parseBlackout(blackoutText(mine)), { ...fresh, hard: "hard", speed: 1.5, lit: ["street"], mornings: 1 });
@@ -379,7 +379,7 @@ test("the valley fits any screen, with every place in it", () => {
     const scale = scaleFor(w, h);
     const [W, H] = [Math.ceil(w / scale), Math.ceil(h / scale)];
     const { boxes } = createValley(W, H);
-    for (const id of [...PLACES.map((one) => one.id), MORNING, DEAD]) {
+    for (const id of [...PLACES.map((one) => one.id), MORNING, DEAD, EVERYBODY]) {
       const [l, t, r, b] = boxes[id];
       assert.ok(l >= 0 && t >= 0 && r <= W && b <= H && b > t, `${id} at ${w} by ${h}: ${[l, t, r, b].map(Math.round)} in ${W} by ${H}`);
       assert.ok((r - l) * scale >= 44, `${id} at ${w} by ${h}`);

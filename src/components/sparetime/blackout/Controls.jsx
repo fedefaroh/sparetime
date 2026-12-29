@@ -2,7 +2,7 @@ import Cabinet from "@/components/sparetime/blackout/Cabinet";
 import { Fuse, FuseRow, Unkept } from "@/components/sparetime/blackout/FuseBoard";
 import { useFreshKeys } from "@/components/sparetime/game/useFreshKeys";
 import { AIM_BY, AIM_SPEEDS, SPEEDS } from "@/lib/blackout-saved";
-import { BOARD, DEAD_WORTH, NO_MOUSE, THUMBS, WORTH } from "@/lib/blackout-words";
+import { ALL_WORTH, BOARD, DEAD_WORTH, NO_MOUSE, THUMBS, WORTH } from "@/lib/blackout-words";
 
 /** How quick something is, from half to twice as you'd hear it: even steps to the hand. */
 function Dial({ label, value, limits, onChange }) {
@@ -15,11 +15,18 @@ function Dial({ label, value, limits, onChange }) {
   );
 }
 
-/** The inside of the lid: every key where it is, the mouse beside it, how you like them, and what's worth knowing. `dead` is for Dead Hours, and `over` is laid over a stopped night. */
-export default function Controls({ all, dead = false, over = false, onSet, onBack }) {
+/** What's worth knowing where it isn't the usual, and the line under it. */
+const APART = {
+  dead: [DEAD_WORTH, "Find rounds, keep them off you, and last until six."],
+  everybody: [ALL_WORTH, "Everybody’s after everybody. Be the last one up."],
+};
+const USUAL = [WORTH, "Find the way to the switch, keep out of the light, and put the power back on."];
+
+/** The inside of the lid: every key where it is, the mouse beside it, how you like them, and what's worth knowing. `mode` is what you're about to play, and `over` is laid over a stopped night. */
+export default function Controls({ all, mode, over = false, onSet, onBack }) {
   const { mainRef, keyProps } = useFreshKeys("controls");
   const touching = window.matchMedia("(pointer: coarse)").matches;
-  const worth = dead ? DEAD_WORTH : WORTH;
+  const [worth, line] = APART[mode] ?? USUAL;
   const tips = touching ? worth : [...worth, `Without a mouse: ${NO_MOUSE.map(([key, does]) => `${key} to ${does}`).join(", ")}.`];
   return (
     <section aria-label="How to Play" {...keyProps} className={`st-lid ${over ? "st-lid-over" : ""}`}>
@@ -52,7 +59,7 @@ export default function Controls({ all, dead = false, over = false, onSet, onBac
       </div>
       <Cabinet className="st-dark-bar st-lid-bar">
         <div className="st-dark-bar-ways"><Fuse label="Back" mainRef={mainRef} onClick={onBack} /></div>
-        <div className="st-well st-dark-line"><p>{dead ? "Find rounds, keep them off you, and last until six." : "Find the way to the switch, keep out of the light, and put the power back on."}</p><Unkept /></div>
+        <div className="st-well st-dark-line"><p>{line}</p><Unkept /></div>
       </Cabinet>
     </section>
   );

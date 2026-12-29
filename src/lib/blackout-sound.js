@@ -134,7 +134,9 @@ export function blackoutSound(e, w) {
   } else if (e.type === "hurt") {
     tone(now, 0.2, 110, 40, 0.9);
     noise(now, 0.12, 700, 0.5);
-  } else if (e.type === "torch") click(now, 0.24, 2900);
+  } else if (e.type === "tread") noise(now, 0.07, 420, 0.1 + e.near * 0.26, side(e.x, e.z)); // somebody else's feet
+  else if (e.type === "fell") tone(now + 0.1, 0.16, 90, 46, 0.5 / (1 + Math.hypot(e.x - w.x, e.z - w.z) / 9), side(e.x, e.z));
+  else if (e.type === "torch") click(now, 0.24, 2900);
   else if (e.type === "groan") { // one breath, from wherever they are
     const [pitch, long] = { walker: [84, 0.95], crawler: [104, 0.6], runner: [168, 0.42], big: [50, 1.3] }[e.kind];
     const near = 1 / (1 + Math.hypot(e.x - w.x, e.z - w.z) / 5);

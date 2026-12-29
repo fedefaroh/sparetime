@@ -10,13 +10,14 @@ import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { useEscape } from "@/components/sparetime/sportsground/useYard";
 import { AWAY_EVENT } from "@/hooks/useGameLoop";
 import { createDead } from "@/lib/blackout-dead";
+import { createEverybody } from "@/lib/blackout-everybody";
 import { DARK, again, arm, clamp, createMorning, createNight, step } from "@/lib/blackout-rules";
 import { keepNight } from "@/lib/blackout-saved";
 import { blackoutSound, quietBlackout } from "@/lib/blackout-sound";
-import { LESSONS, LIGHT, aboutOf, goalsOf, gunsOf, lessonsOf, lightOf, nearOf, saidOf, stoppedWords, taskOf } from "@/lib/blackout-words";
+import { LESSONS, LIGHT, aboutOf, freshOf, goalsOf, gunsOf, lessonsOf, lightOf, nearOf, saidOf, stoppedWords, taskOf } from "@/lib/blackout-words";
 
 const RATE = 120; // steps a second
-export const newNight = (mode, { hard, kit }, place, before) => (mode === "dead" ? createDead({ hard, kit }) : mode === "morning" ? createMorning({ hard, kit }) : createNight({ hard, place, before, kit }));
+export const newNight = (mode, { hard, kit }, place, before) => (mode === "dead" ? createDead({ hard, kit }) : mode === "everybody" ? createEverybody({ hard, kit }) : mode === "morning" ? createMorning({ hard, kit }) : createNight({ hard, place, before, kit }));
 const COMPASS_WIDE = 170;
 const CURVE = "M -21 -32 Q 0 -44 21 -32 L 19 -28 Q 0 -39 -19 -28 Z"; // over the middle, pointing at whoever hit you once it's turned
 const same = (a, b) => Object.keys(b).every((key) => a[key] === b[key]);
@@ -36,6 +37,7 @@ const wordsOf = (w, lesson, touching) => ({
   slot: w.slot,
   kind: w.guns[w.slot].kind,
   task: taskOf(w),
+  fresh: w.all ? freshOf(w) : taskOf(w),
   dark: Boolean(w.morning && !w.power && !w.back),
   near: nearOf(w, touching),
   pulling: Boolean(w.pulling),
@@ -50,7 +52,7 @@ const wordsOf = (w, lesson, touching) => ({
 /** Whether the night has come to one of its ends, once there's been time to see it. */
 function endOf(w) {
   if (w.state === "lost") return w.time - w.offAt > DARK + 0.1 ? "lost" : null;
-  if (w.state === "done") return w.time - w.back > (w.morning || w.horde ? 7.5 : 8.5) ? "done" : null;
+  if (w.state === "done") return w.time - w.back > (w.morning || w.game ? 7.5 : 8.5) ? "done" : null;
   return w.state === "down" && !w.morning && w.downFor > 1.1 ? "down" : null;
 }
 
@@ -68,7 +70,7 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
   const crossRef = useRef(null);
   const markRef = useRef(null);
   const fromRef = useRef(null);
-  const learnt = useRef({ at: (mode === "dead" ? all.dead : all.knows) ? LESSONS.length : 0, did: new Set() });
+  const learnt = useRef({ at: (mode === "dead" ? all.dead : mode === "everybody" ? all.last : all.knows) ? LESSONS.length : 0, did: new Set() });
   const [ready, setReady] = useState("no"); // "no", "yes", or "never" when the browser won't draw it
   const [shown, setShown] = useState(stopped ? "paused" : "play"); // "play", "paused", "down", "lost" or "done"
   const [round, setRound] = useState(0); // the picture's made again after the browser takes it away
@@ -103,7 +105,7 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
     begin();
   };
   // The job shows for a while whenever it changes or you ask, and the gun's name whenever that does.
-  const telling = useBriefly(`${words.dark ? "dark" : mode === "morning" ? "" : words.task} ${told} ${playing}`, 6000);
+  const telling = useBriefly(`${words.dark ? "dark" : mode === "morning" ? "" : words.fresh} ${told} ${playing}`, 6000);
   const naming = useBriefly(`${words.kind} ${words.slot} ${playing}`, 2200);
 
   const freed = useBriefly(`${hands.grip} ${playing}`, 6000);
@@ -211,7 +213,7 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
       }
       w.events.length = 0;
       while (lessonsOf(w)[learning.at]?.done(w, learning.did)) learning.at += 1;
-      if (!w.horde && learning.at === LESSONS.length && !latest.current.knows) {
+      if (!w.game && learning.at === LESSONS.length && !latest.current.knows) {
         latest.current.knows = true;
         latest.current.onSet({ knows: true });
       }
@@ -266,9 +268,9 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
   const screen = !touching && document.fullscreenEnabled ? [{ label: filled ? "Leave full screen" : "Fill the screen", onClick: fill }] : [];
   const actions = {
     paused: [{ label: "Carry on", onClick: go }, { label: "How to Play", onClick: () => setPage("controls") }, { label: "Start again", onClick: afresh }, ...screen, valley, home],
-    down: [{ label: "Get up", onClick: getUp }, guns, { label: "Start again", onClick: afresh }, valley],
+    down: first.all ? [{ label: "Go again", onClick: afresh }, guns, valley] : [{ label: "Get up", onClick: getUp }, guns, { label: "Start again", onClick: afresh }, valley],
     lost: [{ label: "Try again", onClick: afresh }, guns, valley],
-    done: [valley, { label: mode !== "night" ? "Another night" : "Play it again", onClick: afresh }, guns, home],
+    done: mode === "everybody" ? [{ label: "Go again", onClick: afresh }, guns, valley, home] : [valley, { label: mode !== "night" ? "Another night" : "Play it again", onClick: afresh }, guns, home],
   };
   const { title, text } = shown === "play" ? {} : stoppedWords(night.current, shown);
   const urgent = words.dark || words.pulling;
@@ -289,9 +291,10 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
           </div>
           {words.over ? null : (
             <>
-              {words.about ? <p className="st-blackout-light st-blackout-about">{words.about.split(", ").map((part) => <b key={part}>{part}</b>)}</p> : <p className="st-blackout-light" data-light={words.light}><i /><i /><i /><span>{LIGHT[words.light]}</span></p>}
+              {words.about && first.all ? <p className="st-blackout-light st-blackout-about st-blackout-others"><b>{words.about}</b></p> : null}
+              {words.about && !first.all ? <p className="st-blackout-light st-blackout-about">{words.about.split(", ").map((part) => <b key={part}>{part}</b>)}</p> : <p className="st-blackout-light" data-light={words.light}><i /><i /><i /><span>{LIGHT[words.light]}</span></p>}
               <div className="st-blackout-gun">
-                <p className="st-blackout-name" data-on={naming ? "true" : undefined}>{words.name}</p>
+                <p className="st-blackout-name" data-on={naming && !words.near ? "true" : undefined}>{words.name}</p>
                 <p className="st-blackout-carried">
                   {words.bottles ? <span className="st-blackout-bottles">{Array.from({ length: words.bottles }, (_, i) => <i key={i} />)}</span> : null}
                   <GunMark kind={words.rest} />
@@ -318,10 +321,10 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
       {ready === "never" ? (
         <FuseBoard title="This can’t be drawn here" over actions={[{ label: "Back to the valley", onClick: () => onFront(false) }]}><p>Blackout needs 3D pictures, and this browser won’t give it any. Updating it, or trying another one, may help.</p></FuseBoard>
       ) : shown === "play" ? null : page === "controls" ? (
-        <Controls all={all} dead={mode === "dead"} over onSet={onSet} onBack={() => setPage(null)} />
+        <Controls all={all} mode={mode} over onSet={onSet} onBack={() => setPage(null)} />
       ) : page === "guns" ? (
         <div className="st-blackout-wall">
-          <GunWall kit={all.kit} go={shown === "down" ? "Get up" : "Start again"} onKit={(kit) => onSet({ kit })} onGo={() => { setPage(null); if (shown === "down") getUp(all.kit); else afresh(); }} onBack={() => setPage(null)} />
+          <GunWall kit={all.kit} go={shown === "down" && !first.all ? "Get up" : "Start again"} onKit={(kit) => onSet({ kit })} onGo={() => { setPage(null); if (shown === "down" && !first.all) getUp(all.kit); else afresh(); }} onBack={() => setPage(null)} />
         </div>
       ) : (
         <FuseBoard title={title} over actions={actions[shown]}>

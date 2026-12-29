@@ -10,13 +10,15 @@ const LOOKS = {
   lamp: { coat: 0.32, legs: 0.2, skin: 0.85, wide: 1.16 },
   round: { coat: 0.13, legs: 0.09, skin: 0.7, wide: 0.88 },
 };
+/** The ones in Last One Up who aren't dressed like any of the crew. */
+const TONES = { top: { coat: 0.09, legs: 0.3, skin: 0.82 }, muffs: { coat: 0.42, legs: 0.1 }, straw: { coat: 0.72, legs: 0.34, skin: 0.7 }, night: { coat: 0.85, legs: 0.75, skin: 0.7 }, bowler: { coat: 0.5, legs: 0.09, skin: 0.8 } };
 // A thin edge of light round each of them, so they can be told from whatever's behind.
 export const body = surfaced({ inside: true, tail: `{ float rim = 1. - abs(dot(normalize(vViewPosition), normalize(vNormal))); float lum = dot(diffuseColor.rgb, vec3(.333)); outgoingLight = outgoingLight * mix(1.25, .8, step(lum, .3)) + smoothstep(.5, .9, rim) * (.05 + outgoingLight * .9); }` });
 const part = (parent, make) => { const b = new Batch(); make(b); const m = b.mesh(body); parent.add(m); return m; };
 const bulb = (parent, x, y, z, w, h, d) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshBasicMaterial({ color: grey(1) })); m.position.set(x, y, z); parent.add(m); return m; };
 
 export function folk(e) {
-  const k = e.kind, { coat, legs: cloth, skin, wide } = LOOKS[k], g = new T.Group(), trunk = new T.Group(), head = new T.Group(); g.add(trunk); trunk.add(head); head.position.set(0, 0.66, 0);
+  const k = e.kind, worn = e.hat ?? k, { coat, legs: cloth, skin, wide } = { ...LOOKS[k], ...TONES[e.hat] }, g = new T.Group(), trunk = new T.Group(), head = new T.Group(); g.add(trunk); trunk.add(head); head.position.set(0, 0.66, 0);
   // Legs, with knees.
   const legs = [-1, 1].map((s) => {
     const hip = new T.Group(), knee = new T.Group(); hip.position.set(s * 0.115 * wide, 0.84, 0); knee.position.set(0, -0.4, 0); hip.add(knee); g.add(hip);
@@ -51,10 +53,15 @@ export function folk(e) {
     b.rod([0, 0.01, -0.012], [0, 0.09, 0], 0.083, skin, { end: 1.28, seg: 8, flat: 1.1 }); b.rod([0, 0.09, 0], [0, 0.23, 0.008], 0.106, skin, { end: 0.92, seg: 8, flat: 1.1 });
     for (const s of [-1, 1]) { b.box(s * 0.041 - 0.017, s * 0.041 + 0.017, 0.122, 0.146, -0.118, -0.095, 0.03); b.box(s * 0.041 - 0.023, s * 0.041 + 0.023, 0.158, 0.17, -0.121, -0.09, 0.16); b.box(s * 0.106 - 0.014, s * 0.106 + 0.014, 0.09, 0.15, -0.015, 0.03, skin * 0.9); }
     b.mid(0, 0.1, -0.124, 0.03, 0.055, 0.04, skin * 1.1, 0, -0.2); b.box(-0.03, 0.03, 0.04, 0.05, -0.108, -0.09, 0.25);
-    if (k === "steady") { b.rod([0, 0.165, 0.02], [0, 0.225, 0.02], 0.13, 0.3, { seg: 10, end: 1.12, pat: CLOTH }); b.rod([0, 0.225, 0.02], [0, 0.25, 0.012], 0.146, 0.36, { seg: 10, end: 0.75, pat: CLOTH }); b.mid(0, 0.182, -0.145, 0.19, 0.018, 0.12, 0.2, 0, 0.16); b.box(-0.04, 0.04, 0.05, 0.075, -0.115, -0.09, 0.4); }
-    if (k === "rush") { b.rod([0, 0.15, 0.01], [0, 0.2, 0.01], 0.124, 0.3, { seg: 9, pat: CLOTH }); b.rod([0, 0.2, 0.01], [0, 0.285, 0.012], 0.118, 0.12, { seg: 9, end: 0.55, pat: CLOTH }); b.rod([0, 0.275, 0.012], [0, 0.345, 0.012], 0.05, 1.2, { seg: 6 }); b.rod([0, -0.01, -0.005], [0, 0.085, -0.005], 0.112, 0.22, { seg: 9, end: 1.05, flat: 1.08, pat: CLOTH }); }
-    if (k === "lamp") { b.rod([0, 0.165, 0.005], [0, 0.185, 0.005], 0.165, 1.25, { seg: 10 }); b.rod([0, 0.185, 0.005], [0, 0.24, 0.005], 0.132, 1.25, { seg: 10, end: 0.86 }); b.rod([0, 0.24, 0.005], [0, 0.285, 0.005], 0.114, 1.25, { seg: 10, end: 0.5 }); b.box(-0.015, 0.015, 0.2, 0.3, -0.11, 0.12, 1); b.box(-0.075, 0.075, 0.005, 0.07, -0.112, 0.02, 0.32); }
-    if (k === "round") { b.rod([0, -0.05, 0.03], [0, 0.13, 0.035], 0.15, coat, { seg: 9, end: 0.98, flat: 1.05, pat: CLOTH }); b.rod([0, 0.13, 0.035], [0, 0.3, 0.06], 0.147, coat, { seg: 9, end: 0.3, pat: CLOTH }); b.box(-0.09, 0.09, -0.005, 0.105, -0.128, -0.02, 0.1); b.box(-0.09, 0.09, 0.162, 0.25, -0.125, -0.02, 0.1); }
+    if (worn === "top") { b.rod([0, 0.185, 0.005], [0, 0.2, 0.005], 0.17, 0.1, { seg: 12 }); b.rod([0, 0.2, 0.005], [0, 0.44, 0.005], 0.112, 0.1, { seg: 12, end: 1.1 }); b.rod([0, 0.2, 0.005], [0, 0.245, 0.005], 0.118, 0.9, { seg: 12 }); b.box(-0.045, 0.045, 0.045, 0.062, -0.12, -0.1, 0.1); }
+    if (worn === "muffs") { b.rod([0, 0.2, 0.01], [0, 0.245, 0.012], 0.108, 0.16, { seg: 8, end: 0.6 }); for (const s of [-1, 1]) { b.rod([s * 0.09, 0.12, 0.005], [s * 0.15, 0.12, 0.005], 0.062, 1.2, { seg: 9 }); b.mid(s * 0.1, 0.21, 0.005, 0.02, 0.12, 0.03, 1.1, 0, 0, 0, s * 0.45); } b.box(-0.075, 0.075, 0.262, 0.28, -0.012, 0.022, 1.1); }
+    if (worn === "straw") { b.rod([0, 0.165, 0.01], [0, 0.185, 0.01], 0.27, 1.1, { seg: 12, pat: CLOTH }); b.rod([0, 0.185, 0.01], [0, 0.285, 0.01], 0.13, 1.15, { seg: 10, end: 0.8, pat: CLOTH }); b.rod([0, 0.185, 0.01], [0, 0.215, 0.01], 0.134, 0.15, { seg: 10 }); }
+    if (worn === "bowler") { b.rod([0, 0.175, 0.005], [0, 0.19, 0.005], 0.165, 0.08, { seg: 12 }); b.rod([0, 0.19, 0.005], [0, 0.27, 0.005], 0.122, 0.08, { seg: 12, end: 0.94 }); b.rod([0, 0.27, 0.005], [0, 0.315, 0.005], 0.114, 0.08, { seg: 12, end: 0.55 }); b.rod([0, 0.19, 0.005], [0, 0.212, 0.005], 0.126, 0.7, { seg: 12 }); }
+    if (worn === "night") { b.rod([0, 0.15, 0.01], [0, 0.2, 0.01], 0.125, 1.2, { seg: 9 }); b.rod([0, 0.2, 0.01], [0.05, 0.38, 0.04], 0.118, 0.9, { seg: 9, end: 0.5, pat: CLOTH }); b.rod([0.05, 0.38, 0.04], [0.19, 0.3, 0.06], 0.055, 0.9, { seg: 7, end: 0.4, pat: CLOTH }); b.mid(0.21, 0.27, 0.06, 0.07, 0.07, 0.07, 1.2); }
+    if (worn === "steady") { b.rod([0, 0.165, 0.02], [0, 0.225, 0.02], 0.13, 0.3, { seg: 10, end: 1.12, pat: CLOTH }); b.rod([0, 0.225, 0.02], [0, 0.25, 0.012], 0.146, 0.36, { seg: 10, end: 0.75, pat: CLOTH }); b.mid(0, 0.182, -0.145, 0.19, 0.018, 0.12, 0.2, 0, 0.16); b.box(-0.04, 0.04, 0.05, 0.075, -0.115, -0.09, 0.4); }
+    if (worn === "rush") { b.rod([0, 0.15, 0.01], [0, 0.2, 0.01], 0.124, 0.3, { seg: 9, pat: CLOTH }); b.rod([0, 0.2, 0.01], [0, 0.285, 0.012], 0.118, 0.12, { seg: 9, end: 0.55, pat: CLOTH }); b.rod([0, 0.275, 0.012], [0, 0.345, 0.012], 0.05, 1.2, { seg: 6 }); b.rod([0, -0.01, -0.005], [0, 0.085, -0.005], 0.112, 0.22, { seg: 9, end: 1.05, flat: 1.08, pat: CLOTH }); }
+    if (worn === "lamp") { b.rod([0, 0.165, 0.005], [0, 0.185, 0.005], 0.165, 1.25, { seg: 10 }); b.rod([0, 0.185, 0.005], [0, 0.24, 0.005], 0.132, 1.25, { seg: 10, end: 0.86 }); b.rod([0, 0.24, 0.005], [0, 0.285, 0.005], 0.114, 1.25, { seg: 10, end: 0.5 }); b.box(-0.015, 0.015, 0.2, 0.3, -0.11, 0.12, 1); b.box(-0.075, 0.075, 0.005, 0.07, -0.112, 0.02, 0.32); }
+    if (worn === "round") { b.rod([0, -0.05, 0.03], [0, 0.13, 0.035], 0.15, coat, { seg: 9, end: 0.98, flat: 1.05, pat: CLOTH }); b.rod([0, 0.13, 0.035], [0, 0.3, 0.06], 0.147, coat, { seg: 9, end: 0.3, pat: CLOTH }); b.box(-0.09, 0.09, -0.005, 0.105, -0.128, -0.02, 0.1); b.box(-0.09, 0.09, 0.162, 0.25, -0.125, -0.02, 0.1); }
   });
   const fire = bulb(trunk, 0.05, 0.495, k === "round" ? -0.76 : -0.98, 0.16, 0.16, 0.24), lens = k === "lamp" ? bulb(trunk, -0.26, 0.55, -0.455, 0.2, 0.2, 0.02) : null;
   return {
