@@ -13,11 +13,12 @@ const GUIDE_MS = 2200;
  * With reduced motion nothing moves by itself, and what is wiped stays clear.
  * Decoration only: the name is on the page as a heading too.
  */
-export default function MistedWindow({ moving }) {
+export default function MistedWindow({ moving, canvasRef: given }) {
   const now = useMinute();
   const part = now ? dayPart(now) : null;
   const boxRef = useRef(null);
-  const canvasRef = useRef(null);
+  const own = useRef(null);
+  const canvasRef = given ?? own;
   const sceneRef = useRef(null);
   const touched = useRef(false);
   const guided = useRef(0); // how far the line under the name has got, from 0 to 1
@@ -97,7 +98,7 @@ export default function MistedWindow({ moving }) {
       cancelAnimationFrame(frame);
       sceneRef.current = null;
     };
-  }, [part, moving]);
+  }, [part, moving, canvasRef]);
 
   const current = useCallback(() => sceneRef.current, []);
   const onWipe = useCallback(() => {

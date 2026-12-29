@@ -4,7 +4,8 @@
 import { useSyncExternalStore } from "react";
 
 export const SIZE = 32;
-const KEY = "sparetime.pixeldraw.v1";
+export const DRAWING_KEY = "sparetime.pixeldraw.v1";
+const KEY = DRAWING_KEY;
 const MAX_HISTORY = 50;
 
 let cells = new Uint8Array(SIZE * SIZE); // 1 = black, 0 = white

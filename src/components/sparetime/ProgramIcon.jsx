@@ -7,9 +7,9 @@ const isSpaceKey = (event) => event.key === " " || event.key === "Spacebar" || e
  * program now open: a neutral selected row (aria-current="page"); selecting
  * it again does nothing (Desktop ignores it). `compact` adds the name as a
  * tooltip for the icon-only Stage library; the name stays the accessible
- * name. `withId` is off for the drawer copy, so ids stay unique.
+ * name. At home it stands on a shelf instead (`className`, with its own lettering as `children`). `withId` is off for the drawer copy, so ids stay unique.
  */
-export default function ProgramIcon({ program, compact = false, active = false, withId = true, onOpen, onHint }) {
+export default function ProgramIcon({ program, compact = false, active = false, withId = true, onOpen, onHint, className = "st-nav-item", children }) {
   const hint = () => onHint?.(program);
   const clearHint = () => onHint?.(null);
 
@@ -43,10 +43,10 @@ export default function ProgramIcon({ program, compact = false, active = false, 
           onOpen(program);
         }
       }}
-      className="st-hand st-nav-item"
+      className={`st-hand ${className}`}
     >
       <ProgramGlyph program={program} />
-      <span className="st-nav-label">{program.name}</span>
+      {children ?? <span className="st-nav-label">{program.name}</span>}
     </button>
   );
 }

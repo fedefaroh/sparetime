@@ -88,6 +88,6 @@ test("your work and home: Calendar says what is there, and only speaks up for to
   assert.equal(savedWork(read(note("a", today, "x"), note("b", today, "y")))[0].line, "2 notes on 1 day");
   assert.equal(savedWork(read()).length, 0);
   const programs = [{ id: "calendar", name: "Calendar" }];
-  assert.equal(whatIsWaiting("morning", programs, read(note("a", today, "x"))).line, "You wrote something for today.");
+  assert.equal(whatIsWaiting("morning", programs, read(note("a", today, "x"))).line, "A note for today.");
   assert.equal(whatIsWaiting("morning", programs, read(note("a", moveDay(today, { days: 1 }), "x"))), null);
 });

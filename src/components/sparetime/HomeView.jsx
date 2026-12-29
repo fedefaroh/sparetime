@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useMinute } from "@/hooks/useMinute";
 import { dayPart } from "@/lib/day-part";
-import { FRAME_MS, createHome, nameIn, radioAt, sceneSize } from "@/lib/home-scene";
+import { FRAME_MS, createHome, sceneSize } from "@/lib/home-scene";
 import { radioLevel, useRadio } from "@/lib/playback";
 import { STATIONS, stationIndex } from "@/lib/radio-stations";
 
@@ -16,12 +16,12 @@ function homeFor(size, part) {
 }
 
 /**
- * The window at home in the light of the hour, filling its box. Nothing is drawn until
+ * Home's window seen close to, behind a small program, in the light of the hour, filling its box. Nothing is drawn until
  * the clock is known. Still with reduced motion, and while the page is
  * hidden. The radio on the sill shows whether Radio is on. Only a picture, hidden from
- * screen readers: HomeRadio puts the controls on it, where `onFit` says the radio stands.
+ * screen readers.
  */
-export default function HomeView({ moving, row = false, onFit }) {
+export default function HomeView({ moving }) {
   const now = useMinute();
   const part = now ? dayPart(now) : null;
   const boxRef = useRef(null);
@@ -42,8 +42,7 @@ export default function HomeView({ moving, row = false, onFit }) {
     let paint = null;
     const fit = () => {
       if (!box.clientWidth || !box.clientHeight) return;
-      const size = sceneSize(box.clientWidth, box.clientHeight, row);
-      onFit?.({ small: size.small, scale: size.scale, sill: size.sill * size.scale, radio: radioAt(size) * size.scale, middle: box.clientWidth / 2, over: size.lip * size.scale, room: nameIn(size).room });
+      const size = sceneSize(box.clientWidth, box.clientHeight);
       const home = homeFor(size, part);
       canvas.width = home.width;
       canvas.height = home.height;
@@ -72,7 +71,7 @@ export default function HomeView({ moving, row = false, onFit }) {
       observer.disconnect();
       clearInterval(timer);
     };
-  }, [part, moving, row, onFit]);
+  }, [part, moving]);
 
   return (
     <div ref={boxRef} aria-hidden="true" className="st-home-view">

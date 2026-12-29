@@ -2,7 +2,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { COVERS } from "./covers.mjs";
 import { APP_STORE_PROGRAMS } from "../../src/lib/app-catalog.js";
-import { CLEAR as NOTHING, drawBase, drawShelf, drawThings } from "./cabinet.mjs";
+import { CLEAR as NOTHING, drawThings } from "./cabinet.mjs";
 import { drawDeck } from "./deck.mjs";
 import { drawInside } from "./insides.mjs";
 import { CURSORS, INK, SIZE as POINTER } from "./cursors.mjs";
@@ -25,8 +25,6 @@ mkdirSync(folder("insides"), { recursive: true });
 for (const { id, name } of APP_STORE_PROGRAMS) save(new URL(`${id}.png`, folder("insides")), drawInside(id, name, COVERS[id]), 4);
 
 mkdirSync(folder("home"), { recursive: true });
-save(new URL("shelf.png", folder("home")), drawShelf(), 2);
-save(new URL("base.png", folder("home")), drawBase(), 2);
 save(new URL("things.png", folder("home")), drawThings().picture, 2, NOTHING);
 
 const STRENGTH = { [I]: 1, [M]: 0.5, [L]: 0.14 };

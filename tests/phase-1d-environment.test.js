@@ -106,7 +106,7 @@ test("1D switching replaces the entry; opening from home pushes one", () => {
   assert.match(desktop, /if \(program\.id === activeId \|\| resolve\(program\.id\)\.status === "unknown"\) return;/);
   // Updated in Phase 1F: "Sparetime" in the header returns home through the
   // existing close action; small screens reach other programs through a drawer.
-  assert.match(desktop, /onHome=\{activeId \? closeProgram : undefined\}/);
+  assert.match(desktop, /activeId \? <SystemHeader onHome=\{closeProgram\}/);
   assert.match(desktop, /<ProgramDrawer programs=\{programs\} activeId=\{activeId\} onOpen=\{openProgram\} \/>/);
 });
 

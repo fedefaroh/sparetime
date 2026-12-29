@@ -3,7 +3,7 @@ import RadioDock from "@/components/sparetime/RadioDock";
 import { useSaves } from "@/hooks/useSaves";
 
 /**
- * The Status Bar: Radio while it is in use (not at home, where it has the sill, or in Radio itself), and the
+ * The Status Bar: Radio while it is in use (not in Radio itself; at home it has the sill), and the
  * program under the pointer or, at rest, a running timer (not while Clock is open) or
  * whether this browser keeps your work.
  */

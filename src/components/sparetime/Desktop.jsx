@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import Machine from "@/components/sparetime/Machine";
-import HomeShelf from "@/components/sparetime/HomeShelf";
 import HomeView from "@/components/sparetime/HomeView";
-import HomeWorkspace from "@/components/sparetime/HomeWorkspace";
-import PaneReveal from "@/components/sparetime/PaneReveal";
+import HomeRoom from "@/components/sparetime/home/HomeRoom";
 import ProgramLibrary from "@/components/sparetime/ProgramLibrary";
 import SystemBar from "@/components/sparetime/SystemBar";
 import SystemHeader from "@/components/sparetime/SystemHeader";
@@ -25,9 +23,9 @@ import { useCloseProgram } from "@/hooks/useCloseProgram";
 
 /**
  * The Sparetime environment for /desktop (home) and every /program/{id}
- * route. `activeId` is the open program and `children` its window. At home the
- * programs stand on a shelf under the window; with a program open they are the
- * Program Library beside it, where selecting another switches straight to it.
+ * route. `activeId` is the open program and `children` its window. Home is one room
+ * (HomeRoom) that holds everything; with a program open the header, the status bar and the
+ * Program Library stand round it, and selecting another switches straight to it.
  */
 export default function Desktop({ activeId = null, children }) {
   const navigate = useNavigate();
@@ -39,7 +37,7 @@ export default function Desktop({ activeId = null, children }) {
   const resolve = useProgramResolver();
   // Visible programs (existing access rule) in the person's saved order.
   const programs = useLibraryPrograms();
-  // Arriving from the entrance clears the four panes once.
+  // Arriving from the entrance, the room grows out from round the window once.
   const [arriving, setArriving] = useState(() => !activeId && !reduceMotion && isFreshEntry());
   const [returning] = useState(isReturningEntry);
   const arrived = useCallback(() => setArriving(false), []);
@@ -55,10 +53,10 @@ export default function Desktop({ activeId = null, children }) {
   const [activate] = useState(createActivationGuard);
   const layout = layoutFor(activeId);
 
-  // A program that opened successfully is remembered for the quiet line at home.
+  // A program that opened successfully is remembered for the door at home. Settings and the App Store are only passed through.
   const activeResolved = activeId && resolve(activeId).status === "resolved";
   useEffect(() => {
-    if (activeResolved && programs.some((p) => p.id === activeId)) rememberLast(activeId);
+    if (activeResolved && programs.some((p) => p.id === activeId && p.category !== "system")) rememberLast(activeId);
   }, [activeResolved, activeId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Home: restore focus to the tile that opened the program (or the environment, after a fresh entry).
@@ -95,6 +93,8 @@ export default function Desktop({ activeId = null, children }) {
     });
   };
 
+  const openTimers = () => openProgram(programEntry("clock"), { view: "timers" });
+
   const workspace = activeId ? (
     <>
       {/* A small program floats over the view from home. */}
@@ -102,24 +102,27 @@ export default function Desktop({ activeId = null, children }) {
       {children}
     </>
   ) : (
-    <HomeWorkspace programs={programs} lastId={lastId} rainFalling={!reduceMotion} onOpen={openProgram} />
+    <HomeRoom
+      programs={programs}
+      lastId={lastId}
+      rainFalling={!reduceMotion}
+      arriving={arriving}
+      returning={returning}
+      onArrived={arrived}
+      onOpen={openProgram}
+      onOpenClock={openTimers}
+    />
   );
 
   return (
-    <>
     <Machine
       shellRef={shellRef}
       layout={layout}
       keyboard={keyboard}
       reduceMotion={reduceMotion}
-      header={
-        <SystemHeader
-          onHome={activeId ? closeProgram : undefined}
-          drawer={activeId ? <ProgramDrawer programs={programs} activeId={activeId} onOpen={openProgram} /> : null}
-        />
-      }
+      header={activeId ? <SystemHeader onHome={closeProgram} drawer={<ProgramDrawer programs={programs} activeId={activeId} onOpen={openProgram} />} /> : null}
       workspace={workspace}
-      bar={<SystemBar hint={hint} hideRadio={!activeId || activeId === "radio"} onOpenClock={activeId === "clock" ? undefined : () => openProgram(programEntry("clock"), { view: "timers" })} />}
+      bar={activeId ? <SystemBar hint={hint} hideRadio={activeId === "radio"} onOpenClock={activeId === "clock" ? undefined : openTimers} /> : null}
       library={activeId ? (
         <ProgramLibrary
           programs={programs}
@@ -128,9 +131,7 @@ export default function Desktop({ activeId = null, children }) {
           onOpen={openProgram}
           onHint={pointAt}
         />
-      ) : <HomeShelf programs={programs} onOpen={openProgram} onHint={pointAt} />}
+      ) : null}
     />
-    {arriving ? <PaneReveal returning={returning} onDone={arrived} /> : null}
-    </>
   );
 }

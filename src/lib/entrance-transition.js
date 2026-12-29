@@ -1,6 +1,6 @@
-// Coming in: the words go dark, the desktop gets ready, then the four panes of the
-// window clear one at a time (PaneReveal, on the desktop). No React; the route wires
-// this to the screen.
+// Coming in: the words go, the desktop gets ready behind the misted window, then the window draws back
+// to its place on the wall at home (useComingIn), with a note for each of its four panes. No React; the
+// route wires this to the screen.
 export const RING_SIZE_PX = 48;
 export const RING_DOTS = 8;
 export const STEP_MS = 90;
@@ -11,7 +11,10 @@ export const PANE_START_MS = 60;
 export const PANE_MS = 260;
 export const PANE_RETURN_MS = 90; // shorter once you have been here before
 
-/** When each pane clears, in ms from the start. */
+export const COMING_MS = 1100;
+export const COMING_BACK_MS = 700;
+
+/** When each note sounds, in ms from the start. */
 export const paneTimes = (returning) =>
   Array.from({ length: PANES }, (_, index) => PANE_START_MS + index * (returning ? PANE_RETURN_MS : PANE_MS));
 
