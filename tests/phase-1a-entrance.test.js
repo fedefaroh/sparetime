@@ -57,7 +57,7 @@ function setup({ reduceMotion = false, preload = () => Promise.resolve() } = {})
   return { c, log, transition, enters: () => log.filter(([kind]) => kind === "enter"), preloads: () => preloads };
 }
 
-test("entrance: with the desktop ready, the words go dark and it enters with no ring", async () => {
+test("entrance: with the desktop ready, it enters at once, and the lamp never blinks", async () => {
   const { c, log, transition, preloads } = setup();
   transition.start();
   await c.advance(5000);
@@ -94,7 +94,7 @@ test("entrance: reduced motion enters immediately with nothing in between", () =
   assert.equal(preloads(), 0);
 });
 
-test("entrance: a slow desktop shows the ring until it is ready, then stops it", async () => {
+test("entrance: a slow desktop blinks the lamp until it is ready, then stops it", async () => {
   let ready;
   const { c, log, transition, enters } = setup({ preload: () => new Promise((resolve) => (ready = resolve)) });
   transition.start();

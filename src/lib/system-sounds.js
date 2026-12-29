@@ -120,8 +120,14 @@ export function soundTools(kind) {
   return { note, rustle, stroke };
 }
 
-const { note } = soundTools("system");
+const { note, rustle } = soundTools("system");
 const app = soundTools("apps");
+
+/** The key on the front of the computer going down into its slot: wood on wood, then the switch under it. */
+export function comeInSound() {
+  rustle({ length: 0.05, pitch: 420, sharp: 1.6, level: 0.16 });
+  rustle({ after: 0.035, length: 0.018, pitch: 1900, sharp: 2.4, level: 0.07 });
+}
 
 /** One of the four notes of the entrance, 0 to 3. `soft` is the shorter return. */
 export const paneSound = (index, soft = false) => note(PANE_NOTES[index], { length: soft ? 0.7 : 1.5, level: 0.045 });

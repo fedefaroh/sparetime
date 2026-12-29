@@ -731,8 +731,6 @@ button.st-score-row:hover { background: var(--st-hover); }
 .st-home-room:not([data-kind]) { opacity: 0; }
 .st-home-room > canvas { position: absolute; left: 0; top: 0; max-width: none; image-rendering: pixelated; }
 .st-room-stage[data-arriving] .st-home-room { overflow: visible; }
-.st-room-glass { position: absolute; inset: 0; z-index: 2; overflow: hidden; background-color: var(--st-view); transform-origin: 0 0; }
-.st-room-glass canvas { position: absolute; left: 0; max-width: none; image-rendering: pixelated; }
 .st-room-layer { position: absolute; inset: 0; pointer-events: none; }
 .st-room-layer button { pointer-events: auto; }
 .st-home-room :focus-visible { outline: calc(var(--u) * 2px) solid #0f0f0f; outline-offset: calc(var(--u) * 2px); box-shadow: 0 0 0 calc(var(--u) * 2px) #f7f7f7; }
@@ -1273,31 +1271,32 @@ fieldset:disabled :is(.st-choices, .st-switch), .st-switch:has(:disabled) { opac
 /* ------------------------------------------------------------------ */
 /* Entrance and system surfaces.                                       */
 /* ------------------------------------------------------------------ */
-/* The entrance: the misted window, and the wall below its sill. Artwork, with its own grays, so it is the same in Light and Dark. */
-.st-entrance {
-  --st-focus: var(--st-display-text);
-  --st-entrance-side: max(clamp(20px, 4vw, 56px), env(safe-area-inset-left), env(safe-area-inset-right));
-  display: flex;
-  height: 100dvh;
-  min-height: 18rem;
-  flex-direction: column;
-  background-color: var(--st-view);
-  color: var(--st-display-text);
-}
-.st-entrance-window { position: relative; min-height: 0; flex: 1 1 auto; overflow: hidden; touch-action: pinch-zoom; user-select: none; }
-.st-entrance-window canvas { position: absolute; bottom: 0; left: 0; max-width: none; image-rendering: pixelated; }
-.st-entrance-wall { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; padding: 26px var(--st-entrance-side) max(30px, env(safe-area-inset-bottom)); }
-.st-entrance-line { font-size: clamp(19px, 2vw, 25px); line-height: 1.35; }
-.st-button-lit { min-height: 48px; flex-shrink: 0; border-color: var(--st-display-text); background-color: var(--st-display-text); color: var(--st-view); padding-inline: 26px; }
-.st-button-lit:hover, .st-button-lit:active { background-color: #dcdcdc; }
-@media (max-width: 760px) {
-  .st-entrance-wall { flex-direction: column; align-items: flex-start; padding-block: 20px; }
-}
-/* A phone on its side: the words and the button share one low line. */
-@media (max-height: 480px) and (min-width: 560px) { .st-entrance-wall { flex-direction: row; align-items: center; padding-block: 12px; } }
-/* Pressed: the words go, and the window stays for home to carry on from. */
-.st-entrance[data-leaving] { position: relative; }
-.st-entrance[data-leaving] .st-entrance-wall { visibility: hidden; }
+/* The entrance: a little wooden computer round the misted window (entrance-machine.js). Artwork, with its own grays, so it is
+   the same in Light and Dark. The words and the key are home's: cut into the wood, and set into it. */
+.st-entrance { position: relative; overflow: hidden; height: 100dvh; min-height: 18rem; background-color: var(--st-view); color: #0f0f0f; }
+.st-entrance-window { position: relative; width: 100%; height: 100%; overflow: hidden; touch-action: pinch-zoom; user-select: none; }
+.st-entrance :is([data-part], .st-entrance-window) > canvas, canvas[data-part] { display: block; width: 100%; height: 100%; max-width: none; image-rendering: pixelated; }
+.st-entrance-behind, .st-entrance-parts, .st-entrance [data-part="case"] { position: absolute; inset: 0; pointer-events: none; }
+.st-entrance-parts:not([data-ready]) { opacity: 0; }
+.st-entrance-parts :is(button, [data-part="plant"]) { pointer-events: auto; }
+.st-entrance [data-part="plant"] { touch-action: pinch-zoom; }
+.st-entrance-line { display: flex; align-items: center; font-family: var(--font-display); font-size: calc(var(--u) * 34px); font-stretch: 100%; font-weight: 750; line-height: 1.12; }
+.st-entrance-line p { filter: url("#st-cut"); color: #000; text-wrap: balance; overflow-wrap: anywhere; }
+.st-entrance[data-kind="small"] .st-entrance-line { font-size: calc(var(--u) * 21px); }
+.st-entrance[data-kind="short"] .st-entrance-line { font-size: calc(var(--u) * 20px); }
+.st-entrance[data-kind="wide"][data-tight] .st-entrance-line { font-size: calc(var(--u) * 21px); }
+.st-entrance[data-kind="small"][data-tight] .st-entrance-line { font-size: calc(var(--u) * 16px); }
+.st-entrance .st-door-key { display: flex; align-items: center; justify-content: center; font-size: calc(var(--u) * 34px); }
+.st-entrance[data-kind="small"] .st-door-key { font-size: calc(var(--u) * 28px); }
+.st-entrance[data-kind="short"] .st-door-key { font-size: calc(var(--u) * 22px); }
+.st-entrance .st-door-key > .st-cut { top: calc(var(--u) * -4px); }
+.st-entrance[data-leaving] .st-door-key { overflow: hidden; }
+.st-entrance[data-leaving] .st-door-key > :is(i, .st-cut) { transform: translateY(calc(var(--u) * 6px)); }
+.st-entrance-lamp[data-lit] { border-radius: 50%; background-color: #f7f7f7; }
+.st-entrance :focus-visible { outline: calc(var(--u) * 2px) solid #0f0f0f; outline-offset: calc(var(--u) * 2px); box-shadow: 0 0 0 calc(var(--u) * 2px) #f7f7f7; }
+/* The entrance as it was left, over home while one becomes the other. */
+.st-room-entrance { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
+.st-room-entrance > .st-entrance { height: 100%; min-height: 0; }
 
 /* Home's window seen close to, behind a small program. Artwork with its own grays, the same in Light and Dark. */
 .st-home-view { position: absolute; inset: 0; overflow: hidden; }
