@@ -1,22 +1,26 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { LEANINGS, PLACES, ROUND, answerOffer, chooseJob, chooseSell, chooseStop, chooseWay, doUp, isLast, jobs, makeOffer, mine, next, offerHere, openShop, playOut, priceOf, ride, roll, walk, ways } from "@/lib/high-street-rules";
-import { answered, anyoneLeft, arrival, askOwner, cap, clockWords, dayName, doing, done, ending, falling, indexOf, isSolo, jobActs, meaning, newsLine, ratesNews, riding, standing, tooDear, turnTitle, walking } from "@/lib/high-street-talk";
-import { KEEPERS } from "@/lib/high-street-words";
+import { DAY, FAR, LEANINGS, PLACES, ROUND, answerOffer, chooseJob, chooseSell, chooseStop, chooseWay, dayNumber, doUp, isLast, jobs, makeOffer, mine, next, offerHere, openShop, playOut, priceOf, ride, roll, walk, ways } from "@/lib/high-street-rules";
+import { answered, anyoneLeft, arrival, askOwner, cap, check, clockWords, dayName, doing, done, ending, falling, indexOf, isSolo, jobActs, meaning, newsLine, ratesNews, riding, standing, tooDear, turnTitle, waiting, walking } from "@/lib/high-street-talk";
+import { daySummary } from "@/lib/high-street-book";
+import { KEEPERS, PLACE_WORDS } from "@/lib/high-street-words";
 import { WIDE, spot } from "@/lib/high-street-draw";
+import { NOTICES } from "@/lib/high-street-notices";
 import { highStreetSound } from "@/lib/game-sounds";
 
 const TAG = 1900; // how long money stays up over the street
+export const TRAIN = 2600; // a train, out of the hills and gone
+const WHEELS = 8; // how many times you hear them, over a joint in the rail
 export const TAKES = { open: 1100, paint: 1700 }; // a shop opening, and one being done up
 
 /** Everything the picture shows that isn't in the rules: who's between places, the bus, money in the air, and a shop as it changes. */
-export const createScene = (g) => ({ g, far: g?.seats.map((seat) => seat.at) ?? [], moving: null, bus: null, ways: [], hot: null, looking: null, shut: null, leaving: null, change: null, tags: [], town: null, follow() {} });
+export const createScene = (g) => ({ g, far: g?.seats.map((seat) => seat.at) ?? [], moving: null, bus: null, ways: [], hot: null, looking: null, shut: null, train: null, leaving: null, change: null, tags: [], town: null, follow() {} });
 
 /**
  * Plays one street, `g`, from wherever it was left. The rules change `g` first, `onKeep` saves it, and then it's shown,
- * so leaving at any moment loses nothing and gains nothing. Gives back what to put under the picture (`view`), the
+ * so leaving at any moment loses nothing and gains nothing. While it's `held`, with something being read over it, it waits. Gives back what to put under the picture (`view`), the
  * `scene` for the picture, and the things that can be pressed.
  */
-export function useHighStreet(g, { still, onKeep, onOver }) {
+export function useHighStreet(g, { still, held, onKeep, onOver }) {
   const scene = useMemo(() => createScene(g), [g]);
   const [view, setView] = useState({ title: "" });
   const [fast, setFast] = useState(false);
@@ -24,8 +28,14 @@ export function useHighStreet(g, { still, onKeep, onOver }) {
   const answer = useRef(null); // what's waiting for something to be pressed
   const hurry = useRef(false);
   useEffect(() => {
-    latest.current = { still, onKeep, onOver };
+    latest.current = { still, held, onKeep, onOver };
   });
+  const letGo = useRef(null); // carries on once what's over the street is put away
+  useEffect(() => {
+    if (held) return;
+    letGo.current?.();
+    letGo.current = null;
+  }, [held]);
 
   const setHurry = useCallback((on) => {
     hurry.current = on;
@@ -41,6 +51,7 @@ export function useHighStreet(g, { still, onKeep, onOver }) {
   const pressPlace = useCallback((at) => {
     const act = answer.current?.acts.find((one) => one.at === at);
     if (act) press(act.value);
+    return Boolean(act);
   }, [press]);
 
   useEffect(() => {
@@ -55,7 +66,10 @@ export function useHighStreet(g, { still, onKeep, onOver }) {
       timers.add(timer);
     };
     // Once the street's been left, whatever was being waited for never comes, and nothing more happens.
-    const wait = (ms) => new Promise((ok) => after(ms * (hurry.current ? 0.12 : 1), ok));
+    const wait = async (ms) => {
+      await new Promise((ok) => after(ms * (hurry.current ? 0.12 : 1), ok));
+      if (latest.current.held) await new Promise((ok) => { letGo.current = ok; });
+    };
     const show = (what) => setView({ ...what, id: {} });
     const ask = (what, acts) => new Promise((ok) => {
       answer.current = { acts, done: ok };
@@ -83,12 +97,17 @@ export function useHighStreet(g, { still, onKeep, onOver }) {
           let walked = 0;
           let before = performance.now();
           const step = (now) => {
+            if (latest.current.held) {
+              before = now;
+              frames.now = requestAnimationFrame(step);
+              return;
+            }
             const was = Math.floor(walked);
             walked = Math.min(steps, walked + (Math.max(0, now - before) / 1000) * (hurry.current ? 22 : 3.4));
             before = now;
             scene.far[i] = from + walked;
             scene.follow(Math.floor(scene.far[i]) % ROUND, false);
-            if (Math.floor(walked) > was && !hurry.current) highStreetSound((from + Math.floor(walked)) % ROUND === 0 ? "clock" : "step");
+            if (Math.floor(walked) > was && !hurry.current) highStreetSound([0, FAR].includes((from + Math.floor(walked)) % ROUND) ? "clock" : "step");
             if (walked < steps) frames.now = requestAnimationFrame(step);
             else ok();
           };
@@ -99,13 +118,27 @@ export function useHighStreet(g, { still, onKeep, onOver }) {
       scene.far[i] = (from + steps) % ROUND;
       scene.follow(Math.floor(scene.far[i]), !calm());
     }
+    /** The gates come down, it goes by, and they go up. Nobody waits for it but whoever's at the crossing. */
+    async function passes() {
+      if (hurry.current) return;
+      highStreetSound("gates");
+      if (calm()) return;
+      scene.follow(indexOf("crossing"), true);
+      await wait(700);
+      scene.train = performance.now();
+      for (let k = 0; k < WHEELS; k += 1) {
+        if (!hurry.current) highStreetSound("clack");
+        await wait(TRAIN / WHEELS);
+      }
+      scene.train = null;
+    }
     async function takeBus(at) {
       const i = g.turn;
       if (!calm() && !hurry.current) {
         const keepAt = scene.far[i];
         highStreetSound("bus");
         scene.far[i] = NaN; // aboard
-        for (let x = WIDE + 30; x > spot(at).x; x -= 9) {
+        for (let x = WIDE + 30; x > spot(at).x; x -= 16) {
           scene.bus = x;
           scene.follow(at, false);
           await wait(22);
@@ -114,7 +147,7 @@ export function useHighStreet(g, { still, onKeep, onOver }) {
       }
       scene.far[i] = at;
       scene.follow(at, !calm());
-      for (let x = scene.bus; x !== null; x = x > -50 ? x - 9 : null) {
+      for (let x = scene.bus; x !== null; x = x > -50 ? x - 20 : null) {
         scene.bus = x;
         await wait(18);
       }
@@ -186,6 +219,7 @@ export function useHighStreet(g, { still, onKeep, onOver }) {
         let steps;
         if (me) {
           scene.ways = open;
+          scene.follow(open[Math.floor((open.length - 1) / 2)].to, !calm());
           steps = await ask({ ...head, dice: g.dice, places: true }, open.map((way) => ({ label: cap(PLACES[way.to].name), small: meaning(g, way), num: way.steps, value: way.steps, at: way.to })));
           scene.ways = [];
           scene.hot = null;
@@ -195,10 +229,21 @@ export function useHighStreet(g, { still, onKeep, onOver }) {
         }
         show({ ...head, dice: g.dice, what: walking(g, steps) });
         await stroll(steps);
+        const there = (seat().at + steps) % ROUND;
         walk(g, steps);
         keep();
+        const { notice } = g.out;
+        if (seat().at !== there) {
+          // Sent somewhere else by what it says on the board.
+          const [keeper, says] = [PLACE_WORDS.notice[0], NOTICES[notice].say];
+          show({ ...head, inside: there, keeper, says, say: says });
+          await wait(2600);
+          scene.far[g.turn] = seat().at;
+          scene.follow(seat().at, !calm());
+        }
+        if (["crossing", "station"].includes(PLACES[seat().at].id)) await passes();
         const { passed = 0, rates = 0 } = g.out;
-        if (passed) tag(0, `${passed < rates ? "-" : "+"}£${Math.abs(passed - rates)}`);
+        if (passed) tag(seat().at < FAR ? 0 : FAR, `${passed < rates ? "-" : "+"}£${Math.abs(passed - rates)}`);
         if (passed || g.out.stall || g.out.paid) highStreetSound(g.out.paid || passed < rates ? "pay" : "coin");
       }
 
@@ -225,13 +270,29 @@ export function useHighStreet(g, { still, onKeep, onOver }) {
         const { at } = seat();
         if (g.out.paid) tag(at, `£${g.out.paid}`);
         if (g.out.stall) tag(at, `+£${g.out.stall}`);
+        if (g.out.sum) tag(indexOf("notice"), `${g.out.sum < 0 ? "-" : "+"}£${Math.abs(g.out.sum)}`);
         const here = arrival(g);
         const scenery = { ...head, inside: at, ...here };
         let job;
         if (me) {
           const what = [here.what, tooDear(g)].filter(Boolean).join(" ");
-          job = await ask({ ...scenery, what, say: `${what} ${here.keeper ? `${here.keeper} says: ` : ""}${here.says}` }, jobActs(g));
-          scene.hot = null;
+          const acts = jobActs(g);
+          let say = `${what} ${here.keeper ? `${here.keeper} says: ` : ""}${here.says}`;
+          let back;
+          // Nothing's paid for until it's been asked about once.
+          for (;;) {
+            job = await ask({ ...scenery, what, say, back }, acts);
+            scene.hot = null;
+            if (!job) break;
+            const sure = check(g, job);
+            scene.follow(sure.at, !calm());
+            const { keeper } = PLACES[sure.at];
+            const yes = await ask({ ...head, inside: sure.at, keeper, says: sure.ask, checking: true, what: sure.what, say: `${sure.ask} ${sure.what}` }, sure.acts);
+            if (yes) break;
+            back = acts.findIndex((act) => act.value === job);
+            say = undefined;
+            scene.follow(at, !calm());
+          }
         } else {
           show({ ...scenery, say: here.what });
           await wait(here.what ? 1700 : 900);
@@ -246,7 +307,7 @@ export function useHighStreet(g, { still, onKeep, onOver }) {
           const cost = job.open ? priceOf(g, id) : jobs(g).up.find((one) => one.id === id).cost;
           const shop = { ...head, inside: indexOf(id), keeper: PLACES[indexOf(id)].keeper };
           const before = doing(g, job);
-          if (job.open) openShop(g);
+          if (job.open) openShop(g, id);
           else doUp(g, id);
           keep();
           show({ ...shop, says: before });
@@ -312,7 +373,7 @@ export function useHighStreet(g, { still, onKeep, onOver }) {
       const [light] = isLast(g) ? mine(g, winners[0]).sort((a, b) => g.shops[b].level - g.shops[a].level) : [];
       scene.shut = new Set([...scene.shut].filter((id) => (isLast(g) ? id !== light : !winners.includes(g.shops[id].owner))));
       highStreetSound("end");
-      show({ title: heading, said, table, winners, ended: true, say: heading });
+      show({ title: heading, said, table, winners, day: dayNumber(g), ended: true, say: heading });
     }
 
     async function play() {
@@ -324,6 +385,22 @@ export function useHighStreet(g, { still, onKeep, onOver }) {
         next(g);
         keep();
         if (g.fell) await fall(g.fell);
+        for (const i of g.over ? [] : g.waited) {
+          const says = waiting(g, i);
+          show({ title: says, what: "The gates are up again.", say: says });
+          await passes();
+          await wait(1100);
+        }
+        if (!g.over && g.hour !== hour && isLast(g) && g.hour % DAY === 0) {
+          const day = dayNumber(g) - 1;
+          const { title, said } = daySummary(g, day);
+          const sum = { title, day, say: `${title}. ${said.join(" ")}` };
+          if (anyoneLeft(g)) await ask(sum, [{ label: `Open up on ${dayName(g.hour)}`, value: true }]);
+          else {
+            show(sum);
+            await wait(2400);
+          }
+        }
         if (!g.over && g.hour !== hour) {
           const says = [`${clockWords(g)}.`, ratesNews(g), newsLine(g)].filter(Boolean).join(" ");
           show({ radio: true, says, say: says });

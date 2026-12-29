@@ -147,11 +147,12 @@ const ENTRIES = [
     name: "High Street",
     icon: "/icons/high-street.svg",
     category: "play",
-    blurb: "A town with fourteen shops to let, and one day to have the best of them.",
+    blurb: "A town with twenty-seven shops to let, and one day to have the best of them.",
     note: "Free",
     details: [
       "A day in the valley’s town, from nine in the morning until nine at night. Roll two dice and walk one of them, the other, or both: you can see what’s waiting before you go. Open the shops you stop at, do them up, and everybody who calls in after that pays you.",
       "Every shop has its own front, its own room inside, and somebody from the valley to keep it. Sid sings while he cuts hair, and Hal’s bees have been ready for weeks. The more you do for a shop the more it looks like one: a painted sign, a lit window, things out on the pavement, and lamps strung across when the one next door is yours as well. If somebody else got there first, make them an offer.",
+      "There are two streets, High Street and Station Road, with the railway between them. Stop at the crossing and you’ll wait for the train. The letting office has the keys to every empty shop, the station sends a trainful to your best one, and the noticeboard could say anything. The book keeps every pound that comes in or goes out, and why.",
       "The town has a day of its own. Rain keeps people away, a wedding sends everybody for a hat, and when the number four breaks down they all stay for supper. The light goes, the windows come on, and at nine the shutters come down and the tills are counted.",
       "There are two ways to play. Till Nine is one day, and nobody’s ever put out: if you can’t pay, it goes on the slate. Last One Standing opens again every morning, with rates to pay from Tuesday, until there’s one of you left and one light on. Play Joan, Amos and Peg, who each go about it differently, or pass one device round up to four of you. Leave whenever you like: the street’s kept just as it was.",
     ],

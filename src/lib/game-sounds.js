@@ -268,6 +268,11 @@ export function highStreetSound(what) {
   } else if (what === "paint") for (let k = 0; k < 6; k += 1) stroke({ after: k * 0.262, length: 0.2, pitch: k % 2 ? 1500 : 1900, to: k % 2 ? 1900 : 1500, level: 0.05, soft: true }); // Jack's arm, down and up
   else if (what === "dab") stroke({ length: 0.2, pitch: 1900, to: 1500, level: 0.05, soft: true });
   else if (what === "bus") [987.8, 987.8].forEach((pitch, i) => note(pitch, { after: i * 0.14, length: 0.3, level: 0.018 }));
+  else if (what === "gates") for (let k = 0; k < 6; k += 1) note(k % 2 ? 932.3 : 1108.7, { after: k * 0.16, length: 0.2, level: 0.014 }); // the bell at the crossing
+  else if (what === "clack") [0, 0.09].forEach((after, i) => { // a pair of wheels over a joint in the rail
+    rustle({ after, length: 0.05, pitch: 300 - i * 40, sharp: 1.2, level: 0.13, fade: 4 });
+    note(74, { after, length: 0.09, level: 0.03 });
+  });
   else if (what === "shut") rustle({ length: 0.08, pitch: 560, sharp: 1.6, level: 0.1, fade: 4 });
   else if (what === "end") [523.3, 392].forEach((pitch, i) => note(pitch, { after: 0.1 + i * 0.4, length: 1.4, level: 0.028 }));
 }

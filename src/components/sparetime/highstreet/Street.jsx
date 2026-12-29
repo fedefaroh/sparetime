@@ -7,9 +7,9 @@ import { useHighStreet } from "@/hooks/useHighStreet";
 import { clockWords, newsLine } from "@/lib/high-street-talk";
 
 /** One day on the street, from wherever it was left. */
-export default function Street({ game, onKeep, onOver, onAgain, onSetup }) {
+export default function Street({ game, held, onKeep, onOver, onAgain, onSetup, onHow, onPlace, onBook }) {
   const { reduceMotion } = useSparetime();
-  const { view, scene, fast, press, pressPlace, hurry } = useHighStreet(game, { still: reduceMotion, onKeep, onOver });
+  const { view, scene, fast, press, pressPlace, hurry } = useHighStreet(game, { still: reduceMotion, held, onKeep, onOver });
   const point = (at) => {
     scene.hot = at;
     if (at !== null) scene.follow(at, !reduceMotion);
@@ -29,13 +29,13 @@ export default function Street({ game, onKeep, onOver, onAgain, onSetup }) {
         <p>{newsLine(game)}</p>
         {view.ended ? null : <button type="button" onClick={onSetup} className="st-hand st-button st-button-quiet">New street</button>}
       </div>
-      <Picture scene={scene} onPlace={pressPlace} label="The High Street: two rows of shops with a pavement all the way round, the town clock at one end and the bus stop at the other. Every shop is listed below." />
+      <Picture scene={scene} onPlace={(at) => pressPlace(at) || onPlace(at)} label="The town: High Street and Station Road, two rows of shops each, with the railway between them, the town clock at one end and the bus stop at the other. Every shop is listed below." />
       <div className="st-street-under">
         <Panel g={game} view={view} fast={fast} onPress={press} onPoint={point} onHurry={hurry} onAgain={onAgain} onSetup={onSetup} />
-        <Purses g={game} table={view.table} winners={view.winners} />
+        <Purses g={game} table={view.table} winners={view.winners} onBook={onBook} />
       </div>
       <p role="status" className="sr-only">{view.say}</p>
-      <Notes g={game} />
+      <Notes g={game} onHow={onHow} onPlace={onPlace} />
     </section>
   );
 }

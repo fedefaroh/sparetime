@@ -46,7 +46,7 @@ export const PROGRAM_META = [
   { id: "night-post", category: "play", layout: "page", description: "Ten nights of smudged letters to sort." },
   { id: "windowsill", category: "play", layout: "page", description: "Five pots that grow over real days." },
   { id: "night-drive", category: "play", layout: "stage", description: "Six roads, six cars, and whatever the sky is doing." },
-  { id: "high-street", category: "play", layout: "stage", description: "A town with fourteen shops to let, and one day to have the best of them." },
+  { id: "high-street", category: "play", layout: "stage", description: "A town with twenty-seven shops to let, and one day to have the best of them." },
   { id: "blackout", category: "play", layout: "stage", description: "The valley’s power is off. Go and put it back on." },
   { id: "plot", category: "play", layout: "stage", description: "A walled field of your own, to dig, plant and build in." },
   { id: "sports-ground", category: "play", layout: "stage", description: "Five sports, penalties, and a week that ends with a mug, under the floodlights." },

@@ -4,11 +4,14 @@ import { athlete } from "./sports-ground-athletes.js";
 import { limb, speck, mix } from "./sports-ground-people.js";
 import { cat } from "./sports-ground-oval.js";
 import { FACES, GOODS, coat, cloth } from "./high-street-draw.js";
+import { ROAD_BEFORE, ROAD_OWN, ROAD_PAPER, ROAD_PLACES } from "./high-street-road.js";
+import { PLACE_WORDS } from "./high-street-words.js";
 import { PLACES } from "./high-street-rules.js";
 export const ROOM = [224, 126];
 const COUNTER = 92;
 /** What's on the walls: [tone, paper]. */
 const PAPER = {
+  ...ROAD_PAPER,
   barber: [0.6, "tile"],
   honey: [0.44, "board"],
   iron: [0.26, "board"],
@@ -48,6 +51,7 @@ const wallAt = (kind, x, y) =>
             : 1;
 /** Something of their own that stands on the counter or hangs above it. */
 const OWN = {
+  ...ROAD_OWN,
   barber: (p) => {
     p.rect(20, 22, 40, 46, 0.12);
     p.rect(22, 24, 36, 42, (x, y) => 0.72 + ((x + y) % 24 < 3 ? 0.24 : 0));
@@ -315,12 +319,17 @@ export function drawRoom(id, { owner, level }, day = 0) {
   if (id === "bakery" && open) cat(p, 204, COUNTER, 1.5, {});
   return p;
 }
-/** The three places that aren't shops, and have somebody at them. */
+/** The places that aren't shops, and have somebody at them. */
 export function drawPlace(id, day = 0) {
   const [W, H] = ROOM;
   const p = new Light(W, H);
   const dark = Math.max(0, Math.min(1, (day - 0.45) / 0.4)),
     air = mix(0.86, 0.14, dark);
+  if (ROAD_PLACES[id]) {
+    ROAD_PLACES[id](p, W, H, air);
+    keeper(p, PLACE_WORDS[id][0], 124, 172, 138);
+    ROAD_BEFORE[id]?.(p, W, H, COUNTER);
+  }
   if (id === "yard") {
     p.rect(0, 0, W, H, (x, y) => (x % 18 === 0 ? 0.1 : 0.3 + speck(x >> 3, y >> 5) * 0.06) * (0.7 + 0.5 * Math.exp(-(((x - 124) / 80) ** 2))));
     for (let i = 0; i < 6; i += 1) p.rect(8 + i * 3, 96 - i * 9, 74 - i * 4, 7, 0.5 + (i & 1) * 0.16);

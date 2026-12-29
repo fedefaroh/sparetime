@@ -11,7 +11,7 @@ const PEOPLE = [[1, "Only me"], [2, "2"], [3, "3"], [4, "4"]];
 const MODES = [["nine", "Till Nine"], ["last", "Last One Standing"]];
 const LENGTHS = {
   nine: [[12, "Short, 12 rounds"], [24, "Long, 24 rounds"]],
-  last: [[12, "Short, about 35 rounds"], [24, "Long, about 55 rounds"]],
+  last: [[12, "Short, about 35 rounds"], [24, "Long, about 75 rounds"]],
 };
 const HOW = {
   nine: "One day. The best street when it shuts has it, and nobody’s turned out.",
@@ -19,28 +19,28 @@ const HOW = {
 };
 
 /** A morning with half the shops taken, to look at before anybody's opened anything. */
-function aMorning() {
+export function aMorning() {
   const street = createGame({ seats: [{}] });
-  ["barber", "bakery", "radio", "hats", "books", "clocks", "tea"].forEach((id, i) => {
+  ["barber", "bakery", "radio", "hats", "books", "clocks", "tea", "wash", "chips", "flowers", "toys", "tailor", "music", "inn"].forEach((id, i) => {
     street.shops[id] = { owner: i % 4, level: (i * 2) % 4 };
   });
   return street;
 }
 
 /** Before the street opens: who's playing, and for how long. `onBack` is there when a street's already begun. */
-export default function Setup({ set, results, onSet, onOpen, onBack }) {
+export default function Setup({ set, results, onSet, onOpen, onBack, onHow }) {
   const scene = useMemo(() => createScene(null), []);
   const idle = useMemo(aMorning, []);
   return (
     <section aria-label="High Street" className="st-street st-street-before">
       <div className="st-street-hour">
         <b>Nearly nine</b>
-        <p>Walk round the town, open shops, do them up, and charge whoever stops by.</p>
+        <p>Two streets now, with the railway between them. Walk round, open shops, do them up, and charge whoever stops by.</p>
       </div>
-      <Picture scene={scene} idle={idle} label="The High Street before it opens: two rows of shops with a pavement all the way round, the town clock at one end and the bus stop at the other." />
+      <Picture scene={scene} idle={idle} label="The town before it opens: High Street and Station Road, two rows of shops each, with the railway between them." />
       <div className="st-street-set">
         <div className="st-street-mode">
-          <Choice label="How to play" options={MODES} value={set.mode} onChange={(mode) => onSet({ ...set, mode })} />
+          <Choice label="Which way to play" options={MODES} value={set.mode} onChange={(mode) => onSet({ ...set, mode })} />
           <p className="text-[15px]">{HOW[set.mode]}</p>
         </div>
         <Choice label="People, on this one device" options={PEOPLE} value={set.people} onChange={(people) => onSet(withPeople(set, people))} />
@@ -61,7 +61,7 @@ export default function Setup({ set, results, onSet, onOpen, onBack }) {
           {results ? <p className="text-[15px]">{results}</p> : null}
         </div>
       </div>
-      <Notes g={null} mode={set.mode} />
+      <Notes g={null} mode={set.mode} onHow={onHow} />
     </section>
   );
 }
