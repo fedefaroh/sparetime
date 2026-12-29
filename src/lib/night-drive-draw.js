@@ -2,6 +2,7 @@
 // headlamps, the lamps by the houses, and very little else. No React.
 import { drawBody, seatOver } from "./night-drive-body.js";
 import { drawDash } from "./night-drive-dash.js";
+import { drawStrip, stripTall } from "./night-drive-strip.js";
 import { crossingTone, drawField, fieldTone, planField } from "./night-drive-airfield.js";
 import { cragTop, drawCrag, drawSummit } from "./night-drive-mountain.js";
 import { drawWood } from "./night-drive-forest.js";
@@ -78,15 +79,16 @@ export function follow(camera, drive, still) {
 }
 
 /** Draws one frame into `p`. `view` is "behind", "bonnet" or "inside". `others` are [{ car, at, across, facing, faint, name }].
- * `call` is where the job goes next, as lampsAt gives it: its work lamps, and a flag on the climb.
+ * `call` is where the job goes next, as lampsAt gives it: its work lamps, and a flag on the hill.
  * `stand` is for a photograph, with a camera of its own: { yaw, back, up, reach, low, aside } is where it stands and how it looks, { turn, lamps } the car, { light, lampX } what's been set up to light it, and `under` draws its shadow.
- * `room` under 1 stands further back, for a picture of it. `shown` is what's written over the picture: "all" (the speed and the climb), "speed" or "nothing". */
+ * `room` under 1 stands further back, for a picture of it. `shown` is what's along the bottom of it, outside the car: "all" (the hill, `reading` and the speed), "speed" or "nothing".
+ * `reading` is a number and a word after it, ["2:33", "left"], or null for the miles you've driven. */
 export function drawDrive(p, drive, camera, look) {
   drawAll(p, drive, camera, look);
   const left = lightLeft(drive); // it's dark for a moment as you turn round
   if (left < 1) for (let i = 0; i < p.level.length; i += 1) p.level[i] *= left;
 }
-function drawAll(p, drive, camera, { view = "behind", still = false, radio = null, others = [], shown = "all", room = 1, call = null, stand = null } = {}) {
+function drawAll(p, drive, camera, { view = "behind", still = false, radio = null, others = [], shown = "all", room = 1, call = null, reading = null, stand = null } = {}) {
   const [inside, over] = [view === "inside", view === "bonnet"];
   const riding = inside || over; // the camera goes with the car, not after it
   const { width, height, level } = p;
@@ -100,8 +102,8 @@ function drawAll(p, drive, camera, { view = "behind", still = false, radio = nul
   const wide = g * Math.min(1.25, Math.sqrt(width / g / 320), (height / g / 180) * 1.05);
   const reach = stand ? stand.reach * Math.min(width / 320, height / 180) : (riding ? 186 : 174 - (still ? 0 : Math.min(26, speed * 0.5))) * wide * room;
   const jolt = g * camera.shake * (speck(drive.ticks) - 0.5);
-  // Held upright, a phone would show mostly bonnet, so it looks up a little.
-  const share = riding ? 0.385 + (over ? clamp((height / width - 1) * 0.25, 0, 0.14) : 0) : 0.4;
+  // Held upright, a phone would show mostly bonnet, so it looks up a little. Held sideways it looks down, to keep the car clear of the dashboard.
+  const share = riding ? 0.385 + (over ? clamp((height / width - 1) * 0.25, 0, 0.14) : 0) : 0.4 + (stand ? 0 : clamp((height / width - 1) * 0.17, 0, 0.14) - (shown === "all" ? clamp(stripTall(g) / height - 0.14, 0, 0.1) : 0));
   let horizon = height * share + clamp(camera.slope * reach * 0.8, -26 * g, 26 * g) + (riding ? camera.pitch * reach : 0) + jolt;
   const yaw = stand ? stand.yaw : riding ? drive.facing : camera.yaw;
   const seat = over ? seatOver(drive.car) : null;
@@ -237,6 +239,7 @@ function drawAll(p, drive, camera, { view = "behind", still = false, radio = nul
         const under = road.lamplit.map((list) => along(road, list, place));
         const bay = road.wide?.map((list) => along(road, list, place));
         let pooling = -1; // how much water lies there, worked out for every fourth pixel
+        const fine = clamp(((up * metre * metre) / reach / 7 - 3 * g) / (5 * g)); // how far to go over to a finer grain, so the road at your feet isn't in blocks
         const thin = 0.55 / metre; // half the least a line can be and still be seen
         for (let column = 0, at = row * width; column < width; column += 1, at += 1) {
           const aside = (column - centre) / metre;
@@ -262,7 +265,8 @@ function drawAll(p, drive, camera, { view = "behind", still = false, radio = nul
           let tone;
           let painted = 0;
           if (side < HALF_ROAD) {
-            tone = 0.3 + speck(Math.floor(m * 30), Math.floor(spot * 7)) * 0.1;
+            tone = 0.3 + speck(Math.floor(m * 30), Math.floor(spot * 7)) * 0.1 * (1 - fine);
+            if (fine > 0) tone += speck(Math.floor(m * 45), Math.floor(spot * 34)) * 0.1 * fine;
             light *= mix(1, ripple * 1.05, Math.min(1, air.wet));
             // The same from edge to edge, but for a square of newer tar here and there. Nothing on it says where to drive.
             if (speck(Math.floor(spot / 7), m > 0 ? 3 : 4) > 0.93 && side > 0.7 && side < 4.8) tone *= 0.92;
@@ -290,7 +294,7 @@ function drawAll(p, drive, camera, { view = "behind", still = false, radio = nul
             // A lay-by: stones rolled flat.
             tone = 0.46 + (speck(Math.floor(m * 13), Math.floor(spot * 8)) - 0.5) * 0.24;
           } else if (paved && off < 6.2) tone = off < 4.55 ? 0.6 : 0.36 + (Math.floor(spot) % 3 ? 0 : 0.05);
-          else tone = (trees ? 0.12 : 0.14) + speck(Math.floor(m * 12), Math.floor(spot * 6)) * 0.16 + speck(Math.floor(m * 1.6), Math.floor(spot * 0.8)) * 0.07;
+          else tone = (trees ? 0.12 : 0.14) + (fine > 0 ? mix(speck(Math.floor(m * 12), Math.floor(spot * 6)), speck(Math.floor(m * 40), Math.floor(spot * 30)), fine) : speck(Math.floor(m * 12), Math.floor(spot * 6))) * 0.16 + speck(Math.floor(m * 1.6), Math.floor(spot * 0.8)) * 0.07;
           if (air.snow > 0.05 && side >= HALF_ROAD) tone = mix(tone, off < 5.1 ? 0.98 : 0.74 + speck(Math.floor(m * 9), Math.floor(spot * 5)) * 0.12, air.snow * 0.92);
           if (air.snow > 0.05 && side < HALF_ROAD) {
             // Powder blowing over it from the banks, in long thin tongues.
@@ -377,13 +381,7 @@ function drawAll(p, drive, camera, { view = "behind", still = false, radio = nul
     if (air.wet > 0.3) drawShine(p, eye, pose, tick, Math.min(1.2, air.wet));
   }
   if (shown === "nothing") return;
-  if (shown === "all") drawClimb(p, road, drive.at, g, call?.at);
-  const miles = String(milesAnHour(drive));
-  const size = Math.round(3 * g);
-  const [left, top, thick] = [width - 7 * g - miles.length * size * 4, height - 7 * g - size * 5, size / 3];
-  // Over a pale bonnet, or snow, it needs an edge all round to be read.
-  for (const [dx, dy] of over || air.snow > 0.3 ? [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]] : [[1, 1]]) p.text(left + dx * thick, top + dy * thick, miles, 0.02, size);
-  p.text(left, top, miles, 1, size);
+  drawStrip(p, drive, { speed: milesAnHour(drive), flag: call?.at, reading: reading ?? [(drive.travelled / 1609.3).toFixed(1).padStart(4, "0"), "miles"], only: shown === "speed", g });
 }
 
 let land0 = new Uint8Array(0);
@@ -392,30 +390,6 @@ let film0 = new Float32Array(0);
 let held0 = new Float32Array(0);
 const NEAREST = 0.6; // metres; nothing closer is drawn
 const BARRIER = { field: [0.5, 0.2], wall: [0.95, 0.42], bridge: [0.75, 0.6], houses: [0.6, 0.45], wood: [0.55, 0.16] };
-
-/** The hill from the side, all the way round, and how far up it you are. It shares the speed's baseline. */
-function drawClimb(p, road, at, g, flag = null) {
-  const [wide, tall, left, foot] = [Math.round(84 * g), 14 * g, 8 * g, p.height - 8 * g];
-  const now = ((((at % road.length) + road.length) % road.length) / road.length) * (wide - 1);
-  const top = (x) => foot - ((road.height[Math.floor((x / wide) * road.count)] - road.low) / Math.max(20, road.high - road.low)) * tall;
-  const thick = Math.round(g);
-  for (let x = 0; x < wide; x += 1) {
-    const y = Math.round(top(x));
-    p.rect(left + x, y - 1, 1, thick + 2, 0.02);
-    p.rect(left + x, y, 1, thick, x <= now ? 0.95 : 0.42);
-  }
-  if (flag !== null) {
-    const there = Math.floor(((flag % road.length) / road.length) * (wide - 1));
-    const [mx, my] = [left + there, Math.round(top(there))];
-    p.rect(mx - 1.5 * g, my - 9 * g, 4 * g, 9 * g, 0.02);
-    p.rect(mx - 0.5 * g, my - 8 * g, 2 * g, 8 * g, 1);
-    p.rect(mx - 2.5 * g, my - 11 * g, 6 * g, 5 * g, 0.02);
-    p.rect(mx - 1.5 * g, my - 10 * g, 4 * g, 3 * g, 1);
-  }
-  const y = Math.round(top(Math.floor(now)));
-  p.rect(left + now - 3 * g, y - 3 * g, 6 * g, 6 * g, 0.02);
-  p.rect(left + now - 2 * g, y - 2 * g, 4 * g, 4 * g, 1);
-}
 
 // The dashboard is drawn a pixel for every so many of the road's, so its words are always big enough to read.
 const CLEAR = -8; // where the dashboard has nothing, and the road shows through
@@ -452,7 +426,7 @@ function drawOther(p, { car, faint, name }, eye, pose, floor, seen) {
   const x = eye.middle + (pose.x * eye.reach) / pose.z - words.length * 2;
   const y = eye.horizon + ((eye.up - pose.ground - carOf(car).tall - 0.45) * eye.reach) / pose.z - 5;
   p.rect(x - 2, y - 2, words.length * 4 + 3, 9, 0.02);
-  p.text(x, y, words, 0.95);
+  p.text(Math.round(x), Math.round(y), words, 0.95); // on whole pixels, or its letters fill in
 }
 
 /** Marks in the wet, where the tyres let go. */

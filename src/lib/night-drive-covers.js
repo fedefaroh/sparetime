@@ -1,10 +1,11 @@
 // The pictures for the front of Night Drive, each drawn for its place there: the canal in town, the coast at dusk,
-// and the valley under the moon, which waits with With Friends. The car in them is the one you last chose. No React.
+// and the valley under the moon, which waits with With Friends. The first two have their names standing in them. The car in them is the one you last chose. No React.
 import { drawBody } from "./night-drive-body.js";
 import { drawFar } from "./night-drive-far.js";
 import { drawHouse } from "./night-drive-house.js";
 import { drawPlace } from "./night-drive-places.js";
 import { drawSprite, drawStone, plant } from "./night-drive-scenery.js";
+import { banner, roadSign } from "./night-drive-signs.js";
 import { airOf } from "./night-drive-sky.js";
 
 const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, value));
@@ -15,9 +16,9 @@ const speck = (x, y = 0) => {
 };
 const [LANE, HALF, VERGE] = [1.9, 4.3, 6.3]; // metres from the middle of the road
 
-/** Where you stand to look at it. `across` moves everything sideways, in shares of the width. */
+/** Where you stand to look at it: further back in a narrow picture, so everything in it stays in it. `across` moves everything sideways, in shares of the width. */
 function standing(p, { up, sky, across = 0 }) {
-  const reach = Math.max(p.width / 420, p.height / 190) * 240;
+  const reach = Math.min(Math.max(p.width / 420, p.height / 290) * 240, p.height * 1.13, p.width); // and in a short wide one or a tall thin one, so the names aren’t cut off
   const eye = { middle: p.width * (0.5 + across), horizon: p.height * sky, reach, up, g: reach / 200 };
   const to = (x, y, z) => [eye.middle + (x * reach) / z, eye.horizon + ((up - y) * reach) / z, reach / z];
   return { eye, to };
@@ -155,7 +156,7 @@ function coast(p, car) {
   const view = standing(p, { up: 3.5, sky: 0.44, across: 0.04 });
   const { eye, to } = view;
   const air = airOf("dusk", "clear");
-  const sun = 0.42; // to the left of the way you're looking
+  const sun = 0.09; // to the left of the way you're looking
   drawFar(p, eye, 0, { ticks: 0, road: "mast" }, true, { ...air, lit: 0, sun: 0.16 }, Math.PI * 2 - sun);
   const [sunX, sunY] = [eye.middle - Math.tan(sun) * eye.reach, eye.horizon - 23 * eye.g];
   p.glow(sunX, sunY, 30 * eye.g, 0.22);
@@ -168,6 +169,7 @@ function coast(p, car) {
   drawPlace(p, "lighthouse", to(5, 15, 126), 0.62, to(5, 11.4, 126)[1]);
   for (let k = 0; k < 9; k += 1) drawSprite(p, plant("bush", k), ...to(-10 + k * 2.2, -5 + Math.min(12, k * 1.8) - speck(k, 4) * 4, 124).slice(0, 2), 4 * eye.reach / 124, 0.34 + speck(k, 5) * 0.14, 0.2, 0.2);
   hillRoad(p, view, { bends: (z) => Math.sin(z / 27 - 0.2) * 5.2 * clamp(z / 30) + z * 0.05, climbs: (z) => clamp((z - 14) / 80) ** 1.3 * 7.5, floor: -13, car, carAt: 10.4, dark: 0.2, haze: air.haze, far: 104, woods: 0.35 });
+  roadSign(p, to);
 }
 
 function moonlit(p, car) {
@@ -260,6 +262,7 @@ function canal(p, car) {
   for (const x of [bl + 1.2, br - 1.2]) lantern(x, hump(x), bridge, 0.7);
 
   houses(1, [49, 35, 21, 7]);
+  banner(p, to, eye.g, false);
   // The water, giving everything back broken into lines.
   const far = to(0, water, bridge)[1];
   const above = level.slice();
@@ -288,11 +291,12 @@ function canal(p, car) {
   for (const [z, tall] of trees) drawSprite(p, plant("broadleaf", z), ...to(left - 3.4, 0, z).slice(0, 2), tall * eye.reach / z, 0.62, 0.1, 0.06);
   for (const z of [44, 30, 19]) lantern(3.3, 0, z);
   drawBody(p, car, eye, { x: 5.4, z: 14.5, ground: 0, yaw: Math.PI + 0.12, roll: 0, pitch: 0, steer: 0, light: 0.62, braking: false, reversing: false, lamps: [true, true], dark: true });
+  banner(p, to, eye.g, true);
   lantern(3.3, 0, 9.5);
   // And in front of you, a hedge in flower and a branch hanging over.
   const tall = height * 0.4;
   for (const [x, foot, size, which] of [[0.2, 1.06, 0.8, 1], [0.02, 1.05, 1.1, 2], [0.12, 1.16, 1, 3]]) drawSprite(p, plant("flowers", which), width * x, height * foot, tall * size, 0.95, 0, 0);
-  drawSprite(p, plant("broadleaf", 2), width * 0.02, height * 0.78, height * 1.02, 0.55, 0, 0);
+  drawSprite(p, plant("broadleaf", 2), width * 0.5 - eye.reach * 0.93, height * 0.8, height * 0.86, 0.5, 0, 0);
 }
 
 const SCENES = { town: canal, coast, valley: moonlit };
