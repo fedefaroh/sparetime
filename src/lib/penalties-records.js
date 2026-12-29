@@ -1,8 +1,9 @@
-// What Last Kick remembers: the fewest balls each place took, how the last kick
+// What penalties remember: the fewest balls each place took, how the last kick
 // has gone, and the most goals in extra time.
-import { CHAPTERS, EXTRA_TIME, LAST } from "./lastkick-chapters.js";
+import { CHAPTERS, EXTRA_TIME, LAST } from "./penalties-chapters.js";
 
-export const LASTKICK_RECORDS_KEY = "sparetime.lastkick.records";
+// Penalties were an app of their own, Last Kick, until 2026-12-28. The key keeps its old name so nobody’s progress is lost.
+export const PENALTIES_KEY = "sparetime.lastkick.records";
 const EXTRA_OPENS_AFTER = "court";
 const count = (value) => (Number.isSafeInteger(value) && value > 0 ? value : 0);
 
@@ -49,4 +50,10 @@ export function recordLine(records, id) {
   if (!isDone(records, id)) return "Not played yet";
   if (id === LAST) return `${records.scored} scored, ${records.missed} missed`;
   return `Finished in ${some(records.balls[id], "ball", "balls")}`;
+}
+
+/** The next place to play, once the first is done; null before then, and after the last. */
+export function nextPlace(records) {
+  const next = CHAPTERS.find(({ id }) => !isDone(records, id));
+  return next && next !== CHAPTERS[0] ? next : null;
 }

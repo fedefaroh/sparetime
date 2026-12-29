@@ -1,9 +1,9 @@
-// Draws Last Kick. The canvas has two art pixels to each pitch unit. The artwork
+// Draws penalties. The canvas has two art pixels to each pitch unit. The artwork
 // is fixed black, white and grey, and never follows the system appearance.
-import { BALL, BAR, CX, GOAL_Y, VIEW_H, VIEW_W, aimX, blockerX, keeperX, pathAt, windAt } from "@/lib/lastkick-engine";
-import { makePen } from "@/lib/lastkick-pen";
+import { BALL, BAR, CX, GOAL_Y, VIEW_H, VIEW_W, aimX, blockerX, keeperX, pathAt, windAt } from "@/lib/penalties-engine";
+import { makePen } from "@/lib/pixel-pen";
 import { FONT } from "@/lib/night-drive-light";
-import { H, HORIZON, PLACES, W } from "@/lib/lastkick-places";
+import { H, HORIZON, PLACES, W } from "@/lib/penalties-places";
 import { readPalette } from "@/lib/mothlight-draw";
 
 export const SCALE = W / VIEW_W;

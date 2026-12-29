@@ -209,5 +209,5 @@ late sun: Warm chords on the radio, for the afternoon.
 corner table: A café you can only hear.
 mothlight: Small wings, six nights, and lanterns to reach.
 roundhouse: Six fighters and one ring.
-last kick: Seven grounds, from the back yard to the lights.`),
+sports ground: Soccer, golf, a running track, and the lights coming up.`),
 ];

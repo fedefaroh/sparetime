@@ -1,7 +1,7 @@
-// Last Kick's rules, in pitch units (never screen pixels). Aim, bend, power and
+// The rules of penalties, in pitch units (never screen pixels). Aim, bend, power and
 // the world clock are read once, as the ball is struck, and the whole shot is
 // worked out from them, so the same kick always gives the same result.
-import { EXTRA_TIME, LAST, extraKick, findChapter } from "./lastkick-chapters.js";
+import { EXTRA_TIME, LAST, extraKick, findChapter } from "./penalties-chapters.js";
 
 export const VIEW_W = 110;
 export const VIEW_H = 100;

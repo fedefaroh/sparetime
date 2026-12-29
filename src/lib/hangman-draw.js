@@ -1,6 +1,6 @@
 // Hangman's field: a post among the corn, a scarecrow going up on it a piece at a time, and
 // the crows, who would rather he didn't.
-import { makePen } from "./lastkick-pen.js";
+import { makePen } from "./pixel-pen.js";
 
 export const FIELD = { width: 240, height: 92 };
 const POST = 120;

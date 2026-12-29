@@ -167,12 +167,6 @@ export const INSIDES = {
     for (const [x, y, g] of [[22, 44, PAPER], [40, 66, PAPER], [74, 48, PAPER], [48, 40, INK], [84, 64, INK], [98, 50, INK]]) { p.rect(x, y + 11, 9, 1, INK); p.rect(x + 2, y, 3, 3, PALE); p.rect(x + 1, y + 3, 5, 5, g); p.rect(x + 1, y + 8, 2, 4, g); p.rect(x + 4, y + 8, 2, 3, g); }
     ring(p, 77, 60, 6, PAPER); p.disc(83, 60, 1, PAPER);
   },
-  "last-kick"(p) {
-    p.wash(0, 0, W, H, (x, y) => (y < 30 ? 0.94 : 0.76 + (((y - 30) >> 3) % 2) * 0.1)); for (let x = 0; x < W; x += 1) { const t = Math.round(20 + Math.sin(x * 0.09) * 4); p.rect(x, t, 1, 30 - t, SOFT); } p.rect(0, 30, W, 1, INK);
-    for (let x = 34; x < 89; x += 4) p.line(x, 13, x, 42, SOFT); for (let y = 16; y < 42; y += 4) p.line(33, y, 89, y, SOFT); p.rect(32, 11, 59, 2, INK); p.rect(32, 11, 2, 33, INK); p.rect(89, 11, 2, 33, INK);
-    limb(p, 58, 28, 58, 35, 3, 2.5, INK); limb(p, 58, 27, 49, 20, 1.2, 1.2, INK); limb(p, 58, 27, 67, 20, 1.2, 1.2, INK); limb(p, 57, 36, 54, 43, 1.2, 1.2, INK); limb(p, 59, 36, 62, 43, 1.2, 1.2, INK); p.disc(58, 21, 3, INK);
-    for (let i = 1; i < 14; i += 1) { const t = i / 14; p.rect(62 + t * 20 + Math.sin(t * 3.1) * 11, 68 - t * 51, 2, 2, INK); } p.disc(62, 70, 5, INK); p.disc(62, 70, 4, PAPER); p.rect(61, 69, 3, 3, INK);
-  },
   "signal-room"(p) {
     p.wash(0, 0, W, H, 0.24); p.rect(8, 6, 34, 34, SOFT); p.wash(10, 8, 30, 30, (x, y) => 0.04 + y / 300); for (const [x, y] of [[14, 12], [22, 17], [34, 11], [18, 24]]) p.set(x, y, PAPER); mast(p, 28, 37, 20, SOFT); p.rect(10, 34, 30, 4, INK);
     box(p, 50, 6, 64, 42, DIM); p.rect(54, 10, 38, 22, INK); for (let x = 0; x < 36; x += 1) { const y = 21 + Math.sin(x * 0.7) * 7 * Math.sin(x * 0.09); p.rect(55 + x, y, 1, 2, PAPER); }

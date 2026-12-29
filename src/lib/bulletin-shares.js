@@ -10,8 +10,8 @@ import { DICE_KEY, parseDice, total } from "./dice-logic.js";
 import { accountValue, normalizeSimulation } from "./exchange-simulation.js";
 import { HANGMAN_KEY, boxesDone, parseHangman } from "./hangman-logic.js";
 import { PAGES, LISTED } from "./internet-pages.js";
-import { CHAPTERS } from "./lastkick-chapters.js";
-import { LASTKICK_RECORDS_KEY, isDone, parseRecords as parseKicks } from "./lastkick-records.js";
+import { CHAPTERS } from "./penalties-chapters.js";
+import { PENALTIES_KEY, isDone, parseRecords as parseKicks } from "./penalties-records.js";
 import { NIGHTS } from "./mothlight-nights.js";
 import { MOTHLIGHT_RECORDS_KEY, parseRecords as parseFlights } from "./mothlight-records.js";
 import { NOTES_KEY, isActive, parseNotebook } from "./notes-store.js";
@@ -60,9 +60,9 @@ const RESULTS = {
     const records = parseFlights(read(MOTHLIGHT_RECORDS_KEY));
     return NIGHTS.filter(({ id }) => records[id].finished).reverse().map(({ name }) => `Every light found in ${name}`);
   },
-  "last-kick"(read) {
-    const records = parseKicks(read(LASTKICK_RECORDS_KEY));
-    return CHAPTERS.filter(({ id }) => isDone(records, id)).reverse().map(({ name }) => `Finished ${name}`);
+  "sports-ground"(read) {
+    const records = parseKicks(read(PENALTIES_KEY));
+    return CHAPTERS.filter(({ id }) => isDone(records, id)).reverse().map(({ name }) => `Penalties: finished ${name.replace("The", "the")}`);
   },
   cards(read) {
     const { records } = parseCards(read(CARDS_KEY));

@@ -1,7 +1,7 @@
-// Penalties that settle something: a match that ended level, or who has the mug. Yours are Last Kick's, under the lights,
+// Penalties that settle something: a match that ended level, or who has the mug. Yours are the ones under the lights,
 // and theirs are the same kick taken by somebody else, with Ines in goal. No React, no drawing.
-import { createRun, kick, planShot, setAim, setBend, startCharge, step } from "./lastkick-engine.js";
-import { findChapter } from "./lastkick-chapters.js";
+import { createRun, kick, planShot, setAim, setBend, startCharge, step } from "./penalties-engine.js";
+import { findChapter } from "./penalties-chapters.js";
 import { SQUADS as COURT } from "./sports-ground-basketball.js";
 import { SQUADS as FIELD } from "./sports-ground-football.js";
 import { SQUADS as COURSE } from "./sports-ground-golf.js";
@@ -37,7 +37,7 @@ function next(shootout) {
   const ours = shootout.side === "harbour";
   const { keeper, lo, hi, scores } = LEVELS[level];
   const place = findChapter("lights");
-  // Need and balls never run out here: who's won is worked out below, not by Last Kick.
+  // Need and balls never run out here: who's won is worked out below, not by the places' own rules.
   const spec = { ...place, need: Infinity, balls: Infinity, lo, hi, keeper: ours ? keeper : LEVELS.fair.keeper };
   shootout.run = { ...createRun("lights", random), id: "shootout", spec, theirs: !ours, shirt: ours ? "light" : "dark", clock: random() * 6 };
   shootout.theirs = ours ? null : { wait: LOOK + random() * 40, power: lo + (hi - lo) * (0.2 + random() * 0.7), goal: random() < scores };

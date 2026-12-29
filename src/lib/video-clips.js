@@ -52,11 +52,11 @@ export const VIDEO_CLIPS = [
     status: "test",
     source: TEST_SOURCE,
     transcript: NO_SOUND,
-    // Framing reference for the future Last Kick program.
+    // Framing reference for The Sports Ground’s penalties.
     reference: {
-      program: "last-kick",
+      program: "sports-ground",
       framing:
-        "Wide, fixed, tripod height. Empty pitch, floodlights coming on one by one. Agreed composition with Last Kick's final scene: the goal centered beyond the penalty spot, a floodlight tower on each side, and a clear approach running from the foreground to the spot. The current clip is a placeholder; final footage should follow this framing.",
+        "Wide, fixed, tripod height. Empty pitch, floodlights coming on one by one. Agreed composition with the last of the seven places: the goal centered beyond the penalty spot, a floodlight tower on each side, and a clear approach running from the foreground to the spot. The current clip is a placeholder; final footage should follow this framing.",
     },
   },
   {

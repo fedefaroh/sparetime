@@ -69,7 +69,7 @@ export const cleanWallpaper = (id) => oneOf(WALLPAPERS, id);
 
 // The games whose results can be shared. Results live on each person's device, so they are
 // told, not proved: nothing on Bulletin ranks them.
-const GAMES = new Set(["falcon", "hangman", "chess", "tic-tac-toe", "roundhouse", "mothlight", "last-kick", "signal-room", "dice", "cards", "lamplight", "night-post", "exchange"]);
+const GAMES = new Set(["falcon", "hangman", "chess", "tic-tac-toe", "roundhouse", "mothlight", "sports-ground", "signal-room", "dice", "cards", "lamplight", "night-post", "exchange"]);
 // Things made here: 32 by 32, one bit each, as 256 hex digits. Never an image from outside.
 const MADE = new Set(["pixel-draw", "pattern-maker"]);
 const isMade = (text) => /^[0-9a-f]{256}$/.test(text ?? "") && /[^0]/.test(text);
@@ -77,7 +77,8 @@ const isMade = (text) => /^[0-9a-f]{256}$/.test(text ?? "") && /[^0]/.test(text)
 const isArticle = (id) => LISTED.includes(id);
 /** What a post shares, if it is something Sparetime knows; else null. */
 export function cleanShare(share) {
-  const { kind, id } = share ?? {};
+  const { kind } = share ?? {};
+  const id = share?.id === "last-kick" ? "sports-ground" : share?.id; // penalties had an app of their own once
   const title = cleanLine(share?.title, SHARED_TITLE);
   if (kind === "radio" && findStation(id)) return { kind, id, title: "", text: "" };
   if (kind === "result" && GAMES.has(id) && title) return { kind, id, title, text: "" };

@@ -1,5 +1,5 @@
-// Last Kick's seven places, from a back yard to one penalty. Distances are pitch
-// units, shared with the rules in lastkick-engine.js.
+// The seven places penalties are taken in, from a back yard to one penalty. Distances are pitch
+// units, shared with the rules in penalties-engine.js.
 // lo and hi: the power that reaches the goal, and the power that clears the bar.
 // blockers stand at depth y; `amp` makes one walk from side to side.
 // wind drifts the ball sideways by base plus or minus gust, over `period` seconds.

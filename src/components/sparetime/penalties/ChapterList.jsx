@@ -1,5 +1,5 @@
-import { CHAPTERS, EXTRA_TIME } from "@/lib/lastkick-chapters";
-import { isDone, lockedBy, recordLine } from "@/lib/lastkick-records";
+import { CHAPTERS, EXTRA_TIME } from "@/lib/penalties-chapters";
+import { isDone, lockedBy, recordLine } from "@/lib/penalties-records";
 
 /** The seven places in order, then extra time. Each opens when the one before it is finished. */
 export default function ChapterList({ records, onChoose }) {
@@ -15,7 +15,7 @@ export default function ChapterList({ records, onChoose }) {
           className={`st-hand st-button h-full w-full flex-col items-start justify-start gap-1 whitespace-normal px-4 py-3 text-left ${before ? "st-locked" : next?.id === id ? "st-on" : ""}`}
         >
           <span className="text-[1rem] font-semibold">{name}</span>
-          <span className="text-sm font-normal">{before ? `Finish ${before.name.toLowerCase()} to open` : about}</span>
+          <span className="text-sm font-normal">{before ? `Finish ${before.name.replace("The", "the")} to open` : about}</span>
           {before ? null : <span className="text-sm font-normal text-[var(--st-ink-soft)]">{next?.id === id ? "Next" : recordLine(records, id)}</span>}
         </button>
       </li>

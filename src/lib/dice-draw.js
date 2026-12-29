@@ -1,7 +1,7 @@
 // The dice table drawn in pixels: felt, a wooden edge, the tray for kept dice, and dice seen
 // from straight above, turning over as they roll.
 import { HALF, TABLE, sidesUp } from "./dice-table.js";
-import { makePen } from "./lastkick-pen.js";
+import { makePen } from "./pixel-pen.js";
 
 const PIPS = {
   1: [[0, 0]],

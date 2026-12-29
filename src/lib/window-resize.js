@@ -8,7 +8,7 @@ export const WINDOW_PROFILES = {
   "App Store": workspace, "Signal Room": workspace, "Pattern Maker": workspace,
   Calculator: { ...compact, minHeight: 340 }, Clock: compact, Radio: compact, Settings: compact,
   Camera: media, Video: media, "Photo Booth": media,
-  "Tic-Tac-Toe": game, Mothlight: game, "Last Kick": game, "Window Test": workspace, Sparetime: compact,
+  "Tic-Tac-Toe": game, Mothlight: game, "Window Test": workspace, Sparetime: compact,
 };
 export const windowProfile = (title) => WINDOW_PROFILES[title] ?? workspace;
 const clamp = (n, lo, hi) => Math.min(Math.max(n, lo), hi);

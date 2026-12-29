@@ -1,5 +1,5 @@
 // The picture at the top of each site, and the map in the directory, in the artwork palette.
-import { makePen } from "./lastkick-pen.js";
+import { makePen } from "./pixel-pen.js";
 
 export const PICTURE = { width: 240, height: 64 };
 const wobble = (n) => Math.abs((Math.sin(n * 127.1) * 43758.5453) % 1);

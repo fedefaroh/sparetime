@@ -1,5 +1,5 @@
 // The operator's desk at Alder Street, drawn in the fixed artwork palette.
-import { makePen } from "./lastkick-pen.js";
+import { makePen } from "./pixel-pen.js";
 
 export const CANVAS = { width: 216, height: 112 };
 const DESK = 78;

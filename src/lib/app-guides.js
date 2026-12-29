@@ -4,7 +4,7 @@
 export const APP_GUIDES = {
   falcon: {
     steps: ["Tap, click or press Space to flap.", "Slip through each gap. They narrow as your score climbs.", "Press Pause whenever you like."],
-    goesWith: { mothlight: "A slower flight, after dark.", "last-kick": "Another one that takes a few minutes." },
+    goesWith: { mothlight: "A slower flight, after dark.", dice: "Another one that takes a few minutes." },
   },
   hangman: {
     steps: ["Choose a box of words.", "Guess a letter, on screen or with your keyboard.", "Stuck? Ask for the clue. It costs one piece of the scarecrow."],
@@ -36,7 +36,7 @@ export const APP_GUIDES = {
   },
   "night-drive": {
     steps: ["Choose Night Shift or Just Drive. In Night Shift you pick a job from the list. In Just Drive, Car, Road and Sky under the picture change what you’re taking out, and where. Then press Drive. Up goes, Down brakes, Left and Right steer. Space is the handbrake. On a phone the left thumb steers, the right side brakes, and the car goes by itself.", "Slow down before a bend, then turn, then go. If you’re running wide, keep steering away from the edge and it’ll come round. If the back slides out, steer the way you want to end up. Snow and storms need more room.", "In Night Shift, two bright work lamps mark the next place to go: drive between them, or stop beside them if it says stop. Be there before the time runs out and the job’s done. You can finish late, or after a pause, but it won’t be marked done. In Just Drive, go either way round, keep a night you like, and leave whenever you want: the drive waits for you. You can turn round on any road, yours too: stop, then hold Down and a direction. Press Sky to change the weather while you’re out, and How it drives, there or under More, for the traffic, the grip and the rest. V changes where you see from. From inside, press the dashboard for Radio. Build your own car in the Garage, under Car: press a part of it to change that part, drag to turn it, and Save when you’re happy. Photograph it takes its picture, in the Garage, on paper or out on a road, and keeps it. Make your own road in the Road Maker, under Road: add pieces, press one to change it, drag its ring to bend it, and press Join it up to bring it home."],
-    goesWith: { radio: "Night Train was made for this.", "last-kick": "Another one that’s all about timing." },
+    goesWith: { radio: "Night Train was made for this.", mothlight: "Another one that’s all about timing." },
   },
   "high-street": {
     steps: ["Choose who’s playing, then press Open the street. On your turn roll the dice, and choose where to walk: one dice, the other, or both. The places you can reach stay lit in the picture, and you can press them there, on the buttons underneath, or with the number keys.", "You get one job a turn: open the shop you’ve stopped at, do up one of yours, or offer to buy the one you’re in from whoever has it. They can only say no once a day. Shops next door to each other charge more, the builder’s yard does the work for half price, and the bus takes you to any shop you like.", "In Till Nine the street shuts after twelve rounds, or twenty-four. Your money and what each shop cost to open are added up, and the best street wins. What you spent doing shops up isn’t counted, so do it while there’s time for it to pay. In Last One Standing the street opens again every morning. From Tuesday the clock takes rates as well as paying you, and the board on the tower says how much. End two turns running with nothing, or reach £50 on the slate, and you’re out. The last one left has it."],
@@ -60,7 +60,7 @@ export const APP_GUIDES = {
   },
   roundhouse: {
     steps: ["Pick a fighter, and who you’re up against.", "Move with the arrow keys and hold Down to block. A strikes, S throws, and D is your special. On a phone, use the buttons under the ring.", "Strikes beat throws, throws beat blocks, and blocks beat strikes. Win two rounds."],
-    goesWith: { "last-kick": "Another test of timing.", chess: "A slower fight for two." },
+    goesWith: { falcon: "Another test of timing.", chess: "A slower fight for two." },
   },
   exchange: {
     steps: ["Read the morning paper and decide who to believe.", "Choose a company, then buy or sell.", "Ring the bell when you’re ready for tomorrow."],
@@ -73,10 +73,6 @@ export const APP_GUIDES = {
   mothlight: {
     steps: ["Hold to climb, with a finger, the mouse or Space.", "Let go to come down onto the next light.", "Land in the middle to make it bright."],
     goesWith: { falcon: "A faster flight, with no end to reach.", radio: "A night station to fly to." },
-  },
-  "last-kick": {
-    steps: ["Aim at the goal, with the arrow keys if you like.", "Hold to charge the kick, on screen or with Space.", "Let go to kick."],
-    goesWith: { roundhouse: "Another test of timing.", falcon: "Another one that takes a few minutes." },
   },
   "signal-room": {
     steps: ["Switch on the receiver and find the signal.", "Clear the tape, then work out where it came from and when.", "File your report. Ask for a hint whenever you’re stuck."],

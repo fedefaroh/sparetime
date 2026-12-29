@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import GameOverlay from "@/components/sparetime/game/GameOverlay";
-import Controls from "@/components/sparetime/lastkick/Controls";
-import PowerBar from "@/components/sparetime/lastkick/PowerBar";
-import { useKickKeys } from "@/components/sparetime/lastkick/useKickKeys";
+import Controls from "@/components/sparetime/penalties/Controls";
+import PowerBar from "@/components/sparetime/penalties/PowerBar";
+import { useKickKeys } from "@/components/sparetime/penalties/useKickKeys";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { useGameLoop } from "@/hooks/useGameLoop";
-import { EXTRA_TIME, LAST, findChapter } from "@/lib/lastkick-chapters";
-import { CANVAS, drawKick } from "@/lib/lastkick-draw";
+import { EXTRA_TIME, LAST, findChapter } from "@/lib/penalties-chapters";
+import { CANVAS, drawKick } from "@/lib/penalties-draw";
 import { ballSound, kickMoment, kickSound } from "@/lib/game-sounds";
-import { ballsLeft, cancelCharge, kick, setBend, startCharge, step, stepAim, windAt } from "@/lib/lastkick-engine";
+import { ballsLeft, cancelCharge, kick, setBend, startCharge, step, stepAim, windAt } from "@/lib/penalties-engine";
 
 const some = (number, one, many) => `${number} ${number === 1 ? one : many}`;
 

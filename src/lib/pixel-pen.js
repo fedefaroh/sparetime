@@ -1,4 +1,4 @@
-// Drawing tools for Last Kick's pixel art. Everything lands on whole art pixels.
+// Drawing tools for pixel art. Everything lands on whole art pixels.
 const R = Math.round;
 
 /** Which pixels a shade covers: 1 all, 2 a checker, and from 3 up an even, ever sparser grain. */

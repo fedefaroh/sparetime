@@ -424,29 +424,6 @@ export const COVERS = {
     for (const s of [-1, 1]) for (let i = 0; i < 11; i++) { const [a, b] = at([s * (1 + i * 0.9), -14 - i * 1.1 + i * i * 0.03]); p.set(a, b, 247); if (i > 2) p.set(a + 1, b + 1, 204); }
     for (let i = 0; i < 9; i++) if (i % 2) p.rect(100 - i * 4, 92 - i * 1.5 + Math.sin(i) * 5, 2, 1, 163);
   },
-  "last-kick"(p) {
-    // the spot, the keeper, the lights
-    const hz = 58, r = seeded(18); p.wash(0, 0, W, hz + 4, (x, y) => 0.03 + (y / hz) * 0.24); mast(p, 97, 48, 26, 122);
-    land(p, (x) => 47 + Math.sin(x * 0.05 + 2) * 2, 0.13, 0);
-    for (const x of [16, 143]) { for (let y = 0; y < 34; y++) for (let a = -y * 0.8 - 8; a < y * 0.8 + 8; a++) { const px = x + a, i = (17 + y) * W + (px | 0); if (px >= 0 && px < W && p.pixels[i] < 60) p.shade(px, 17 + y, 0.24 - y / 210); } p.rect(x - 1, 14, 3, 44, 122); p.rect(x - 10, 4, 21, 11, 13); for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) p.disc(x - 7 + i * 5, 7 + j * 5, 1, 247); }
-    // the crowd
-    for (let y = 47; y < 57; y += 3) for (let x = (y % 2) * 2; x < W; x += 4) { p.disc(x, y, 1, r() > 0.5 ? 84 : 52); if (r() > 0.86) p.rect(x, y - 3, 1, 3, 163); } p.rect(0, 57, W, 3, 13); p.rect(0, 57, W, 1, 163);
-    // the grass, mown in stripes
-    for (let y = 60; y < H; y++) { const z = 90 / (y - 48); for (let x = 0; x < W; x++) p.shade(x, y, (Math.floor((x - 80) * z * 0.055 + 40) % 2 ? 0.5 : 0.4) + (y - 60) / 500); }
-    p.line(20, 70, 140, 70, 247); p.line(20, 70, 2, 92, 247); p.line(140, 70, 158, 92, 247);
-    // the goal
-    for (let x = 51; x < 110; x += 4) p.line(x, 37, x + (80 - x) * 0.08, 66, 122); for (let y = 39; y < 66; y += 4) p.line(50, y, 110, y, 122); for (const [x, y, w, h] of [[48, 34, 64, 3], [48, 34, 3, 34], [109, 34, 3, 34]]) p.rect(x, y, w, h, 247);
-    // the keeper, waiting
-    for (const [g, d] of [[13, 1], [232, 0]]) { limb(p, 80 + d, 49, 80 + d, 57, 3, 2.4, g === 13 ? 13 : 30); limb(p, 78, 57, 74, 67, 1.6, 1.2, 30); limb(p, 82, 57, 86, 67, 1.6, 1.2, 30); limb(p, 77, 49, 68, 45, 1.4, 1, 30); limb(p, 83, 49, 92, 45, 1.4, 1, 30); } p.disc(80, 43, 2, 204); p.rect(78, 40, 5, 2, 13); p.disc(67, 44, 1, 247); p.disc(93, 44, 1, 247);
-    // the ball, near enough to touch
-    const bx = 72, by = 97, br = 20; for (let a = -26; a < 44; a++) for (let b = -3; b < 5; b++) if ((a - 8) ** 2 / 900 + (b * b) / 18 < 1) p.set(bx + a, by + 18 + b, 13);
-    for (let y = -br; y <= br; y++) for (let x = -br; x <= br; x++) { const d = Math.hypot(x, y); if (d <= br) p.shade(bx + x, by + y, d > br - 1.2 ? 0.02 : 1.03 - Math.max(0, (x + y + 6) / 58)); }
-    const patch = (cx, cy, s, sq = 1, rot = 0) => poly(p, Array.from({ length: 5 }, (_, i) => { const g = (i / 5) * 6.283 - 1.57 + rot; return [bx + cx + Math.cos(g) * s * sq, by + cy + Math.sin(g) * s]; }), 13);
-    patch(-2, -1, 6.4); for (let i = 0; i < 5; i++) { const g = (i / 5) * 6.283 - 1.57, c = Math.cos(g), s = Math.sin(g); p.line(bx - 2 + c * 6, by - 1 + s * 6, bx - 1 + c * 13, by + s * 13, 52); const q = [bx + c * 17.4, by + s * 17.4]; for (let y = -4; y < 5; y++) for (let x = -4; x < 5; x++) if (Math.hypot(x, y) < 4.2 && Math.hypot(q[0] + x - bx, q[1] + y - by) < br) p.set(q[0] + x, q[1] + y, 13); const g2 = g + 0.628; p.line(bx - 1 + c * 13, by + s * 13, bx - 1 + Math.cos(g2) * 15, by + Math.sin(g2) * 15, 122); const g3 = g - 0.628; p.line(bx - 1 + c * 13, by + s * 13, bx - 1 + Math.cos(g3) * 15, by + Math.sin(g3) * 15, 122); }
-    // and one boot
-    poly(p, [[121, 120], [120, 104], [118, 94], [133, 91], [137, 104], [139, 120]], 13); poly(p, [[137, 120], [139, 108], [131, 104], [116, 106], [106, 111], [104, 117], [107, 120]], 30); for (let i = 0; i < 4; i++) p.line(114 + i * 4, 108 - i * 0.6, 118 + i * 4, 113 - i * 0.6, 247); p.line(105, 117, 137, 118, 204); for (let y = 94; y < 104; y += 3) p.line(120, y, 134, y - 2, 204);
-    for (let x = 0; x < W; x += 3) if (r() > 0.4) p.line(x, 119, x + r() * 3 - 1, 115 + r() * 3, 52);
-  },
   roundhouse(p) {
     // the hall, late: one kick against the big window
     p.wash(0, 0, W, H, 0.09); for (let y = 0; y < 92; y += 7) for (let x = ((y / 7) % 2) * 9; x < W; x += 18) { p.rect(x, y, 1, 7, 13); p.rect(x, y, 18, 1, 13); }

@@ -1,7 +1,7 @@
 // The sea off the Point, drawn in pixels: a lighthouse in the middle where the 7 is, three
 // buoys to each side of it, and the boats that are waiting, coming home, or gone in the fog.
 import { whatHappens } from "./dice-point.js";
-import { makePen } from "./lastkick-pen.js";
+import { makePen } from "./pixel-pen.js";
 
 export const SEA = { width: 252, height: 84 };
 const LANES = [4, 5, 6, 7, 8, 9, 10];

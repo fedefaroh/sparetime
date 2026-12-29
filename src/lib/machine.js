@@ -52,7 +52,6 @@ export const PROGRAM_META = [
   { id: "sports-ground", category: "play", layout: "stage", description: "Five sports, penalties, and a week that ends with a mug, under the floodlights." },
   { id: "chess", category: "play", layout: "stage", description: "Play the computer or a friend." },
   { id: "roundhouse", category: "play", layout: "stage", description: "Six fighters, best of three rounds." },
-  { id: "last-kick", category: "play", layout: "stage" },
   { id: "signal-room", category: "play", layout: "page" },
   { id: "radio", category: "listen", layout: "pocket" },
   { id: "video", category: "listen", layout: "stage" },

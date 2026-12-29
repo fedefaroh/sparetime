@@ -26,7 +26,6 @@ const WindowsillProgram = lazyProgram(() => import("@/components/sparetime/progr
 const MusicBoxProgram = lazyProgram(() => import("@/components/sparetime/programs/MusicBoxProgram"));
 const MoreProgramsProgram = lazyProgram(() => import("@/components/sparetime/programs/MoreProgramsProgram"));
 const MothlightProgram = lazyProgram(() => import("@/components/sparetime/programs/MothlightProgram"));
-const LastKickProgram = lazyProgram(() => import("@/components/sparetime/programs/LastKickProgram"));
 const PatternMakerProgram = lazyProgram(() => import("@/components/sparetime/programs/PatternMakerProgram"));
 const PhotoBoothProgram = lazyProgram(() => import("@/components/sparetime/programs/PhotoBoothProgram"));
 const NotesProgram = lazyProgram(() => import("@/components/sparetime/programs/NotesProgram"));
@@ -63,7 +62,6 @@ export const PROGRAM_COMPONENTS = {
   plot: PlotProgram,
   "high-street": HighStreetProgram,
   "sports-ground": SportsGroundProgram,
-  "last-kick": LastKickProgram,
   "more-programs": MoreProgramsProgram,
   mothlight: MothlightProgram,
   notes: NotesProgram,

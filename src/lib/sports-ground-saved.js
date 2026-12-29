@@ -1,5 +1,5 @@
 // What The Sports Ground keeps: how good the other side is in each sport, how your matches against them have gone, and The Cup.
-// Penalty progress is Last Kick's (lastkick-records.js) for as long as both are here.
+// How far you've got in penalties has a key of its own (penalties-records.js).
 import { parseCup } from "./sports-ground-cup.js";
 import { forgetGames } from "./sports-ground-game.js";
 import { LEVELS } from "./sports-ground-soccer.js";
