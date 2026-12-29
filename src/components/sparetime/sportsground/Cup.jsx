@@ -55,7 +55,7 @@ export default function Cup({ cup, sports, onChange, onResult, onLeave }) {
       <Match
         sport={sport}
         sports={sports}
-        cup={{ keep: CUP, level, evening: weather, name: `Evening ${at.night + 1} of 5`, next: week?.held ? { label: "Take the penalties", onClick: () => setAt({ to: "penalties", night: at.night, sides: ["harbour", NIGHTS[at.night].foe] }) } : { label: "Back to the clubhouse", onClick: comeIn } }}
+        cup={{ keep: CUP, level, evening: weather, name: `Evening ${at.night + 1} of 5`, next: week?.held ? { label: "Take the penalties", onClick: () => setAt({ to: "penalties", night: at.night, sides: ["harbour", NIGHTS[at.night].foe] }) } : { label: "Back to the clubhouse", onClick: comeIn, away: true } }}
         onResult={(how, score, tonight) => {
           onResult(sport, how, score);
           change((now) => (now.evenings.length === at.night ? finish(now, score, tonight) : now));
@@ -84,7 +84,7 @@ export default function Cup({ cup, sports, onChange, onResult, onLeave }) {
   const choosing = at.to === "in" && (!week || waiting === "evening") && !at.left;
   return (
     <Clubhouse key={`${cup.turn} ${night} ${at.to} ${waiting}`} scene={scene} week={week ?? EMPTY} past={cup.past} actions={[next()]} onLeave={onLeave}>
-      {week ? null : <p className="max-w-[62ch] text-[17px]">Five evenings, six teams and one mug. Whoever wins the most evenings has it on their shelf until next time. An evening can wait as long as you like.</p>}
+      {week ? null : <p>Five evenings, six teams and one mug. Whoever wins the most evenings has it on their shelf until next time. An evening can wait as long as you like.</p>}
       {choosing ? <Levels who="The others" level={level} onLevel={(how) => onChange((now) => ({ ...now, level: how }))} /> : null}
     </Clubhouse>
   );

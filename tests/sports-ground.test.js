@@ -14,7 +14,7 @@ import * as field from "../src/lib/sports-ground-field.js";
 import { callsFor, choosing, kickFrom, room } from "../src/lib/sports-ground-football.js";
 import { comeBack, createGame, createPractice, keepGame, keptGame, lastSport, lessonNow, lessonsOf, play, playOn, shownIn } from "../src/lib/sports-ground-game.js";
 import { FOX, HOLES, lightAt, plan, putting } from "../src/lib/sports-ground-golf.js";
-import { HIGH as MAP_HIGH, WIDE as MAP_WIDE, drawGround, sportAt } from "../src/lib/sports-ground-map.js";
+import { PLACES, beside, createView, overlook, planFor, scaleFor } from "../src/lib/sports-ground-hill.js";
 import { EVENINGS, HIGH, createScene, drawBoard, drawMatch, eveningOf, look } from "../src/lib/sports-ground-match.js";
 import * as oval from "../src/lib/sports-ground-oval.js";
 import { SPORTS_GROUND_KEY, addMatch, matchesPlayed, parseSports, resultLine, setLevel, sportsText } from "../src/lib/sports-ground-saved.js";
@@ -213,7 +213,7 @@ test("choosing a play: the arrows go round, a key still held from the last play 
 test("the football field draws on every evening, wide and narrow, before dark and after, and so do the team pictures", () => {
   for (const evening of EVENINGS) {
     const scene = field.createScene(evening);
-    for (const width of [800, 450]) {
+    for (const width of [900, 800, 620, 450]) {
       const { match } = createGame({ sport: "football", level: "fair", evening, random: seeded(3) });
       const p = new Light(width, field.HIGH);
       for (const change of [{}, { state: "play", play: "short" }, { half: 2, mail: 1, tick: 150 }, { state: "dead", how: "touchdown", by: match.players[3], gain: 5 }, { state: "dead", how: "tackle", by: match.players[8], tackler: match.players[1], wait: 1 }, { state: "aim", charge: 0.4, long: 30 }]) {
@@ -448,7 +448,7 @@ test("on the track your breath runs out and comes back, and A changes who you ar
 });
 
 test("the track draws in every race, on every evening, wide and narrow, and so do the team pictures", () => {
-  for (const [n, evening] of ["clear", "rain", "mist"].entries()) for (const width of [800, 450]) {
+  for (const [n, evening] of ["clear", "rain", "mist"].entries()) for (const width of [900, 800, 620, 450]) {
     const game = createGame({ sport: "track", level: "fair", evening, random: seeded(3) });
     const { match } = game;
     const scene = oval.createScene(evening);
@@ -549,32 +549,57 @@ test("results are saved for each sport and level, and damage is put right", () =
   assert.deepEqual(SAVED_DATA["sports-ground"].keys, [SPORTS_GROUND_KEY, PENALTIES_KEY]);
 });
 
-test("the picture is the menu: the pitch, its goal, the court, the field, the golf course, the track, the baseball field and the clubhouse can be pressed, and nothing else can", () => {
-  const found = {};
-  for (let y = 0; y < MAP_HIGH; y += 2) for (let x = 0; x < MAP_WIDE; x += 2) {
-    const id = sportAt(x, y);
-    found[id] = (found[id] ?? 0) + 1;
+test("the picture is the menu: all eight places are on the ground, in sight and big enough to press, wide and tall, and each has its own lamps", () => {
+  const was = globalThis.document;
+  // Letters are cut with a canvas, which there isn't one of here: these are solid blocks.
+  globalThis.document = { createElement: () => ({ getContext: () => ({ fillText() {}, measureText: () => ({ width: 400 }), getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4).fill(255) }) }) }) };
+  try {
+    for (const [w, h] of [[1440, 789], [844, 390], [390, 844], [320, 568]]) {
+      const scale = scaleFor(w, h);
+      const [W, H] = [Math.ceil(w / scale), Math.ceil(h / scale)];
+      const plan = planFor(W, H);
+      const foot = Math.round(88 / scale);
+      const view = createView(plan, W, H, overlook(plan, W, H, foot), foot);
+      const boxes = view.boxes();
+      assert.deepEqual(Object.keys(boxes).sort(), [...PLACES].sort());
+      assert.equal(PLACES.length, 8);
+      for (const id of PLACES) {
+        const [l, t, r, b] = boxes[id][0];
+        assert.ok(l > -8 && r < W + 8 && t > 0 && b < H - foot + 8, `${id} is in sight at ${w} by ${h}`);
+        assert.ok((r - l) * scale >= 44, `${id} is wide enough to press at ${w} by ${h}`);
+      }
+      const shots = [{}, ...PLACES.map((id) => ({ [id]: 1 }))].map((on) => {
+        view.draw(on, 60);
+        assert.ok(view.p.level.every(Number.isFinite));
+        return view.p.level.slice();
+      });
+      for (const shot of shots.slice(1)) assert.notDeepEqual(shot, shots[0]);
+      if (w === 390) for (const id of PLACES) {
+        const down = createView(plan, 200, 260, beside(plan, id, 200, 260));
+        down.draw({ [id]: 1 }, 60);
+        assert.ok(down.p.level.every(Number.isFinite), `${id}, from halfway down the hill`);
+      }
+    }
+  } finally {
+    globalThis.document = was;
   }
-  assert.deepEqual(Object.keys(found).sort(), ["baseball", "basketball", "cup", "football", "golf", "null", "penalties", "soccer", "track"]);
-  for (const id of ["baseball", "penalties", "basketball", "football", "golf", "track", "cup"]) assert.ok(found[id] > 60, "big enough to press");
-  const shots = ["soccer", "penalties", null, "basketball", "football", "golf", "track", "cup", "baseball"].map((chosen) => {
-    const p = new Light(MAP_WIDE, MAP_HIGH);
-    drawGround(p, chosen, 60);
-    assert.ok(p.level.every(Number.isFinite));
-    return p.level.slice();
-  });
-  assert.notDeepEqual(shots[0], shots[1]);
-  assert.notDeepEqual(shots[0], shots[2]);
-  assert.notDeepEqual(shots[3], shots[2]);
-  assert.notDeepEqual(shots[4], shots[2]);
-  assert.notDeepEqual(shots[5], shots[2]);
-  assert.notDeepEqual(shots[6], shots[2]);
-  assert.notDeepEqual(shots[7], shots[2]);
-  assert.notDeepEqual(shots[8], shots[2]);
+});
+
+test("everything there is to press is on the scoreboard, and Escape is always one step back", () => {
+  const at = (file) => read(`src/components/sparetime/${file}.jsx`);
+  for (const file of ["sportsground/Match", "sportsground/Clubhouse", "sportsground/KickYard", "penalties/ChapterList"]) {
+    assert.match(at(file), /<Board/, file);
+    assert.match(at(file), /useEscape\(/, file);
+  }
+  assert.match(at("sportsground/Ground"), /useEscape\(onLeave\)/);
+  assert.match(at("sportsground/Match"), /<Squads /, "who's playing is still there to read");
+  assert.match(at("sportsground/Board"), /isn’t letting Sparetime save/);
+  assert.match(at("sportsground/Yard"), /data-sparetime-program-window/);
+  assert.doesNotMatch(at("programs/SportsGroundProgram"), /ProgramWindow/);
 });
 
 test("the match draws on every evening, wide and narrow, with the time on the board", () => {
-  for (const evening of EVENINGS) for (const width of [800, 450]) {
+  for (const evening of EVENINGS) for (const width of [900, 800, 620, 450]) {
     const { match } = createGame({ level: "fair", evening, random: seeded(3) });
     const p = new Light(width, HIGH);
     drawMatch(p, match, look(match, width), createScene(evening), { still: true });
@@ -587,7 +612,7 @@ test("the match draws on every evening, wide and narrow, with the time on the bo
 });
 
 test("the court draws on every evening, wide and narrow, and at the start, the break and the end", () => {
-  for (const evening of EVENINGS) for (const width of [800, 450]) {
+  for (const evening of EVENINGS) for (const width of [900, 800, 620, 450]) {
     const { match } = createGame({ sport: "basketball", level: "fair", evening, random: seeded(3) });
     const p = new Light(width, court.HIGH);
     const scene = court.createScene(evening);
@@ -626,7 +651,7 @@ test("penalties keep what was done when they were an app of their own, and use t
   const places = read("src/components/sparetime/penalties/Places.jsx");
   assert.match(places, /PENALTIES_KEY/);
   assert.equal(PENALTIES_KEY, "sparetime.lastkick.records");
-  assert.match(read("src/components/sparetime/programs/SportsGroundProgram.jsx"), /<Places \/>/);
+  assert.match(read("src/components/sparetime/programs/SportsGroundProgram.jsx"), /<Places onLeave=/);
   const keys = read("src/components/sparetime/penalties/useKickKeys.js");
   for (const file of ["penalties/Match", "sportsground/Shootout"]) assert.match(read(`src/components/sparetime/${file}.jsx`), /useKickKeys\(/);
   assert.match(keys, /"Space", "KeyS"/);

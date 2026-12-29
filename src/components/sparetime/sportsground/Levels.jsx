@@ -5,13 +5,9 @@ import { LEVEL_NAMES } from "@/lib/sports-ground-saved";
 export default function Levels({ who, level, onLevel }) {
   const id = useId();
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+    <div role="group" aria-labelledby={id} className="st-sport-levels">
       <span id={id}>{who} are</span>
-      <div role="group" aria-labelledby={id} className="st-night-switch st-night-many">
-        {Object.entries(LEVEL_NAMES).map(([one, name]) => (
-          <button key={one} type="button" aria-pressed={level === one} onClick={() => onLevel(one)} className={`st-hand st-button ${level === one ? "st-on" : ""}`}>{name}</button>
-        ))}
-      </div>
+      {Object.entries(LEVEL_NAMES).map(([one, name]) => <button key={one} type="button" aria-pressed={level === one} onClick={() => onLevel(one)} className="st-hand">{name}</button>)}
     </div>
   );
 }

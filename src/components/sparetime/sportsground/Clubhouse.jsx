@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useFreshKeys } from "@/components/sparetime/game/useFreshKeys";
+import Board from "@/components/sparetime/sportsground/Board";
 import Face from "@/components/sparetime/sportsground/Face";
 import { MATCH_SPORTS } from "@/components/sparetime/sportsground/sports";
+import { useEscape, useYard } from "@/components/sparetime/sportsground/useYard";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
-import { useSize } from "@/hooks/use-size";
 import { useGameLoop } from "@/hooks/useGameLoop";
 import { clubhouseSound } from "@/lib/game-sounds";
 import { Light } from "@/lib/night-drive-light";
@@ -35,36 +35,33 @@ const faceOf = (who) => {
   if (!faces.has(who)) faces.set(who, (picture) => bust(picture, who, coat(who)));
   return faces.get(who);
 };
-const row = "flex gap-3 border-t border-[var(--st-line)] py-1.5 text-[15px] tabular-nums";
-
 /** The chalkboard again, in words. */
-function Board({ week, past }) {
+function Week({ week, past }) {
   const now = week.evenings.length;
   return (
-    <div className="st-cup-board mt-6">
-      <section aria-labelledby="st-cup-week">
-        <h3 id="st-cup-week" className="mb-1 font-semibold">The week</h3>
+    <div className="st-cup-week">
+      <section aria-label="The week">
         <ol>
           {NIGHTS.map(({ sport, name, foe }, i) => {
             const evening = week.evenings[i];
             const [ours, theirs] = evening?.score ?? [];
             return (
-              <li key={sport} className={`${row} ${i === now ? "font-semibold" : ""}`}>
-                <span className="w-[5.5rem] shrink-0">{name}</span>
+              <li key={sport} data-now={i === now ? "true" : undefined}>
+                <b>{name}</b>
                 <span>{up(TEAMS[foe].the)}</span>
-                <span className="ml-auto text-right">{evening ? `${evening.won ? "Won" : "Lost"} ${ours} – ${theirs}${ours === theirs ? ", penalties" : ""}` : i === now ? "Tonight" : ""}</span>
+                <span>{evening ? `${evening.won ? "Won" : "Lost"} ${ours} – ${theirs}${ours === theirs ? ", penalties" : ""}` : i === now ? "Tonight" : ""}</span>
               </li>
             );
           })}
         </ol>
       </section>
       <section aria-labelledby="st-cup-won">
-        <h3 id="st-cup-won" className="mb-1 font-semibold">Evenings won</h3>
-        <ol>{standings(week).map(({ id, wins }) => <li key={id} className={`${row} justify-between ${id === "harbour" ? "font-semibold" : ""}`}><span>{TEAMS[id].name}</span><span>{wins}</span></li>)}</ol>
+        <h3 id="st-cup-won">Evenings won</h3>
+        <ol>{standings(week).map(({ id, wins }) => <li key={id} data-now={id === "harbour" ? "true" : undefined}><span>{TEAMS[id].name}</span><span>{wins}</span></li>)}</ol>
       </section>
       <section aria-labelledby="st-cup-past">
-        <h3 id="st-cup-past" className="mb-1 font-semibold">Who’s had the mug</h3>
-        {past.length ? <ol>{[...past].reverse().map(({ week: number, winner, wins }) => <li key={number} className={`${row} justify-between`}><span>Week {number}</span><span>{TEAMS[winner].name}, {wins} won</span></li>)}</ol> : <p className={row}>Nobody yet.</p>}
+        <h3 id="st-cup-past">Who’s had the mug</h3>
+        {past.length ? <ol>{[...past].reverse().map(({ week: number, winner, wins }) => <li key={number}><span>Week {number}</span><span>{TEAMS[winner].name}, {wins} won</span></li>)}</ol> : <p>Nobody yet.</p>}
       </section>
     </div>
   );
@@ -77,10 +74,13 @@ function Board({ week, past }) {
 export default function Clubhouse({ scene, week, past, actions, onLeave, children }) {
   const { reduceMotion } = useSparetime();
   const { title, lines, carrying = null, holder, weather, night, fresh = false } = scene;
-  const boxRef = useRef(null);
   const canvasRef = useRef(null);
-  const size = useSize(boxRef);
-  const width = size && size.width < 560 ? 450 : 800;
+  const { w, h, tall, short } = useYard();
+  const width = tall ? 450 : 800;
+  // The whole room's always in sight: across the top, or beside the table on a phone held sideways.
+  const high = Math.round(short ? Math.min(h, (w * 0.54 * HIGH) / width) : Math.min((w * HIGH) / width, h * (tall ? 0.46 : 0.62)));
+  const [reading, setReading] = useState(false); // the week, on the other side of the board
+  useEscape(() => (reading ? setReading(false) : onLeave()));
   const picture = useMemo(() => new Light(width, HIGH), [width]);
   const pictures = useMemo(() => week.evenings.map(pictureOf), [week.evenings]);
   const people = useMemo(() => scene.people ?? [...new Set(lines.map(([who]) => who).filter((who) => who !== "Radio"))], [scene.people, lines]);
@@ -92,7 +92,6 @@ export default function Clubhouse({ scene, week, past, actions, onLeave, childre
   }, [lines, fresh]);
   const [heard, setHeard] = useState(0); // how many have spoken
   const said = reduceMotion ? lines.length : heard;
-  const { mainRef, keyProps } = useFreshKeys(title);
 
   const draw = useCallback(() => {
     const context = canvasRef.current?.getContext("2d");
@@ -120,13 +119,8 @@ export default function Clubhouse({ scene, week, past, actions, onLeave, childre
   });
 
   return (
-    <section ref={boxRef} aria-label="The Cup" className="st-sport st-cup" {...keyProps}>
-      <div className="st-sport-line">
-        <button type="button" onClick={onLeave} className="st-hand st-button">The ground</button>
-        <h3 className="min-w-0 text-center font-display text-[1.125rem] leading-tight">{title}</h3>
-        <span />
-      </div>
-      <div className="st-cup-stage" style={{ "--wide": width, "--high": HIGH }}>
+    <div className="st-cup">
+      <div className="st-cup-room" style={{ height: high }}>
         <canvas
           ref={canvasRef}
           width={width}
@@ -134,27 +128,24 @@ export default function Clubhouse({ scene, week, past, actions, onLeave, childre
           role="img"
           aria-label={`Inside the clubhouse. There’s a chalkboard with the week on it, five nails for pictures, the stove, and a shelf, ${carrying ? "waiting for somebody" : holder === "harbour" ? "with the mug on it" : "with a clean ring in the dust where the mug goes"}.`}
           onClick={() => setHeard(lines.length)}
-          className="st-cup-picture"
         />
-        <div className="st-cup-below">
+      </div>
+      {reading ? <Board title="The week" long className="st-cup-table" actions={[{ label: "Turn it back", onClick: () => setReading(false) }]}><Week week={week} past={past} /></Board> : (
+        <Board title={title} className="st-cup-table" actions={[...actions, { label: "The week so far", onClick: () => setReading(true) }, { label: "Back up the hill", onClick: onLeave }]}>
           {lines.length ? (
             <ol aria-live="polite" className="st-cup-talk">
               {lines.map(([who, words], i) => (
                 <li key={words} className={i < said ? "" : "invisible"}>
-                  <Face draw={faceOf(who)} className="h-11 w-11" />
-                  <b className="font-semibold">{who === "Radio" ? "Alder Street" : who}</b>
+                  <Face draw={faceOf(who)} />
+                  <b>{who === "Radio" ? "Alder Street" : who}</b>
                   <span>{words}</span>
                 </li>
               ))}
             </ol>
           ) : null}
           {children}
-          <div className="mt-4 flex flex-wrap gap-2">
-            {actions.map(({ label, onClick }, i) => <button key={label} ref={i === 0 ? mainRef : undefined} type="button" onClick={onClick} className={`st-hand st-button ${i === 0 ? "st-button-primary" : ""}`}>{label}</button>)}
-          </div>
-        </div>
-      </div>
-      <Board week={week} past={past} />
-    </section>
+        </Board>
+      )}
+    </div>
   );
 }

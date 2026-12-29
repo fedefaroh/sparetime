@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import GameOverlay from "@/components/sparetime/game/GameOverlay";
 import Controls from "@/components/sparetime/penalties/Controls";
+import Dots from "@/components/sparetime/penalties/Dots";
 import PowerBar from "@/components/sparetime/penalties/PowerBar";
 import { useKickKeys } from "@/components/sparetime/penalties/useKickKeys";
+import KickYard from "@/components/sparetime/sportsground/KickYard";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { useGameLoop } from "@/hooks/useGameLoop";
 import { EXTRA_TIME, LAST, findChapter } from "@/lib/penalties-chapters";
-import { CANVAS, drawKick } from "@/lib/penalties-draw";
+import { drawKick } from "@/lib/penalties-draw";
 import { ballSound, kickMoment, kickSound } from "@/lib/game-sounds";
 import { ballsLeft, cancelCharge, kick, setBend, startCharge, step, stepAim, windAt } from "@/lib/penalties-engine";
 
@@ -31,17 +32,6 @@ const look = (run) => ({
   label: run.phase === "result" ? run.shot.label : null,
 });
 const same = (a, b) => Object.keys(a).every((key) => a[key] === b[key]);
-
-/** A filled dot for each goal, a crossed one for each miss, and an empty one for each ball left. */
-function Tally({ kicks, left }) {
-  const dot = "inline-flex h-4 w-4 items-center justify-center rounded-full border border-[var(--st-ink)] text-[13px] leading-none";
-  return (
-    <span aria-hidden="true" className="flex flex-wrap gap-1">
-      {kicks.map((goal, index) => <span key={index} className={`${dot} ${goal ? "bg-[var(--st-ink)]" : ""}`}>{goal ? "" : "×"}</span>)}
-      {Array.from({ length: left }, (_, index) => <span key={`left-${index}`} className={`${dot} opacity-40`} />)}
-    </span>
-  );
-}
 
 /** One visit to a place, or a run of extra time. */
 export default function Match({ run, startPaused, best, onResult, onAgain, onNext, onPlaces }) {
@@ -120,38 +110,24 @@ export default function Match({ run, startPaused, best, onResult, onAgain, onNex
   };
   const ending = over ? result() : null;
 
+  const panel = ending ?? (paused ? { title: "Paused", lines: [], actions: [{ label: "Resume", onClick: resume }, { label: "Start again", onClick: onAgain }, places] } : null);
+
   return (
-    <div className="mx-auto flex w-full max-w-[76rem] flex-col items-center gap-3 window-wide:flex-row window-wide:items-start window-wide:justify-center">
-      <div className="st-kick-stage relative order-1 w-full max-w-[min(100%,calc((100dvh_-_26rem)*1.1))] overflow-hidden rounded-[var(--st-radius-lg)] border border-[var(--st-border-strong)] window-wide:order-2" style={{ aspectRatio: `${CANVAS.width} / ${CANVAS.height}` }}>
-        <canvas
-          ref={canvasRef}
-          width={CANVAS.width}
-          height={CANVAS.height}
-          tabIndex={0}
-          aria-label={`${place.name}. Left and Right arrows aim. Hold Space or S to charge, and let go to kick.${run.spec.bend ? " B changes the bend." : ""}`}
-          onPointerDown={aimWith}
-          onPointerMove={aimWith}
-          className="h-full w-full cursor-crosshair touch-none select-none outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--st-focus)]"
-          style={{ imageRendering: "pixelated" }}
-        />
-        <p role="status" className={ui.label ? "pointer-events-none absolute left-1/2 top-[52%] -translate-x-1/2 whitespace-nowrap rounded-[var(--st-radius)] border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-4 py-1 font-display text-[1.25rem]" : "sr-only"}>
-          {ui.label}
-        </p>
-        {paused ? <GameOverlay title="Paused" actions={[{ label: "Resume", onClick: resume }, { label: "Start again", onClick: onAgain }, places]} /> : null}
-        {ending ? (
-          <GameOverlay title={ending.title} actions={ending.actions}>
-            {ending.lines.map((text) => <p key={text} className="text-[15px]">{text}</p>)}
-          </GameOverlay>
-        ) : null}
-      </div>
-      <div className="order-2 flex w-full max-w-[34rem] shrink-0 flex-col gap-3 window-wide:order-1 window-wide:w-60">
-        <div className="space-y-1">
-          <h3 className="font-display text-[1.25rem] leading-tight">{extra ? "Extra time" : chapter.name}</h3>
-          <p className="text-[15px]">{extra ? place.name : chapter.before}</p>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <p className="text-[15px] font-semibold tabular-nums">{goalsLine}</p>
-          <Tally kicks={extra ? run.kicks.filter((goal) => !goal) : run.kicks} left={left} />
+    <>
+      <KickYard
+        canvasRef={canvasRef}
+        label={`${place.name}. Left and Right arrows aim. Hold Space or S to charge, and let go to kick.${run.spec.bend ? " B changes the bend." : ""}`}
+        says={ui.label}
+        onPointer={aimWith}
+        title={extra ? "Extra time" : chapter.name}
+        panel={panel}
+        onPause={pause}
+        onBack={over ? onPlaces : resume}
+      >
+        <p className="st-sport-about">{extra ? place.name : chapter.before}</p>
+        <div className="st-sport-goals">
+          <b>{goalsLine}</b>
+          <Dots kicks={extra ? run.kicks.filter((goal) => !goal) : run.kicks} left={left} />
           <span className="sr-only">{extra ? `${some(left, "miss", "misses")} left` : `${some(left, "ball", "balls")} left`}</span>
         </div>
         <PowerBar power={ui.power} lo={run.spec.lo} hi={run.spec.hi} />
@@ -166,10 +142,10 @@ export default function Match({ run, startPaused, best, onResult, onAgain, onNex
           onKick={() => act(kick)}
           onCancel={cancel}
         />
-        {ui.wind ? <p className="text-sm font-semibold">{ui.wind}</p> : null}
-        <p className="text-sm text-[var(--st-ink-soft)]">{extra ? `Best: ${some(Math.max(before, ui.goals), "goal", "goals")}` : chapter.tip}</p>
-        <button type="button" onClick={pause} disabled={!live} className="st-hand st-button">Pause</button>
-      </div>
-    </div>
+        {ui.wind ? <p><b>{ui.wind}</b></p> : null}
+        <p className="st-sport-tip">{extra ? `Best: ${some(Math.max(before, ui.goals), "goal", "goals")}` : chapter.tip}</p>
+      </KickYard>
+      <p role="status" className="sr-only">{ui.label}</p>
+    </>
   );
 }

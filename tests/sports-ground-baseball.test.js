@@ -105,7 +105,7 @@ test("no picture ever stops the game: nobody's drawn while the camera's on top o
 
 for (const evening of ["clear", "rain", "mist"]) test(`the baseball field draws, wide and narrow: ${evening}`, () => {
   diamond.prepare(evening);
-  for (const width of [800, 450]) {
+  for (const width of [900, 800, 620, 450]) {
     const p = new Light(width, diamond.HIGH);
     const scene = diamond.createScene(evening);
     for (const kind of ["before", "after"]) {
