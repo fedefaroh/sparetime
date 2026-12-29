@@ -38,18 +38,18 @@ export default function BackupSettings({ onChoose }) {
   };
 
   return (
-    <section aria-labelledby="backup-heading" className="space-y-3 border-t border-[var(--st-line)] pt-5">
+    <section aria-labelledby="backup-heading" className="space-y-3">
       <div>
-        <h4 id="backup-heading" className="text-[15px] font-semibold">Backup</h4>
-        <p className="mt-1 text-[15px] leading-snug">One file with all your work, your name and your settings. Use it to bring everything back, here or on another device.</p>
-        <p className="mt-1 text-sm leading-snug text-[var(--st-ink-soft)]">The file isn’t locked: anyone who has it can read what’s in it.</p>
+        <h3 id="backup-heading" className="st-settings-legend">Backup</h3>
+        <p>One file with all your work, your name and your settings. Use it to bring everything back, here or on another device.</p>
+        <p className="st-fine mt-2">The file isn’t locked: anyone who has it can read what’s in it.</p>
       </div>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={make} className="st-hand st-button">Back up</button>
         <button id="restore-file" type="button" onClick={() => fileRef.current?.click()} className="st-hand st-button">Restore from a file</button>
         <input ref={fileRef} type="file" accept=".json,application/json" onChange={choose} tabIndex={-1} aria-hidden="true" className="hidden" />
       </div>
-      <p ref={statusRef} role="status" className="text-sm leading-snug empty:hidden">{message}</p>
+      <p ref={statusRef} role="status" className="empty:hidden">{message}</p>
     </section>
   );
 }

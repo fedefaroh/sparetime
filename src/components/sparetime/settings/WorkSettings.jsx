@@ -56,62 +56,65 @@ export default function WorkSettings({ onOpen }) {
   return (
     <>
       {notice ? (
-        <p ref={noticeRef} role="status" tabIndex={-1} className="outline-none rounded-[var(--st-radius)] border border-[var(--st-line)] bg-[var(--st-surface-2)] p-3 text-[15px] leading-snug">
+        <p ref={noticeRef} role="status" tabIndex={-1} className="st-asking st-planks-all outline-none">
           {notice}
         </p>
       ) : null}
-      <p className="text-[15px] leading-snug">
-        {saves
-          ? "Your work is kept in this browser, on this device, even after you remove the program you made it in."
-          : "This browser isn’t keeping anything new right now. What you make lasts until this page closes."}
-      </p>
-      {work.length > 0 ? (
-        <ul className="divide-y divide-[var(--st-line)] border-y border-[var(--st-line)]">
-          {work.map(({ program, line }) => {
-            const closed = closedNote(program.id);
-            const here = shown.has(program.id) && !closed;
-            const found = isProgramFound(program.id);
-            const why = here ? "" : !found ? "Not available right now." : closed ? `${closed.label}.` : "Not in your programs now.";
-            return (
-              <li key={program.id} className="flex min-h-[3.5rem] flex-wrap items-center gap-x-3 gap-y-2 py-2">
-                <ProgramGlyph program={program} />
-                <span className="min-w-[8rem] flex-1">
-                  <span className="block text-[15px] font-semibold">{program.name}</span>
-                  <span className="block text-sm leading-snug text-[var(--st-ink-soft)]">{why ? `${line}${line.endsWith(".") ? "" : "."} ${why}` : line}</span>
-                </span>
-                {found ? <button
-                  id={`work-${program.id}`}
-                  type="button"
-                  aria-label={here ? `Open ${program.name}` : `Find ${program.name} in the App Store`}
-                  onClick={() => (here ? onOpen(program.id, `work-${program.id}`) : onOpen("more-programs", `work-${program.id}`, { app: program.id }))}
-                  className="st-hand st-button"
-                >
-                  {here ? "Open" : "Find it"}
-                </button> : null}
-                <button id={`reset-${program.id}`} type="button" aria-label={`Reset ${program.name}`} aria-expanded={asking === program.id} onClick={() => setAsking(program.id)} className="st-hand st-button st-button-quiet">
-                  Reset
-                </button>
-                {asking === program.id ? (
-                  <ResetQuestion
-                    id={program.id}
-                    name={program.name}
-                    onReset={() => reset(program)}
-                    onKeep={() => keep(program.id)}
-                    className="w-full rounded-[var(--st-radius)] border border-[var(--st-line)] bg-[var(--st-surface-2)] p-3"
-                  />
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-      ) : saves ? (
-        <p className="text-[15px] text-[var(--st-ink-soft)]">Nothing saved yet. Write a note or draw something, and it will be listed here.</p>
-      ) : null}
-      {saves ? (
-        <p className="text-sm leading-snug text-[var(--st-ink-soft)]">
-          Photos from Camera aren’t kept here, so download the ones you want. Clearing this browser’s data clears your work too, so keep a backup of anything you would miss.
+      <section aria-labelledby="work-heading" className="space-y-3">
+        <h3 id="work-heading" className="st-settings-legend">Kept on this device</h3>
+        <p>
+          {saves
+            ? "Your work is kept in this browser, on this device, even after you remove the program you made it in."
+            : "This browser isn’t keeping anything new right now. What you make lasts until this page closes."}
         </p>
-      ) : null}
+        {work.length > 0 ? (
+          <ul className="st-kept">
+            {work.map(({ program, line }) => {
+              const closed = closedNote(program.id);
+              const here = shown.has(program.id) && !closed;
+              const found = isProgramFound(program.id);
+              const why = here ? "" : !found ? "Not available right now." : closed ? `${closed.label}.` : "Not in your programs now.";
+              return (
+                <li key={program.id}>
+                  <ProgramGlyph program={program} />
+                  <span className="min-w-[8rem] flex-1">
+                    <span className="block font-bold">{program.name}</span>
+                    <span className="st-fine block">{why ? `${line}${line.endsWith(".") ? "" : "."} ${why}` : line}</span>
+                  </span>
+                  {found ? <button
+                    id={`work-${program.id}`}
+                    type="button"
+                    aria-label={here ? `Open ${program.name}` : `Find ${program.name} in the App Store`}
+                    onClick={() => (here ? onOpen(program.id, `work-${program.id}`) : onOpen("more-programs", `work-${program.id}`, { app: program.id }))}
+                    className="st-hand st-button"
+                  >
+                    {here ? "Open" : "Find it"}
+                  </button> : null}
+                  <button id={`reset-${program.id}`} type="button" aria-label={`Reset ${program.name}`} aria-expanded={asking === program.id} onClick={() => setAsking(program.id)} className="st-hand st-button">
+                    Reset
+                  </button>
+                  {asking === program.id ? (
+                    <ResetQuestion
+                      id={program.id}
+                      name={program.name}
+                      onReset={() => reset(program)}
+                      onKeep={() => keep(program.id)}
+                      className="st-asking w-full"
+                    />
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        ) : saves ? (
+          <p>Nothing saved yet. Write a note or draw something, and it will be listed here.</p>
+        ) : null}
+        {saves ? (
+          <p className="st-fine">
+            Photos from Camera aren’t kept here, so download the ones you want. Clearing this browser’s data clears your work too, so keep a backup of anything you would miss.
+          </p>
+        ) : null}
+      </section>
       <BackupSettings onChoose={setBackup} />
     </>
   );

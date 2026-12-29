@@ -4,7 +4,7 @@ import { useLettering } from "@/hooks/useLettering";
 const NARROWEST = 70;
 
 /**
- * Lettering cut into the wood (the filter is in HomeRoom). With `room`, in CSS pixels, a long name takes a narrower
+ * Lettering cut into the wood (the filter is in room/CutFilter). With `room`, in CSS pixels, a long name takes a narrower
  * cut of the same letters, and `short` says it another way if even that won't go: never a smaller size or a cut-off end.
  */
 export default function Cut({ children: text, short, room }) {

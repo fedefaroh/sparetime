@@ -24,7 +24,7 @@ import { useCloseProgram } from "@/hooks/useCloseProgram";
 /**
  * The Sparetime environment for /desktop (home) and every /program/{id}
  * route. `activeId` is the open program and `children` its window. Home is one room
- * (HomeRoom) that holds everything; with a program open the header, the status bar and the
+ * (HomeRoom) that holds everything, and so are the App Store and Settings (Room); with any other program open the header, the status bar and the
  * Program Library stand round it, and selecting another switches straight to it.
  */
 export default function Desktop({ activeId = null, children }) {
@@ -52,6 +52,7 @@ export default function Desktop({ activeId = null, children }) {
   const returnTargetRef = useRef(undefined);
   const [activate] = useState(createActivationGuard);
   const layout = layoutFor(activeId);
+  const own = !activeId || layout === "room"; // a room holds everything itself, so nothing stands round it
 
   // A program that opened successfully is remembered for the door at home. Settings and the App Store are only passed through.
   const activeResolved = activeId && resolve(activeId).status === "resolved";
@@ -120,10 +121,10 @@ export default function Desktop({ activeId = null, children }) {
       layout={layout}
       keyboard={keyboard}
       reduceMotion={reduceMotion}
-      header={activeId ? <SystemHeader onHome={closeProgram} drawer={<ProgramDrawer programs={programs} activeId={activeId} onOpen={openProgram} />} /> : null}
+      header={own ? null : <SystemHeader onHome={closeProgram} drawer={<ProgramDrawer programs={programs} activeId={activeId} onOpen={openProgram} />} />}
       workspace={workspace}
-      bar={activeId ? <SystemBar hint={hint} hideRadio={activeId === "radio"} onOpenClock={activeId === "clock" ? undefined : openTimers} /> : null}
-      library={activeId ? (
+      bar={own ? null : <SystemBar hint={hint} hideRadio={activeId === "radio"} onOpenClock={activeId === "clock" ? undefined : openTimers} />}
+      library={own ? null : (
         <ProgramLibrary
           programs={programs}
           activeId={activeId}
@@ -131,7 +132,7 @@ export default function Desktop({ activeId = null, children }) {
           onOpen={openProgram}
           onHint={pointAt}
         />
-      ) : null}
+      )}
     />
   );
 }

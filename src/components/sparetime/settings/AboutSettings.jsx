@@ -14,18 +14,16 @@ export default function AboutSettings() {
       <div className="flex items-center gap-4">
         <PixelWindowMark size={56} className="shrink-0" />
         <div className="min-w-0">
-          <p className="st-wordmark text-[22px]">Sparetime</p>
-          <p className="text-[15px] text-[var(--st-ink-soft)]">A quiet little computer for spare moments.</p>
+          <h3 className="st-settings-legend">Sparetime</h3>
+          <p>A quiet little computer for spare moments.</p>
         </div>
       </div>
-      <dl className="space-y-4">
-        {FACTS.map(([title, text]) => (
-          <div key={title}>
-            <dt className="text-[15px] font-semibold">{title}</dt>
-            <dd className="mt-0.5 text-[15px] leading-snug text-[var(--st-ink-soft)]">{text}</dd>
-          </div>
-        ))}
-      </dl>
+      {FACTS.map(([title, text]) => (
+        <div key={title}>
+          <h3 className="st-settings-legend">{title}</h3>
+          <p>{text}</p>
+        </div>
+      ))}
     </>
   );
 }

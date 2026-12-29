@@ -1,13 +1,13 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import { usePreferences } from "@/components/sparetime/PreferencesProvider";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
+import Room from "@/components/sparetime/room/Room";
 import AboutSettings from "@/components/sparetime/settings/AboutSettings";
 import AppearanceSettings from "@/components/sparetime/settings/AppearanceSettings";
 import PointerSettings from "@/components/sparetime/settings/PointerSettings";
 import ProgramOrderSettings from "@/components/sparetime/settings/ProgramOrderSettings";
+import SettingsShelf from "@/components/sparetime/settings/SettingsShelf";
 import SoundMotionSettings from "@/components/sparetime/settings/SoundMotionSettings";
 import WorkSettings from "@/components/sparetime/settings/WorkSettings";
 import YouSettings from "@/components/sparetime/settings/YouSettings";
@@ -16,6 +16,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { useLibraryPrograms } from "@/hooks/useLibraryPrograms";
 import { useOpenFrom } from "@/hooks/useOpenFrom";
 import { currentEntryReturn, takeReturn } from "@/lib/program-return";
+import { createSettings, planSettings } from "@/lib/settings-room";
 
 const SECTIONS = [
   { id: "you", label: "You" },
@@ -28,10 +29,9 @@ const SECTIONS = [
 const APPEARANCE = { light: "Light", dark: "Dark", system: "Follows this device" };
 
 /**
- * Settings, the control room: six sections. With room to spare the list stays beside the
- * open section; on a narrow window the list comes first and each section has a way back
- * (index.css decides, so nothing jumps). The open section lives in this history entry's
- * search (?section=), so a refresh or coming back from a program lands on it.
+ * Settings, as a room (Room, settings-room.js): six things on a shelf, and under them one open drawer with whatever belongs
+ * to the chosen one. The open section lives in this history entry's search (?section=), so a refresh or coming back from a
+ * program lands on it.
  */
 export default function SettingsProgram() {
   const closeProgram = useCloseProgram();
@@ -43,11 +43,12 @@ export default function SettingsProgram() {
   const count = useLibraryPrograms().filter((program) => program.category !== "system").length;
   const { user } = useAuth();
   const paneRef = useRef(null);
-  const titleRef = useRef(null);
-  const listRef = useRef(null);
+  const reading = useRef(true); // until the first section has been put where it was left
+  const [hint, setHint] = useState(null); // how the thing being pointed at is set
 
-  const chosen = SECTIONS.find(({ id }) => id === search.section) ?? null;
-  const section = chosen ?? SECTIONS[0]; // beside the list, You is open to begin with
+  const section = SECTIONS.find(({ id }) => id === search.section) ?? SECTIONS[0];
+  // What stands on the shelf shows how things are set.
+  const draw = useCallback((plan, part) => createSettings(plan, part, { name, appearance, sound: systemSounds }), [name, appearance, systemSounds]);
   const now = {
     you: user ? `${name || "No name yet"}, signed in` : name || "Add your name",
     appearance: APPEARANCE[appearance],
@@ -68,74 +69,43 @@ export default function SettingsProgram() {
     });
   }, []);
 
-  // Where the list and the section take turns, focus follows to the one now showing.
-  const chosenId = chosen?.id ?? null;
-  const beforeRef = useRef(chosenId);
   useEffect(() => {
-    const before = beforeRef.current;
-    if (before === chosenId) return;
-    beforeRef.current = chosenId;
-    if (paneRef.current) paneRef.current.scrollTop = 0;
-    if (!chosenId) document.getElementById(`settings-${before}`)?.focus();
-    else if (!listRef.current?.getClientRects().length) titleRef.current?.focus({ preventScroll: true });
-  }, [chosenId]);
+    if (paneRef.current && !reading.current) paneRef.current.scrollTop = 0;
+    reading.current = false;
+  }, [section.id]);
 
   const show = (id) =>
-    navigate({ to: "/program/$programId", params: { programId: "settings" }, search: id ? { section: id } : {}, replace: true, state: true });
+    navigate({ to: "/program/$programId", params: { programId: "settings" }, search: { section: id }, replace: true, state: true });
   const open = (programId, focus, itsSearch) => openFrom(programId, { scrollTop: paneRef.current?.scrollTop ?? 0, focus }, itsSearch);
 
   return (
-    <ProgramWindow title="Settings" onClose={closeProgram} flush>
-      <div className="st-settings">
-        <div className="st-settings-panes" data-open={chosen ? "true" : undefined}>
-          <nav ref={listRef} aria-label="Settings sections" className="st-settings-list">
-            <ul>
-              {SECTIONS.map(({ id, label }) => (
-                <li key={id}>
-                  <button
-                    id={`settings-${id}`}
-                    type="button"
-                    aria-current={section.id === id ? "true" : undefined}
-                    onClick={() => show(id)}
-                    className="st-hand st-settings-row"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block">{label}</span>
-                      <span className="st-settings-now">{now[id]}</span>
-                    </span>
-                    <ChevronRight aria-hidden="true" className="st-settings-more h-4 w-4 shrink-0" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          <section ref={paneRef} aria-labelledby="settings-title" className="st-settings-pane">
-            <button type="button" onClick={() => show(null)} className="st-hand st-button st-button-quiet st-settings-back">
-              <ChevronLeft aria-hidden="true" className="h-4 w-4" />
-              All settings
-            </button>
-            <h3 id="settings-title" ref={titleRef} tabIndex={-1} className="font-display text-[1.35rem] outline-none">
-              {section.label}
-            </h3>
+    <Room programId="settings" title="Settings" planOf={planSettings} draw={draw} says={hint ?? "Every change is kept as you make it"} onClose={closeProgram}>
+      {({ plan, place }) => (
+        <>
+          <SettingsShelf sections={SECTIONS} open={section.id} now={now} plan={plan} place={place} onOpen={show} onHint={setHint} />
+          <section ref={paneRef} aria-labelledby="settings-title" className="st-planks st-setting-drawer" style={place(plan.pane)}>
+            <h2 id="settings-title" className="sr-only">{section.label}</h2>
             {saveFailed && section.id !== "work" ? (
-              <p role="alert" className="rounded-[var(--st-radius)] border border-[var(--st-line)] bg-[var(--st-surface-2)] p-3 text-sm">
+              <p role="alert" className="st-asking">
                 Couldn’t be saved in this browser. The change lasts until this page closes.
               </p>
             ) : null}
-            {section.id === "you" ? <YouSettings /> : null}
-            {section.id === "appearance" ? (
-              <>
-                <AppearanceSettings />
-                <PointerSettings />
-              </>
-            ) : null}
-            {section.id === "sound" ? <SoundMotionSettings /> : null}
-            {section.id === "programs" ? <ProgramOrderSettings onOpenStore={(focus) => open("more-programs", focus)} /> : null}
-            {section.id === "work" ? <WorkSettings onOpen={open} /> : null}
-            {section.id === "about" ? <AboutSettings /> : null}
+            <div className="st-planks-two">
+              {section.id === "you" ? <YouSettings /> : null}
+              {section.id === "appearance" ? (
+                <>
+                  <AppearanceSettings />
+                  <PointerSettings />
+                </>
+              ) : null}
+              {section.id === "sound" ? <SoundMotionSettings /> : null}
+              {section.id === "programs" ? <ProgramOrderSettings onOpenStore={(focus) => open("more-programs", focus)} /> : null}
+              {section.id === "work" ? <WorkSettings onOpen={open} /> : null}
+              {section.id === "about" ? <AboutSettings /> : null}
+            </div>
           </section>
-        </div>
-      </div>
-    </ProgramWindow>
+        </>
+      )}
+    </Room>
   );
 }

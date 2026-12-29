@@ -1,21 +1,25 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
+import Cut from "@/components/sparetime/home/Cut";
 import { useInstalledPrograms } from "@/components/sparetime/InstalledProgramsProvider";
 import StoreAppPage from "@/components/sparetime/more/StoreAppPage";
-import StoreBar from "@/components/sparetime/more/StoreBar";
-import StoreBrowse from "@/components/sparetime/more/StoreBrowse";
-import StoreWindow from "@/components/sparetime/more/StoreWindow";
-import ProgramWindow from "@/components/sparetime/ProgramWindow";
+import StoreCounter from "@/components/sparetime/more/StoreCounter";
+import StoreRail from "@/components/sparetime/more/StoreRail";
+import StoreShelves from "@/components/sparetime/more/StoreShelves";
+import Room from "@/components/sparetime/room/Room";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { createActivationGuard } from "@/lib/program-activation";
 import { useProgramResolver } from "@/hooks/useProgramResolver";
 import { APP_STORE_PROGRAMS, APP_STORE_SECTIONS, findAppStoreProgram } from "@/lib/app-catalog";
+import { searchApps } from "@/lib/app-search";
 import { closedNote, isProgramFound, isProgramKept, isProgramListed } from "@/lib/availability";
+import { CATEGORIES } from "@/lib/machine";
 import { pauseRadio } from "@/lib/playback";
 import { isRegisteredProgram, loadProgram } from "@/lib/program-registry";
 import { isValidDestination, openedFrom } from "@/lib/program-history";
 import { currentEntryReturn, markCurrentEntry, stageReturn, takeReturn } from "@/lib/program-return";
 import { deleteSavedData, hasSavedData } from "@/lib/saved-data";
+import { counterApps, createStore, planStore } from "@/lib/store-room";
 
 const LEAST = 700; // milliseconds a download shows for, so a quick one can still be seen
 
@@ -23,19 +27,22 @@ function lockedNotice(program, installed) {
   return installed ? `${program.name} isn't open on this account yet.` : `${program.name} isn't on this device yet. Download it and it's yours.`;
 }
 
+const plain = (name) => name.replace(/^(Sparetime|The) /, "");
+/** By kind, then by name. */
+const inShelfOrder = (a, b) => APP_STORE_SECTIONS.indexOf(a.category) - APP_STORE_SECTIONS.indexOf(b.category) || plain(a.name).localeCompare(plain(b.name), "en");
+
 /**
- * The App Store: a shop front, one list of apps by kind, and a page for each app.
- * Which one is showing lives in this history entry's search (?app=, ?view=, or
- * ?locked= from the access gate; ?cat= and ?q= for the category and search). Moving between them replaces the entry, so
- * Close still returns to wherever the store was opened from, and a refresh or
- * coming back from an app lands on the same page.
+ * The App Store: the inside of the shop. One app at a time stands on the counter, all of them on the shelves, and an app's
+ * page opens where the shelves were. What is showing lives in this history entry's search (?app= is on the counter, with
+ * ?about=1 its page is open, ?view= for the person's own, ?locked= from the access gate, ?cat= and ?q= for the category and
+ * search). Moving between them replaces the entry, so Close still returns to wherever the store was opened from, and a
+ * refresh or coming back from an app lands on the same place.
  */
 export default function MoreProgramsProgram() {
   const closeProgram = useCloseProgram();
   const navigate = useNavigate();
   const search = useSearch({ strict: false });
-  const bodyRef = useRef(null);
-  const statusRef = useRef(null);
+  const shelfTop = useRef(null); // how far down the shelves are, or null to find the app on the counter
   const [activate] = useState(createActivationGuard);
   const { ready, isInstalled, install, uninstall } = useInstalledPrograms();
   const resolve = useProgramResolver();
@@ -52,39 +59,35 @@ export default function MoreProgramsProgram() {
   const [query, setQuery] = useState(searchText);
   const yourPrograms = APP_STORE_PROGRAMS.filter((program) => isProgramKept(program.id) && isInstalled(program.id));
 
+  // With nothing asked for, something they don't have yet stands on the counter: chosen once, so it stays put.
+  const [offered, offer] = useState(null);
   useEffect(() => {
-    const back = takeReturn("more-programs") ?? currentEntryReturn();
-    if (!back) return;
-    if (bodyRef.current) bodyRef.current.scrollTop = Number(back.scrollTop) || 0;
-    if (typeof back.focus === "string") document.getElementById(back.focus)?.focus({ preventScroll: true });
-  }, []);
+    if (ready) offer(counterApps(listed.filter(({ id }) => !closedNote(id)), isInstalled, new Date(), 1)[0] ?? null);
+  }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  const onCounter = app ?? offered;
+  const telling = Boolean(app && search.about);
+  const picked = app ? { app: app.id } : {};
 
-  // Moving between store pages: start an app's page at its name, and come back to the row it was opened from.
-  const appId = app?.id ?? null;
-  const shownRef = useRef(appId);
-  const openerRef = useRef(null);
-  useEffect(() => {
-    const previous = shownRef.current;
-    if (previous === appId) return;
-    shownRef.current = appId;
-    if (bodyRef.current) bodyRef.current.scrollTop = 0;
-    if (appId) document.getElementById("store-app-name")?.focus({ preventScroll: true });
-    else (document.getElementById(openerRef.current) ?? document.getElementById(`entry-${previous}`))?.focus();
-  }, [appId]);
+  const [back] = useState(() => (typeof window === "undefined" ? null : takeReturn("more-programs") ?? currentEntryReturn()));
+  if (back && shelfTop.current === null) shelfTop.current = Number(back.scrollTop) || 0;
+  const restore = () => {
+    if (typeof back?.focus === "string") document.getElementById(back.focus)?.focus({ preventScroll: true });
+  };
 
   const show = (next) => {
     setMessage("");
     navigate({ to: "/program/$programId", params: { programId: "more-programs" }, search: next, replace: true, state: true });
   };
   const viewSearch = yours ? { view: "installed" } : { ...(category && { cat: category }), ...(query && { q: query }) };
-  const showApp = (id, opener) => {
-    openerRef.current = opener;
-    show({ ...viewSearch, app: id });
+  // An app's page takes the shelves' place, and closing it gives the focus back.
+  const tell = (id, open) => {
+    show({ ...viewSearch, app: id, ...(open && { about: 1 }) });
+    if (!open) requestAnimationFrame(() => (document.getElementById("store-about") ?? document.getElementById(`entry-${id}`))?.focus({ preventScroll: true }));
   };
 
   // Keep the search in this history entry once typing pauses, so coming back from an app finds it again.
   useEffect(() => {
-    if (query === searchText || yours) return;
+    if (query === searchText || yours) return undefined;
     const timer = setTimeout(() => {
       navigate({ to: ".", search: (current) => ({ ...current, q: query || undefined }), replace: true, state: true });
     }, 300);
@@ -96,7 +99,7 @@ export default function MoreProgramsProgram() {
       show({ ...viewSearch, locked: programId });
       return;
     }
-    const restore = { scrollTop: bodyRef.current?.scrollTop ?? 0, focus };
+    const restore = { scrollTop: shelfTop.current ?? 0, focus };
     const origin = { kind: "program", programId: "more-programs", restore };
     if (!isValidDestination(programId, origin, isRegisteredProgram)) return;
     await activate(async () => {
@@ -105,7 +108,7 @@ export default function MoreProgramsProgram() {
       await navigate({ to: "/program/$programId", params: { programId }, state: openedFrom(origin) });
     });
   };
-  // What happened is said at the foot of the window for a while, and a failure until the next thing.
+  // What happened is said on the counter for a while, and a failure until the next thing.
   useEffect(() => {
     if (!message || message.includes("couldn’t")) return undefined;
     const timer = setTimeout(() => setMessage(""), 6000);
@@ -114,6 +117,7 @@ export default function MoreProgramsProgram() {
 
   // A real download: the app's code is fetched, and then it's one of the person's programs.
   const download = async (program) => {
+    if (app?.id !== program.id) show({ ...viewSearch, app: program.id });
     setGetting((now) => [...now, program.id]);
     setMessage("");
     try {
@@ -122,16 +126,14 @@ export default function MoreProgramsProgram() {
       setRang((times) => times + 1);
       setMessage(`${program.name} is on this device.`);
     } catch {
-      setMessage(`${program.name} couldn’t be downloaded. Check your connection, then try again.`);
+      setMessage(`${program.name} couldn’t be downloaded. Check your connection and try again.`);
     }
     setGetting((now) => now.filter((id) => id !== program.id));
   };
   const remove = (program) => {
     if (program.id === "radio") pauseRadio();
     uninstall(program.id);
-    setMessage(`${program.name} was deleted.${hasSavedData(program.id) ? " What you saved in it is still on this device." : ""}`);
-    // Its row leaves the Yours list, so keep keyboard focus on what happened.
-    if (!app && yours) requestAnimationFrame(() => statusRef.current?.focus());
+    setMessage(`${program.name} was deleted.${hasSavedData(program.id) ? " What you saved in it is still here." : ""}`);
   };
   const erase = (program) => {
     const done = deleteSavedData(program.id);
@@ -143,56 +145,86 @@ export default function MoreProgramsProgram() {
   const stillLocked = app && ready && !closedNote(app.id) && search.locked === app.id && resolve(app.id).status === "locked";
   const lockedText = stillLocked ? lockedNotice(app, isInstalled(app.id)) : null;
 
+  const shown = query.trim() ? searchApps(listed, query) : (yours ? yourPrograms : category ? listed.filter((program) => program.category === category) : listed).toSorted(inShelfOrder);
+  const count = !query.trim() ? "" : shown.length === 0 ? "No apps match" : shown.length === 1 ? "1 app matches" : `${shown.length} apps match`;
+  const empty = (
+    <div className="st-boards-clear">
+      <p>{count ? `${count} “${query.trim()}”.` : "Nothing here yet. Choose All, and download something you like the look of."}</p>
+      {count ? <button type="button" onClick={() => { setQuery(""); show({}); }} className="st-hand st-button">Show all apps</button> : null}
+    </div>
+  );
+
   return (
-    <ProgramWindow title="App Store" bodyRef={bodyRef} onClose={closeProgram} desktopWidth="60rem">
-      <div className="st-store mx-auto w-full space-y-6">
-        {app ? (
-          <StoreAppPage
-            program={app}
-            installed={isInstalled(app.id)}
-            getting={getting}
-            notice={message || lockedText}
-            backLabel={yours ? "Yours" : "App Store"}
-            onBack={() => show(viewSearch)}
-            onShow={(id) => show({ ...viewSearch, app: id })}
-            onDownload={download}
-            onOpen={(program, focus) => open(program.id, focus)}
-            onDelete={remove}
-            onDeleteData={erase}
-          />
-        ) : (
-          <>
-            <StoreWindow programs={listed} rang={rang} onShow={showApp} />
-            <StoreBar
-              query={query}
-              sections={APP_STORE_SECTIONS.filter((id) => listed.some((program) => program.category === id))}
-              category={category}
-              yours={yours}
-              onQuery={(text) => {
-                setQuery(text);
-                if (yours) show({});
-              }}
-              onCategory={(id) => show({ ...(id && { cat: id }), ...(query && { q: query }) })}
-              onYours={() => { setQuery(""); show({ view: "installed" }); }}
-            />
-            <StoreBrowse
-              programs={yours ? yourPrograms : category && !query.trim() ? listed.filter((program) => program.category === category) : listed}
-              query={query}
-              category={category}
-              yours={yours}
-              isInstalled={isInstalled}
+    <Room programId="more-programs" title="App Store" planOf={planStore} draw={createStore} bell={rang} says="Everything’s free" onClose={closeProgram}>
+      {({ plan, place, room, part }) => (
+        <StoreInside restore={restore}>
+          {room.board ? <p aria-hidden="true" className="st-shop-board" style={place(room.board)}><Cut>Everything</Cut><Cut>is free</Cut></p> : null}
+          {onCounter ? (
+            <StoreCounter
+              program={onCounter}
+              installed={isInstalled(onCounter.id)}
               getting={getting}
-              onShowAll={() => { setQuery(""); show({}); }}
-              onShow={showApp}
+              news={message || lockedText || null}
+              telling={telling}
+              plan={plan}
+              place={place}
+              onAbout={(open) => tell(onCounter.id, open)}
               onDownload={download}
               onOpen={(program, focus) => open(program.id, focus)}
               onDelete={remove}
             />
-            <p ref={statusRef} role="status" tabIndex={-1} className={message ? "st-store-news" : "sr-only"}>{message}</p>
-          </>
-        )}
-        {app ? <p role="status" className="sr-only">{message}</p> : null}
-      </div>
-    </ProgramWindow>
+          ) : null}
+          <StoreRail
+            plan={plan}
+            place={place}
+            query={query}
+            sections={APP_STORE_SECTIONS.filter((id) => listed.some((program) => program.category === id))}
+            category={category}
+            yours={yours}
+            onQuery={(text) => {
+              shelfTop.current = 0;
+              setQuery(text);
+              if (yours || telling) show({ ...picked });
+            }}
+            onCategory={(id) => { shelfTop.current = 0; setQuery(""); show({ ...picked, ...(id && { cat: id }) }); }}
+            onYours={() => { shelfTop.current = 0; setQuery(""); show({ ...picked, view: "installed" }); }}
+          />
+          <p role="status" className="sr-only">{count ? `${count} ${query.trim()}` : ""}</p>
+          {telling ? (
+            <StoreAppPage
+              program={app}
+              installed={isInstalled(app.id)}
+              plan={plan}
+              place={place}
+              part={part}
+              onBack={() => tell(app.id, false)}
+              onShow={(id) => tell(id, true)}
+              onDeleteData={erase}
+            />
+          ) : (
+            <StoreShelves
+              key={[category, yours, query].join()}
+              programs={shown}
+              chosen={onCounter?.id}
+              isInstalled={isInstalled}
+              plan={plan}
+              place={place}
+              part={part}
+              empty={empty}
+              scroll={shelfTop}
+              label={yours ? "Yours" : category ? CATEGORIES[category].label : "All apps"}
+              onPick={(id) => { if (id !== app?.id) show({ ...viewSearch, app: id }); }}
+              onAbout={(id) => tell(id, true)}
+            />
+          )}
+        </StoreInside>
+      )}
+    </Room>
   );
+}
+
+/** Runs `restore` once the shop is there to be put back as it was. */
+function StoreInside({ restore, children }) {
+  useEffect(() => restore(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  return children;
 }

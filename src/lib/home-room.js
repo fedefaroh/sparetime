@@ -1,6 +1,7 @@
 // Home as a room: one picture, one size of pixel, in the light of the hour. The page puts its buttons and words
 // where `planOf` and `spots` say. Artwork, so it keeps its own grays in Light and Dark. No React.
 import { drawMug, drawPlant, drawRadio } from "./home-scene.js";
+import { HEAD, front, hollow } from "./joinery.js";
 import { PixelBuffer, seeded } from "./pixel-buffer.js";
 import { LIGHT, drawValley } from "./valley-view.js";
 import { HOUR, lay, peg, tint } from "./wood.js";
@@ -8,7 +9,7 @@ import { CLOSE, WORDMARK, capitals, engrave, figures } from "./home-lettering.js
 
 export const ROW = 54; // a shelf and the space over it
 export const LIP = 13; // the shelf's front edge, where the names are
-export const HEAD = 34;
+export { HEAD };
 const SILL = 8;
 const PLINTH = 13;
 /** Where the words, the picture and the key go on the "Still up?" door, in drawn pixels. */
@@ -103,31 +104,6 @@ export function planOf(cssWidth, cssHeight, apps, foot = false) {
   };
 }
 
-/** A hollow in the wood: dark under its upper edge, light on its lower one. */
-function hollow(p, x, y, w, h, back, { light, dark }) {
-  p.rect(x - 1, y - 1, w + 2, h + 2, 13);
-  tint(p, x - 1, y + h + 1, w + 3, 1, 44);
-  p.rect(x, y, w, h, back);
-  p.rect(x, y, w, 2, 13);
-  p.rect(x, y + 2, w, 2, Math.max(13, back - 34));
-  p.rect(x, y + 2, 1, h - 2, dark);
-}
-/** A line cut round with a round chisel: shade on the near side, light on the far one. */
-function groove(p, x, y, w, h) {
-  tint(p, x, y, w, 1, -84); tint(p, x, y + 1, 1, h - 1, -84); tint(p, x + 1, y + 1, w - 2, 1, 40); tint(p, x + 1, y + 2, 1, h - 3, 34);
-  tint(p, x + 1, y + h - 1, w - 1, 1, -84); tint(p, x + w - 1, y + 1, 1, h - 2, -84); tint(p, x, y + h, w + 1, 1, 44); tint(p, x + w, y, 1, h, 34);
-}
-/** A door or a drawer's front, made as they're made: two uprights, two rails pegged between them, and a panel let in. */
-function front(p, { x, y, w, h }, gray, seed, frame) {
-  p.rect(x - 1, y - 1, w + 2, h + 2, 13);
-  lay(p, x + frame, y + frame, w - frame * 2, h - frame * 2, gray + 6, seed, { upright: h > 60, knots: h > 60 ? 1 : 0, strength: 0.8 });
-  lay(p, x, y, w, frame, gray, seed + 1); lay(p, x, y + h - frame, w, frame, gray, seed + 2);
-  lay(p, x, y, frame, h, gray + 4, seed + 3, { upright: true }); lay(p, x + w - frame, y, frame, h, gray - 3, seed + 4, { upright: true });
-  for (const a of [x + frame - 1, x + w - frame]) for (const b of [y, y + h - frame]) tint(p, a, b, 1, frame, -44); // the joints
-  groove(p, x + frame - 1, y + frame - 1, w - frame * 2 + 1, h - frame * 2 + 1);
-  if (frame > 5) for (const a of [x + 2, x + w - 5]) for (const b of [y + 2, y + h - 6]) peg(p, a, b);
-  tint(p, x, y, w, 1, 50); tint(p, x, y + 1, 1, h - 1, 26); tint(p, x, y + h - 1, w, 1, -58); tint(p, x + w - 1, y + 1, 1, h - 1, -40);
-}
 /** A place for a finger along the top of a drawer. */
 function finger(p, { x, y, w }, long) {
   const from = Math.round(x + w / 2 - long / 2);

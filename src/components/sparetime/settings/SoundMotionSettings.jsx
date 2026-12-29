@@ -1,12 +1,14 @@
 import { usePreferences } from "@/components/sparetime/PreferencesProvider";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import Choice from "@/components/sparetime/settings/Choice";
+import Choices from "@/components/sparetime/settings/Choices";
 import { SOUND_KINDS, VOLUMES } from "@/lib/sound-settings";
 import { arrivalSound } from "@/lib/system-sounds";
 
+const LEVELS = Object.entries(VOLUMES).map(([value, { label }]) => ({ value, label }));
 const MOTION = [
-  { value: null, label: "Follow this device", detail: "Uses your device’s own motion setting." },
-  { value: false, label: "Full", detail: "Rain falls, and the window clears as you come in." },
+  { value: null, label: "Device", detail: "Follows this device’s own setting." },
+  { value: false, label: "Full", detail: "Rain falls, and things swing and settle." },
   { value: true, label: "Reduced", detail: "The rain stands still, and everything opens at once." },
 ];
 
@@ -18,32 +20,28 @@ export default function SoundMotionSettings() {
 
   return (
     <>
-      <fieldset className="space-y-2">
-        <legend className="st-settings-legend">Sound</legend>
-        <Choice label="Sound" detail="Everything below, on or off together." checked={systemSounds} onChange={(event) => setSystemSounds(event.target.checked)} />
-      </fieldset>
-      <fieldset disabled={!systemSounds} className="space-y-2 disabled:opacity-50">
-        <legend className="st-settings-legend">Sounds for</legend>
-        {SOUND_KINDS.map(({ id, label, detail }) => (
-          <Choice key={id} label={label} detail={detail} checked={soundChoices[id]} onChange={(event) => setSoundChoice({ [id]: event.target.checked })} />
-        ))}
-      </fieldset>
-      <fieldset disabled={!systemSounds} className="space-y-2 disabled:opacity-50">
-        <legend className="st-settings-legend">Volume</legend>
-        <div className="grid grid-cols-3 gap-2">
-          {Object.entries(VOLUMES).map(([id, { label }]) => (
-            <Choice key={id} type="radio" name="volume" label={label} checked={soundChoices.volume === id} onChange={() => setSoundChoice({ volume: id })} />
+      <div>
+        <fieldset>
+          <legend className="st-settings-legend">Sound</legend>
+          <Choice label="Sound" detail="Everything below, together." checked={systemSounds} onChange={(event) => setSystemSounds(event.target.checked)} />
+        </fieldset>
+        <fieldset disabled={!systemSounds} aria-label="Sounds for">
+          {SOUND_KINDS.map(({ id, label, detail }) => (
+            <Choice key={id} label={label} detail={detail} checked={soundChoices[id]} onChange={(event) => setSoundChoice({ [id]: event.target.checked })} />
           ))}
+        </fieldset>
+      </div>
+      <div className="space-y-7">
+        <div className="space-y-3">
+          <Choices legend="Volume" name="volume" options={LEVELS} value={soundChoices.volume} onChange={(volume) => setSoundChoice({ volume })} disabled={!systemSounds} />
+          <button type="button" disabled={!systemSounds || !soundChoices.system} onClick={arrivalSound} className="st-hand st-button">Hear the arrival notes</button>
+          <p className="st-fine">Radio and Signal Room have their own volume. Games go quieter while Radio plays.</p>
         </div>
-        <button type="button" disabled={!systemSounds || !soundChoices.system} onClick={arrivalSound} className="st-hand st-button">Hear the arrival notes</button>
-        <p className="text-sm text-[var(--st-ink-soft)]">Radio and Signal Room have their own volume. Games go quieter while Radio plays.</p>
-      </fieldset>
-      <fieldset className="space-y-2">
-        <legend className="st-settings-legend">Motion</legend>
-        {MOTION.map(({ value, label, detail }) => (
-          <Choice key={label} type="radio" name="motion" label={label} detail={detail} checked={chosen === value} onChange={() => setReduceMotion(value)} />
-        ))}
-      </fieldset>
+        <div className="space-y-2">
+          <Choices legend="Motion" name="motion" options={MOTION} value={chosen} onChange={(value) => setReduceMotion(value)} />
+          <p className="st-fine" aria-live="polite">{MOTION.find(({ value }) => value === chosen).detail}</p>
+        </div>
+      </div>
     </>
   );
 }

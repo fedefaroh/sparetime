@@ -14,13 +14,14 @@ export default function YouSettings() {
   return (
     <>
       <div className="space-y-2">
-        <label htmlFor="settings-name" className="block text-[15px] font-semibold">Display name</label>
+        <label htmlFor="settings-name" className="st-settings-legend">Your name</label>
         <input
           id="settings-name"
           type="text"
           value={typed ?? name}
           maxLength={NAME_LENGTH}
           autoComplete="off"
+          placeholder="Leave it empty if you like"
           autoCapitalize="words"
           spellCheck={false}
           aria-describedby="settings-name-note"
@@ -29,12 +30,12 @@ export default function YouSettings() {
             setName(event.target.value);
           }}
           onBlur={() => setTyped(null)}
-          className="min-h-[2.75rem] w-full max-w-[20rem] border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-3 text-[16px]"
+          className="st-inlay"
         />
-        <p id="settings-name-note" className="text-sm leading-snug text-[var(--st-ink-soft)]">
+        <p id="settings-name-note" className="st-fine">
           It can be anything, and it doesn’t need an account. It stays in this browser, and you can leave it empty.
         </p>
-        {now ? <p className="break-words text-[15px] leading-snug">Home says: {greeting(dayPart(now), name)}</p> : null}
+        {now ? <p className="break-words">Home says: {greeting(dayPart(now), name)}</p> : null}
       </div>
       <AccountSettings />
     </>
