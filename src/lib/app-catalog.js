@@ -191,7 +191,7 @@ const ENTRIES = [
     name: "The Sports Ground",
     icon: "/icons/sports-ground.svg",
     category: "play",
-    blurb: "Five sports, penalties, and a week that ends with a mug, under the floodlights.",
+    blurb: "Six sports, penalties, and a week that ends with a mug, under the floodlights.",
     note: "Free",
     details: [
       "One ground at the edge of the valley, in the evening, with the lights coming up over whatever you choose. There’s no menu: the picture of the ground is where you press.",
@@ -200,7 +200,8 @@ const ENTRIES = [
       "Football is five a side against the Airfield, on the field beside the runway. Choose a play drawn in chalk, snap it, and then you’re in it: throw to whoever’s got free, or run, and sidestep whoever comes for you. You get four tries to reach the chalk line, and once a match the mail plane comes over.",
       "Golf is two a side against the Forest, one ball each, over six short holes behind the clubhouse. Choose who hits: Ines goes low and careful, Finlay long and high. Hold to run a light out along the grass, and let go to send the ball there. It gets darker as you go round, with a lantern on every flag, and if you’re level after six, the next hole won settles it.",
       "Track is three races against the Mast, the people who run Alder Street radio: hurdles, two laps with a bell for the last, and a relay. You run by yourself, and all of it is about when to spend your breath, which you can see in the cold air. Tuck in behind somebody to save it. Nobody falls and nobody’s out, and the night desk describes it very quietly, because everybody else is running.",
-      "The Cup is a week of all five, one an evening, and an evening can wait as long as you like. Press the clubhouse and go in: the kettle’s on, and the other teams’ results come in on the radio and go up on the chalkboard. Everybody plays everybody once, and whoever wins the most evenings has an old enamel mug on their shelf until next time. Losing never puts you out. Each evening leaves its team picture on the wall.",
+      "Baseball is seven a side against Hill Farms, for three innings, on a field Nell’s cut out of the hay. You do all of it: bat, run, pitch, field and throw. Swing as the ball gets to you and hold an arrow to say where, and put the mitt where you’d like the next pitch to go. Between innings it waits until you’re ready, and there are cows watching.",
+      "The Cup is a week of the other five, one an evening, and an evening can wait as long as you like. Press the clubhouse and go in: the kettle’s on, and the other teams’ results come in on the radio and go up on the chalkboard. Everybody plays everybody once, and whoever wins the most evenings has an old enamel mug on their shelf until next time. Losing never puts you out. Each evening leaves its team picture on the wall.",
       "Everybody playing lives in the valley already, and what they’re like there is what they’re like here: Eli never wastes a pass, Vera mends clocks and is never late for a block, and Lou, who drives the fuel lorry, is slow to start and very hard to stop. It gets dark during the first half, and some evenings it rains.",
       "Penalties follow one player growing up, over seven places: the back yard, a wet field, the older kids’ court, a windy hill, the Sunday ground, a winter away game, and then one ball under the lights. Each has something new to learn, and afterwards you can keep scoring in extra time for as long as it lasts.",
     ],

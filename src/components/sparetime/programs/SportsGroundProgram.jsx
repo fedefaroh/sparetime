@@ -19,6 +19,7 @@ const SPORTS = [
   { id: "football", name: "Football", line: "Harbour v the Airfield, five a side." },
   { id: "golf", name: "Golf", line: "Harbour v the Forest, two a side." },
   { id: "track", name: "Track", line: "Harbour v the Mast, three races." },
+  { id: "baseball", name: "Baseball", line: "Harbour v Hill Farms, three innings." },
   { id: "penalties", name: "Penalties", line: "One ball, seven places." },
 ];
 /** The sports, with where you’d got to in penalties. */

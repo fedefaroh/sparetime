@@ -1,7 +1,9 @@
-import { courseMoment, courseSound, courtMoment, courtSound, fieldMoment, fieldSound, pitchMoment, pitchSound, trackMoment, trackSound } from "@/lib/game-sounds";
+import { courseMoment, courseSound, courtMoment, courtSound, diamondMoment, diamondSound, fieldMoment, fieldSound, pitchMoment, pitchSound, trackMoment, trackSound } from "@/lib/game-sounds";
+import { SQUADS as DIAMOND_SQUADS, yours } from "@/lib/sports-ground-baseball";
 import { SQUADS as COURT_SQUADS, jumping } from "@/lib/sports-ground-basketball";
 import * as course from "@/lib/sports-ground-course";
 import * as court from "@/lib/sports-ground-court";
+import * as diamond from "@/lib/sports-ground-diamond";
 import * as field from "@/lib/sports-ground-field";
 import { PLAYS, SQUADS as FIELD_SQUADS, call, callsFor, choosing, jumping as reaching } from "@/lib/sports-ground-football";
 import { SQUADS as GOLF_SQUADS, putting } from "@/lib/sports-ground-golf";
@@ -20,12 +22,13 @@ const handovers = ({ hand }) => {
   const how = hand.reduce((sum, one) => sum + one, 0) / Math.max(1, hand.length);
   return how > 0.78 ? "Lovely handovers." : how > 0.55 ? "Good handovers." : "The handovers could be later along the chalk.";
 };
+const some = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const SPRINT = "until the ring round your feet is empty";
 
 /**
  * What the window shows for each sport that's a match. The keys, the panels, the scoreboard, practice and saving are the
  * same for all of them, except that football chooses a play first (`slate`). `turn(match)` says when it's for you to play. `doing(match)` is
- * what A, S, Space and the arrows do now, where that isn't passing, shooting, sprinting and running. `card(match)` is what's said over the picture between races, for keys and for thumbs. `draw` is how it looks, `sound` what a step of it sounds like, and `tally(match)` what's said at the end.
+ * what A, S, Space and the arrows do now, where that isn't passing, shooting, sprinting and running. `card(match)` is what's said over the picture between races, for keys and for thumbs. A row of `keys` with no key is a heading. `draw` is how it looks, with `prepare` for anything slow enough to do beforehand, `sound` what a step of it sounds like, and `tally(match)` what's said at the end.
  */
 export const MATCH_SPORTS = {
   soccer: {
@@ -117,5 +120,28 @@ export const MATCH_SPORTS = {
     scored: (what) => (what === "go" ? "Go." : ""),
     sound: (heard) => trackSound(trackMoment(heard)),
     tally: ({ card, tally }) => `${card.map(({ race, home: [first] }) => `${race.name}: ${race.id === RELAY ? (first.team ? "the Mast" : "Harbour") : first.name}, ${first.time.toFixed(1)} seconds`).join(". ")}. ${tally.clean} of ${tally.hurdles} hurdles cleanly over. ${handovers(tally)}`,
+  },
+  baseball: {
+    name: "Baseball", foe: "Hill Farms", start: "Start", squads: DIAMOND_SQUADS, whistle: "That’s the game", arrows: "Aim",
+    kit: (team) => diamond.kitOf(team),
+    draw: { HIGH: diamond.HIGH, createScene: diamond.createScene, look: diamond.look, match: diamond.drawGame, photo: diamond.drawPhoto, prepare: diamond.prepare },
+    label: "The baseball game. When you bat, S swings and the arrow keys choose where it goes. When you pitch, the arrow keys aim, S throws fast and A throws slow. In the field, the arrow keys run and choose a base, and S throws. P pauses.",
+    keys: [[null, "At bat"], ["S", "Swing, as the ball gets to you"], ["Arrows", "Hold one to aim your swing"], ["A", "Send runners on, or steal"], [null, "In the field"], ["Arrows", "Aim the pitch, run, choose a base"], ["S", "Fast pitch, dive, throw"], ["A", "Slow pitch, change player"]],
+    thumbs: [[null, "At bat"], ["Swing", "As the ball gets to you"], ["Left thumb", "Held as you swing: up for high, down for along the ground, or which side"], ["Go on", "Send your runners on. It says Steal before the pitch"], [null, "In the field"], ["Left thumb", "Aim the pitch, run to the ball, choose a base"], ["Fast", "And Slow beside it. Then the same two dive, throw and change player"]],
+    doing: (match) => {
+      const { state, ball, runners, turning, steal } = match;
+      if (turning) return ["–", "Carry on", "–", "–"];
+      const live = state === "live";
+      if (yours(match)) return live ? ["Go on", "Go back", "–", "–"] : [runners.length && !steal ? "Steal" : "–", "Swing", "Next", "Where to"];
+      if (!live || !ball) return ["Slow", "Fast", "Next", "Aim"];
+      return ball.owner ? ["Run there", "Throw", "–", "Base"] : ["Switch", "Dive", "Sprint", "Run"];
+    },
+    turn: ({ turning, state, note, score, inning, ...match }) => {
+      if (turning) return `${yours(match) ? "Your turn to bat" : "Your turn to field"}. Inning ${inning}. ${both(score)}. ${inning > 3 ? "Somebody starts on second. " : ""}It waits until you’re ready.`;
+      return state === "dead" && note ? `${note}${note.endsWith("!") ? "" : "."} ${both(score)}.` : "";
+    },
+    scored: () => "",
+    sound: (heard) => diamondSound(diamondMoment(heard)),
+    tally: ({ hits, homers }) => `Harbour had ${some(hits[0], "hit", "hits")}, and Hill Farms ${some(hits[1], "hit", "hits")}.${homers[0] ? ` ${some(homers[0], "ball is", "balls are")} still in the long grass.` : ""}`,
   },
 };
