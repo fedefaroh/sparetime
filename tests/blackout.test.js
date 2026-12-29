@@ -374,7 +374,7 @@ test("the compass points at what's left to find", () => {
   assert.deepEqual(goalsOf(w), []);
 });
 
-test("the valley fits any screen, with every place in it", () => {
+test("the valley fits any screen, with every place on its own ground", () => {
   for (const [w, h] of [[320, 320], [364, 500], [390, 600], [844, 290], [1280, 540], [1920, 960], [2560, 1180]]) {
     const scale = scaleFor(w, h);
     const [W, H] = [Math.ceil(w / scale), Math.ceil(h / scale)];
@@ -382,7 +382,11 @@ test("the valley fits any screen, with every place in it", () => {
     for (const id of [...PLACES.map((one) => one.id), MORNING, DEAD, EVERYBODY]) {
       const [l, t, r, b] = boxes[id];
       assert.ok(l >= 0 && t >= 0 && r <= W && b <= H && b > t, `${id} at ${w} by ${h}: ${[l, t, r, b].map(Math.round)} in ${W} by ${H}`);
-      assert.ok((r - l) * scale >= 44, `${id} at ${w} by ${h}`);
+      assert.ok((r - l) * scale >= 44 && (b - t) * scale >= 36, `${id} at ${w} by ${h}`);
+      for (const other of SPOTS.slice(0, SPOTS.indexOf(id))) { // pointing at one is never pointing at another as well
+        const [L, T, R, B] = boxes[other];
+        assert.ok(l >= R || L >= r || t >= B || T >= b, `${id} and ${other} at ${w} by ${h}`);
+      }
     }
   }
 });

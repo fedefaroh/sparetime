@@ -12,8 +12,9 @@ const SIDES = ["In your hands", "On your belt"];
 /**
  * The shed: the guns on the wall, and on the bench the one for your hands and the one for your belt, with something fitted to each. The slate has what the
  * one you're looking at does. `place` is where you're going, and `go` what the main switch says.
+ * `onTry` goes out to the yard with them, and `back` is what the way out says.
  */
-export default function GunWall({ kit, place, go, onKit, onGo, onBack }) {
+export default function GunWall({ kit, place, go, back = "Back", onKit, onGo, onTry, onBack }) {
   const { w, h, tall, short } = useYard();
   const roomRef = useRef(null);
   const canvasRef = useRef(null);
@@ -96,7 +97,7 @@ export default function GunWall({ kit, place, go, onKit, onGo, onBack }) {
         </div>
       </div>
       <Cabinet className="st-dark-bar st-shed-bar">
-        <div className="st-dark-bar-ways"><Fuse label="Back" onClick={onBack} /></div>
+        <div className="st-dark-bar-ways"><Fuse label={back} onClick={onBack} />{onTry ? <Fuse label={tall || short ? "Try them" : "Try them out"} onClick={onTry} /> : null}</div>
         <div className="st-shed-fits">
           <FuseRow label={`Fitted to the ${GUNS[kind].name.toLowerCase()}`} quiet={short} options={fitsFor(kind)} value={fit} onChange={(id) => onKit(kit.map((one, i) => (i === side ? { ...one, fit: id } : one)))} />
         </div>

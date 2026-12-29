@@ -4,6 +4,7 @@ import Front from "@/components/sparetime/blackout/Front";
 import Night, { newNight } from "@/components/sparetime/blackout/Night";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { BLACKOUT_KEY, blackoutText, forgetNight, keptNight, parseBlackout, withDead, withLast, withLights, withMorning } from "@/lib/blackout-saved";
+import { createYard } from "@/lib/blackout-yard";
 import { readStoredString, writeStoredString } from "@/lib/storage";
 
 /** Blackout: one winter night with the valley's power off, and somebody with a torch going out to put it back on. */
@@ -15,6 +16,7 @@ export default function BlackoutProgram() {
     return kept && { ...kept, stopped: true };
   });
   const [from, setFrom] = useState(undefined); // where you've come back from: nothing if you haven't been, and null if it's done with
+  const [shed, setShed] = useState(false); // whether it was the yard you came back from
   const [unkept, setUnkept] = useState(false); // the browser wouldn't save the last thing
   const latest = useRef(all);
   const save = (next) => {
@@ -41,13 +43,14 @@ export default function BlackoutProgram() {
           onSet={set}
           onDone={(mode, place) => save(mode === "everybody" ? withLast(latest.current) : mode === "dead" ? withDead(latest.current) : mode === "morning" ? withMorning(latest.current) : withLights(latest.current, place))}
           onFront={(done) => {
-            setFrom(done ? null : night.mode === "night" ? night.w.place.id : night.mode);
+            setFrom(done ? null : night.w.yard ? night.w.going : night.mode === "night" ? night.w.place.id : night.mode);
+            setShed(Boolean(night.w.yard));
             setNight(null);
           }}
           onLeave={closeProgram}
         />
       ) : (
-        <Front from={from} opening={from === undefined} all={all} onSet={set} onStart={(mode, place) => setNight({ w: newNight(mode, latest.current, place, latest.current.lit), mode, stopped: false })} onLeave={closeProgram} />
+        <Front from={from} opening={from === undefined} shed={shed} all={all} onSet={set} onStart={(mode, place) => setNight({ w: newNight(mode, latest.current, place, latest.current.lit), mode, stopped: false })} onTry={(going) => setNight({ w: createYard({ kit: latest.current.kit, going }), mode: "yard", stopped: false })} onLeave={closeProgram} />
       )}
     </Dark>
   );

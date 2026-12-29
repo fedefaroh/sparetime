@@ -210,8 +210,9 @@ function shove(w, who, near, loud) {
 }
 /** The places there are, by name. */
 export const MAPS = { street: STREET, orchard: ORCHARD, hotel: HOTEL, airfield: AIRFIELD, forest: FOREST, mast: HILL };
+/** `place` is the name of one of those, or a place that isn't on the way to anywhere. */
 export function createNight({ random = Math.random, hard = "fair", place: id = "street", before = [], kit = [{ kind: "rifle" }, { kind: "pistol" }] } = {}) {
-  const place = MAPS[id], { START, LOOSE, LAMPS, job } = place, wits = job ? WITS[hard] : null;
+  const place = MAPS[id] ?? id, { START, LOOSE, LAMPS, job } = place, wits = job ? WITS[hard] : null;
   const CREW = job ? [...place.CREW, ...job.more.filter((e) => (e.from ?? 0) <= wits.watch)] : place.CREW;
   visit(place);
   return {

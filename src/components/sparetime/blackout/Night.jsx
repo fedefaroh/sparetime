@@ -4,6 +4,7 @@ import Controls from "@/components/sparetime/blackout/Controls";
 import FuseBoard from "@/components/sparetime/blackout/FuseBoard";
 import GunMark from "@/components/sparetime/blackout/GunMark";
 import GunWall from "@/components/sparetime/blackout/GunWall";
+import ShotNote from "@/components/sparetime/blackout/ShotNote";
 import Thumbs from "@/components/sparetime/blackout/Thumbs";
 import { useNightHands } from "@/components/sparetime/blackout/useNightHands";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
@@ -14,7 +15,7 @@ import { createEverybody } from "@/lib/blackout-everybody";
 import { DARK, again, arm, clamp, createMorning, createNight, step } from "@/lib/blackout-rules";
 import { keepNight } from "@/lib/blackout-saved";
 import { blackoutSound, quietBlackout } from "@/lib/blackout-sound";
-import { LESSONS, LIGHT, aboutOf, freshOf, goalsOf, gunsOf, lessonsOf, lightOf, nearOf, saidOf, stoppedWords, taskOf } from "@/lib/blackout-words";
+import { LESSONS, LIGHT, aboutOf, freshOf, goalsOf, gunsOf, lessonsOf, lightOf, nearOf, saidOf, YARD_LESSONS, stoppedWords, taskOf } from "@/lib/blackout-words";
 
 const RATE = 120; // steps a second
 export const newNight = (mode, { hard, kit }, place, before) => (mode === "dead" ? createDead({ hard, kit }) : mode === "everybody" ? createEverybody({ hard, kit }) : mode === "morning" ? createMorning({ hard, kit }) : createNight({ hard, place, before, kit }));
@@ -45,6 +46,7 @@ const wordsOf = (w, lesson, touching) => ({
   about: aboutOf(w),
   said: saidOf(w),
   lesson: w.back ? "" : lessonsOf(w)[lesson]?.[touching ? "thumbs" : "keys"] ?? "",
+  note: w.yard?.note ?? null,
   crouch: w.crouch,
   over: Boolean(w.back),
   ...gunsOf(w),
@@ -57,7 +59,7 @@ function endOf(w) {
 }
 
 /**
- * One night, `first`, from wherever it was left. `mode` is "night" or "morning". `onDone` is told the moment the lights are
+ * One night, `first`, from wherever it was left. `mode` is "night", "morning", "dead", "everybody", or "yard" for the practice yard. `onDone` is told the moment the lights are
  * back or the morning's come, `onSet` saves how you like it, `onFront` goes back to the valley and `onLeave` goes home. It opens stopped when `stopped` says so.
  */
 export default function Night({ first, mode, all, stopped, onSet, onDone, onFront, onLeave }) {
@@ -70,7 +72,7 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
   const crossRef = useRef(null);
   const markRef = useRef(null);
   const fromRef = useRef(null);
-  const learnt = useRef({ at: (mode === "dead" ? all.dead : mode === "everybody" ? all.last : all.knows) ? LESSONS.length : 0, did: new Set() });
+  const learnt = useRef({ at: mode === "yard" ? (all.knows ? YARD_LESSONS.length - 1 : 0) : (mode === "dead" ? all.dead : mode === "everybody" ? all.last : all.knows) ? LESSONS.length : 0, did: new Set() });
   const [ready, setReady] = useState("no"); // "no", "yes", or "never" when the browser won't draw it
   const [shown, setShown] = useState(stopped ? "paused" : "play"); // "play", "paused", "down", "lost" or "done"
   const [round, setRound] = useState(0); // the picture's made again after the browser takes it away
@@ -103,6 +105,12 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
     again(night.current);
     if (Array.isArray(kit)) arm(night.current, kit);
     begin();
+  };
+  /** Back out to the yard, with whatever's been chosen. */
+  const carryOut = () => {
+    arm(night.current, all.kit);
+    setPage(null);
+    go();
   };
   // The job shows for a while whenever it changes or you ask, and the gun's name whenever that does.
   const telling = useBriefly(`${words.dark ? "dark" : mode === "morning" ? "" : words.fresh} ${told} ${playing}`, 6000);
@@ -172,7 +180,7 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
 
   const latest = useRef({});
   useEffect(() => {
-    latest.current = { stop, pause, onDone, onSet, knows: all.knows, touching };
+    latest.current = { stop, pause, wall: () => { stop("paused"); setPage("guns"); }, onDone, onSet, knows: all.knows, touching };
   });
   useEffect(() => {
     if (!playing) return undefined;
@@ -211,6 +219,7 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
         blackoutSound(event, w);
         if (event.type === "hit" || event.type === "down") marked = { at: w.time, long: event.type === "down" ? 0.32 : 0.14 };
       }
+      const wall = w.events.some((event) => event.type === "rack");
       w.events.length = 0;
       while (lessonsOf(w)[learning.at]?.done(w, learning.did)) learning.at += 1;
       if (!w.game && learning.at === LESSONS.length && !latest.current.knows) {
@@ -228,6 +237,7 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
       }
       const end = endOf(w);
       if (end) latest.current.stop(end);
+      else if (wall) latest.current.wall();
       else frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
@@ -261,13 +271,14 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
 
   const [page, setPage] = useState(null); // "controls" or "guns", over a stopped night
   const paused = shown === "paused";
-  useEscape(page ? () => setPage(null) : paused ? go : shown === "play" ? pause : undefined);
+  useEscape(first.yard && page === "guns" ? carryOut : page ? () => setPage(null) : paused ? go : shown === "play" ? pause : undefined);
   const valley = { label: "Back to the valley", onClick: () => onFront(shown === "done") };
   const home = { label: "Home", onClick: onLeave };
+  const shed = { label: "To the shed", onClick: () => onFront(false) };
   const guns = { label: "Change guns", onClick: () => setPage("guns") };
   const screen = !touching && document.fullscreenEnabled ? [{ label: filled ? "Leave full screen" : "Fill the screen", onClick: fill }] : [];
   const actions = {
-    paused: [{ label: "Carry on", onClick: go }, { label: "How to Play", onClick: () => setPage("controls") }, { label: "Start again", onClick: afresh }, ...screen, valley, home],
+    paused: first.yard ? [{ label: "Carry on", onClick: go }, guns, { label: "How to Play", onClick: () => setPage("controls") }, ...screen, shed, home] : [{ label: "Carry on", onClick: go }, { label: "How to Play", onClick: () => setPage("controls") }, { label: "Start again", onClick: afresh }, ...screen, valley, home],
     down: first.all ? [{ label: "Go again", onClick: afresh }, guns, valley] : [{ label: "Get up", onClick: getUp }, guns, { label: "Start again", onClick: afresh }, valley],
     lost: [{ label: "Try again", onClick: afresh }, guns, valley],
     done: mode === "everybody" ? [{ label: "Go again", onClick: afresh }, guns, valley, home] : [valley, { label: mode !== "night" ? "Another night" : "Play it again", onClick: afresh }, guns, home],
@@ -280,7 +291,7 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
         <div ref={hostRef} className="st-blackout-picture" />
         <div aria-hidden="true" className="st-blackout-hud" hidden={ready !== "yes" || !playing}>
           <canvas ref={compassRef} width={COMPASS_WIDE} height={COMPASS_HIGH} className="st-blackout-compass" data-over={words.over ? "true" : undefined} />
-          <p className="st-blackout-task" data-on={words.task && (telling || urgent) ? "true" : undefined}>{words.task}</p>
+          <p className="st-blackout-task" data-on={words.task && !words.note && (telling || urgent) ? "true" : undefined}>{words.task}</p>
           <div ref={crossRef} className="st-blackout-cross"><i /><i /><i /><i /></div>
           <div ref={markRef} className="st-blackout-mark" />
           <svg ref={fromRef} viewBox="-50 -50 100 100" className="st-blackout-from">{[0, 1, 2].map((i) => <g key={i}><path d={CURVE} /><path d={CURVE} /></g>)}</svg>
@@ -292,7 +303,7 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
           {words.over ? null : (
             <>
               {words.about && first.all ? <p className="st-blackout-light st-blackout-about st-blackout-others"><b>{words.about}</b></p> : null}
-              {words.about && !first.all ? <p className="st-blackout-light st-blackout-about">{words.about.split(", ").map((part) => <b key={part}>{part}</b>)}</p> : <p className="st-blackout-light" data-light={words.light}><i /><i /><i /><span>{LIGHT[words.light]}</span></p>}
+              {words.about && !first.all ? <p className="st-blackout-light st-blackout-about">{words.about.split(", ").map((part) => <b key={part}>{part}</b>)}</p> : first.yard ? <ShotNote note={words.note} /> : <p className="st-blackout-light" data-light={words.light}><i /><i /><i /><span>{LIGHT[words.light]}</span></p>}
               <div className="st-blackout-gun">
                 <p className="st-blackout-name" data-on={naming && !words.near ? "true" : undefined}>{words.name}</p>
                 <p className="st-blackout-carried">
@@ -324,7 +335,7 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
         <Controls all={all} mode={mode} over onSet={onSet} onBack={() => setPage(null)} />
       ) : page === "guns" ? (
         <div className="st-blackout-wall">
-          <GunWall kit={all.kit} go={shown === "down" && !first.all ? "Get up" : "Start again"} onKit={(kit) => onSet({ kit })} onGo={() => { setPage(null); if (shown === "down" && !first.all) getUp(all.kit); else afresh(); }} onBack={() => setPage(null)} />
+          {first.yard ? <GunWall kit={all.kit} go="Try them" back="Leave the yard" onKit={(kit) => onSet({ kit })} onGo={carryOut} onBack={() => onFront(false)} /> : <GunWall kit={all.kit} go={shown === "down" && !first.all ? "Get up" : "Start again"} onKit={(kit) => onSet({ kit })} onGo={() => { setPage(null); if (shown === "down" && !first.all) getUp(all.kit); else afresh(); }} onBack={() => setPage(null)} />}
         </div>
       ) : (
         <FuseBoard title={title} over actions={actions[shown]}>
@@ -332,7 +343,7 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
           {paused && words.task ? <p className="st-blackout-job">{words.task}</p> : null}
         </FuseBoard>
       )}
-      <p role="status" className="sr-only">{playing ? words.near || words.task : ""}</p>
+      <p role="status" className="sr-only">{playing ? (words.note && !words.near ? `${words.note.title}. ${words.note.line}` : words.near || words.task) : ""}</p>
     </div>
   );
 }
