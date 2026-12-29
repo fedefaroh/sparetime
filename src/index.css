@@ -2049,7 +2049,7 @@ button.st-score-row:hover { background: var(--st-hover); }
   .st-cup-talk span { font-size: 17px; }
   .st-cup-board { grid-template-columns: 1.6fr 1fr 1fr; }
 }
-/* Penalties: the way back to the ground takes a line above Last Kick's picture. */
+/* Penalties: the way back to the ground takes a line above the picture. */
 [data-window-wide="true"] .st-sport-penalties .st-kick-stage { max-width: min(75%, calc((100dvh - 14.5rem) * 1.1)); }
 @container (min-width: 27rem) {
   .st-sport-play { display: grid; flex-basis: 9.5rem; grid-template-columns: clamp(2.875rem, 11cqw, 4.75rem) minmax(0, 1fr); align-items: center; gap: 0 0.25rem; text-align: left; }

@@ -30,7 +30,6 @@ export const PROGRAM_CLASSES = Object.freeze({
   mothlight: PROGRAM_CLASS.RESTRICTED,
   "photo-booth": PROGRAM_CLASS.RESTRICTED,
   "pattern-maker": PROGRAM_CLASS.RESTRICTED,
-  "last-kick": PROGRAM_CLASS.RESTRICTED,
   "window-test": PROGRAM_CLASS.DEVELOPMENT,
 });
 

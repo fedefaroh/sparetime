@@ -13,13 +13,13 @@ import { CHESS_KEY, newGame, play, resign, saveText } from "../src/lib/chess-log
 import { NOTES_KEY } from "../src/lib/notes-store.js";
 import { MOTHLIGHT_RECORDS_KEY } from "../src/lib/mothlight-records.js";
 import { NIGHTS } from "../src/lib/mothlight-nights.js";
-import { LASTKICK_RECORDS_KEY } from "../src/lib/lastkick-records.js";
+import { PENALTIES_KEY } from "../src/lib/penalties-records.js";
 import { SIGNAL_LOG_KEY, logText, EMPTY_LOG } from "../src/lib/signal-log.js";
 import * as ttt from "../src/lib/ttt-logic.js";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const ids = (list) => list.map((program) => program.id);
-const EVERYTHING = libraryPrograms({ installed: new Set(["signal-room", "mothlight", "photo-booth", "pattern-maker", "last-kick", "falcon", "hangman", "dice", "chess", "roundhouse", "exchange"]) });
+const EVERYTHING = libraryPrograms({ installed: new Set(["signal-room", "mothlight", "photo-booth", "pattern-maker", "falcon", "hangman", "dice", "chess", "roundhouse", "exchange"]) });
 const SIZES = [[1068, 700], [2300, 1300], [768, 430], [375, 340], [320, 240], [420, 280]];
 
 // ---------- The view ----------
@@ -106,7 +106,7 @@ test("home: each saved thing gives its own line", () => {
   assert.equal(only(NOTES_KEY, notes([{ ...note, body: " " }])), null);
   assert.equal(only(MOTHLIGHT_RECORDS_KEY, flights(2)).program.id, "mothlight");
   assert.equal(only(MOTHLIGHT_RECORDS_KEY, flights(NIGHTS.length)), null, "every night finished");
-  assert.equal(only(LASTKICK_RECORDS_KEY, JSON.stringify({ version: 1, balls: { yard: 3 } })).line, "The wet field is next in Last Kick.");
+  assert.equal(whatIsWaiting("evening", [{ id: "sports-ground" }], saved({ [PENALTIES_KEY]: JSON.stringify({ version: 1, balls: { yard: 3 } }) })).line, "The wet field is next, for penalties.");
   assert.equal(only(SIGNAL_LOG_KEY, logText({ ...EMPTY_LOG, step: 2 })).line, "The Missing Noon isn’t solved yet in Signal Room.");
   assert.equal(only(ttt.TTT_KEY, ttt.saveText(ttt.play(ttt.newGame("friend"), 4))).program.id, "tic-tac-toe");
   assert.equal(only(ttt.TTT_KEY, ttt.saveText([0, 3, 1, 4, 2].reduce(ttt.play, ttt.newGame("friend")))), null, "a finished round");

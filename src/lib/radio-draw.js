@@ -1,6 +1,6 @@
 // Radio's picture: a small set on a shelf, and past it the place each station comes from,
 // drawn in the fixed artwork palette. `t` counts tenths of a second while it plays.
-import { makePen } from "./lastkick-pen.js";
+import { makePen } from "./pixel-pen.js";
 
 export const CANVAS = { width: 216, height: 112 };
 const SHELF = 92;

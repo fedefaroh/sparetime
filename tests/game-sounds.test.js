@@ -4,8 +4,8 @@ import test from "node:test";
 import { currentPosition, inCheck, newGame, outcome, play } from "../src/lib/chess-logic.js";
 import { airBed, cricketBed } from "../src/lib/game-beds.js";
 import { ballSound, bellSound, bumpSound, chessMoment, chessSound, fightSound, highStreetSound, kickMoment, kickSound, knockSound, lampSound, letterSound, lineSound, mothAir, nightSound, pencilSound, wipeSound, wordSound } from "../src/lib/game-sounds.js";
-import { planShot } from "../src/lib/lastkick-engine.js";
-import { findChapter } from "../src/lib/lastkick-chapters.js";
+import { planShot } from "../src/lib/penalties-engine.js";
+import { findChapter } from "../src/lib/penalties-chapters.js";
 import { createRun, press } from "../src/lib/mothlight-engine.js";
 import { NO_INPUT, createMatch, step } from "../src/lib/roundhouse-engine.js";
 import { ALL_SOUNDS, SOUND_KINDS, VOLUMES, parseSounds } from "../src/lib/sound-settings.js";
@@ -110,7 +110,7 @@ test("sounds never get in the way where there is no audio", () => {
   }
 });
 
-test("Last Kick: the ball is heard meeting what it met", () => {
+test("penalties: the ball is heard meeting what it met", () => {
   const shot = (place, kick) => kickMoment(planShot(findChapter(place), { aim: 0, bend: 0, power: 0.6, clock: 0, ...kick }), place);
   const NOTHING = { post: false, net: false, stop: false, crowd: false };
   assert.deepEqual(shot("yard", {}), { ...NOTHING, net: true });

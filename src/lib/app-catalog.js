@@ -201,7 +201,7 @@ const ENTRIES = [
       "Track is three races against the Mast, the people who run Alder Street radio: hurdles, two laps with a bell for the last, and a relay. You run by yourself, and all of it is about when to spend your breath, which you can see in the cold air. Tuck in behind somebody to save it. Nobody falls and nobody’s out, and the night desk describes it very quietly, because everybody else is running.",
       "The Cup is a week of all five, one an evening, and an evening can wait as long as you like. Press the clubhouse and go in: the kettle’s on, and the other teams’ results come in on the radio and go up on the chalkboard. Everybody plays everybody once, and whoever wins the most evenings has an old enamel mug on their shelf until next time. Losing never puts you out. Each evening leaves its team picture on the wall.",
       "Everybody playing lives in the valley already, and what they’re like there is what they’re like here: Eli never wastes a pass, Vera mends clocks and is never late for a block, and Lou, who drives the fuel lorry, is slow to start and very hard to stop. It gets dark during the first half, and some evenings it rains.",
-      "Penalties are the seven places from Last Kick, from the back yard to one ball under the lights. Anything you’ve done in Last Kick is already done here.",
+      "Penalties follow one player growing up, over seven places: the back yard, a wet field, the older kids’ court, a windy hill, the Sunday ground, a winter away game, and then one ball under the lights. Each has something new to learn, and afterwards you can keep scoring in extra time for as long as it lasts.",
     ],
   },
   {
@@ -264,16 +264,6 @@ const ENTRIES = [
       "Six nights of flying from light to light, each with something new: longer flights, breezes, bats, swaying lanterns and a storm.",
       "Finish the first night to open Until morning, where the lights never end.",
       "Your best flight on each night is saved on this device.",
-    ],
-  },
-  {
-    ...fromPaidCatalog("last-kick"),
-    category: "play",
-    note: "Free",
-    details: [
-      "Follow one player from the back yard to the last kick of the last game, through rain, wind and snow.",
-      "Each place has something new to learn: a defender to wait for, a wall to bend the ball round, a keeper to fool. Then keep scoring in extra time.",
-      "Your progress and best results are saved on this device.",
     ],
   },
   {
@@ -406,7 +396,7 @@ export const BUILT_IN_ID_SET = new Set(APP_STORE_PROGRAMS.filter((program) => pr
 
 /** The App Store's front page, by what someone feels like doing. Every app sits on one shelf. */
 export const SHELVES = [
-  { id: "five", name: "Five minutes", line: "Quick to start, easy to leave.", apps: ["falcon", "dice", "mothlight", "last-kick", "night-drive", "sports-ground"] },
+  { id: "five", name: "Five minutes", line: "Quick to start, easy to leave.", apps: ["falcon", "dice", "mothlight", "night-drive", "sports-ground"] },
   { id: "friend", name: "With a friend", line: "Pull up a chair. They’re good alone, too.", apps: ["high-street", "chess", "tic-tac-toe", "roundhouse", "hangman"] },
   { id: "settle", name: "Settle in", line: "Something to stay with.", apps: ["cards", "blackout", "lamplight", "night-post", "windowsill", "signal-room", "exchange", "internet", "radio", "video"] },
   { id: "make", name: "Make something", line: "Small things, made by you.", apps: ["plot", "pixel-draw", "music-box", "pattern-maker", "photo-booth", "camera"] },
@@ -415,7 +405,7 @@ export const SHELVES = [
 ];
 
 // Today's pick goes round these, a day each.
-const PICKS = ["mothlight", "night-drive", "cards", "chess", "lamplight", "night-post", "signal-room", "last-kick", "pixel-draw", "music-box", "hangman", "windowsill", "radio", "exchange", "roundhouse", "internet", "pattern-maker", "tic-tac-toe", "clock"];
+const PICKS = ["mothlight", "night-drive", "cards", "chess", "lamplight", "night-post", "signal-room", "pixel-draw", "music-box", "hangman", "windowsill", "radio", "exchange", "roundhouse", "internet", "pattern-maker", "tic-tac-toe", "clock"];
 
 /** The app put forward on a day, by the visitor's own calendar, among the ones that can be opened. */
 export function pickFor(date, programs) {

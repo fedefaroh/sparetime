@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CHAPTERS, EXTRA_TIME, LAST, extraKick, findChapter } from "../src/lib/lastkick-chapters.js";
-import { LIVES, ballsLeft, createRun, kick, planShot, setAim, setBend, startCharge, step, windAt } from "../src/lib/lastkick-engine.js";
-import { addRun, isDone, lockedBy, parseRecords, recordLine, recordsText } from "../src/lib/lastkick-records.js";
+import { CHAPTERS, EXTRA_TIME, LAST, extraKick, findChapter } from "../src/lib/penalties-chapters.js";
+import { LIVES, ballsLeft, createRun, kick, planShot, setAim, setBend, startCharge, step, windAt } from "../src/lib/penalties-engine.js";
+import { addRun, isDone, lockedBy, parseRecords, recordLine, recordsText } from "../src/lib/penalties-records.js";
 
 const label = (id, shot) => planShot(findChapter(id), { aim: 0, bend: 0, power: 0.6, clock: 0, ...shot }).label;
 

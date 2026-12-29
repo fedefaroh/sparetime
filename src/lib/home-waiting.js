@@ -7,8 +7,7 @@ import { keyOf } from "./calendar-days.js";
 import { CALENDAR_KEY, notesOn, parseCalendar } from "./calendar-store.js";
 import { CHESS_KEY, currentPosition, outcome, parseChess } from "./chess-logic.js";
 import { HANGMAN_KEY, isUnderWay, parseHangman } from "./hangman-logic.js";
-import { LASTKICK_RECORDS_KEY, isDone, parseRecords as parseKicks } from "./lastkick-records.js";
-import { CHAPTERS } from "./lastkick-chapters.js";
+import { PENALTIES_KEY, nextPlace, parseRecords as parseKicks } from "./penalties-records.js";
 import { MOTHLIGHT_RECORDS_KEY, parseRecords as parseFlights } from "./mothlight-records.js";
 import { NIGHTS } from "./mothlight-nights.js";
 import { NOTES_KEY, isActive, parseNotebook } from "./notes-store.js";
@@ -36,11 +35,9 @@ const waiting = {
     if (done === NIGHTS.length || !NIGHTS.some(({ id }) => records[id].lights)) return null;
     return { line: "The lanterns are still lit in Mothlight.", action: "Carry on" };
   },
-  "last-kick"(read) {
-    const records = parseKicks(read(LASTKICK_RECORDS_KEY));
-    const next = CHAPTERS.find(({ id }) => !isDone(records, id));
-    if (!next || next === CHAPTERS[0]) return null;
-    return { line: `${next.name} is next in Last Kick.`, action: "Carry on" };
+  "sports-ground"(read) {
+    const next = nextPlace(parseKicks(read(PENALTIES_KEY)));
+    return next && { line: `${next.name} is next, for penalties.`, action: "Carry on" };
   },
   "signal-room"(read) {
     const { step } = parseLog(read(SIGNAL_LOG_KEY));
@@ -61,10 +58,10 @@ const waiting = {
 
 // What suits each part of the day comes first.
 const ORDER = {
-  morning: ["calendar", "notes", "chess", "last-kick", "tic-tac-toe", "hangman", "mothlight", "signal-room", "bulletin"],
-  day: ["calendar", "chess", "last-kick", "notes", "tic-tac-toe", "hangman", "mothlight", "signal-room", "bulletin"],
-  evening: ["calendar", "mothlight", "last-kick", "chess", "signal-room", "tic-tac-toe", "hangman", "notes", "bulletin"],
-  night: ["calendar", "signal-room", "mothlight", "notes", "chess", "tic-tac-toe", "hangman", "last-kick", "bulletin"],
+  morning: ["calendar", "notes", "chess", "sports-ground", "tic-tac-toe", "hangman", "mothlight", "signal-room", "bulletin"],
+  day: ["calendar", "chess", "sports-ground", "notes", "tic-tac-toe", "hangman", "mothlight", "signal-room", "bulletin"],
+  evening: ["calendar", "mothlight", "sports-ground", "chess", "signal-room", "tic-tac-toe", "hangman", "notes", "bulletin"],
+  night: ["calendar", "signal-room", "mothlight", "notes", "chess", "tic-tac-toe", "hangman", "sports-ground", "bulletin"],
 };
 
 /**

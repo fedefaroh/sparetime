@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { VIEW_W, aimAt, kick, setBend, startCharge, stepAim } from "@/lib/lastkick-engine";
+import { VIEW_W, aimAt, kick, setBend, startCharge, stepAim } from "@/lib/penalties-engine";
 
 const BENDS = [0, -1, 1];
 const KICKS = ["Space", "KeyS"]; // S is what shoots in every sport at the Sports Ground

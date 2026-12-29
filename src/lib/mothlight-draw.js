@@ -2,7 +2,7 @@ import { GROUND, VIEW_H, VIEW_W, batY, lightY } from "@/lib/mothlight-engine";
 import { NIGHTS, START } from "@/lib/mothlight-nights";
 
 // One art pixel is one course unit. Black and white only, with dithered halos.
-// Game artwork (Mothlight and Last Kick) is fixed: it is the approved light
+// Game artwork (Mothlight and penalties) is fixed: it is the approved light
 // palette and never follows the system appearance (Phase 1E).
 const ARTWORK = { ink: "#12110f", soft: "#55514a", faint: "#8b857a", paper: "#f3efe4", surface: "#fbf8f0" };
 

@@ -29,8 +29,8 @@ import { DICE_KEY, parseDice } from "./dice-logic.js";
 import { normalizeSimulation } from "./exchange-simulation.js";
 import { HANGMAN_KEY, isUnderWay, parseHangman } from "./hangman-logic.js";
 import { INTERNET_KEY, parseInternet } from "./internet-store.js";
-import { LASTKICK_RECORDS_KEY, isDone, parseRecords as parseKicks } from "./lastkick-records.js";
-import { CHAPTERS } from "./lastkick-chapters.js";
+import { PENALTIES_KEY, isDone, parseRecords as parseKicks } from "./penalties-records.js";
+import { CHAPTERS } from "./penalties-chapters.js";
 import { PROGRAM_META, programEntry } from "./machine.js";
 import { MOTHLIGHT_RECORDS_KEY, parseRecords as parseFlights } from "./mothlight-records.js";
 import { NIGHTS } from "./mothlight-nights.js";
@@ -160,7 +160,9 @@ const LINES = {
   },
   "sports-ground"(read) {
     const matches = matchesPlayed(parseSports(read(SPORTS_GROUND_KEY)));
-    return matches ? `${some(matches, "match", "matches")} played` : "";
+    const kicks = parseKicks(read(PENALTIES_KEY));
+    const places = CHAPTERS.filter(({ id }) => isDone(kicks, id)).length;
+    return both(matches > 0 && `${some(matches, "match", "matches")} played`, places > 0 && `${some(places, "place", "places")} finished in penalties`) || (kicks.extra ? "Your best in extra time" : "");
   },
   windowsill(read) {
     const { pots, pressed, given } = parseSill(read(WINDOWSILL_KEY));
@@ -196,12 +198,6 @@ const LINES = {
     const finished = NIGHTS.filter(({ id }) => records[id].finished).length;
     if (finished) return `${some(finished, "night", "nights")} finished`;
     return Object.values(records).some(({ lights }) => lights > 0) ? "Your best flights" : "";
-  },
-  "last-kick"(read) {
-    const records = parseKicks(read(LASTKICK_RECORDS_KEY));
-    const finished = CHAPTERS.filter(({ id }) => isDone(records, id)).length;
-    if (finished) return `${some(finished, "place", "places")} finished`;
-    return records.extra ? "Your best in extra time" : "";
   },
   "signal-room"(read) {
     const { step } = parseLog(read(SIGNAL_LOG_KEY));

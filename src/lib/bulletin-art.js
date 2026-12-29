@@ -1,6 +1,6 @@
 // Bulletin's pictures, drawn in the fixed artwork palette. `t` counts tenths of a second
 // while one is alive; at 0 every picture is whole and still. No React.
-import { makePen } from "./lastkick-pen.js";
+import { makePen } from "./pixel-pen.js";
 
 export const PICTURE = 48;
 export const BOARD = { width: 320, height: 88 };

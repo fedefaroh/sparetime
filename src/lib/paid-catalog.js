@@ -34,13 +34,6 @@ export const PAID_PROGRAMS = [
     icon: "/icons/pattern-maker.svg",
     blurb: "Draw one tile and turn it into a repeating pattern.",
   },
-  {
-    id: "last-kick",
-    name: "Last Kick",
-    priceCents: 50,
-    icon: "/icons/last-kick.svg",
-    blurb: "One ball, seven places, and one last penalty.",
-  },
 ];
 
 export const PAID_IDS = PAID_PROGRAMS.map((program) => program.id);

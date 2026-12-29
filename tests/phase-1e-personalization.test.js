@@ -23,11 +23,11 @@ import { libraryPrograms } from "../src/lib/machine.js";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const ids = (list) => list.map((program) => program.id);
-const ALL_PAID = new Set(["signal-room", "mothlight", "photo-booth", "pattern-maker", "last-kick"]);
+const ALL_PAID = new Set(["signal-room", "mothlight", "photo-booth", "pattern-maker"]);
 const APPROVED = [
   "notes", "calendar", "clock", "calculator", "internet", "exchange",
   "camera", "pixel-draw", "photo-booth", "pattern-maker", "music-box",
-    "tic-tac-toe", "mothlight", "falcon", "hangman", "dice", "cards", "lamplight", "night-post", "windowsill", "night-drive", "high-street", "blackout", "plot", "sports-ground", "chess", "roundhouse", "last-kick", "signal-room",
+    "tic-tac-toe", "mothlight", "falcon", "hangman", "dice", "cards", "lamplight", "night-post", "windowsill", "night-drive", "high-street", "blackout", "plot", "sports-ground", "chess", "roundhouse", "signal-room",
     "radio", "video", "bulletin", "more-programs", "settings",
 ];
 

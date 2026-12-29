@@ -1,5 +1,5 @@
 // The floor of the exchange: the big board, the clerk on his ladder, the rail and the bell.
-import { makePen } from "./lastkick-pen.js";
+import { makePen } from "./pixel-pen.js";
 
 export const FLOOR = { width: 240, height: 72 };
 const RING = 2600; // ms the bell swings for

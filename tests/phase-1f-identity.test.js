@@ -40,7 +40,7 @@ function sourceFiles(dir) {
   return out.map((full) => ({ full, text: readFileSync(full, "utf8") }));
 }
 
-const ALL_PAID = new Set(["signal-room", "mothlight", "photo-booth", "pattern-maker", "last-kick"]);
+const ALL_PAID = new Set(["signal-room", "mothlight", "photo-booth", "pattern-maker"]);
 const ids = (list) => list.map((p) => p.id);
 
 // ---------- Palette and appearance ----------
@@ -120,7 +120,7 @@ test("1F library: order, access filtering and identifiers are unchanged", () => 
   assert.deepEqual(ids(orderPrograms(libraryPrograms(), custom)).slice(0, 3), ["settings", "radio", "notes"]);
   const guest = ids(orderPrograms(libraryPrograms(), ["mothlight", "notes"]));
   assert.ok(!guest.includes("mothlight"), "order never reveals a program");
-  assert.equal(ids(libraryPrograms({ owned: ALL_PAID, testAccess: true })).length, 16);
+  assert.equal(ids(libraryPrograms({ owned: ALL_PAID, testAccess: true })).length, 15);
   assert.equal(PROGRAM_ORDER_KEY, "sparetime.program-order");
 });
 

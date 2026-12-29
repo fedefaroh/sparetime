@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { kick, setAim, startCharge } from "../src/lib/lastkick-engine.js";
+import { kick, setAim, startCharge } from "../src/lib/penalties-engine.js";
 import { Light } from "../src/lib/night-drive-light.js";
 import { HIGH, chalkingAt, coat, drawRoom, radioFace, small } from "../src/lib/sports-ground-clubhouse.js";
 import { NIGHTS, TEAMS, chances, createCup, createWeek, cupLine, finish, leaders, marks, nightOf, putAway, scoreOf, settle, startWeek, waitingFor } from "../src/lib/sports-ground-cup.js";

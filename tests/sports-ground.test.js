@@ -3,7 +3,10 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { courseMoment, courtMoment, fieldMoment, pitchMoment, trackMoment } from "../src/lib/game-sounds.js";
 import { Light } from "../src/lib/night-drive-light.js";
+import { cleanShare } from "../src/lib/bulletin.js";
+import { PENALTIES_KEY, nextPlace, parseRecords } from "../src/lib/penalties-records.js";
 import { SAVED_DATA } from "../src/lib/saved-data.js";
+import { savedWork } from "../src/lib/saved-work.js";
 import { HOOP, jumping } from "../src/lib/sports-ground-basketball.js";
 import * as course from "../src/lib/sports-ground-course.js";
 import * as court from "../src/lib/sports-ground-court.js";
@@ -543,7 +546,7 @@ test("results are saved for each sport and level, and damage is put right", () =
   assert.equal(before.levels.soccer, "hard");
   assert.equal(resultLine(before, "soccer", "hard"), "Won 2, lost 1.");
   for (const raw of ["", "{", "[]", "null", '{"version":1,"level":"toString","levels":{"basketball":7},"soccer":{"gentle":{"won":-3,"lost":"x"}}}', '{"version":9,"level":"hard"}']) assert.deepEqual(parseSports(raw), parseSports(null), raw);
-  assert.deepEqual(SAVED_DATA["sports-ground"].keys, [SPORTS_GROUND_KEY]);
+  assert.deepEqual(SAVED_DATA["sports-ground"].keys, [SPORTS_GROUND_KEY, PENALTIES_KEY]);
 });
 
 test("the picture is the menu: the pitch, its goal, the court, the field, the golf course, the track and the clubhouse can be pressed, and nothing else can", () => {
@@ -618,12 +621,23 @@ test("each moment makes one sound, the most important", () => {
   assert.equal(pitchMoment([{ what: "over", who: null }]), "end");
 });
 
-test("penalties are Last Kick's, sharing what's been done, with the ground's keys", () => {
-  const places = read("src/components/sparetime/lastkick/Places.jsx");
-  assert.match(places, /LASTKICK_RECORDS_KEY/);
-  for (const program of ["LastKickProgram", "SportsGroundProgram"]) assert.match(read(`src/components/sparetime/programs/${program}.jsx`), /<Places \/>/);
-  const keys = read("src/components/sparetime/lastkick/useKickKeys.js");
-  for (const file of ["lastkick/Match", "sportsground/Shootout"]) assert.match(read(`src/components/sparetime/${file}.jsx`), /useKickKeys\(/);
+test("penalties keep what was done when they were an app of their own, and use the ground's keys", () => {
+  const places = read("src/components/sparetime/penalties/Places.jsx");
+  assert.match(places, /PENALTIES_KEY/);
+  assert.equal(PENALTIES_KEY, "sparetime.lastkick.records");
+  assert.match(read("src/components/sparetime/programs/SportsGroundProgram.jsx"), /<Places \/>/);
+  const keys = read("src/components/sparetime/penalties/useKickKeys.js");
+  for (const file of ["penalties/Match", "sportsground/Shootout"]) assert.match(read(`src/components/sparetime/${file}.jsx`), /useKickKeys\(/);
   assert.match(keys, /"Space", "KeyS"/);
   assert.match(keys, /"KeyP"/);
+});
+
+test("everything done in Last Kick is still there, in The Sports Ground", () => {
+  const done = JSON.stringify({ version: 1, balls: { yard: 3, field: 2 }, scored: 0, missed: 0, extra: 4 });
+  const work = savedWork((key) => (key === PENALTIES_KEY ? done : null));
+  assert.deepEqual(work.map(({ program, line: said }) => [program.id, said]), [["sports-ground", "2 places finished in penalties"]]);
+  assert.ok(SAVED_DATA["sports-ground"].keys.includes(PENALTIES_KEY), "backed up and reset with it");
+  assert.equal(nextPlace(parseRecords(done)).name, "The pickup court");
+  assert.equal(nextPlace(parseRecords(null)), null);
+  assert.equal(cleanShare({ kind: "result", id: "last-kick", title: "Finished The back yard" }).id, "sports-ground", "an old pin still says where it came from");
 });

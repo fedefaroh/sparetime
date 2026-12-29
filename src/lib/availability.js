@@ -52,7 +52,6 @@ export const PROGRAM_AVAILABILITY = Object.freeze({
   mothlight: FREE_RELEASE,
   "photo-booth": FREE_RELEASE,
   "pattern-maker": FREE_RELEASE,
-  "last-kick": FREE_RELEASE,
   // Complete and free. The Third Channel article opens it without installing.
   "signal-room": Object.freeze({ ...FREE_RELEASE, opensUninstalled: true }),
   // Being built: only the previews have it, and online only the owner’s account does (bulletin.server.js).

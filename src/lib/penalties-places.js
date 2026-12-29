@@ -1,4 +1,4 @@
-// The seven places in Last Kick. `still` is drawn once and kept; `moving` is
+// The seven places penalties are taken in. `still` is drawn once and kept; `moving` is
 // drawn every frame at time t. The ground starts at HORIZON; the goal line is at 76.
 export const W = 220;
 export const H = 200;
