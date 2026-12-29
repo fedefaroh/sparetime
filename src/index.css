@@ -1338,7 +1338,6 @@ button.st-score-row:hover { background: var(--st-hover); }
 /* The App Store: the shop front keeps its own grays, and under it is one plain list, two across where there's room. */
 .st-shop { position: relative; overflow: hidden; border-radius: var(--st-radius-lg); background: #171717; }
 .st-shop canvas { display: block; image-rendering: pixelated; }
-.st-shop-sign { position: absolute; inset: 0 0 auto; display: flex; align-items: center; justify-content: center; color: #f7f7f7; font-family: var(--font-display); font-size: 1.75rem; font-stretch: 140%; font-variant-ligatures: none; font-weight: 800; line-height: 1; }
 .st-shop-item { position: absolute; }
 .st-shop-item img { display: block; width: 100%; height: 100%; image-rendering: pixelated; transition: transform 0.16s ease-out; }
 .st-shop-item:is(:hover, :focus-visible) img { transform: translateY(-6px); }
