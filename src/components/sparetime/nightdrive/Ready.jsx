@@ -31,6 +31,10 @@ export default function Ready({ title, picture, cells, open, onOpen, right = nul
           <h2 className="min-w-0 text-center text-[15px] font-semibold">{title}</h2>
           <div className="flex min-w-0 items-center justify-end gap-2.5">{right}</div>
         </div>
+        <div className="st-night-ready-intro">
+          <p className="st-night-kicker">NIGHT DRIVE / {title.toUpperCase()}</p>
+          <p>{title === "Just Drive" ? "Choose the shape of the night, then set off when it feels right." : "A small delivery route before morning. Take the road as it comes."}</p>
+        </div>
         <Picture {...picture} className="st-night-ready-picture" />
         <div className="st-night-cells">
           {cells.map(([id, label, now]) => (
