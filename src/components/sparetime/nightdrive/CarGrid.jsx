@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
+import { useDrawnSize } from "@/components/sparetime/room/RoomScale";
 import { CAR_LIST } from "@/lib/night-drive";
 import { Light } from "@/lib/night-drive-light";
 import { drawSide } from "@/lib/night-drive-parked";
 
-const [WIDTH, HEIGHT] = [100, 44];
+const USUAL = [100, 44];
 const MARKS = 5;
 // What to compare, from the least of it any car here has to the most.
 const MEASURES = [["Speed", (car) => (car.power / car.drag) ** (1 / 3)], ["Pull", (car) => car.pull], ["Grip", (car) => car.grip], ["Brakes", (car) => car.brakes], ["Off the dry", (car) => car.wet + car.rough]]
@@ -12,12 +13,13 @@ const MEASURES = [["Speed", (car) => (car.power / car.drag) ** (1 / 3)], ["Pull"
 /** A car side on. */
 export function CarSide({ car }) {
   const ref = useRef(null);
+  const [width, height] = useDrawnSize(ref, USUAL);
   useEffect(() => {
-    const picture = new Light(WIDTH, HEIGHT);
+    const picture = new Light(width, height);
     drawSide(picture, car);
     picture.show(ref.current.getContext("2d"));
-  }, [car]);
-  return <canvas ref={ref} width={WIDTH} height={HEIGHT} aria-hidden="true" className="block w-full rounded-[var(--st-radius)]" style={{ imageRendering: "pixelated" }} />;
+  }, [car, width, height]);
+  return <canvas ref={ref} width={width} height={height} aria-hidden="true" className="block w-full rounded-[var(--st-radius)]" style={{ imageRendering: "pixelated" }} />;
 }
 
 /** A row of cars, one chosen: the six, unless it's given others. A car's `note` goes under its name. */
@@ -31,7 +33,7 @@ export function CarGrid({ label, cars = CAR_LIST, value, onChange }) {
           aria-pressed={car.id === value}
           aria-label={`${car.name}. ${car.kind}${car.note ? `. ${car.note}` : ""}`}
           onClick={() => onChange(car.id)}
-          className={`st-hand min-w-0 rounded-[var(--st-radius-lg)] border p-1.5 ${car.id === value ? "st-on" : "border-[var(--st-border-strong)] bg-[var(--st-surface)] hover:bg-[var(--st-hover)]"}`}
+          className={`st-hand st-night-card min-w-0 rounded-[var(--st-radius-lg)] border p-1.5 ${car.id === value ? "st-on" : "border-[var(--st-border-strong)] bg-[var(--st-surface)] hover:bg-[var(--st-hover)]"}`}
         >
           <CarSide car={car} />
           <span className="mt-1.5 block truncate text-sm font-semibold">{car.name.replace("The ", "")}</span>

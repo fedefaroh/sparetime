@@ -4,6 +4,8 @@ import ClockDock from "@/components/sparetime/ClockDock";
 import RadioDock from "@/components/sparetime/RadioDock";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import CutFilter from "@/components/sparetime/room/CutFilter";
+import { RoomScale } from "@/components/sparetime/room/RoomScale";
+import { useWholeScreen } from "@/components/sparetime/room/WholeScreen";
 import Cut from "@/components/sparetime/home/Cut";
 import { useMinute } from "@/hooks/useMinute";
 import { useOpenFrom } from "@/hooks/useOpenFrom";
@@ -27,14 +29,19 @@ const typing = () => document.activeElement?.matches("input, textarea") === true
  * hour (`planOf(width, height)`, then `draw(plan, part)`), and `children({ plan, place, part })` lays its buttons and words
  * exactly on it. The beam holds the way back and the time, and the bottom rail holds the radio and a timer while either
  * is on, or `says`. `bell` going up rings whatever rings. With reduced motion nothing moves by itself.
+ *
+ * It can also be one screen of a program: `heading` is that screen's name and `goesTo` where its way back leads. `hour` is
+ * for a room that's always in the same light. `onStep(plan)` gives what the way back and
+ * Escape do first, or nothing when they leave.
  */
-export default function Room({ programId, title, planOf, draw, bell = 0, still = false, says, onClose, children }) {
+export default function Room({ programId, title, planOf, draw, bell = 0, still = false, says, heading = title, goesTo = null, hour = null, onStep = null, onClose, children }) {
+  useWholeScreen();
   const { reduceMotion } = useSparetime();
   const saves = useSaves();
   const now = useMinute();
   const router = useRouter();
   const openFrom = useOpenFrom(programId);
-  const part = now ? dayPart(now) : null;
+  const part = now ? hour ?? dayPart(now) : null;
   const [size, setSize] = useState(null);
   const stageRef = useRef(null);
   const artRef = useRef(null);
@@ -89,7 +96,7 @@ export default function Room({ programId, title, planOf, draw, bell = 0, still =
       context.putImageData(image, 0, 0);
     };
     paint();
-    if (quiet) return undefined;
+    if (quiet || room.steady) return undefined;
     const timer = setInterval(() => {
       if (document.hidden) return;
       state.frame += 1;
@@ -110,11 +117,13 @@ export default function Room({ programId, title, planOf, draw, bell = 0, still =
     return () => observer.disconnect();
   }, []);
 
+  const step = (plan && onStep?.(plan)) || null; // what the way back does first
+
   const close = () => {
     const at = performance.now();
-    if (!acceptWindowAction(lastClose.current, at)) return;
+    if (!step && !acceptWindowAction(lastClose.current, at)) return;
     lastClose.current = at;
-    onClose();
+    (step ?? onClose)();
   };
   const place = ({ x, y, w, h }) => ({ position: "absolute", left: x * plan.scale, top: y * plan.scale, width: w * plan.scale, height: h * plan.scale });
   const look = (event) => {
@@ -123,7 +132,7 @@ export default function Room({ programId, title, planOf, draw, bell = 0, still =
     live.current.look = { x: (event.clientX - box.left) / plan.scale, y: (event.clientY - box.top) / plan.scale };
   };
   // Opened from another program, the key goes back to it.
-  const back = room && planClose(router.state.location.state, isRegisteredProgram).origin?.kind === "program" ? "Back" : "Home";
+  const back = goesTo ? "Back" : room && planClose(router.state.location.state, isRegisteredProgram).origin?.kind === "program" ? "Back" : "Home";
   const u = (plan?.scale ?? 2) / 2;
 
   return (
@@ -140,7 +149,7 @@ export default function Room({ programId, title, planOf, draw, bell = 0, still =
       }}
     >
       <CutFilter u={u} />
-      <h1 ref={titleRef} tabIndex={-1} className="sr-only">{title}</h1>
+      <h1 ref={titleRef} tabIndex={-1} className="sr-only">{heading}</h1>
       <div
         className="st-home-room st-own-room"
         data-kind={plan?.kind}
@@ -152,7 +161,7 @@ export default function Room({ programId, title, planOf, draw, bell = 0, still =
         <canvas ref={artRef} aria-hidden="true" style={plan ? { width: plan.w * plan.scale, height: plan.h * plan.scale } : undefined} />
         {room ? (
           <>
-            <button type="button" onClick={close} aria-label={back === "Home" ? `Close ${title}, back to Home` : `Close ${title}, back to where you were`} className="st-hand st-room-back" style={place(room.back)}>
+            <button type="button" onClick={close} aria-label={step ? "Back" : goesTo ? `Back to ${goesTo}` : back === "Home" ? `Close ${title}, back to Home` : `Close ${title}, back to where you were`} className="st-hand st-room-back" style={place(room.back)}>
               {room.back.w < 30 ? <i aria-hidden="true" /> : <Cut>{back}</Cut>}
             </button>
             {room.display ? (
@@ -162,7 +171,7 @@ export default function Room({ programId, title, planOf, draw, bell = 0, still =
                 <b>{shortTime(now)}</b>
               </p>
             ) : <p className="sr-only">{`${weekdayDate(now)}, ${shortTime(now)}`}</p>}
-            {children({ plan, place, room, part })}
+            <RoomScale.Provider value={plan.scale}>{children({ plan, place, room, part })}</RoomScale.Provider>
             <div className="st-room-says st-room-foot" style={place({ x: 7, y: plan.h - PLINTH + 1, w: plan.w - 14, h: PLINTH - 1 })}>
               <RadioDock />
               <ClockDock onOpen={() => openFrom("clock", { focus: null }, { view: "timers" })} rest={<span className="st-room-word">{saves === false ? "This browser isn’t keeping your work" : says}</span>} />

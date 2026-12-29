@@ -1,43 +1,51 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useDrawnSize } from "@/components/sparetime/room/RoomScale";
 import { useSize } from "@/hooks/use-size";
 import { Light } from "@/lib/night-drive-light";
 import { traceOf } from "@/lib/night-drive-maker";
-import { STRIP, drawMap, frameOf, pieceAt, toMap, toPicture } from "@/lib/night-drive-map";
+import { STRIP, clearSpot, drawMap, frameOf, pieceAt, toMap, toOneSide, toPicture } from "@/lib/night-drive-map";
 
-const [WIDTH, HEIGHT] = [176, 99];
+const USUAL = [176, 99];
 
 /** A small map of a road, on its own. */
 export function SmallMap({ plan, className = "border-b border-[var(--st-line)]" }) {
   const ref = useRef(null);
+  const [width, height] = useDrawnSize(ref, USUAL);
   useEffect(() => {
     // The climb along its foot falls off the bottom.
-    const picture = new Light(WIDTH, HEIGHT + STRIP);
+    const picture = new Light(width, height + STRIP);
     drawMap(picture, plan);
     picture.show(ref.current.getContext("2d"));
-  }, [plan]);
-  return <canvas ref={ref} width={WIDTH} height={HEIGHT} aria-hidden="true" className={`block w-full bg-[#0d0d0d] ${className}`} style={{ imageRendering: "pixelated" }} />;
+  }, [plan, width, height]);
+  return <canvas ref={ref} width={width} height={height} aria-hidden="true" className={`block w-full bg-[#0d0d0d] ${className}`} style={{ imageRendering: "pixelated" }} />;
 }
 
 /**
  * The road being made, from above. Pressing a piece picks it, and the ring at the end of the one that's picked can be
- * dragged: `onBend(x, z, done)` says where to, in metres. `words` are what it shows, for anybody who can't see it.
+ * dragged: `onBend(x, z, done)` says where to, in metres. Without `onBend` it's only to look at. `photo` is pinned to it
+ * wherever it hides the least of the road, `print` big ([w, h]) in the map's own pixels, each `scale` CSS pixels. `words` are what it shows, for anybody who can't see it.
  */
-export default function RoadMap({ plan, chosen, thing, close, words, onPick, onBend }) {
+export default function RoadMap({ plan, chosen = null, thing = null, close = false, words, photo, print, scale, onPick = null, onBend = null }) {
   const boxRef = useRef(null);
   const canvasRef = useRef(null);
-  const [held, setHeld] = useState(null); // the map as it was when the ring was picked up, so it keeps still
+  const [held, setHeld] = useState(null); // the map and the photograph as they were when the ring was picked up, so they keep still
   const size = useSize(boxRef);
-  const scale = size ? Math.max(1, Math.round(size.width / 370)) : 1;
   const [width, height] = size ? [Math.max(120, Math.ceil(size.width / scale)), Math.max(100, Math.ceil(size.height / scale))] : [330, 200];
   const picture = useMemo(() => new Light(width, height), [width, height]);
   const trace = useMemo(() => traceOf(plan), [plan]);
   const at = plan.pieces.findIndex(({ id }) => id === chosen);
-  const usual = useMemo(() => frameOf(trace, width, height, close ? at : null), [trace, width, height, close, at]);
-  const frame = held ?? usual;
+  const usual = useMemo(() => {
+    const whole = frameOf(trace, width, height, close && at >= 0 ? at : null);
+    return !close ? toOneSide(trace, whole, width) : whole;
+  }, [trace, width, height, close, at]);
+  const frame = held?.frame ?? usual;
+  const [across, down] = print;
+  const best = useMemo(() => clearSpot(trace, usual, width, height, across, down), [trace, usual, width, height, across, down]);
+  const spot = held?.spot ?? best;
   useEffect(() => {
     const context = canvasRef.current?.getContext("2d");
     if (!context) return;
-    drawMap(picture, plan, { frame, chosen: at, thing });
+    drawMap(picture, plan, { frame, chosen: at < 0 ? null : at, thing });
     picture.show(context);
   }, [picture, plan, frame, at, thing]);
 
@@ -46,10 +54,11 @@ export default function RoadMap({ plan, chosen, thing, close, words, onPick, onB
     return [(event.clientX - left) / scale, (event.clientY - top) / scale];
   };
   const pick = (event) => {
+    if (!onPick) return;
     const found = pieceAt(trace, frame, width, height, ...placeOf(event), 26 / scale);
     if (found !== null) onPick(plan.pieces[found].id);
   };
-  const end = trace.ends[at + 1];
+  const end = trace.ends[at < 0 ? 0 : at + 1];
   const [x, y] = toPicture(frame, width, height)(end.x, end.z).map((part) => part * scale);
   const bend = (event, done) => onBend(...toMap(frame, width, height)(...placeOf(event)), done);
   const letGo = (event) => {
@@ -58,14 +67,19 @@ export default function RoadMap({ plan, chosen, thing, close, words, onPick, onB
     bend(event, true);
   };
   return (
-    <div ref={boxRef} className="st-night-map relative w-full overflow-hidden rounded-[var(--st-radius-lg)] border border-[var(--st-border-strong)] bg-[#0d0d0d]">
-      <canvas ref={canvasRef} width={width} height={height} role="img" aria-label={words} onClick={pick} className="absolute left-0 top-0 cursor-pointer select-none" style={{ width: width * scale, height: height * scale, imageRendering: "pixelated" }} />
-      <div
+    <div ref={boxRef} className="st-night-map">
+      <canvas ref={canvasRef} width={width} height={height} role="img" aria-label={words} onClick={pick} className={`absolute left-0 top-0 select-none ${onPick ? "cursor-pointer" : ""}`} style={{ width: width * scale, height: height * scale, imageRendering: "pixelated" }} />
+      <div aria-hidden="true" className="st-night-pinned" style={{ left: spot[0] * scale, top: spot[1] * scale, width: across * scale, height: down * scale }}>
+        {/* a pin through it */}
+        <svg viewBox="0 0 7 7" shapeRendering="crispEdges"><path fill="#0d0d0d" d="M2 0h3v1h1v1h1v3H6v1H5v1H2V6H1V5H0V2h1V1h1z" /><path fill="#d8d8d8" d="M2 1h3v1h1v3H5v1H2V5H1V2h1z" /><path fill="#fff" d="M2 2h2v1H2z" /></svg>
+        {photo}
+      </div>
+      {onBend ? <div
         aria-hidden="true"
         onPointerDown={(event) => {
           if (event.button) return;
           event.currentTarget.setPointerCapture?.(event.pointerId);
-          setHeld(frame);
+          setHeld({ frame, spot });
         }}
         onPointerMove={(event) => held && bend(event, false)}
         onPointerUp={letGo}
@@ -73,8 +87,8 @@ export default function RoadMap({ plan, chosen, thing, close, words, onPick, onB
         className="absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none items-center justify-center active:cursor-grabbing"
         style={{ left: x, top: y }}
       >
-        <span className="h-4 w-4 rounded-full border border-[#0d0d0d] bg-[#f3f3f3] p-[3px]"><span className="block h-full w-full rounded-full bg-[#0d0d0d]" /></span>
-      </div>
+        <i className="st-night-ring" />
+      </div> : null}
     </div>
   );
 }

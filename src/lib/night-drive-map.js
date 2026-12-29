@@ -25,6 +25,27 @@ export function frameOf({ points }, width, height, about = null) {
 export const toPicture = ({ scale, x, z }, width, height) => (px, pz) => [width / 2 + (px - x) * scale, (height - STRIP) / 2 - (pz - z) * scale];
 export const toMap = ({ scale, x, z }, width, height) => (column, row) => [x + (column - width / 2) / scale, z - (row - (height - STRIP) / 2) / scale];
 
+/** The same map with the road over to the left, where there's room to spare beside it. */
+export function toOneSide({ points }, frame, width) {
+  const across = points.map(({ x }) => x);
+  const spare = (width - (Math.max(...across) - Math.min(...across)) * frame.scale) / 2 - 14;
+  return { ...frame, x: frame.x + Math.max(0, spare) / frame.scale };
+}
+/** Where to pin something `w` by `h` on the map so it hides the least of the road: [left, top], clear of the climb along the foot. */
+export function clearSpot({ points }, frame, width, height, w, h) {
+  const put = toPicture(frame, width, height);
+  const road = points.map(({ x, z }) => put(x, z));
+  const [edge, near] = [8, 7];
+  const [right, low] = [Math.max(edge, width - w - edge), Math.max(edge, height - STRIP - h - edge)];
+  let [best, least] = [[edge, edge], Infinity];
+  for (const down of [1, 0, 0.5, 0.25, 0.75]) for (const over of [0, 1, 0.5, 0.25, 0.75]) {
+    const [left, top] = [edge + (right - edge) * over, edge + (low - edge) * down];
+    const hidden = road.filter(([x, y]) => x > left - near && x < left + w + near && y > top - near && y < top + h + near).length;
+    if (hidden < least) [best, least] = [[left, top], hidden];
+  }
+  return best;
+}
+
 /** Which piece is at a place in the picture, or null: on the map, or on the climb along its foot. */
 export function pieceAt(trace, frame, width, height, column, row, reach = 12) {
   if (row > height - STRIP) return trace.points.findLast(({ at }) => at <= (clamp((column - 4) / (width - 8)) * trace.long))?.piece ?? null;

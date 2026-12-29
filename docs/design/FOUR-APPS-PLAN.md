@@ -60,16 +60,16 @@ This comes from reading the code and opening each app's first screen. Playing ea
 
 ## Night Drive, part two: what the visual pass should change
 
-Found by playing every screen on December 28, 2026. Numbers 1 to 5, 9, 10 and 11 are built. Each of the others is sketched first.
+Found by playing every screen on December 28, 2026. All eleven are built; 6, 7 and 8 were sketched as rooms first.
 
 1. **The road up close.** (Done December 28, 2026.) On a phone held upright the nearest third of the picture is stretched into long blocks, and the car is small above it.
 2. **The figures on the road.** (Done December 28, 2026.) The speed's shadow fills the hole in its 0, so standing still looks like a mark and not a number. The hill line and the speed don't look like they belong to the car.
 3. **Driving.** (Done December 28, 2026.) Time, place and three buttons sit in a strip above the picture, and a line of words below it. The road should have that room.
 4. **Night Shift.** (Done December 28, 2026.) Twelve jobs are a plain table beside a picture. It should look like somebody's worksheet for the night.
 5. **A job on a phone.** (Done December 28, 2026.) The picture is a thin strip, and four boxes and a button are most of the screen.
-6. **Your times.** Only sentences and lines, narrower than every other screen.
-7. **The Road Maker.** It opens as a narrow page of tiles with no picture, where the Garage opens in a real room.
-8. **Just Drive.** The picture shrinks and jumps each time a tray opens. Car, Road, Sky and More are four plain boxes.
+6. **Your times.** (Done December 29, 2026: a logbook on a desk.) Only sentences and lines, narrower than every other screen.
+7. **The Road Maker.** (Done December 29, 2026: a drawing board and its tools.) It opens as a narrow page of tiles with no picture, where the Garage opens in a real room.
+8. **Just Drive.** (Done December 29, 2026, with Night Shift's: a window and the things on its sill.) The picture shrinks and jumps each time a tray opens. Car, Road, Sky and More are four plain boxes.
 9. **The opening screen.** (Done December 28, 2026.) Two strong pictures, with their names typed in a panel underneath.
 10. **Storm.** It looked almost the same as rain. Done December 28, 2026, with every other weather, wider roads and new steering.
 11. **The opening screen when it's narrow.** (Done December 28, 2026.) The Night Shift picture is cropped, and loses its canal and car.

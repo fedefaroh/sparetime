@@ -1,22 +1,10 @@
-import { useLayoutEffect, useRef } from "react";
-import { useLettering } from "@/hooks/useLettering";
-
-const NARROWEST = 62;
+import { useRef } from "react";
+import { useOneWidth } from "@/hooks/useOneWidth";
 
 /** The six things on the shelf. Each opens its part of Settings, and says how it's set when it's pointed at. */
 export default function SettingsShelf({ sections, open, now, plan, place, onOpen, onHint }) {
   const ref = useRef(null);
-  const lettering = useLettering();
-
-  // One width of lettering for all six: whichever the longest needs.
-  useLayoutEffect(() => {
-    const names = [...ref.current.querySelectorAll(".st-cut")];
-    const room = names[0].closest("button").clientWidth - 8 * plan.scale;
-    for (let width = 100; width >= NARROWEST; width -= 2) {
-      for (const name of names) name.style.fontStretch = `${width}%`;
-      if (names.every((name) => name.getBoundingClientRect().width <= room)) break;
-    }
-  }, [plan, lettering]);
+  useOneWidth(ref, plan);
 
   return (
     <nav ref={ref} aria-label="Settings sections">

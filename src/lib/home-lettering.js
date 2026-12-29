@@ -19,11 +19,42 @@ const GLYPHS = {
   g: [[...mirror(bowl), ...Array(5).fill("#####......#####"), ...mirror([...bowl].reverse()), "...........#####", "#####.....######", ".##############.", "..############.."], 0],
   s: [[...smallS, "..###########..", ...turn(smallS)], 0],
 };
+// The rest of the letters the other rooms are named with. The ones that lean are ruled, five wide all the way down.
+const fill = (n, row) => Array(n).fill(row);
+const ruled = (wide, tall, strokes) => Array.from({ length: tall }, (_, j) => {
+  const row = Array(wide).fill(".");
+  for (const [x, long = 5] of strokes(j)) for (let i = 0; i < long; i += 1) if (Math.round(x) + i >= 0 && Math.round(x) + i < wide) row[Math.round(x) + i] = "#";
+  return row.join("");
+});
+const vee = (wide, tall, lean) => ruled(wide, tall, (j) => [[Math.min(6, j * lean)], [wide - 5 - Math.min(6, j * lean)]]);
+const roundO = ["....########....", "..############..", ".######..######.", ".#####....#####."];
+const bowlD = ["#############....", "###############..", "################.", "#####.....######.", "#####......######"];
+Object.assign(GLYPHS, {
+  b: [[...fill(5, "#####..........."), ...bowl, ...fill(5, "#####......#####"), ...[...bowl].reverse()], 5],
+  d: [[...fill(5, "...........#####"), ...mirror(bowl), ...fill(5, "#####......#####"), ...mirror([...bowl].reverse())], 5],
+  f: [["....########", "...#########", "...#########", ...fill(2, "...#####...."), ...fill(3, "############"), ...fill(10, "...#####....")], 5],
+  h: [[...fill(5, "#####..........."), ...GLYPHS.n[0]], 5],
+  k: [ruled(16, 18, (j) => [[0], ...(j > 4 && j < 12 ? [[10.5 - (j - 5) * 1.15, 6]] : []), ...(j > 9 ? [[4 + (j - 10) * 0.95, 6]] : [])]), 5],
+  o: [[...roundO, ...fill(5, "#####......#####"), ...[...roundO].reverse()], 0],
+  u: [turn(GLYPHS.n[0]), 0],
+  v: [vee(17, 13, 0.52), 0],
+  D: [[...bowlD, ...fill(8, "#####.......#####"), ...[...bowlD].reverse()], 5],
+  J: [[...fill(12, ".........#####"), ...fill(2, "#####....#####"), "######..######", ".############.", "..##########..", "....######...."], 5],
+  M: [ruled(23, 18, (j) => [[0], [18], ...(j < 11 ? [[1 + j * 0.8], [17 - j * 0.8]] : [])]), 5],
+  N: [ruled(17, 18, (j) => [[0], [12], [1 + j * 0.59, 6]]), 5],
+  R: [["##############...", "################.", "#################", "#####......######", ...fill(3, "#####.......#####"), "#####......######", "#################", "################.", "##############...", "#####.######.....", "#####..######....", "#####...######...", "#####....######..", "#####.....######.", "#####......######", "#####.......#####"], 5],
+  T: [[...fill(4, "#################"), ...fill(14, "......#####......")], 5],
+  Y: [vee(17, 18, 0.7), 5],
+});
 /** A word as a list of pixels from its top left corner, its width, and its height above the line it stands on. */
-const spell = (word, gap) => {
+export const spell = (word, gap) => {
   const pixels = [];
   let x = 0;
   for (const letter of word) {
+    if (letter === " ") {
+      x += gap < 2 ? 6 : 10;
+      continue;
+    }
     const [rows, above] = GLYPHS[letter];
     rows.forEach((row, j) => [...row].forEach((mark, i) => mark === "#" && pixels.push([x + i, 5 - above + j])));
     x += rows[0].length + gap;

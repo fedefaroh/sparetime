@@ -166,13 +166,13 @@ export default function NightDriveProgram() {
     const trip = createTrip({ mode: "free", road: way.id, car: car ?? now.car, at: tried?.from ?? way.starts[start], time, weather, rules });
     goOut({ mode: "free", trip, sky: { time, weather }, tried });
   };
-  /** Off to do the job you've picked, with your best drive of it beside you if you like. */
-  const setOffOnJob = () => {
-    const now = readShift();
-    const job = findJob(shift.on);
+  /** Off to do the job you've picked, with your best drive of it beside you if you like. From Your times it's `id`, in the car you did it in. */
+  const setOffOnJob = ({ id = null, car = null } = {}) => {
+    const now = id ? saveShift((before) => ({ ...before, on: id })) : readShift();
+    const job = findJob(id ?? shift.on);
     const kept = now.jobs[job.id];
     const beside = shift.beside && bestDrive(kept);
-    const trip = createTrip({ mode: "job", job, car: carFor(job, drives.car), best: kept?.time ? { time: kept.time, splits: kept.times } : null, rivals: beside ? [beside] : [] });
+    const trip = createTrip({ mode: "job", job, car: carFor(job, car ?? (id && kept?.car) ?? drives.car), best: kept?.time ? { time: kept.time, splits: kept.times } : null, rivals: beside ? [beside] : [] });
     goOut({ mode: "job", trip, sky: { time: job.time, weather: job.weather } });
   };
   const toJobs = (id = null) => {
@@ -206,7 +206,7 @@ export default function NightDriveProgram() {
     saveShift((now) => addJob(now, job.id, { good: end.good && !paused, late: end.late, time, times: made.map((each) => each.time), car: drive.car, notes: recorder.notes }));
   };
 
-  const again = () => (mode === "job" ? setOffOnJob() : setOffAlone(at.tried ? at.trip.drive.car : mine, at.tried));
+  const again = () => (mode === "job" ? setOffOnJob({ car: at.trip.drive.car }) : setOffAlone(at.tried ? at.trip.drive.car : mine, at.tried));
   const toRoads = { label: at.tried ? "Back to the Road Maker" : "The Road Maker", onClick: () => setAt({ screen: "roads", back: at.tried }) };
   const toGarage = { label: at.tried ? "Back to the Garage" : "The Garage", onClick: () => openGarage(at.trip?.drive.car.id, at.tried) };
   const change = { label: "Change something", onClick: () => setUp(mode) };
@@ -235,54 +235,75 @@ export default function NightDriveProgram() {
 
   const news = unkept ? <p role="status" className="text-[15px]">This browser isn’t letting Sparetime save. You can still drive, but what you change won’t be here next time.</p> : null;
 
+  // These are rooms, and hold the whole computer. The rest are in the window.
+  if (screen === "times") return <Times drives={drives} attempts={readAttempts()} shift={shift} news={news} onBack={() => toJobs()} onAgain={(id) => setOffOnJob({ id })} />;
+  if (screen === "setup" && mode === "job") {
+    return (
+      <NightShift
+        shift={shift}
+        car={drives.car}
+        picked={Boolean(at.picked)}
+        hasBest={Boolean(best)}
+        hasTimes={doneCount(shift) > 0 || hasTime(drives) || readAttempts().length > 0}
+        news={news}
+        onPick={(id) => toJobs(id)}
+        onCar={(car) => choose({ car })}
+        onBeside={(beside) => saveShift((now) => ({ ...now, beside }))}
+        onTimes={() => setAt({ screen: "times" })}
+        onBack={front}
+        onDrive={() => setOffOnJob()}
+      />
+    );
+  }
+  if (screen === "setup" && mode === "friends") return <WithFriends drives={drives} onChange={choose} onBack={front} onDrive={() => startMatch(drives)} />;
+  if (screen === "setup" && mode === "free") {
+    return (
+      <JustDrive
+        drives={drives}
+        nights={nights}
+        left={left}
+        garage={built}
+        roads={ready}
+        mine={mine}
+        onChange={(part) => {
+          if (part.built) saveBench({ ...bench, on: part.built });
+          choose(part);
+        }}
+        onNights={saveNights}
+        onCarryOn={goOn}
+        onGarage={() => openGarage(bench.on ? null : mine?.id)}
+        onRoads={() => {
+          if (!table.on && drives.own && made.some(({ id }) => id === drives.own.id)) setTable({ ...table, on: drives.own.id });
+          setAt({ screen: "roads" });
+        }}
+        tray={at.tray}
+        news={news}
+        working={{ cars: onBench(bench, garage).some(({ saved }) => !saved), roads: roads.all(table, made).some(({ saved }) => !saved) }}
+        onBack={front}
+        onDrive={() => setOffAlone()}
+      />
+    );
+  }
+  if (screen === "roads") {
+    return (
+      <RoadMaker
+        saved={made}
+        table={table}
+        back={at.back}
+        car={mine ?? drives.car}
+        time={drives.time}
+        weather={drives.weather}
+        onTable={saveTable}
+        onSave={saveRoads}
+        onBack={() => setUp("free", "road")}
+        onDrive={(way, from, tried) => setOffAlone(mine, { ...tried, way, from })}
+      />
+    );
+  }
+
   return (
     <ProgramWindow title="Night Drive" onClose={closeProgram}>
       {screen === "front" ? <Front drives={drives} mine={mine} left={left} news={news} onChoose={(chosen) => (chosen === "job" ? toJobs() : setUp(chosen))} onCarryOn={goOn} /> : null}
-      {screen === "times" ? <Times drives={drives} attempts={readAttempts()} shift={shift} onBack={() => toJobs()} /> : null}
-      {screen === "setup" && mode === "job" ? (
-        <NightShift
-          shift={shift}
-          car={drives.car}
-          picked={Boolean(at.picked)}
-          hasBest={Boolean(best)}
-          hasTimes={doneCount(shift) > 0 || hasTime(drives) || readAttempts().length > 0}
-          news={news}
-          onPick={(id) => toJobs(id)}
-          onList={() => toJobs()}
-          onCar={(car) => choose({ car })}
-          onBeside={(beside) => saveShift((now) => ({ ...now, beside }))}
-          onTimes={() => setAt({ screen: "times" })}
-          onBack={front}
-          onDrive={setOffOnJob}
-        />
-      ) : null}
-      {screen === "setup" && mode === "friends" ? <WithFriends drives={drives} onChange={choose} onBack={front} onDrive={() => startMatch(drives)} /> : null}
-      {screen === "setup" && mode === "free" ? (
-        <JustDrive
-          drives={drives}
-          nights={nights}
-          left={left}
-          garage={built}
-          roads={ready}
-          mine={mine}
-          onChange={(part) => {
-            if (part.built) saveBench({ ...bench, on: part.built });
-            choose(part);
-          }}
-          onNights={saveNights}
-          onCarryOn={goOn}
-          onGarage={() => openGarage(bench.on ? null : mine?.id)}
-          onRoads={() => {
-            if (!table.on && drives.own && made.some(({ id }) => id === drives.own.id)) setTable({ ...table, on: drives.own.id });
-            setAt({ screen: "roads" });
-          }}
-          tray={at.tray}
-          news={news}
-          working={{ cars: onBench(bench, garage).some(({ saved }) => !saved), roads: roads.all(table, made).some(({ saved }) => !saved) }}
-          onBack={front}
-          onDrive={() => setOffAlone()}
-        />
-      ) : null}
       {screen === "garage" ? (
         <Garage
           cars={garage}
@@ -297,20 +318,6 @@ export default function NightDriveProgram() {
           onPrints={savePrints}
           onBack={() => setUp("free", "car")}
           onDrive={(car, tried) => setOffAlone(car, tried)}
-        />
-      ) : null}
-      {screen === "roads" ? (
-        <RoadMaker
-          saved={made}
-          table={table}
-          back={at.back}
-          car={mine ?? drives.car}
-          time={drives.time}
-          weather={drives.weather}
-          onTable={saveTable}
-          onSave={saveRoads}
-          onBack={() => setUp("free", "road")}
-          onDrive={(way, from, tried) => setOffAlone(mine, { ...tried, way, from })}
         />
       ) : null}
       {screen === "turns" ? <Turns match={match} onDrive={() => setOffNext(match)} onAgain={() => startMatch(match)} onChange={() => setUp("friends")} onLeave={front} /> : null}

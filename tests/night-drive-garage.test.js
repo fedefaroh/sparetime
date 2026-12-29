@@ -151,7 +151,7 @@ test("built cars are only for Just Drive", () => {
   assert.ok(parsePlayers([{ name: "Ada", car }, { name: "Bo", car: 1 }]).every((player) => Object.hasOwn(CARS, player.car)));
   assert.equal(parseDrives(JSON.stringify({ version: 3, car: 1, built: 1 })).car, "wren");
   assert.equal(CAR_LIST.length, 6);
-  assert.match(read("src/components/sparetime/programs/NightDriveProgram.jsx"), /mode: "job", job, car: carFor\(job, drives\.car\)/);
+  assert.match(read("src/components/sparetime/programs/NightDriveProgram.jsx"), /mode: "job", job, car: carFor\(job, car \?\? \(id && kept\?\.car\) \?\? drives\.car\)/);
   assert.equal(createTrip({ mode: "job", job: findJob("bulb"), car }).drive.car, "wren");
   // Which one you last took out is remembered, beside the six and not instead of them.
   const kept = parseDrives(drivesText({ ...parseDrives(null), car: "cab", built: 4 }));

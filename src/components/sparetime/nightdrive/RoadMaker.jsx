@@ -1,64 +1,76 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Boards, Shelf, Turned } from "@/components/sparetime/nightdrive/Boards";
 import Earlier, { whenText } from "@/components/sparetime/nightdrive/Earlier";
 import Picture from "@/components/sparetime/nightdrive/Picture";
 import RoadMap, { SmallMap } from "@/components/sparetime/nightdrive/RoadMap";
-import RoadPanel, { climbText, turnText } from "@/components/sparetime/nightdrive/RoadPanel";
-import Tabs from "@/components/sparetime/nightdrive/Tabs";
+import RoadPanel from "@/components/sparetime/nightdrive/RoadPanel";
+import Room from "@/components/sparetime/room/Room";
+import { useLettering } from "@/hooks/useLettering";
 import { useEditKeys } from "@/components/sparetime/nightdrive/useEditKeys";
+import { createBoard } from "@/lib/night-drive-board";
 import { SURFACES } from "@/lib/night-drive-laid";
 import {
-  LONGEST_ROAD_NAME, MOST_PIECES, SIDES, TEMPLATES, addAfter, bendTo, canDrive, copyOf, copyPiece, crossingsOf, endsOf, homeward, joinUp, kindsOf, levelOut, movePiece, namesOf, problemsOf, putThing, reshape, roadOf, takeOut,
+  LONGEST_ROAD_NAME, MOST_PIECES, TEMPLATES, addAfter, bendTo, canDrive, copyOf, copyPiece, crossingsOf, endsOf, homeward, joinUp, levelOut, movePiece, namesOf, problemsOf, putThing, reshape, roadOf, takeOut,
 } from "@/lib/night-drive-maker";
+import { planMaker } from "@/lib/night-drive-room";
 import { ROADS } from "@/lib/night-drive-roads";
 import { TABLE, roadNameFor, roads, stepOf, tidyRoadName } from "@/lib/night-drive-table";
 
+// The tools in the tray, by the tab each has always been saved as, and what to call them where there's little room.
+const TOOLS = TABLE.map(([id, label]) => [id, label, label.split(" ")[0]]);
+const TOOL_IDS = TOOLS.map(([id]) => id);
+const boardOf = (w, h) => planMaker(w, h, TOOL_IDS);
+const Bent = ({ over = false }) => <svg className="st-night-bent" viewBox="0 0 12 10" aria-hidden="true" shapeRendering="crispEdges" style={over ? { transform: "scaleX(-1)" } : undefined}><path fill="currentColor" d="M3 0h2v2H3zM1 2h2v2H1zM3 4h2v2H3zM3 2h6v2H3zM9 4h2v4H9zM4 8h5v2H4z" /></svg>;
 const inside = (name) => name.replace(/^The /, "the ");
 const milesOf = (plan) => `${(homeward(plan).long / 1609.3).toFixed(1)} miles`;
 const lastOwn = ({ pieces }) => (pieces.findLast(({ join }) => !join) ?? pieces.at(-1)).id;
 
-/** One road to pick, with its map. */
-function MapButton({ plan, name, lines, pressed, onClick }) {
-  return (
-    <button type="button" aria-pressed={pressed} onClick={onClick} className={`st-hand flex min-w-0 flex-col overflow-hidden rounded-[var(--st-radius-lg)] border text-left ${pressed ? "st-on" : "border-[var(--st-border-strong)] bg-[var(--st-surface)] hover:bg-[var(--st-hover)]"}`}>
-      <SmallMap plan={plan} />
-      <span className="block px-2.5 py-2">
-        <span className="block text-[15px] font-semibold leading-snug">{name}</span>
-        {lines.map((line) => <span key={line} className="block text-sm font-normal tabular-nums text-[var(--st-ink-soft)]">{line}</span>)}
-      </span>
-    </button>
-  );
+// Where a new road can begin: from nothing, from one that's half made, or a copy of one in the valley.
+const startsOf = () => [
+  ...TEMPLATES.map(({ id, name, about, plan }) => ({ id, name, about, plan: plan(), called: null })),
+  ...ROADS.map(({ id, name }) => ({ id: `copy-${id}`, name: `A copy of ${inside(name)}`, about: "The road itself stays as it is, whatever you do to yours.", plan: copyOf(id), called: `My ${name.replace(/^The /, "")}` })),
+];
+
+/** The road's name, cut in the board's rail, to press and change. A long one takes a narrower cut of the same letters. */
+function RailName(props) {
+  const ref = useRef(null);
+  const lettering = useLettering();
+  const { value } = props;
+  useLayoutEffect(() => {
+    const element = ref.current;
+    const fit = () => {
+      element.style.fontSize = "";
+      for (let width = 100; width >= 62; width -= 4) {
+        element.style.fontStretch = `${width}%`;
+        if (element.scrollWidth <= element.clientWidth) return;
+      }
+      element.style.fontSize = "16px"; // the least a phone won't zoom in on
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [value, lettering]);
+  return <input ref={ref} type="text" autoComplete="off" aria-label="The road’s name" className="st-night-name" {...props} />;
 }
 
-/** Where a new road begins: from nothing, from one that's half made, or from one of the valley's own. */
-function Begin({ onBegin }) {
-  const starts = useMemo(() => TEMPLATES.map((one) => ({ ...one, made: one.plan() })), []);
-  const copies = useMemo(() => ROADS.map(({ id, name }) => ({ id, name, made: copyOf(id) })), []);
+/** Roads by name, one of them chosen: [{ id, name, more }]. The big map shows it. */
+function RoadList({ label, roads: list, value, onChange }) {
   return (
-    <>
-      <div role="group" aria-label="Begin with" className="space-y-2">
-        <h3 className="text-[15px] font-semibold">Begin with</h3>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {starts.map(({ id, name, about, made }) => <MapButton key={id} plan={made} name={name} lines={[about]} onClick={() => onBegin(made)} />)}
-        </div>
-      </div>
-      <div role="group" aria-label="Or a copy of one in the valley" className="space-y-2">
-        <h3 className="text-[15px] font-semibold">Or a copy of one in the valley</h3>
-        <p className="text-[15px] text-[var(--st-ink-soft)]">The road itself stays as it is, whatever you do to yours.</p>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {copies.map(({ id, name, made }) => <MapButton key={id} plan={made} name={name} lines={[milesOf(made)]} onClick={() => onBegin(made, `My ${name.replace(/^The /, "")}`)} />)}
-        </div>
-      </div>
-    </>
+    <div role="group" aria-label={label} className="st-night-list">
+      {list.map(({ id, name, more }) => <button key={id} type="button" aria-pressed={id === value} onClick={() => onChange(id)} className="st-hand"><span className="min-w-0">{name}</span><span className="tabular-nums">{more}</span></button>)}
+    </div>
   );
 }
 
 /**
- * The Road Maker in Just Drive: your roads, and a table to work on one of them at. `saved` is what's saved and `table`
+ * The Road Maker in Just Drive: a drawing board, with the road on it from above and how it looks from the car pinned to it,
+ * a tray of tools, and the drawer of the one that's out. The drawer turns to your other roads, and to where a new one can begin. `saved` is what's saved and `table`
  * what you're working on, which waits for you but can't be chosen in Just Drive until it's saved. `back` is how you
  * left it when you went for a drive, { piece, thing, close, scroll }, or null. `car` is what the pictures show.
  */
 export default function RoadMaker({ saved, table, back = null, car, time, weather, onTable: keep, onSave, onBack, onDrive }) {
-  const rootRef = useRef(null);
+  const sheetRef = useRef(null);
   const [picked, setPicked] = useState(back?.piece ?? null); // which piece, by its id
   const [thing, setThing] = useState(back?.thing ?? null); // which of the things beside it
   const [close, setClose] = useState(back?.close ?? false);
@@ -66,8 +78,10 @@ export default function RoadMaker({ saved, table, back = null, car, time, weathe
   const [gone, setGone] = useState(null); // { name, saved, table } from before a road was let go
   const [name, setName] = useState({ id: null, text: "" }); // while it's being typed
   const [live, setLive] = useState(null); // the road while its ring is being dragged
-  const [beginning, setBeginning] = useState(false);
+  const [leaf, setLeaf] = useState(null); // what the sheet is turned to: "roads", "new" or null for the road itself
+  const [from, setFrom] = useState("loop"); // where a new road would begin
   const stroke = useRef(null); // what's being slid, so it's one change
+  const starts = useMemo(startsOf, []);
   const works = useMemo(() => roads.all(table, saved), [table, saved]);
   const work = works.find(({ id }) => id === table.on) ?? works[0] ?? null;
   const plan = work?.plan ?? null;
@@ -79,10 +93,21 @@ export default function RoadMaker({ saved, table, back = null, car, time, weathe
   const piece = plan?.pieces[place];
 
   // Back from a drive, everything is where you left it.
-  useLayoutEffect(() => {
-    const window = rootRef.current?.closest(".st-window-body");
-    if (window && back) window.scrollTop = back.scroll;
-  }, [back]);
+  const wasAt = useRef(back?.scroll ?? 0);
+  const boards = useCallback((element) => {
+    sheetRef.current = element;
+    if (element) element.scrollTop = wasAt.current;
+    wasAt.current = 0;
+  }, []);
+  // A sheet that's just been turned begins at its top, with the way back first.
+  const turned = useRef(leaf);
+  useEffect(() => {
+    if (turned.current === leaf) return;
+    turned.current = leaf;
+    if (!sheetRef.current) return;
+    sheetRef.current.scrollTop = 0;
+    if (!document.activeElement?.closest(".st-room-stage button")) sheetRef.current.querySelector(".st-night-turned, .st-night-list button, .st-night-piece button")?.focus({ preventScroll: true });
+  }, [leaf]);
 
   const change = (next, words = "") => {
     setGone(null);
@@ -105,15 +130,13 @@ export default function RoadMaker({ saved, table, back = null, car, time, weathe
   const rest = () => {
     stroke.current = null;
   };
-  const begin = (from, called = null) => {
-    const next = roads.start(table, saved, from, called);
+  const begin = (plan, called = null) => {
+    const next = roads.start(table, saved, plan, called);
     if (next === table) return;
-    change({ ...next, tab: from.pieces.length > 1 ? table.tab : "add" });
-    pick(from.pieces.length > 1 ? from.pieces[0].id : null);
+    change({ ...next, tab: plan.pieces.length > 1 ? table.tab : "add" });
+    pick(plan.pieces.length > 1 ? plan.pieces[0].id : null);
     setClose(false);
-    setBeginning(false);
-    const window = rootRef.current?.closest(".st-window-body");
-    if (window) window.scrollTop = 0;
+    setLeaf(null);
   };
   const add = ([next, id]) => {
     if (id === null) return;
@@ -158,32 +181,64 @@ export default function RoadMaker({ saved, table, back = null, car, time, weathe
     setGone(before);
     pick(null);
   };
-  useEditKeys({ on: Boolean(work) && !beginning, onSave: saveIt, onUndo: () => go(roads.undo, "Undid"), onRedo: () => go(roads.redo, "Put back") });
+  useEditKeys({ on: Boolean(work) && leaf !== "new", onSave: saveIt, onUndo: () => go(roads.undo, "Undid"), onRedo: () => go(roads.redo, "Put back") });
 
   const undoGone = gone ? (
-    <div role="status" className="flex items-center justify-between gap-3 border-y border-[var(--st-line)] py-3">
-      <p className="text-[15px]">You let {inside(gone.name)} go.</p>
+    <div role="status" className="st-night-left">
+      <p>You let {inside(gone.name)} go.</p>
       <button type="button" onClick={() => { onSave(() => gone.saved, null); change(gone.table); }} className="st-hand st-button">Undo</button>
     </div>
   ) : null;
 
-  if (!work || beginning) {
-    return (
-      <section ref={rootRef} aria-label="The Road Maker" className="mx-auto min-h-[calc(100dvh-11rem)] w-full max-w-[46rem] space-y-4">
-        <div className="flex items-center gap-3">
-          <button type="button" onClick={work ? () => setBeginning(false) : onBack} className="st-hand st-button">Back</button>
-          <h2 className="text-[15px] font-semibold">{work ? "A new road" : "The Road Maker"}</h2>
-        </div>
-        {undoGone}
-        {work ? null : (
-          <>
-            <p className="font-display text-[1.25rem] leading-tight">No roads of yours yet.</p>
-            <p className="text-[15px] text-[var(--st-ink-soft)]">Make one from pieces, a bend here and a bridge there, until it comes back to where it started. Then drive it.</p>
-          </>
-        )}
-        <Begin onBegin={begin} />
-      </section>
-    );
+  /** How a road looks from the car, `at` metres round. */
+  const photo = (road, at) => <Picture still car={car} road={road.id} at={((Math.round(at) % road.length) + road.length) % road.length} time={time} weather={weather} className="st-night-pinned-in" />;
+
+  // The room, whatever the drawer's turned to. `map` is what RoadMap takes, `rail` the road's name, and `keys` the four under the drawer.
+  const room = ({ map, rail, says, go: { label, disabled = false, onClick }, save = null, step = null, content }) => (
+    <Room programId="night-drive" title="Night Drive" heading="Road Maker" goesTo="Just Drive" hour="lamp" planOf={boardOf} draw={createBoard} says={says} onStep={() => step} onClose={onBack}>
+      {({ plan: laid, place: at }) => (
+        <>
+          <div style={at({ x: laid.rail.x + 6, y: laid.rail.y, w: laid.rail.key.x - laid.rail.x - 10, h: 25 })}>{rail}</div>
+          <div style={at(laid.rail.key)}><button type="button" disabled={!work} aria-pressed={leaf === "roads"} onClick={() => setLeaf(leaf ? null : "roads")} className="st-hand st-button st-night-key">{laid.tight ? "Roads" : "Your roads"}</button></div>
+          <div style={at(laid.map)}><RoadMap {...map} scale={laid.scale} print={[laid.photo.w, laid.photo.h]} /></div>
+          <Shelf
+            label="What to change"
+            role="tablist"
+            slots={laid.tools}
+            names={TOOLS.map(([id, long, short]) => [id, short, { role: "tab", "aria-label": long, "aria-selected": !leaf && Boolean(work) && table.tab === id, "aria-controls": "night-panel", disabled: !work }])}
+            plan={laid}
+            place={at}
+            onPick={(tab) => { rest(); setLeaf(null); change({ ...table, on: work.id, tab }); if (sheetRef.current) sheetRef.current.scrollTop = 0; }}
+          />
+          <Boards ref={boards} style={at(laid.pane)} role={leaf || !work ? undefined : "tabpanel"} aria-labelledby={leaf || !work ? undefined : `night-${table.tab}`}>{content}</Boards>
+          <div style={at(laid.keys.undo)}><button type="button" aria-label="Undo" disabled={!save || !work.past.length} onClick={() => go(roads.undo, "Undid")} className="st-hand st-button st-night-key"><Bent /></button></div>
+          <div style={at(laid.keys.redo)}><button type="button" aria-label="Redo" disabled={!save || !work.next.length} onClick={() => go(roads.redo, "Put back")} className="st-hand st-button st-night-key"><Bent over /></button></div>
+          <div style={at(laid.keys.save)}><button type="button" disabled={!save || save.done || save.disabled} onClick={saveIt} className="st-hand st-button st-night-key">{save?.done ? "Saved" : "Save"}</button></div>
+          <div style={at(laid.keys.go)}><button type="button" disabled={disabled} onClick={onClick} className="st-hand st-button st-night-key">{label}</button></div>
+        </>
+      )}
+    </Room>
+  );
+
+  if (!work || leaf === "new") {
+    const one = starts.find(({ id }) => id === from);
+    const listed = starts.map(({ id, name: called, plan: made }) => ({ id, name: called, more: milesOf(made) }));
+    return room({
+      map: { plan: one.plan, words: `${one.name} from above, ${milesOf(one.plan)}.`, photo: photo(roadOf(one), homeward(one.plan).long * 0.3) },
+      rail: <p className="st-night-name"><span className="st-cut">A new road</span></p>,
+      says: milesOf(one.plan),
+      go: { label: "Begin", onClick: () => begin(one.plan, one.called) },
+      step: work ? () => setLeaf("roads") : null,
+      content: (
+        <>
+          {undoGone}
+          {work ? <Turned onClick={() => setLeaf("roads")}>Your roads</Turned> : <h2>A new road</h2>}
+          <p aria-live="polite">{one.about}</p>
+          <div><h3>Begin with</h3><RoadList label="Begin with" roads={listed.slice(0, TEMPLATES.length)} value={from} onChange={setFrom} /></div>
+          <div><h3>Or a road you know</h3><RoadList label="Or a road you know" roads={listed.slice(TEMPLATES.length)} value={from} onChange={setFrom} /></div>
+        </>
+      ),
+    });
   }
 
   const shown = live ?? plan;
@@ -196,13 +251,7 @@ export default function RoadMaker({ saved, table, back = null, car, time, weathe
   const own = plan.pieces.filter(({ join }) => !join);
   const begins = endsOf(plan)[place].at;
   const here = table.tab === "things" && piece.things[thing] ? begins + piece.things[thing].at - 18 - Math.abs(piece.things[thing].out) * 0.8 : begins + 6;
-  const around = ((Math.round(here) % way.length) + way.length) % way.length;
-  const kinds = kindsOf(piece.side);
   const step = (by) => pick(plan.pieces[(place + by + plan.pieces.length) % plan.pieces.length].id);
-  const tabs = {
-    add: `${plan.pieces.length} ${plan.pieces.length === 1 ? "piece" : "pieces"}`, shape: Math.abs(piece.turn) < 0.5 && Math.abs(piece.climb) >= 0.5 ? climbText(piece.climb) : turnText(piece.turn), beside: kinds ? kinds[piece.kind] : SIDES[piece.side][0],
-    laid: SURFACES[piece.laid].name, things: piece.things.length ? `${piece.things.length} here` : "Nothing here",
-  };
   const panel = {
     add: { count: plan.pieces.length, onAdd: (what) => add(addAfter(plan, piece.id, what)) },
     shape: {
@@ -218,81 +267,87 @@ export default function RoadMaker({ saved, table, back = null, car, time, weathe
     },
   };
   const words = `${work.name} from above, ${milesOf(plan)} round${ready ? "" : ", and not joined up yet"}. Piece ${place + 1} of ${plan.pieces.length}, ${inside(names[place])}, is picked.`;
-  return (
-    <section ref={rootRef} aria-label="The Road Maker" className="mx-auto min-h-[calc(100dvh-11rem)] w-full max-w-[46rem] space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <button type="button" onClick={onBack} className="st-hand st-button">Back</button>
-        <h2 className="min-w-0 text-center text-[15px] font-semibold">The Road Maker</h2>
-        <button type="button" disabled={!ready} onClick={() => onDrive(roadOf(settled()).id, begins, { piece: piece.id, thing, close, scroll: rootRef.current?.closest(".st-window-body")?.scrollTop ?? 0 })} className="st-hand st-button st-button-primary">Drive it</button>
-      </div>
-      <RoadMap
-        plan={shown}
-        chosen={piece.id}
-        thing={table.tab === "things" ? thing : null}
-        close={close}
-        words={words}
-        onPick={pick}
-        onBend={(x, z, done) => {
-          // Always from the road as it was when the ring was picked up, so it goes where you point and not on from there.
-          const next = reshape(plan, piece.id, bendTo(plan, piece.id, x, z));
-          setLive(done ? null : next);
-          if (done) put(next);
-        }}
-      />
-      <div className="flex items-center gap-2">
-        <button type="button" aria-label="The piece before" onClick={() => step(-1)} className="st-hand st-button"><span aria-hidden="true">←</span></button>
-        <p aria-live="polite" className="min-w-0 flex-1 text-center text-[15px]"><span className="font-semibold">{names[place]}.</span> <span className="tabular-nums">{place + 1} of {plan.pieces.length}</span></p>
-        <button type="button" aria-label="The piece after" onClick={() => step(1)} className="st-hand st-button"><span aria-hidden="true">→</span></button>
-        <button type="button" aria-pressed={close} onClick={() => setClose(!close)} className={`st-hand st-button ${close ? "st-on" : ""}`}>Closer</button>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          type="text"
-          value={name.id === work.id ? name.text : work.name}
-          maxLength={LONGEST_ROAD_NAME}
-          autoComplete="off"
-          aria-label="The road’s name"
-          onChange={(event) => setName({ id: work.id, text: event.target.value })}
-          onBlur={keepName}
-          onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
-          className="min-h-[2.75rem] min-w-0 flex-1 basis-full rounded-[var(--st-radius)] border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-3 font-display text-[1.125rem] sm:basis-[10rem]"
+  const map = {
+    plan: shown,
+    chosen: piece.id,
+    thing: table.tab === "things" ? thing : null,
+    close,
+    words,
+    photo: photo(way, here),
+    onPick: (id) => { pick(id); setLeaf(null); },
+    onBend: (x, z, done) => {
+      // Always from the road as it was when the ring was picked up, so it goes where you point and not on from there.
+      const next = reshape(plan, piece.id, bendTo(plan, piece.id, x, z));
+      setLive(done ? null : next);
+      if (done) put(next);
+    },
+  };
+  const rail = (
+    <RailName
+      value={name.id === work.id ? name.text : work.name}
+      maxLength={LONGEST_ROAD_NAME}
+      onChange={(event) => setName({ id: work.id, text: event.target.value })}
+      onBlur={keepName}
+      onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
+    />
+  );
+  const how = !ready ? "It isn’t joined up yet" : `${milesOf(plan)} round. ${kept ? "Saved" : isNew ? "Not saved yet" : "Changed since you saved it"}`;
+  const bench = {
+    map,
+    rail,
+    says: how,
+    save: { done: kept, disabled: !ready },
+    go: { label: "Drive", disabled: !ready, onClick: () => onDrive(roadOf(settled()).id, begins, { piece: piece.id, thing, close, scroll: sheetRef.current?.scrollTop ?? 0 }) },
+  };
+  if (leaf === "roads") return room({
+    ...bench,
+    step: () => setLeaf(null),
+    content: (
+      <>
+        <Turned onClick={() => setLeaf(null)}>{work.name}</Turned>
+        {undoGone}
+        <RoadList
+          label="Your roads"
+          roads={works.map((one) => ({ id: one.id, name: one.name, more: one.saved ? milesOf(one.plan) : canDrive(one.plan) ? "Not saved" : "Not finished" }))}
+          value={work.id}
+          onChange={(id) => { pick(null); change({ ...table, on: id }); }}
         />
-        <button type="button" disabled={!work.past.length} onClick={() => go(roads.undo, "Undid")} className="st-hand st-button">Undo</button>
-        <button type="button" disabled={!work.next.length} onClick={() => go(roads.redo, "Put back")} className="st-hand st-button">Redo</button>
-        <button type="button" disabled={kept || !ready} onClick={saveIt} className="st-hand st-button">Save</button>
-      </div>
-      <div className="flex min-h-[2.75rem] flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <div role="status" className="min-w-0 flex-1 basis-[16rem] text-[15px]">
-          {ready ? <p>{milesOf(plan)} round, and it comes home.{crosses ? " It crosses itself, and you’d drive straight over." : ""}</p> : <p>{problems.map(({ text }) => text).join(" ")} You can drive it once that’s put right.</p>}
-          <p className="text-[var(--st-ink-soft)]">{news || (kept ? "Saved." : isNew ? "Not saved yet. It’ll wait for you here." : "Changed since you saved it. Your changes will wait for you here.")}</p>
+        <div className="st-night-grid">
+          <button type="button" disabled={full} onClick={() => setLeaf("new")} className="st-hand st-button">New road</button>
+          <button type="button" disabled={full} onClick={() => begin(plan)} className="st-hand st-button">Copy this one</button>
+          <button type="button" onClick={letGo} className="st-hand st-button">Let it go</button>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {problems.some(({ id }) => id === "apart" || id === "askew") ? <button type="button" onClick={() => { const next = joinUp(plan); if (next === plan) setNews("There’s no way home from there. Try bending the last piece towards the start."); else put(next, { words: "Joined up. It’ll stay joined whatever you change." }); }} className="st-hand st-button">Join it up</button> : null}
-          {problems.some(({ id }) => id === "climb") ? <button type="button" onClick={() => put(levelOut(plan), { words: "It ends as high as it began." })} className="st-hand st-button">Level it</button> : null}
+        {full ? <p>That’s as many roads as there’s room for. Let one go to make another.</p> : null}
+        {earlier.length ? <Earlier name={work.name} versions={earlier} picture={(old) => <SmallMap plan={old} className="" />} onChoose={({ at, plan: old }) => { change(roads.change(table, work, { name: work.name, plan: old }), `${work.name} is how it was ${whenText(at)}. Undo puts it back.`); pick(null); setLeaf(null); }} /> : null}
+      </>
+    ),
+  });
+  return room({
+    ...bench,
+    content: (
+      <>
+        <div className="st-night-piece">
+          <button type="button" aria-label="The piece before" onClick={() => step(-1)} className="st-hand"><i className="st-mark-back" aria-hidden="true" /></button>
+          <p aria-live="polite"><b>{names[place]}</b> <span className="tabular-nums">{place + 1} of {plan.pieces.length}</span></p>
+          <button type="button" aria-label="The piece after" onClick={() => step(1)} className="st-hand"><i className="st-mark-back" aria-hidden="true" /></button>
+        </div>
+        {undoGone}
+        <div role="status" className="st-night-news">
+          {ready ? (crosses ? <p>It crosses itself, and you’d drive straight over.</p> : null) : <p>{problems.map(({ text }) => text).join(" ")} You can drive it once that’s put right.</p>}
+          {news ? <p>{news}</p> : null}
+        </div>
+        {ready ? null : (
+          <div className="st-night-grid">
+            {problems.some(({ id }) => id === "apart" || id === "askew") ? <button type="button" onClick={() => { const next = joinUp(plan); if (next === plan) setNews("There’s no way home from there. Try bending the last piece towards the start."); else put(next, { words: "Joined up. It’ll stay joined whatever you change." }); }} className="st-hand st-button">Join it up</button> : null}
+            {problems.some(({ id }) => id === "climb") ? <button type="button" onClick={() => put(levelOut(plan), { words: "It ends as high as it began." })} className="st-hand st-button">Level it</button> : null}
+          </div>
+        )}
+        <RoadPanel key={table.tab} tab={table.tab} {...panel[table.tab]} />
+        <div className="st-night-grid st-night-more">
+          <button type="button" aria-pressed={close} onClick={() => setClose(!close)} className={`st-hand st-button ${close ? "st-on" : ""}`}>Closer</button>
           {kept || isNew ? null : <button type="button" onClick={asSaved} className="st-hand st-button">As you saved it</button>}
         </div>
-      </div>
-      {undoGone}
-      <Tabs label="What to change" tabs={TABLE.map(([id, label]) => [id, label, tabs[id]])} value={table.tab} onChange={(tab) => { rest(); change({ ...table, on: work.id, tab }); }} wide="sm:grid-cols-5" />
-      <div role="tabpanel" id="night-panel" aria-labelledby={`night-tab-${table.tab}`} className="space-y-4">
-        {table.tab === "add" ? null : <Picture car={car} road={way.id} at={around} time={time} weather={weather} />}
-        <RoadPanel tab={table.tab} {...panel[table.tab]} />
-      </div>
-      {earlier.length ? <Earlier name={work.name} versions={earlier} picture={(old) => <SmallMap plan={old} className="rounded-[var(--st-radius)]" />} onChoose={({ at, plan: old }) => { change(roads.change(table, work, { name: work.name, plan: old }), `${work.name} is how it was ${whenText(at)}. Undo puts it back.`); pick(null); }} /> : null}
-      <div className="space-y-3 border-t border-[var(--st-line)] pt-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-[15px] font-semibold">Your roads</h3>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={full} onClick={() => setBeginning(true)} className="st-hand st-button">New road</button>
-            <button type="button" disabled={full} onClick={() => begin(plan)} className="st-hand st-button">Copy this one</button>
-            <button type="button" onClick={letGo} className="st-hand st-button">Let it go</button>
-          </div>
-        </div>
-        <div role="group" aria-label="Your roads" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {works.map((one) => <MapButton key={one.id} plan={one.plan} name={one.name} lines={[`${milesOf(one.plan)}${one.saved ? "" : canDrive(one.plan) ? ". Not saved" : ". Not finished"}`]} pressed={one.id === work.id} onClick={() => { pick(null); change({ ...table, on: one.id }); }} />)}
-        </div>
-        {full ? <p className="text-[15px] text-[var(--st-ink-soft)]">That’s as many roads as there’s room for. Let one go to make another.</p> : null}
-      </div>
-    </section>
-  );
+      </>
+    ),
+  });
 }

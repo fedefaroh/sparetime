@@ -8,7 +8,7 @@ const about = (list, id) => list.find((each) => each.id === id).about;
 /** The time and the weather. `onChange` is given what changed: { time } or { weather }. */
 export function SkyChoices({ time, weather, onChange }) {
   return (
-    <div className="flex flex-wrap gap-x-8 gap-y-3">
+    <div className="st-night-group flex flex-wrap gap-x-8 gap-y-3">
       <Choice label="Time" options={names(TIMES)} value={time} onChange={(id) => onChange({ time: id })} />
       <Choice label="Weather" options={names(WEATHERS)} value={weather} onChange={(id) => onChange({ weather: id })} />
       <p aria-live="polite" className="basis-full text-[15px] text-[var(--st-ink-soft)]">{about(TIMES, time)}. {about(WEATHERS, weather)}.</p>

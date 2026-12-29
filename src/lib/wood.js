@@ -7,6 +7,8 @@ export const HOUR = {
   day: { wall: 206, wood: 188, back: 210, lip: 228, light: 247, dark: 92, paper: 247 },
   evening: { wall: 98, wood: 160, back: 182, lip: 204, light: 230, dark: 58, paper: 236 },
   night: { wall: 60, wood: 148, back: 170, lip: 194, light: 220, dark: 44, paper: 232 },
+  // Not an hour of the day: Night Drive's own rooms, where it's always night and the lamp is on.
+  lamp: { wall: 48, wood: 138, back: 160, lip: 188, light: 216, dark: 38, paper: 232 },
 };
 
 const hash = (a, b) => { let n = Math.imul((a | 0) * 374761393 + (b | 0) * 668265263, 1274126177); n ^= n >>> 15; n = Math.imul(n, 2246822519); return ((n ^ (n >>> 13)) >>> 0) / 4294967296; };

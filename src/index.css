@@ -1546,81 +1546,15 @@ fieldset:disabled :is(.st-choices, .st-switch), .st-switch:has(:disabled) { opac
 }
 
 /* Tall enough to work on, and never so tall the buttons under it are out of sight. */
-.st-night-map { height: clamp(15rem, 44dvh, 26rem); }
 .st-night-parked { height: clamp(8rem, 32dvh, 17rem); }
 /* The ways to drive: side by side with room, or one under another. */
-.st-night-front, .st-night-ready { container-type: inline-size; }
+.st-night-front { container-type: inline-size; }
 .st-night-front-in { display: flex; min-height: calc(100dvh - 11rem); flex-direction: column; justify-content: center; gap: 1rem; }
 .st-night-ways { display: grid; min-height: 0; max-height: 46rem; flex: 1; grid-auto-rows: 1fr; gap: 1rem; }
 .st-night-way { display: grid; grid-template-rows: minmax(11rem, 1fr) auto; }
 .st-night-way:hover { border-color: var(--st-ink); }
 .st-night-cover { border-bottom: 1px solid var(--st-line); }
 @container (min-width: 36rem) { .st-night-ways { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); } }
-/* Night Shift: the worksheet on its clipboard, and the job on a slip of its own. Paper is paper, light or dark. */
-.st-night-shift { display: flex; height: max(24rem, calc(100dvh - 11rem)); flex-direction: column; gap: 0.625rem; }
-.st-night-board { position: relative; display: flex; min-height: 0; flex: 1; padding: 1.75rem 0.4375rem 0.4375rem; border: 1px solid #0d0d0d; border-radius: var(--st-radius-lg); background: #4a4a4a; }
-.st-night-clip { position: absolute; z-index: 1; top: 0.3125rem; left: 50%; width: 10rem; transform: translateX(-50%); }
-.st-night-paper, .st-night-slip { background: #ececec; color: #1a1a1a; }
-.st-night-paper { display: flex; min-width: 0; flex: 1; flex-direction: column; overflow-y: auto; padding-top: 1.875rem; }
-.st-night-job-line { display: grid; width: 100%; grid-template-columns: 1.625rem minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; padding-inline: 0.875rem; text-align: left; line-height: 1.2; }
-.st-night-job-line > :last-child { min-width: 2.75rem; text-align: right; }
-.st-night-where { display: none; }
-.st-night-heads { padding-bottom: 0.1875rem; border-bottom: 2px solid #1a1a1a; color: #4d4d4d; font-size: 14px; }
-.st-night-jobs { display: grid; flex: 1; grid-template-rows: repeat(12, minmax(2.75rem, 1fr)); }
-.st-night-jobs li { display: grid; }
-.st-night-jobs li + li { border-top: 1px solid #b5b5b5; }
-.st-night-jobs button:hover { background: #dcdcdc; }
-.st-night-jobs button[aria-pressed="true"] { background: #1a1a1a; color: #f4f4f4; }
-.st-night-jobs button:focus-visible { outline: 2px solid #1a1a1a; outline-offset: -4px; }
-.st-night-jobs button[aria-pressed="true"]:focus-visible { outline-color: #f4f4f4; }
-.st-night-tick { display: block; width: 1.25rem; height: 1.25rem; }
-.st-night-job { display: none; min-width: 0; min-height: 0; flex: 1; flex-direction: column; }
-.st-night-job-picture { min-height: 8rem; flex: 1 1 0; }
-.st-night-slip { position: relative; margin: -1.75rem 0.5rem 0; padding: 0.75rem 0.875rem 0.625rem; border: 1px solid #0d0d0d; }
-.st-night-hill { position: relative; height: 42px; margin: 0.625rem 0.75rem 0.375rem; }
-.st-night-hill svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.st-night-dot { position: absolute; display: grid; width: 22px; height: 22px; place-items: center; border: 2px solid #1a1a1a; border-radius: 50%; background: #ececec; font-size: 13px; font-weight: 600; line-height: 1; transform: translate(-50%, -50%); }
-.st-night-dot-stop { background: #1a1a1a; color: #f4f4f4; }
-.st-night-calls { display: flex; flex-wrap: wrap; gap: 0 1.75rem; padding-left: 1.125rem; font-size: 15px; list-style: decimal; }
-.st-night-facts { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.25rem 1.75rem; margin-top: 0.5rem; padding-top: 0.4375rem; border-top: 1px solid #b5b5b5; }
-.st-night-facts span { display: block; color: #4d4d4d; font-size: 14px; line-height: 1.3; }
-.st-night-facts b { font-weight: 600; }
-.st-night-facts select { min-height: 2.75rem; margin-left: -0.25rem; padding-inline: 0.375rem; border: 1px solid #6b6b6b; background: #f7f7f7; color: #1a1a1a; font-weight: 600; }
-.st-night-facts :focus-visible { outline: 2px solid #1a1a1a; outline-offset: 1px; }
-.st-night-beside { display: flex; min-height: 2.75rem; align-items: center; gap: 0.5rem; font-size: 15px; font-weight: 600; }
-.st-night-beside input { width: 1.125rem; height: 1.125rem; accent-color: #1a1a1a; }
-.st-night-job-foot, .st-night-list-foot { display: flex; flex: none; gap: 0.625rem; }
-.st-night-job-foot { margin-top: 0.75rem; }
-.st-night-out { display: none; }
-.st-night-set-off { flex: 1; font-size: 17px; }
-.st-night-list-foot { justify-content: space-between; }
-.st-night-picked > :is(.st-night-board, .st-night-list-foot) { display: none; }
-.st-night-picked > .st-night-job { display: flex; }
-@container (min-width: 48rem) {
-  .st-night-shift, .st-night-shift.st-night-picked { display: grid; height: auto; min-height: calc(100dvh - 11rem); grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1.375rem; }
-  .st-night-shift > .st-night-board, .st-night-shift > .st-night-job { display: flex; }
-  .st-night-shift > .st-night-list-foot, .st-night-to-list { display: none; }
-  .st-night-out { display: inline-flex; }
-  .st-night-board { padding: 2rem 0.625rem 0.625rem; }
-  .st-night-clip { width: 12rem; }
-  .st-night-job-line { grid-template-columns: 1.625rem minmax(0, 1fr) 6rem auto; }
-  .st-night-where { display: block; }
-  .st-night-job-line > :last-child { min-width: 3.75rem; }
-  .st-night-jobs { grid-template-rows: repeat(12, minmax(2.5rem, 1fr)); }
-  .st-night-job-picture { min-height: 11rem; }
-  .st-night-slip { margin: -2.125rem 1.125rem 0; padding: 0.875rem 1.125rem 0.75rem; }
-  .st-night-job-foot { justify-content: flex-end; }
-  .st-night-set-off { min-width: 10.5rem; flex: none; }
-}
-/* Held sideways, the page scrolls and the worksheet doesn't. */
-@media (max-height: 34rem) { .st-night-shift { height: auto; } .st-night-paper { overflow: visible; } }
-/* Getting ready: the picture takes all the room there is, and gives some up to an open tray. */
-.st-night-ready-in { display: flex; min-height: calc(100dvh - 11rem); flex-direction: column; gap: 0.875rem; }
-.st-night-ready-top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.75rem; }
-.st-night-ready-picture { height: clamp(9rem, 32dvh, 17rem); flex: none; }
-.st-night-aside { display: none; }
-.st-night-cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
-.st-night-go { grid-column: 1 / -1; min-height: 3.25rem; }
 .st-night-says { flex-basis: 100%; order: 1; }
 .st-night-says:empty { display: none; }
 .st-night-switch .st-button:first-child { border-radius: var(--st-radius) 0 0 var(--st-radius); }
@@ -1628,15 +1562,131 @@ fieldset:disabled :is(.st-choices, .st-switch), .st-switch:has(:disabled) { opac
 .st-night-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
 .st-night-row-cars { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @container (min-width: 44rem) {
-  .st-night-ready-picture { min-height: 9rem; max-height: 44rem; height: auto; flex: 1 1 0; }
-  .st-night-aside { display: block; }
-  .st-night-cells { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); }
-  .st-night-go { grid-column: auto; }
   .st-night-says { flex-basis: 0; order: 0; }
   .st-night-row, .st-night-row-cars { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 @media (min-width: 640px) { .st-night-row-cars { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .st-night-parked { height: clamp(8rem, 24dvh, 12rem); } }
+/* The names cut in a shelf's edge, and the pocket of whichever thing is out. */
+.st-setting:is([aria-expanded="true"], [aria-selected="true"]) > span::before { content: ""; position: absolute; inset: calc(var(--u) * 6px) calc(var(--u) * 4px) calc(var(--u) * 5px); background: #0a0a0ab8; box-shadow: inset 0 calc(var(--u) * 4px) 0 #000000b0, 0 calc(var(--u) * 2px) 0 #ffffff80; }
+.st-setting:is([aria-expanded="true"], [aria-selected="true"]) .st-cut { position: relative; color: #f4f4f4; filter: none; }
+.st-setting:disabled { opacity: 0.6; }
+/* Night Drive's rooms (nightdrive/Boards): getting ready, the logbook and the Road Maker. The view fills its window, and an open drawer's boards hold everything there is to decide. */
+.st-own-room .st-night-view { height: 100%; border: 0; border-radius: 0; }
+.st-own-room .st-night-key { display: block; width: 100%; height: 100%; min-height: 0; border: 0; padding-inline: calc(var(--u) * 4px); white-space: nowrap; }
+.st-own-room .st-night-key:disabled { opacity: 1; color: #0f0f0fa0; }
+.st-own-room .st-night-go { font-size: calc(var(--u) * 21px); }
+.st-own-room .st-night-key[aria-pressed="true"], .st-own-room .st-button.st-on { background: #1b1b1b; color: #f7f7f7; box-shadow: inset 0 calc(var(--u) * 5px) 0 #000; }
+.st-night-boards { overflow: hidden auto; overscroll-behavior: contain; padding: calc(var(--u) * 16px) calc(var(--u) * 18px) calc(var(--u) * 14px); scrollbar-color: #0f0f0f transparent; scrollbar-width: thin; font-size: calc(var(--u) * 16px); line-height: 1.35; }
+.st-night-boards > * + *, .st-night-group > * + * { margin-top: calc(var(--u) * 12px); }
+.st-night-boards > .st-night-group { display: block; }
+.st-night-boards :is(p, li, dt, dd, span, i, small) { font-size: inherit; color: inherit; }
+.st-night-boards :is(b, .font-semibold) { font-weight: 700; }
+.st-night-boards :is(h2, h3), .st-night-boards .st-choice > p, .st-night-boards .st-settings-legend { margin-bottom: calc(var(--u) * 7px); font-family: var(--font-display); font-size: calc(var(--u) * 17px); font-weight: 750; line-height: 1.25; }
+.st-night-boards h2 { margin-bottom: 0; font-size: calc(var(--u) * 23px); line-height: 1.15; }
+.st-night-lines li + li, .st-night-jobs li + li { border-top: calc(var(--u) * 2px) solid #00000050; }
+.st-night-lines button { display: grid; width: 100%; min-height: max(44px, calc(var(--u) * 50px)); grid-template-columns: calc(var(--u) * 82px) minmax(0, 1fr); align-content: center; padding: calc(var(--u) * 7px) 0; text-align: left; }
+.st-night-lines span { grid-row: 1 / 3; }
+.st-night-lines b { font-size: calc(var(--u) * 17px); line-height: 1.25; }
+.st-night-boards .st-night-lines i { font-size: calc(var(--u) * 15px); font-style: normal; line-height: 1.25; }
+:is(.st-night-lines, .st-night-jobs) button:hover b, .st-night-log button:hover > span, .st-night-list button:hover > :first-child, .st-night-ink:hover { text-decoration: underline; text-underline-offset: 3px; }
+.st-night-turned { display: flex; min-height: 44px; align-items: center; gap: calc(var(--u) * 8px); margin-top: calc(var(--u) * -8px); text-align: left; }
+.st-night-turned svg { width: calc(var(--u) * 11px); flex: none; }
+.st-night-boards .st-night-turned .st-cut { font-family: var(--font-display); font-size: calc(var(--u) * 19px); font-weight: 750; white-space: normal; }
+.st-night-left { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 12px); padding-top: calc(var(--u) * 10px); border-top: calc(var(--u) * 2px) solid #00000050; }
+.st-night-left .st-button { flex: none; }
+.st-night-calls { counter-reset: call; }
+.st-night-calls li { position: relative; padding-left: calc(var(--u) * 24px); counter-increment: call; }
+.st-night-calls li::before { content: counter(call); position: absolute; left: 0; font-family: var(--font-display); font-weight: 750; }
+.st-night-jobs button { display: grid; width: 100%; min-height: max(44px, calc(var(--u) * 46px)); grid-template-columns: calc(var(--u) * 24px) minmax(0, 1fr) auto; align-items: center; align-content: center; column-gap: calc(var(--u) * 8px); padding: calc(var(--u) * 4px) calc(var(--u) * 6px) calc(var(--u) * 4px) 0; text-align: left; line-height: 1.25; }
+.st-night-boards .st-night-jobs i { grid-column: 2 / -1; font-size: calc(var(--u) * 15px); font-style: normal; }
+.st-night-tick { display: block; width: calc(var(--u) * 20px); height: calc(var(--u) * 20px); }
+:is(.st-night-jobs, .st-night-list) button[aria-pressed="true"] { background: #0a0a0ac8; color: #f7f7f7; box-shadow: inset 0 calc(var(--u) * 4px) 0 #000; }
+.st-night-jobs button[aria-pressed="true"] { padding-left: calc(var(--u) * 8px); }
+/* A row of keys cut from the same wood, joined, where the chosen one stays down. */
+.st-own-room :is(.st-choice-keys, .st-night-switch) { display: flex; width: fit-content; max-width: 100%; flex-wrap: wrap; gap: calc(var(--u) * 2px); background: #0d0d0d; padding: calc(var(--u) * 2px); box-shadow: 0 calc(var(--u) * 2px) 0 #ffffff70; }
+.st-own-room :is(.st-choice-keys, .st-night-switch) .st-button { flex: 1 0 auto; max-width: 100%; margin: 0; border: 0; border-radius: 0; padding-inline: calc(var(--u) * 10px); font-size: calc(var(--u) * 15px); }
+.st-own-room .st-choice > * + * { margin-top: 0; }
+.st-night-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 6px); }
+.st-own-room .st-night-grid .st-button { padding: calc(var(--u) * 5px) calc(var(--u) * 6px) calc(var(--u) * 8px); font-size: calc(var(--u) * 15px); line-height: 1.15; }
+.st-own-room .st-night-about { gap: calc(var(--u) * 10px); }
+.st-night-about .st-inlay { min-width: 0; flex: 1 1 calc(var(--u) * 150px); }
+/* Pictures to choose from, set in the boards with their names cut under them. */
+.st-own-room :is(.st-night-row, .st-night-row-cars) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 8px) calc(var(--u) * 12px); }
+.st-own-room .st-night-row .st-night-card { display: block; overflow: visible; border: 0; border-radius: 0; background: none; padding: calc(var(--u) * 2px); text-align: center; }
+.st-own-room .st-night-card canvas { outline: calc(var(--u) * 2px) solid #0d0d0d; border: 0; border-radius: 0; box-shadow: 0 calc(var(--u) * 4px) 0 #ffffff60; }
+.st-own-room .st-night-row .st-night-card > canvas + span { display: block; overflow: visible; margin: 0; padding: calc(var(--u) * 6px) calc(var(--u) * 2px) calc(var(--u) * 4px); color: #000; font-family: var(--font-display); font-size: calc(var(--u) * 15px); font-weight: 750; line-height: 1.2; white-space: normal; filter: url("#st-cut"); }
+.st-night-card > canvas + span span { font: inherit; }
+.st-own-room .st-night-row .st-night-card > canvas + span span + span { font-family: var(--font-body, inherit); font-weight: 500; }
+.st-own-room .st-night-card[aria-pressed="true"] canvas { outline-width: calc(var(--u) * 5px); }
+.st-own-room .st-night-row .st-night-card[aria-pressed="true"] > canvas + span { margin-top: calc(var(--u) * 5px); padding-top: calc(var(--u) * 5px); background: #0a0a0ac8; box-shadow: inset 0 calc(var(--u) * 4px) 0 #000; color: #f4f4f4; filter: none; }
+.st-own-room ul .st-night-card { border: 0; border-radius: 0; background: none; padding: calc(var(--u) * 4px) calc(var(--u) * 2px); font-size: calc(var(--u) * 15px); }
+/* A slot with a wooden peg in it. */
+.st-night-peg label { display: flex; align-items: baseline; justify-content: space-between; gap: calc(var(--u) * 12px); }
+.st-night-peg input { display: block; width: 100%; height: 44px; appearance: none; background: linear-gradient(#0d0d0d, #0d0d0d) center / 100% calc(var(--u) * 8px) no-repeat, linear-gradient(#ffffff60, #ffffff60) 0 calc(50% + calc(var(--u) * 5px)) / 100% calc(var(--u) * 3px) no-repeat; }
+.st-night-peg input::-webkit-slider-thumb { width: calc(var(--u) * 24px); height: calc(var(--u) * 34px); border: calc(var(--u) * 2px) solid #0d0d0d; border-radius: 0; appearance: none; background: var(--wood) center; image-rendering: pixelated; box-shadow: inset 0 calc(var(--u) * 2px) 0 #ffffff80, inset 0 calc(var(--u) * -5px) 0 #0000006b; }
+.st-night-peg input::-moz-range-thumb { width: calc(var(--u) * 20px); height: calc(var(--u) * 30px); border: calc(var(--u) * 2px) solid #0d0d0d; border-radius: 0; background: var(--wood) center; }
+.st-night-one { padding: calc(var(--u) * 12px) 0; border: solid #00000050; border-width: calc(var(--u) * 2px) 0; }
+/* A job's way from the side, with a number for each place on it. */
+.st-night-hill { position: relative; height: 42px; margin: calc(var(--u) * 10px) calc(var(--u) * 14px) calc(var(--u) * 6px); }
+.st-night-hill svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.st-night-dot { position: absolute; display: grid; width: 22px; height: 22px; place-items: center; border: 2px solid #141414; background: #d4d4d4; font-weight: 700; line-height: 1; transform: translate(-50%, -50%); }
+.st-night-hill .st-night-dot { font-size: 13px; }
+.st-night-hill .st-night-dot-stop { background: #141414; color: #f4f4f4; }
+/* The logbook: ink on ruled paper. */
+.st-night-paper { overflow: hidden auto; overscroll-behavior: contain; padding: 0 calc(var(--u) * 10px); scrollbar-color: #141414 transparent; scrollbar-width: thin; color: #141414; font-size: calc(var(--u) * 16px); line-height: 1.3; }
+.st-night-paper :is(p, li, dt, dd, span) { font-size: inherit; color: inherit; }
+.st-night-paper :is(dt, dd) { overflow: visible; white-space: normal; }
+.st-night-paper > * + * { margin-top: calc(var(--u) * 12px); }
+.st-night-head { display: flex; min-height: calc(var(--u) * 44px); align-items: baseline; justify-content: space-between; gap: calc(var(--u) * 10px); border-bottom: calc(var(--u) * 2px) solid #1b1b1b; line-height: calc(var(--u) * 44px); white-space: nowrap; }
+.st-night-paper :is(h2, h3) { font-family: var(--font-display); font-size: calc(var(--u) * 21px); font-weight: 750; }
+.st-night-paper h3 { font-size: calc(var(--u) * 17px); }
+.st-night-paper .st-night-log { margin-top: 0; }
+.st-night-log button { display: grid; width: 100%; height: max(44px, calc(var(--u) * 44px)); grid-template-columns: minmax(0, 1fr) auto calc(var(--u) * 50px); align-items: center; gap: calc(var(--u) * 8px); border-bottom: calc(var(--u) * 2px) solid #00000030; text-align: left; line-height: 1.15; }
+.st-night-log i { font-size: calc(var(--u) * 15px); font-style: normal; }
+.st-night-paper b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.st-night-log b { text-align: right; }
+.st-night-log button[aria-pressed="true"] { box-shadow: inset 0 calc(var(--u) * -4px) 0 #141414; font-weight: 700; }
+.st-night-ink, .st-night-paper .st-choice-keys .st-button { display: block; min-height: 44px; border: 0; background: none; box-shadow: none; padding: 0; color: #141414; font-family: inherit; font-size: calc(var(--u) * 16px); font-weight: 600; text-align: left; }
+.st-night-paper .st-choice-keys { gap: 0 calc(var(--u) * 16px); background: none; padding: 0; box-shadow: none; }
+.st-night-paper .st-choice-keys .st-button { flex: none; }
+.st-night-ink[aria-pressed="true"], .st-night-paper .st-choice-keys .st-button.st-on { background: none; box-shadow: none; color: #141414; text-decoration: underline; text-decoration-thickness: calc(var(--u) * 3px); text-underline-offset: 4px; }
+.st-night-photo { position: relative; max-width: calc(var(--u) * 430px); margin-inline: auto; padding: calc(var(--u) * 6px); background: #f7f7f7; box-shadow: 0 0 0 calc(var(--u) * 2px) #1b1b1b, calc(var(--u) * 4px) calc(var(--u) * 6px) 0 #00000040; }
+.st-night-paper > .st-night-photo { margin-top: calc(var(--u) * 14px); }
+.st-own-room .st-night-photo-in { height: auto; aspect-ratio: 2.05; border: 0; border-radius: 0; }
+.st-night-photo::after { content: ""; position: absolute; inset: calc(var(--u) * -5px); pointer-events: none; background: linear-gradient(135deg, #1b1b1b calc(var(--u) * 13px), #0000 0) 0 0 / 50% 50% no-repeat, linear-gradient(225deg, #1b1b1b calc(var(--u) * 13px), #0000 0) 100% 0 / 50% 50% no-repeat, linear-gradient(45deg, #1b1b1b calc(var(--u) * 13px), #0000 0) 0 100% / 50% 50% no-repeat, linear-gradient(315deg, #1b1b1b calc(var(--u) * 13px), #0000 0) 100% 100% / 50% 50% no-repeat; }
+.st-night-empty { max-width: calc(var(--u) * 430px); aspect-ratio: 2.05; margin-inline: auto; border: calc(var(--u) * 2px) dashed #00000070; }
+.st-night-time { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 calc(var(--u) * 12px); }
+.st-night-time b { font-family: var(--font-display); font-size: calc(var(--u) * 30px); font-weight: 750; line-height: 1.1; }
+.st-night-reached li { display: flex; min-height: calc(var(--u) * 30px); align-items: center; justify-content: space-between; gap: calc(var(--u) * 12px); padding: calc(var(--u) * 3px) 0; border-bottom: calc(var(--u) * 2px) solid #00000030; }
+.st-night-reached small { display: block; font-size: calc(var(--u) * 15px); }
+.st-night-kept li { padding: calc(var(--u) * 8px) 0; border-bottom: calc(var(--u) * 2px) solid #00000030; }
+.st-night-kept li > * + * { margin-top: calc(var(--u) * 6px); }
+.st-night-kept dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* The Road Maker's board: the road's name cut in the rail, the map laid under it, and a photograph pinned to the map. */
+.st-night-name { display: block; width: 100%; height: 100%; min-width: 0; overflow: hidden; border: 0; background: none; padding: 0 calc(var(--u) * 4px); color: #000; font-family: var(--font-display); font-size: calc(var(--u) * 19px); font-weight: 750; line-height: calc(var(--u) * 50px); text-overflow: ellipsis; white-space: nowrap; }
+input.st-night-name { filter: url("#st-cut"); }
+.st-own-room input.st-night-name:hover { text-decoration: underline; text-underline-offset: 4px; }
+.st-own-room input.st-night-name:focus { background: #171717; color: #f7f7f7; filter: none; outline: none; box-shadow: inset 0 0 0 calc(var(--u) * 2px) #f7f7f7; text-decoration: none; }
+.st-night-map { position: relative; width: 100%; height: 100%; overflow: hidden; background: #0d0d0d; }
+.st-night-pinned { position: absolute; padding: calc(var(--u) * 6px); background: #efefef; box-shadow: 0 0 0 calc(var(--u) * 2px) #0d0d0d, calc(var(--u) * 4px) calc(var(--u) * 6px) 0 #00000080; pointer-events: none; }
+.st-night-pinned > svg { position: absolute; z-index: 1; top: calc(var(--u) * -8px); left: calc(50% - calc(var(--u) * 7px)); width: calc(var(--u) * 14px); height: calc(var(--u) * 14px); }
+.st-own-room .st-night-pinned-in { height: 100%; border: 0; border-radius: 0; }
+.st-night-ring { display: block; width: calc(var(--u) * 20px); height: calc(var(--u) * 20px); border: calc(var(--u) * 4px) solid #f7f7f7; outline: calc(var(--u) * 2px) solid #0d0d0d; background: #0d0d0d; }
+.st-night-bent { display: block; width: calc(var(--u) * 24px); margin: auto; }
+.st-night-piece { display: flex; align-items: center; justify-content: space-between; margin-top: calc(var(--u) * -4px); }
+.st-night-piece button { display: grid; width: 44px; min-height: 44px; flex: none; place-items: center; }
+.st-night-piece button:last-child i { transform: scaleX(-1); }
+.st-night-piece p { text-align: center; line-height: 1.2; }
+.st-night-piece b { display: block; font-family: var(--font-display); font-size: calc(var(--u) * 19px); font-weight: 750; }
+.st-night-news:empty { display: none; }
+.st-night-list li + li, .st-night-list button { border-bottom: calc(var(--u) * 2px) solid #00000050; }
+.st-night-list button { display: flex; width: 100%; min-height: max(44px, calc(var(--u) * 44px)); align-items: center; justify-content: space-between; gap: calc(var(--u) * 12px); padding: calc(var(--u) * 4px) calc(var(--u) * 8px); text-align: left; line-height: 1.25; }
+.st-night-list button > :last-child { flex: none; }
+.st-night-more { padding-top: calc(var(--u) * 12px); border-top: calc(var(--u) * 2px) solid #00000050; }
+.st-own-room :is(.st-night-card, .st-night-turned, .st-night-ink, .st-night-piece button, .st-night-lines button, .st-night-jobs button, .st-night-log button, .st-night-list button, .st-night-peg input):focus-visible { outline: calc(var(--u) * 3px) solid #0f0f0f; outline-offset: calc(var(--u) * -5px); box-shadow: inset 0 0 0 calc(var(--u) * 2px) #f7f7f7; }
+@media (max-width: 359px) { .st-night-head h2 { font-size: calc(var(--u) * 19px); } }
+@media (max-width: 459px) { .st-night-boards { padding: calc(var(--u) * 12px) calc(var(--u) * 12px) calc(var(--u) * 10px); } .st-night-boards > * + * { margin-top: calc(var(--u) * 9px); } }
 /* The Garage: the picture takes the room there is, and what's under it always starts in the same place. */
 .st-night-garage { container-type: inline-size; width: 100%; max-width: 68rem; margin-inline: auto; }
 .st-night-garage-in { display: flex; min-height: calc(100dvh - 11rem); flex-direction: column; gap: 0.625rem; }
@@ -1702,8 +1752,6 @@ fieldset:disabled :is(.st-choices, .st-switch), .st-switch:has(:disabled) { opac
 /* A phone held sideways: the car on the left, and everything you do to it beside it. */
 @media (min-width: 40rem) and (max-height: 30rem) {
   .st-night-garage-in:has(> .st-night-workshop) { display: grid; min-height: 0; grid-template-columns: minmax(0, 11fr) minmax(0, 14fr); grid-template-rows: auto auto 1fr; gap: 0.375rem 0.75rem; margin-block: -0.875rem; }
-  .st-night-ready-in { min-height: 0; gap: 0.5rem; margin-block: -0.875rem; }
-  .st-night-ready-picture { height: calc(100dvh - 16.5rem); min-height: 6rem; flex: none; }
   .st-night-garage-in > .st-night-workshop { position: sticky; top: -0.875rem; height: calc(100dvh - 8.75rem); min-height: 0; grid-column: 1; grid-row: 1 / span 3; align-self: start; }
   .st-night-workshop ~ * { min-width: 0; min-height: 0; grid-column: 2; }
   .st-night-garage-top:has(~ .st-night-workshop) { grid-column: 2; }
