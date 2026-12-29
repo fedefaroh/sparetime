@@ -89,15 +89,35 @@ export const LOOSE = [{ kind: "shotgun", x: 20.8, y: 1.05, z: -55.5 }, { kind: "
 /** Places to start again from, once you've got that far. */
 export const STARTS = [START, { x: -5.8, z: -25.4, yaw: 0 }, { x: 2, z: -42.2, yaw: 0 }, { x: 11.6, z: -82.9, yaw: 0 }];
 
+/**
+ * What there is to do here: the switch is no good until the pump's up to pressure, and the pump can be heard all over the orchard. `at` is where you
+ * stand to start it, and `long` how many seconds it needs. Every quarter of that lights another stretch of the trees, from the pump house outwards.
+ * `ways` is where they come out of the dark, and `come` is who: [how far along the pump is, kind, way in, whether it's the pump they're after].
+ */
+const JOB = {
+  pump: { at: { x: -0.3, z: -106.6 }, long: { easy: 55, fair: 70, hard: 85 }, most: { easy: 4, fair: 5, hard: 6 } },
+  more: [],
+  ways: [[-14, -79], [1.5, -75], [15, -78], [24, -97]],
+  come: [ // a lot of them for each stretch, from more than one side, and then a moment's quiet
+    [0.02, "rush", 1, true], [0.03, "steady", 0], [0.05, "rush", 2, true], [0.08, "steady", 2],
+    [0.26, "round", 3, true], [0.27, "lamp", 1], [0.28, "rush", 0, true], [0.3, "steady", 2], [0.33, "rush", 1, true],
+    [0.51, "rush", 2, true], [0.52, "round", 3, true], [0.53, "steady", 0], [0.55, "lamp", 1], [0.57, "rush", 0, true],
+    [0.76, "rush", 1, true], [0.765, "round", 3, true], [0.78, "steady", 0], [0.79, "rush", 2, true], [0.82, "steady", 1], [0.86, "rush", 0, true],
+  ],
+  comeHard: [[0.06, "round", 3, true], [0.31, "rush", 3, true], [0.54, "rush", 1, true], [0.59, "steady", 2], [0.77, "rush", 3, true], [0.84, "round", 2, true]],
+};
+/** How far down the orchard the lamps are lit with the pump at `stage` quarters. The last rows and the farmhouse wait for the switch. */
+export const litTo = (stage) => HOUSE.front + Math.min(stage, 3) * 24;
+
 /** Everything the rules, the picture and the words need to know about being here. */
 export const ORCHARD = {
   id: "orchard", name: "the orchard", START, SWITCH, STARTS, CREW, LAMPS, LOOSE, boxes,
   parts: [99, -37, -78],
   grid: { x: -28, z: -113, wide: 56, deep: 114 }, inside: (x, z) => Math.abs(x) <= EDGE - 0.1 && z <= -0.3 && z >= NORTH, most: 20000, sky: 0.17, // nothing overhead but twigs and the moon
   flank: { x: 22, z: -3 }, see: "There! In the trees!", floor: (x, z) => (z < -99.6 || Math.abs(x) < 1.1 ? "stone" : "grass"),
-  rise: { y: 4.6, z: -90, late: true },
+  rise: { y: 4.6, z: -90, late: true }, job: JOB, litTo,
   words: {
-    go: "Go up through the trees to the pump house.", near: "The switch is in the pump house, on the back wall.", nearAt: -86,
-    safe: "the last safe spot you got to", waits: "The trees aren’t going anywhere.", title: "The orchard has its lights back", text: "The pump’s running, and there’s a lamp lit on every tree.",
+    go: "Go up through the trees to the pump house.", near: "Start the pump. It’s loud, and they’ll all hear it.", nearAt: -86,
+    safe: "the last safe spot you got to", waits: "The trees aren’t going anywhere.", title: "The orchard has its lights back", text: "They couldn’t stop the pump, and there’s a lamp lit on every tree.",
   },
 };

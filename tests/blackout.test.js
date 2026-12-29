@@ -220,10 +220,21 @@ test("every place can be walked from where you start to its switch, and everybod
   }
 });
 
-test("the orchard: its switch puts its own lights back", () => {
+test("the orchard: the pump first, then the switch", () => {
   const w = alone(createNight({ random: seeded(9), place: "orchard" }));
-  assert.match(taskOf(w), /pump house/);
   const { SWITCH: there } = MAPS.orchard;
+  Object.assign(w, { x: there.x, z: there.z + 1.1 });
+  assert.match(taskOf(w), /pump/);
+  assert.ok(!run(w, 3, { use: 1 }).some(({ type }) => type === "power"), "there's nothing in the switch yet");
+  assert.match(nearOf(w), /pressure/);
+  Object.assign(w, { x: w.pump.at.x, z: w.pump.at.z });
+  assert.deepEqual(goalsOf(w), [w.pump.at]);
+  assert.ok(run(w, 3, { use: 1 }).some(({ type }) => type === "pump"));
+  w.wave = [];
+  const heard = run(w, w.pump.long + 1);
+  assert.equal(heard.filter(({ type }) => type === "stretch").length, 3);
+  assert.equal(heard.filter(({ type }) => type === "ready").length, 1);
+  assert.deepEqual(goalsOf(w), [there]);
   Object.assign(w, { x: there.x, z: there.z + 1.1 });
   assert.ok(run(w, 4, { use: 1 }).some(({ type }) => type === "power"));
   assert.match(stoppedWords(w, "done").title, /orchard/);
@@ -332,6 +343,24 @@ test("the mast: you can climb it, and its switch only works from the top", () =>
   }
   assert.ok(Math.abs(w.y - 12) < 0.05);
   assert.ok(run(w, 4, { use: 1 }).some(({ type }) => type === "power"));
+});
+
+test("the orchard: left alone they shut the pump off, and what's lit stays lit", () => {
+  const w = alone(createNight({ random: seeded(5), place: "orchard" }));
+  Object.assign(w, { x: w.pump.at.x, z: w.pump.at.z });
+  run(w, 3, { use: 1 });
+  w.pump.full = 0.24;
+  const heard = [];
+  for (let i = 0; i < 80 && w.pump.on; i += 1) { // out of the way, by the gate
+    Object.assign(w, { x: 0, z: -2.2, hp: 100 });
+    heard.push(...run(w, 0.5));
+  }
+  assert.ok(heard.some(({ type }) => type === "stall"));
+  assert.ok(w.pump.stage >= 1);
+  Object.assign(w, { state: "down", hp: 0 });
+  again(w);
+  assert.equal(w.pump.full, w.pump.stage / 4);
+  assert.ok(!w.pump.on && w.wave.every(({ at }) => at > w.pump.full));
 });
 
 test("the mast: it ends one way with somewhere still dark, and another with nowhere left", () => {

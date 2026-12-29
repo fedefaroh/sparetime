@@ -10,7 +10,7 @@ const soft = (x, y = 0) => { const [i, j] = [floor(x), floor(y)], [u, v] = [x - 
 /** The night in order. */
 export const PLACES = [
   { id: "street", name: "The High Street", what: "Find the fuse, take it to the yard at the top, and get out again with the lights on.", ready: true },
-  { id: "orchard", name: "The orchard", what: "Up through the rows of bare trees, to the switch in the pump house.", ready: true },
+  { id: "orchard", name: "The orchard", what: "Start the pump, keep them off it while the pressure builds, and throw the switch.", ready: true },
   { id: "hotel", name: "The hotel", what: "In by the front, down the corridors, and through to the boiler room.", ready: true },
   { id: "airfield", name: "The airfield", what: "Over the runway, with not much to hide behind, and up the control tower.", ready: true },
   { id: "forest", name: "The forest", what: "No lamps at all. Follow the line through the trees, and watch for torches.", ready: true },

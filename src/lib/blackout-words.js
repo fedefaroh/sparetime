@@ -27,6 +27,13 @@ export function taskOf(w) {
     if (phase === "quiet") return n ? `Quiet until ${HOURS[n].toLowerCase()}. Fill your pockets.` : "They come out at midnight. Stay up until six.";
     return left > 3 ? `${HOURS[n]}. Here they come.` : "Only a few left. The strip shows where.";
   }
+  if (w.pump) {
+    const { on, started, full, stage } = w.pump;
+    if (full >= 1) return "It’s up to pressure. Throw the switch.";
+    if (started && !on) return "The pump’s stopped. Start it again.";
+    if (started) return ["Keep them off the pump.", "The first rows are lit. Keep them off the pump.", "Half the orchard’s lit. Keep them off the pump.", "Nearly there. Keep them off the pump."][stage];
+    return w.z < w.place.words.nearAt ? w.place.words.near : w.place.words.go;
+  }
   if (w.job) {
     if (w.power) return "They’re all coming. Get back down the street.";
     if (!w.fuse.got) return "Find the fuse. It’s in a shop with a light on.";
@@ -47,9 +54,11 @@ export function nearOf(w, touching) {
   if (w.hours && close(w).length) return `${touching ? "Use" : "E"} to push them off`;
   if (w.box) return `${touching ? "Use" : "E"} to fill your pockets`;
   if (w.hours && w.atSwitch && !w.power) return w.hours.ready ? w.use > 0 ? "Every light there is…" : `${use} to put every light on` : "Too hot to throw again until it strikes";
-  if (w.pulling) return "Somebody’s at the switch!";
+  if (w.pulling) return w.pump ? "Somebody’s at the pump!" : "Somebody’s at the switch!";
   if (w.behind) return `${touching ? "Use" : "E"} to take them down quietly`;
   if (w.byFuse) return `${touching ? "Use" : "E"} to take the fuse`;
+  if (w.atPump) return w.use > 0 ? "Turning it over…" : !w.pump.started && w.busy ? "Not while they’re after you" : `${use} to start the pump`;
+  if (w.pump && w.atSwitch) return w.pump.full < 1 ? "Nothing in it until there’s pressure" : w.use > 0 ? "Putting it back on…" : `${use} to throw the switch`;
   if (w.atSwitch && !w.power) {
     if (w.job && !w.fuse.got) return "There’s no fuse in it";
     if (!w.morning && w.busy) return "Not while they’re after you";
@@ -74,6 +83,7 @@ export function goalsOf(w) {
   if (w.hours) return w.hours.phase === "out" && !w.hours.due.length && leftOf(w) <= 3 ? w.crew.filter((e) => !e.dead) : w.hours.boxes.filter((b) => b.full);
   const { SWITCH } = w.place;
   if (w.morning) return [SWITCH];
+  if (w.pump) return [w.pump.full < 1 ? w.pump.at : SWITCH];
   if (!w.job) return [SWITCH];
   if (w.power) return [{ x: 0, z: w.job.home + 2 }];
   if (w.fuse.got) return [SWITCH];
@@ -120,7 +130,7 @@ export const YARD_LESSONS = [
 ];
 export const lessonsOf = (w) => (w.yard ? YARD_LESSONS : w.hours ? DEAD_LESSONS : w.all ? ALL_LESSONS : LESSONS);
 /** What time it is and how many are about, where the other nights say how well you're hidden. */
-export const aboutOf = (w) => (w.all ? (w.back ? "" : `${countOf(othersLeft(w))} left`) : !w.hours ? "" : w.hours.phase === "out" ? `${HOURS[w.hours.n]}, ${leftOf(w)} about` : w.back ? "" : `Quiet until, ${HOURS[w.hours.n].toLowerCase()}`);
+export const aboutOf = (w) => (w.pump?.started && w.pump.full < 1 && !w.back ? `Pressure, ${Math.floor(w.pump.full * 100)}%` : w.all ? (w.back ? "" : `${countOf(othersLeft(w))} left`) : !w.hours ? "" : w.hours.phase === "out" ? `${HOURS[w.hours.n]}, ${leftOf(w)} about` : w.back ? "" : `Quiet until, ${HOURS[w.hours.n].toLowerCase()}`);
 
 /** What it says when it stops: { title, text }. */
 export function stoppedWords(w, shown) {
