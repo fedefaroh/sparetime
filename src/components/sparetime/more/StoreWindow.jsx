@@ -84,7 +84,6 @@ export default function StoreWindow({ programs, rang, onShow }) {
     <section aria-label="In the window">
       <div ref={boxRef} className="st-shop" style={{ height: `${SHOP_HIGH * (size?.scale ?? 3)}px` }} onPointerMove={look} onPointerLeave={() => { live.current.look = null; }}>
         <canvas ref={canvasRef} aria-hidden="true" style={size ? { width: `${size.width * size.scale}px`, height: `${SHOP_HIGH * size.scale}px` } : undefined} />
-        <p aria-hidden="true" className="st-shop-sign" style={{ height: `${18 * (size?.scale ?? 3)}px` }}>App Store</p>
         {shown.map((program, index) => {
           const { x, y, size: side } = size.spots[index];
           return (

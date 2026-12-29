@@ -5,7 +5,7 @@ import { APP_STORE_IDS, APP_STORE_PROGRAMS, APP_STORE_SECTIONS, appVerb } from "
 import { releaseDate } from "../src/lib/app-releases.js";
 import { searchApps } from "../src/lib/app-search.js";
 import { SAVED_DATA } from "../src/lib/saved-data.js";
-import { SHOP_HIGH, createShop, shopSize, windowApps } from "../src/lib/shop-front.js";
+import { SHOP_HIGH, createShop, shopSize, signLetters, windowApps } from "../src/lib/shop-front.js";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const find = (query) => searchApps(APP_STORE_PROGRAMS, query).map((program) => program.id);
@@ -71,6 +71,9 @@ test("the shop front fits any width, moves, keeps still when asked, and is only 
       assert.ok(x > size.cat + 14 && x + side <= size.pane.x + size.pane.width, `${width}: app ${i} stands in the window`);
       if (i) assert.ok(x >= size.spots[i - 1].x + side, `${width}: none overlap`);
     });
+    const sign = signLetters(size.width);
+    assert.equal(sign.map(({ letter }) => letter).join(""), "APPSTORE");
+    assert.ok(sign[0].x >= 2 && sign[7].x + 14 <= size.width - 2, `${width}: the whole sign fits the roof`);
     for (const part of ["morning", "day", "evening", "night"]) {
       const shop = createShop(size, part);
       const [a, b] = [new Uint32Array(shop.width * SHOP_HIGH), new Uint32Array(shop.width * SHOP_HIGH)];
