@@ -29,12 +29,12 @@ export default function AccountSettings() {
   };
 
   return (
-    <section aria-labelledby="account-heading" className="space-y-3 border-t border-[var(--st-line)] pt-5">
-      <h4 id="account-heading" className="text-[15px] font-semibold">Account</h4>
-      {state === "checking" ? <p role="status" className="text-[15px] text-[var(--st-ink-soft)]">Checking your account…</p> : null}
+    <section aria-labelledby="account-heading" className="space-y-3">
+      <h3 id="account-heading" className="st-settings-legend">Account</h3>
+      {state === "checking" ? <p role="status">Checking your account…</p> : null}
       {state === "error" ? (
         <>
-          <p role="alert" className="text-[15px] leading-snug">Your account couldn’t be reached. Everything on this device still works.</p>
+          <p role="alert">Your account couldn’t be reached. Everything on this device still works.</p>
           <button type="button" disabled={retrying} onClick={retry} className="st-hand st-button">{retrying ? "Trying…" : "Try again"}</button>
         </>
       ) : null}
@@ -46,9 +46,9 @@ export default function AccountSettings() {
             goTo("/register", email);
           }}
         >
-          <p className="text-[15px] leading-snug">You don’t need one to use Sparetime. It’s an email and a password, for the parts of Sparetime shared with other people.</p>
+          <p>You don’t need one to use Sparetime. It’s an email and a password, for the parts of Sparetime shared with other people.</p>
           <div className="space-y-2">
-            <label htmlFor="account-email" className="block text-[15px] font-semibold">Email</label>
+            <label htmlFor="account-email" className="block font-bold">Email</label>
             <input
               id="account-email"
               type="email"
@@ -57,9 +57,9 @@ export default function AccountSettings() {
               required
               aria-describedby="account-email-note"
               onChange={(event) => setEmail(event.target.value)}
-              className="min-h-[2.75rem] w-full max-w-[20rem] border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-3 text-[16px]"
+              className="st-inlay"
             />
-            <p id="account-email-note" className="text-sm leading-snug text-[var(--st-ink-soft)]">Only you see it. You choose a password next.</p>
+            <p id="account-email-note" className="st-fine">Only you see it. You choose a password next.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="submit" className="st-hand st-button st-button-primary">Create an account</button>
@@ -69,14 +69,14 @@ export default function AccountSettings() {
       ) : null}
       {state === "signed-in" ? (
         <>
-          <p className="break-words text-[15px]">Signed in as <strong className="font-semibold">{auth.user.email}</strong></p>
-          <p className="text-sm leading-snug text-[var(--st-ink-soft)]">Your notes, games and settings are still kept on this device, not in your account.</p>
+          <p className="break-words">Signed in as <strong className="font-semibold">{auth.user.email}</strong></p>
+          <p className="st-fine">Your notes, games and settings are still kept on this device, not in your account.</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={signOut} className="st-hand st-button">Sign out</button>
             <button type="button" onClick={() => goTo("/forgot-password", auth.user.email)} className="st-hand st-button">Change password</button>
           </div>
           {auth.user.role === "admin" ? (
-            <p className="text-sm leading-snug text-[var(--st-ink-soft)]">This account runs Sparetime, so it can’t be deleted here.</p>
+            <p className="st-fine">This account runs Sparetime, so it can’t be deleted here.</p>
           ) : deleting ? (
             <DeleteAccount email={auth.user.email} onDeleted={signOut} onKeep={keep} />
           ) : (

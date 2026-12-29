@@ -684,8 +684,8 @@ button.st-score-row:hover { background: var(--st-hover); }
   max-width: 520px;
   max-height: 100%;
 }
-/* Settings, Calendar and Clock keep one size, so moving around inside never moves the window. */
-.st-machine[data-layout="pocket"]:not([data-keyboard="true"]) .st-machine-work > :has(.st-settings, .st-calendar, .st-clock) {
+/* Calendar and Clock keep one size, so moving around inside never moves the window. */
+.st-machine[data-layout="pocket"]:not([data-keyboard="true"]) .st-machine-work > :has(.st-calendar, .st-clock) {
   max-width: 720px;
   height: 580px;
 }
@@ -724,7 +724,7 @@ button.st-score-row:hover { background: var(--st-hover); }
 
 /* Home: one room, drawn by home-room.js, with its buttons and words lying exactly on it. The same in Light and Dark.
    --u is half a drawn pixel. Names are Anybody and sentences Atkinson, and both are cut into the wood. */
-.st-machine[data-layout="home"] { padding: 0; grid-template: minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: "work"; background-color: var(--st-view); }
+.st-machine:is([data-layout="home"], [data-layout="room"]) { padding: 0; grid-template: minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: "work"; background-color: var(--st-view); }
 .st-room-stage { position: relative; width: 100%; height: 100%; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; background-color: var(--st-view); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 .st-room-stage[data-arriving] { overflow: hidden; }
 .st-home-room { position: relative; overflow: hidden; color: #0f0f0f; transform-origin: 0 0; }
@@ -824,6 +824,99 @@ button.st-score-row:hover { background: var(--st-hover); }
 .st-tuner-volume::-moz-range-track { height: calc(var(--u) * 6px); background: #0d0d0d; }
 .st-tuner-volume::-webkit-slider-thumb { box-sizing: border-box; margin-top: calc(var(--u) * -10px); width: calc(var(--u) * 14px); height: calc(var(--u) * 26px); appearance: none; border: calc(var(--u) * 2px) solid #0d0d0d; border-radius: 0; background: #a3a3a3; box-shadow: inset 0 calc(var(--u) * 2px) 0 #d8d8d8, inset 0 calc(var(--u) * -4px) 0 #5c5c5c; }
 .st-tuner-volume::-moz-range-thumb { box-sizing: border-box; width: calc(var(--u) * 14px); height: calc(var(--u) * 26px); border: calc(var(--u) * 2px) solid #0d0d0d; border-radius: 0; background: #a3a3a3; box-shadow: inset 0 calc(var(--u) * 2px) 0 #d8d8d8, inset 0 calc(var(--u) * -4px) 0 #5c5c5c; }
+
+/* The App Store and Settings: rooms of their own, made as home is (store-room.js, settings-room.js). Whatever is pressed is cut
+   from the same wood, and sentences are ink on pale boards, so the colors here are the wood's in Light and Dark. */
+.st-own-room { --st-ink: #0f0f0f; --st-ink-soft: #0f0f0f; --st-line: #00000059; --st-border-strong: #0d0d0d; --st-display: #171717; font-size: calc(var(--u) * 16px); font-weight: 500; line-height: 1.4; }
+.st-own-room:not([data-kind="wide"]) .st-room-now b { margin: auto; }
+.st-room-back { display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: calc(var(--u) * 17px); font-weight: 750; }
+.st-room-back i, .st-mark-back { display: block; width: calc(var(--u) * 10px); height: calc(var(--u) * 18px); background: #0f0f0f; clip-path: polygon(100% 0, 100% 24%, 80% 24%, 80% 36%, 60% 36%, 60% 44%, 45% 44%, 45% 56%, 60% 56%, 60% 64%, 80% 64%, 80% 76%, 100% 76%, 100% 100%, 60% 100%, 60% 88%, 40% 88%, 40% 76%, 20% 76%, 20% 60%, 0 60%, 0 40%, 20% 40%, 20% 24%, 40% 24%, 40% 12%, 60% 12%, 60% 0); }
+.st-own-room .st-button, .st-room-back { border-radius: 0; background-color: transparent; background-image: var(--wood); background-size: var(--wood-size); image-rendering: pixelated; box-shadow: inset 0 calc(var(--u) * 2px) 0 #ffffff70, inset calc(var(--u) * 2px) 0 0 #ffffff33, inset calc(var(--u) * -2px) 0 0 #00000038, inset 0 calc(var(--u) * -5px) 0 #0000006b; }
+.st-own-room .st-button { min-width: 44px; min-height: max(44px, calc(var(--u) * 46px)); border: calc(var(--u) * 2px) solid #0d0d0d; padding: 0 calc(var(--u) * 14px) calc(var(--u) * 3px); font-family: var(--font-display); font-size: calc(var(--u) * 17px); font-weight: 750; }
+.st-own-room .st-button:disabled { opacity: 0.5; }
+:is(.st-own-room .st-button, .st-room-back):hover:not(:disabled) { filter: brightness(1.07); }
+:is(.st-own-room .st-button, .st-room-back):active:not(:disabled) { box-shadow: inset 0 calc(var(--u) * 4px) 0 #0000006b; }
+.st-own-room :is(.st-button, .st-setting, .st-shop-look, .st-shop-app, .st-room-back, .st-inlay, .st-find):focus-visible, .st-choices .st-button:has(:focus-visible) { outline: calc(var(--u) * 3px) solid #0f0f0f; outline-offset: calc(var(--u) * -7px); box-shadow: inset 0 0 0 calc(var(--u) * 4px) #f7f7f7; }
+.st-fine { font-size: calc(var(--u) * 15px); line-height: 1.35; }
+.st-room-foot { --st-ink: #f7f7f7; --st-ink-soft: #c8c8c8; --st-nav: #171717; justify-content: space-between; gap: calc(var(--u) * 12px); }
+.st-room-foot > :last-child { margin-left: auto; }
+.st-room-foot .st-room-word { min-width: 0; }
+.st-own-room .st-room-foot .st-button { min-height: 0; border: 0; background: none; box-shadow: none; padding: 0 calc(var(--u) * 6px); font-family: inherit; font-size: inherit; }
+.st-room-foot .st-radio-dock > span { overflow: hidden; text-overflow: ellipsis; }
+.st-room-foot .st-radio-dock-key { min-height: 0; height: calc(var(--u) * 20px); border-radius: 0; }
+
+/* Words and controls on open boards. */
+.st-planks { overflow: hidden auto; overscroll-behavior: contain; background-size: 100% 100%; image-rendering: pixelated; padding: calc(var(--u) * 22px); scrollbar-color: #0f0f0f transparent; scrollbar-width: thin; }
+.st-planks > * + * { margin-top: calc(var(--u) * 20px); }
+.st-planks > .sr-only + * { margin-top: 0; }
+.st-planks-two { display: grid; align-items: start; gap: calc(var(--u) * 26px) calc(var(--u) * 40px); }
+.st-planks-two > * { min-width: 0; }
+.st-own-room[data-kind="wide"] .st-planks-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.st-planks-two > .st-planks-all { grid-column: 1 / -1; }
+.st-planks :is(h2, h3), .st-settings-legend { display: block; margin-bottom: calc(var(--u) * 8px); font-family: var(--font-display); font-size: calc(var(--u) * 18px); font-weight: 750; line-height: 1.25; overflow-wrap: anywhere; }
+.st-planks h2 { font-size: calc(var(--u) * 24px); }
+.st-planks :is(h2, h3):focus-visible { outline: none; box-shadow: none; }
+/* A question, or news: a panel let into the boards. */
+.st-asking { background: #ffffff4d; padding: calc(var(--u) * 14px); box-shadow: inset 0 calc(var(--u) * 3px) 0 #00000080, inset calc(var(--u) * 2px) 0 0 #00000040, 0 calc(var(--u) * 2px) 0 #ffffff80; }
+/* A place to write: cut deep, so the letters are pale. */
+.st-inlay { display: block; width: 100%; max-width: calc(var(--u) * 340px); min-height: max(44px, calc(var(--u) * 46px)); border-radius: 0; background: #171717; padding: 0 calc(var(--u) * 12px); color: #f7f7f7; font-size: max(16px, calc(var(--u) * 17px)); box-shadow: inset 0 calc(var(--u) * 4px) 0 #000, 0 calc(var(--u) * 2px) 0 #ffffff70; }
+.st-inlay::placeholder { color: #bdbdbd; opacity: 1; }
+.st-choices { display: flex; width: fit-content; max-width: 100%; flex-wrap: wrap; gap: calc(var(--u) * 2px); background: #0d0d0d; padding: calc(var(--u) * 2px); box-shadow: 0 calc(var(--u) * 2px) 0 #ffffff70; }
+.st-choices .st-button { position: relative; flex: 1 0 auto; border: 0; }
+.st-choices .st-button:has(:checked) { background: #1b1b1b; color: #f7f7f7; box-shadow: inset 0 calc(var(--u) * 5px) 0 #000; }
+.st-choices img { width: calc(var(--u) * 32px); height: calc(var(--u) * 32px); image-rendering: pixelated; }
+fieldset:disabled :is(.st-choices, .st-switch), .st-switch:has(:disabled) { opacity: 0.55; }
+.st-switch { position: relative; display: flex; min-height: max(44px, calc(var(--u) * 50px)); align-items: center; gap: calc(var(--u) * 14px); padding: calc(var(--u) * 4px) 0; }
+.st-switch > i { position: relative; width: calc(var(--u) * 60px); height: calc(var(--u) * 30px); flex: none; background: #1b1b1b; box-shadow: 0 0 0 calc(var(--u) * 2px) #0d0d0d, inset 0 calc(var(--u) * 5px) 0 #000, 0 calc(var(--u) * 4px) 0 #ffffff70; }
+.st-switch > i::before { content: ""; position: absolute; top: calc(var(--u) * 2px); bottom: calc(var(--u) * 2px); left: calc(var(--u) * 2px); width: calc(var(--u) * 26px); background: var(--wood); box-shadow: inset 0 calc(var(--u) * 2px) 0 #ffffff90, inset 0 calc(var(--u) * -4px) 0 #00000070; transition: transform 0.12s steps(4); }
+.st-switch > :checked + i::before { transform: translateX(calc(var(--u) * 30px)); }
+.st-switch > :checked + i::after { content: ""; position: absolute; top: calc(var(--u) * 11px); left: calc(var(--u) * 12px); width: calc(var(--u) * 4px); height: calc(var(--u) * 10px); background: #f0f0f0; }
+.st-switch > :focus-visible + i { outline: calc(var(--u) * 3px) solid #0f0f0f; outline-offset: calc(var(--u) * 4px); }
+.st-kept li { display: flex; min-height: calc(var(--u) * 56px); flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 8px) calc(var(--u) * 12px); padding: calc(var(--u) * 6px) 0; box-shadow: 0 calc(var(--u) * 2px) 0 #00000059, 0 calc(var(--u) * 3px) 0 #ffffff59; }
+
+/* Settings: a name in the shelf's edge under each thing, and the chosen one's in a pocket. */
+.st-setting { display: flex; flex-direction: column; justify-content: flex-end; font-family: var(--font-display); font-size: calc(var(--u) * 16px); font-weight: 750; }
+.st-setting > span { position: relative; display: flex; width: 100%; height: calc(var(--u) * 40px); align-items: center; justify-content: center; }
+.st-setting[aria-current] > span::before { content: ""; position: absolute; inset: calc(var(--u) * 6px) calc(var(--u) * 4px) calc(var(--u) * 5px); background: #0a0a0ab8; box-shadow: inset 0 calc(var(--u) * 4px) 0 #000000b0, 0 calc(var(--u) * 2px) 0 #ffffff80; }
+.st-setting[aria-current] .st-cut { position: relative; color: #f4f4f4; filter: none; }
+.st-setting:not([aria-current]):hover .st-cut { text-decoration: underline; text-decoration-thickness: calc(var(--u) * 2px); text-underline-offset: calc(var(--u) * 4px); }
+
+/* The App Store: the counter, the rail and the shelves. */
+.st-shop-look canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.st-shop-look::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 calc(var(--u) * 4px) 0 #000000a6, inset calc(var(--u) * 4px) 0 0 #0000005e; }
+.st-shop-name { display: flex; align-items: center; font-family: var(--font-display); font-size: calc(var(--u) * 21px); font-weight: 750; line-height: 1; }
+.st-shop-line { overflow: hidden; font-size: calc(var(--u) * 15px); line-height: 1.25; }
+.st-shop-keys { display: flex; gap: calc(var(--u) * 8px); }
+.st-own-room .st-shop-keys .st-button { min-height: 0; height: 100%; min-width: 0; padding-inline: calc(var(--u) * 8px); }
+.st-own-room .st-shop-keys .st-get { min-width: 0; flex: 1; padding-inline: 0; }
+.st-own-room .st-shop-keys .st-slim { flex: 0 0 max(44px, calc(var(--u) * 46px)); padding-inline: 0; }
+.st-shop-keys svg, .st-rail svg { display: block; width: calc(var(--u) * 24px); height: calc(var(--u) * 24px); }
+.st-get-closed { align-self: center; flex: 1; font-weight: 700; }
+.st-get-bar { width: calc(100% - var(--u) * 16px); height: calc(var(--u) * 12px); border: calc(var(--u) * 2px) solid currentcolor; padding: calc(var(--u) * 2px); }
+.st-get-bar::before { content: ""; display: block; height: 100%; background: currentcolor; animation: st-get 0.7s steps(7) both; }
+@keyframes st-get { from { width: 0; } to { width: 100%; } }
+[data-reduce-motion="true"] .st-get-bar::before { animation: none; }
+.st-shop-board { display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: var(--font-display); font-size: calc(var(--u) * 17px); font-weight: 750; line-height: 1.25; }
+.st-find { width: 100%; height: 100%; min-width: 0; border-radius: 0; background: transparent; padding: 0 calc(var(--u) * 10px); color: #f3f3f3; font-size: 16px; }
+.st-find::placeholder { color: #c0c0c0; }
+.st-find::-webkit-search-cancel-button { filter: brightness(0) invert(1); }
+.st-rail .st-find { flex: 1; height: calc(100% - var(--u) * 10px); background: #0a0a0ad0; box-shadow: inset 0 calc(var(--u) * 4px) 0 #000, 0 calc(var(--u) * 2px) 0 #ffffff80; }
+.st-own-room .st-rail-tabs { flex: 1; }
+.st-own-room .st-rail button { min-width: 44px; }
+.st-shop-app { position: relative; display: flex; width: 100%; height: 100%; flex-direction: column; align-items: center; justify-content: flex-end; font-family: var(--font-display); font-weight: 750; }
+.st-shop-picture { display: flex; width: var(--pic-w); height: var(--pic-h); align-items: center; justify-content: center; background: #171717; color: #e8e8e8; box-shadow: 0 0 0 calc(var(--u) * 2px) #0d0d0d, calc(var(--u) * 5px) 0 0 calc(var(--u) * 1px) #0000004d; transition: transform 0.14s ease-out; }
+.st-shop-picture canvas { width: 100%; height: 100%; image-rendering: pixelated; }
+.st-shop-app:is(:hover, :focus-visible) .st-shop-picture { transform: translateY(calc(var(--u) * -5px)); }
+.st-shop-app[aria-pressed="true"] .st-shop-picture { box-shadow: 0 0 0 calc(var(--u) * 2px) #0d0d0d, 0 0 0 calc(var(--u) * 4px) #f7f7f7, 0 0 0 calc(var(--u) * 6px) #0d0d0d; }
+.st-tick { display: inline-block; width: calc(var(--u) * 10px); height: calc(var(--u) * 8px); margin-right: calc(var(--u) * 5px); background: #000; clip-path: polygon(0 50%, 20% 50%, 20% 65%, 40% 65%, 40% 50%, 60% 50%, 60% 25%, 80% 25%, 80% 0, 100% 0, 100% 30%, 80% 30%, 80% 60%, 60% 60%, 60% 85%, 40% 85%, 40% 100%, 20% 100%, 20% 85%, 0 85%); }
+.st-shop-inside { display: block; width: 100%; height: auto; outline: calc(var(--u) * 2px) solid #0d0d0d; }
+.st-shop-with { display: flex; width: 100%; align-items: center; gap: calc(var(--u) * 12px); padding: calc(var(--u) * 5px) calc(var(--u) * 2px); text-align: left; }
+.st-shop-with > span:first-child { width: calc(var(--u) * 80px); height: calc(var(--u) * 60px); flex: none; outline: calc(var(--u) * 2px) solid #0d0d0d; }
+.st-shop-with canvas { width: 100%; height: 100%; image-rendering: pixelated; }
+.st-shop-with b { display: block; }
+.st-shop-with:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.st-own-room[data-reduce-motion] :is(.st-shop-picture, .st-switch > i::before) { transition: none; }
+.st-own-room[data-reduce-motion] .st-shop-app .st-shop-picture { transform: none; }
 
 .st-radio-dock { display: flex; min-width: 0; align-items: center; gap: 10px; }
 .st-radio-dock-key { min-width: 58px; min-height: 26px; flex: none; border-radius: var(--st-radius); background: var(--st-ink); padding: 0 8px; color: var(--st-nav); font-weight: 600; }
@@ -1101,52 +1194,6 @@ button.st-score-row:hover { background: var(--st-hover); }
 }
 }
 
-/* Settings: the list of sections and the open one. Narrow, they take turns; from 560px
-   they sit side by side. */
-.st-settings { height: 100%; container-type: inline-size; }
-.st-settings-panes { height: 100%; }
-.st-settings-list, .st-settings-pane { height: 100%; overflow-y: auto; overscroll-behavior: contain; }
-.st-settings-list { padding: 8px; }
-.st-settings-pane { display: none; padding: 12px 16px 24px; }
-.st-settings-pane > * + * { margin-top: 20px; }
-.st-settings-pane > .st-settings-back + * { margin-top: 4px; }
-.st-settings-back { margin-left: -10px; }
-.st-settings-panes[data-open] .st-settings-list { display: none; }
-.st-settings-panes[data-open] .st-settings-pane { display: block; }
-.st-settings-row {
-  display: flex;
-  width: 100%;
-  min-height: 60px;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  border-radius: var(--st-radius);
-  font-size: 16px;
-  text-align: left;
-}
-.st-settings-row:hover { background-color: var(--st-hover); }
-.st-settings-now { display: block; overflow: hidden; color: var(--st-ink-soft); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
-.st-settings-legend { margin-bottom: 8px; font-size: 15px; font-weight: 600; }
-.st-choice {
-  display: flex;
-  min-height: var(--st-touch);
-  align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  border: 1px solid var(--st-line);
-  border-radius: var(--st-radius);
-}
-.st-choice:hover { background-color: var(--st-hover); }
-@container (min-width: 560px) {
-  .st-settings-panes { display: grid; grid-template-columns: 184px minmax(0, 1fr); }
-  .st-settings-list, .st-settings-panes[data-open] .st-settings-list { display: block; border-right: 1px solid var(--st-line); background-color: var(--st-surface-2); }
-  .st-settings-pane, .st-settings-panes[data-open] .st-settings-pane { display: block; padding: 20px 24px 28px; }
-  .st-settings-row { min-height: 38px; font-size: 15px; }
-  .st-settings-row[aria-current] { background-color: var(--st-selected); color: var(--st-selected-text); font-weight: 600; }
-  .st-settings-now, .st-settings-more, .st-settings-back { display: none; }
-  .st-settings-pane > .st-settings-back + * { margin-top: 0; }
-}
-
 /* Selected or toggled-on controls inside programs: the neutral selected
    surface, a full-strength outline and heavier text, so the state never
    depends on tone alone. Outside the layer so it wins over a control's
@@ -1292,48 +1339,6 @@ button.st-score-row:hover { background: var(--st-hover); }
     pointer-events: none;
   }
 }
-
-/* The App Store: the shop front keeps its own grays, and under it is one plain list, two across where there's room. */
-.st-shop { position: relative; overflow: hidden; border-radius: var(--st-radius-lg); background: #171717; }
-.st-shop canvas { display: block; image-rendering: pixelated; }
-.st-shop-item { position: absolute; }
-.st-shop-item img { display: block; width: 100%; height: 100%; image-rendering: pixelated; transition: transform 0.16s ease-out; }
-.st-shop-item:is(:hover, :focus-visible) img { transform: translateY(-6px); }
-.st-shop-item:focus-visible { outline: 3px solid #171717; outline-offset: 2px; box-shadow: 0 0 0 2px #f7f7f7; }
-.st-shop-says { min-height: 1.5rem; margin-top: 0.75rem; text-align: center; font-size: 16px; }
-.st-store-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1.5rem; border-bottom: 1px solid var(--st-line); }
-.st-store-tabs { display: flex; min-width: 0; gap: 1.25rem; overflow-x: auto; scrollbar-width: none; }
-.st-store-tab { min-height: var(--st-touch); flex: none; border-bottom: 2px solid transparent; color: var(--st-ink-soft); font-size: 16px; transition: color 0.15s, border-color 0.15s; }
-.st-store-tab:hover { color: var(--st-ink); }
-.st-store-tab[aria-pressed="true"] { border-color: var(--st-ink); color: var(--st-ink); font-weight: 600; }
-.st-store-tab:focus-visible { outline-offset: -2px; }
-.st-store-search { width: 100%; min-height: var(--st-touch); margin-bottom: 0.5rem; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius); background: var(--st-field); padding: 0 0.75rem; color: var(--st-ink); font-size: 16px; }
-[data-window-wide="true"] .st-store-search { width: 12rem; }
-.st-store-news { position: sticky; bottom: 0; z-index: 1; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius); background: var(--st-surface-2); padding: 0.75rem; font-size: 15px; }
-.st-store-list { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 2rem; }
-@container (min-width: 50rem) { .st-store-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.st-store { container-type: inline-size; }
-.st-store-row { display: flex; min-width: 0; min-height: 6.75rem; align-items: center; gap: 0.75rem; border-bottom: 1px solid var(--st-line); }
-.st-store-entry { display: flex; min-width: 0; flex: 1; align-items: center; gap: 0.875rem; padding: 0.75rem 0; text-align: left; }
-.st-store-picture { display: block; overflow: hidden; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius); background: var(--st-surface-2); aspect-ratio: 4 / 3; }
-.st-store-picture img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.35s ease-out; }
-.st-store-entry .st-store-picture { width: 6.75rem; flex: none; }
-.st-store-entry:is(:hover, :focus-visible) .st-store-picture { border-color: var(--st-ink); }
-.st-store-entry:is(:hover, :focus-visible) .st-store-picture img { transform: scale(1.07); }
-.st-store-do { display: flex; width: 6.25rem; flex: none; flex-direction: column; align-items: stretch; }
-.st-store-bin { display: flex; min-height: var(--st-touch); align-items: center; justify-content: center; color: var(--st-ink-soft); }
-.st-store-bin:hover { color: var(--st-ink); }
-.st-get { min-width: 6.25rem; padding-inline: 0.5rem; }
-.st-get-closed { padding: 0.75rem 0; color: var(--st-ink-soft); font-size: 14px; text-align: center; }
-.st-get-bar { width: 100%; height: 8px; border: 1px solid currentcolor; padding: 1px; }
-.st-get-bar::before { content: ""; display: block; height: 100%; background: currentcolor; animation: st-get 0.7s steps(7) both; }
-@keyframes st-get { from { width: 0; } to { width: 100%; } }
-.st-store-top { display: grid; align-items: center; gap: 1.25rem 2rem; }
-[data-window-wide="true"] .st-store-top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.st-store-in { animation: st-store-in 0.24s ease-out; }
-@keyframes st-store-in { from { opacity: 0; transform: translateY(6px); } }
-[data-reduce-motion="true"] :is(.st-store-in, .st-get-bar::before) { animation: none; }
-[data-reduce-motion="true"] :is(.st-shop-item img, .st-store-picture img) { transform: none !important; transition: none; }
 
 /* Program interiors reflow against the window's own width: the window-wide:, window-mid: and
    window-notes: variants, defined in tailwind.config.js and set by ProgramWindow. */

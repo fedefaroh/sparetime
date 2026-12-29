@@ -42,16 +42,16 @@ export default function DeleteAccount({ email, onDeleted, onKeep }) {
         event.stopPropagation();
         onKeep();
       }}
-      className="space-y-3 rounded-[var(--st-radius)] border border-[var(--st-border-strong)] p-4"
+      className="st-asking space-y-3"
     >
-      <p id="delete-account-title" className="text-[17px] font-semibold">Delete this account?</p>
-      <div id="delete-account-text" className="space-y-2 text-[15px] leading-snug">
+      <p id="delete-account-title" className="font-bold">Delete this account?</p>
+      <div id="delete-account-text" className="space-y-2">
         <p>You won’t be able to sign in with it again. It’s removed now and gone for good after 30 days. Records of any payments are kept.</p>
         {isProgramLaunchable("bulletin") ? <p>Your Bulletin profile and everything you posted there are deleted too.</p> : null}
         <p>Everything saved on this device stays: your notes, games and settings don’t need an account.</p>
       </div>
       <div className="space-y-2">
-        <label htmlFor="delete-account-email" className="block break-words text-[15px]">Type <strong className="font-semibold">{email}</strong> to be sure.</label>
+        <label htmlFor="delete-account-email" className="block break-words">Type <strong className="font-semibold">{email}</strong> to be sure.</label>
         <input
           id="delete-account-email"
           type="email"
@@ -62,7 +62,7 @@ export default function DeleteAccount({ email, onDeleted, onKeep }) {
           value={typed}
           disabled={busy}
           onChange={(event) => setTyped(event.target.value)}
-          className="min-h-[2.75rem] w-full border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-3 text-[16px]"
+          className="st-inlay"
         />
       </div>
       <p role="alert" className="text-[15px] leading-snug empty:hidden">{problem}</p>

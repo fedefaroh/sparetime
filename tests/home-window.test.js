@@ -377,5 +377,5 @@ test("1B text: no text-[10px] or text-[11px] remains in Sparetime components", (
 });
 
 test("home: the room has the radio on its sill, so there are never two radio controls at once", () => {
-  assert.match(read("src/components/sparetime/Desktop.jsx"), /bar=\{activeId \? <SystemBar hint=\{hint\} hideRadio=\{activeId === "radio"\}/);
+  assert.match(read("src/components/sparetime/Desktop.jsx"), /bar=\{own \? null : <SystemBar hint=\{hint\} hideRadio=\{activeId === "radio"\}/);
 });

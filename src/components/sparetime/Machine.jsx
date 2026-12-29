@@ -1,7 +1,7 @@
 /**
  * The Sparetime computing environment: the System Header, the Program
  * Library, the Workspace (one main landmark) and the Status Bar, arranged by
- * `layout` (home, pocket, page or stage; see index.css). Layout only: opening,
+ * `layout` (home, room, pocket, page or stage; see index.css). Layout only: opening,
  * closing and access live in Desktop and the program route. While an
  * on-screen keyboard is open the environment fits the visible area and shows
  * the Workspace alone.

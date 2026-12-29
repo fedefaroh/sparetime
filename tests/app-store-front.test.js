@@ -5,7 +5,7 @@ import { APP_STORE_IDS, APP_STORE_PROGRAMS, APP_STORE_SECTIONS, appVerb } from "
 import { releaseDate } from "../src/lib/app-releases.js";
 import { searchApps } from "../src/lib/app-search.js";
 import { SAVED_DATA } from "../src/lib/saved-data.js";
-import { SHOP_HIGH, createShop, shopSize, signLetters, windowApps } from "../src/lib/shop-front.js";
+import { counterApps } from "../src/lib/store-room.js";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const find = (query) => searchApps(APP_STORE_PROGRAMS, query).map((program) => program.id);
@@ -47,45 +47,20 @@ test("an app's page says it saves something exactly when it does", () => {
 
 test("the list has a place for every app, and no moods, picks or news", () => {
   for (const { id, category } of APP_STORE_PROGRAMS) assert.ok(APP_STORE_SECTIONS.includes(category), id);
-  const browse = read("src/components/sparetime/more/StoreBrowse.jsx");
-  assert.doesNotMatch(browse, /Five minutes|Settle in|With a friend|New and updated|Today’s pick/);
+  const store = ["more/StoreRail", "more/StoreShelves", "more/StoreCounter", "programs/MoreProgramsProgram"].map((name) => read(`src/components/sparetime/${name}.jsx`)).join("");
+  assert.doesNotMatch(store, /Five minutes|Settle in|With a friend|New and updated|Today’s pick/);
 });
 
-test("the shop window: apps you don't have come first, and they change with the day", () => {
+test("the counter: apps you don't have come first, and they change with the day", () => {
   const apps = APP_STORE_PROGRAMS.slice(0, 12);
   const mine = new Set(apps.slice(0, 4).map(({ id }) => id));
-  const on = (day) => windowApps(apps, (id) => mine.has(id), new Date(2026, 11, day), 5).map(({ id }) => id);
+  const on = (day) => counterApps(apps, (id) => mine.has(id), new Date(2026, 11, day), 5).map(({ id }) => id);
   assert.deepEqual(on(28), on(28));
   assert.notDeepEqual(on(28), on(29));
   assert.equal(new Set(on(28)).size, 5);
   assert.ok(on(28).every((id) => !mine.has(id)));
-  assert.equal(windowApps(apps, () => true, new Date(2026, 11, 28), 5).length, 5, "somebody with everything still has a full window");
-  assert.deepEqual(windowApps([], () => false, new Date(), 5), []);
-});
-
-test("the shop front fits any width, moves, keeps still when asked, and is only gray", () => {
-  for (const width of [288, 343, 560, 700, 960]) {
-    const size = shopSize(width);
-    assert.ok(size.width * size.scale >= width, `${width} is covered`);
-    size.spots.forEach(({ x, size: side }, i) => {
-      assert.ok(x > size.cat + 14 && x + side <= size.pane.x + size.pane.width, `${width}: app ${i} stands in the window`);
-      if (i) assert.ok(x >= size.spots[i - 1].x + side, `${width}: none overlap`);
-    });
-    const sign = signLetters(size.width);
-    assert.equal(sign.map(({ letter }) => letter).join(""), "APPSTORE");
-    assert.ok(sign[0].x >= 2 && sign[7].x + 14 <= size.width - 2, `${width}: the whole sign fits the roof`);
-    for (const part of ["morning", "day", "evening", "night"]) {
-      const shop = createShop(size, part);
-      const [a, b] = [new Uint32Array(shop.width * SHOP_HIGH), new Uint32Array(shop.width * SHOP_HIGH)];
-      shop.frame(a, 1);
-      shop.frame(b, 9);
-      assert.notDeepEqual(a, b);
-      assert.ok(a.every((v) => (v & 255) === ((v >>> 8) & 255) && (v & 255) === ((v >>> 16) & 255) && v >>> 24 === 255));
-      shop.frame(a, 1, { still: true });
-      shop.frame(b, 9, { still: true });
-      assert.deepEqual(a, b);
-    }
-  }
+  assert.equal(counterApps(apps, () => true, new Date(2026, 11, 28), 5).length, 5, "somebody with everything still has something on it");
+  assert.deepEqual(counterApps([], () => false, new Date(), 5), []);
 });
 
 test("games say Play and everything else says Open", () => {

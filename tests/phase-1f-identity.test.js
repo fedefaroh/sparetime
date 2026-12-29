@@ -175,10 +175,10 @@ test("1F workspace: Home, Pocket, Page and Stage classifications are preserved",
   assert.equal(layoutFor(null), "home");
   const counts = PROGRAM_META.reduce((acc, meta) => ({ ...acc, [meta.layout]: (acc[meta.layout] ?? 0) + 1 }), {});
   assert.ok(counts.pocket && counts.page && counts.stage);
-  for (const [id, layout] of [["calculator", "pocket"], ["notes", "page"], ["camera", "stage"], ["photo-booth", "stage"], ["video", "stage"], ["settings", "pocket"]]) {
+  for (const [id, layout] of [["calculator", "pocket"], ["notes", "page"], ["camera", "stage"], ["photo-booth", "stage"], ["video", "stage"], ["settings", "room"], ["more-programs", "room"]]) {
     assert.equal(layoutFor(id), layout, id);
   }
-  for (const layout of ["pocket", "page", "stage"]) assert.match(css, new RegExp(`\\.st-machine\\[data-layout="${layout}"\\]`));
+  for (const layout of ["pocket", "page", "stage", "room"]) assert.match(css, new RegExp(`\\.st-machine(:is\\(.*)?\\[data-layout="${layout}"\\]`));
 });
 
 test("1F content: drawings, patterns, photos and strips keep their own colors", () => {

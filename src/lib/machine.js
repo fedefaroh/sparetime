@@ -21,7 +21,7 @@ export const CATEGORIES = {
 };
 
 // Internal workspace layouts. Never shown to the user.
-export const LAYOUTS = ["pocket", "page", "stage"];
+export const LAYOUTS = ["pocket", "page", "stage", "room"];
 
 // The Program Library, in its fixed default order.
 export const PROGRAM_META = [
@@ -56,8 +56,8 @@ export const PROGRAM_META = [
   { id: "radio", category: "listen", layout: "pocket" },
   { id: "video", category: "listen", layout: "stage" },
   { id: "bulletin", category: "together", layout: "page", description: "Leave a note, and see what others left." },
-  { id: "more-programs", category: "system", layout: "page", description: "Find and install programs for Sparetime." },
-  { id: "settings", category: "system", layout: "pocket", description: "Your name, appearance, sound, programs and saved work." },
+  { id: "more-programs", category: "system", layout: "room", description: "Find and install programs for Sparetime." },
+  { id: "settings", category: "system", layout: "room", description: "Your name, appearance, sound, programs and saved work." },
   // Keeps its route and works as before; never shown in the Program Library.
   { id: "window-test", category: "system", layout: "page", hidden: true },
 ];

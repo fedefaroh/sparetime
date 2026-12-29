@@ -106,7 +106,7 @@ test("1D switching replaces the entry; opening from home pushes one", () => {
   assert.match(desktop, /if \(program\.id === activeId \|\| resolve\(program\.id\)\.status === "unknown"\) return;/);
   // Updated in Phase 1F: "Sparetime" in the header returns home through the
   // existing close action; small screens reach other programs through a drawer.
-  assert.match(desktop, /activeId \? <SystemHeader onHome=\{closeProgram\}/);
+  assert.match(desktop, /own \? null : <SystemHeader onHome=\{closeProgram\}/);
   assert.match(desktop, /<ProgramDrawer programs=\{programs\} activeId=\{activeId\} onOpen=\{openProgram\} \/>/);
 });
 
@@ -122,7 +122,7 @@ test("1D routes: the program route keeps its guard and renders inside the enviro
 test("1D layouts: home, pocket, page and stage", () => {
   assert.equal(layoutFor(null), "home");
   assert.equal(layoutFor("clock"), "pocket");
-  assert.equal(layoutFor("settings"), "pocket");
+  assert.equal(layoutFor("settings"), "room");
   assert.equal(layoutFor("notes"), "page");
   assert.equal(layoutFor("signal-room"), "page");
   assert.equal(layoutFor("pixel-draw"), "stage");

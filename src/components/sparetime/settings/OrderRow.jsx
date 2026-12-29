@@ -1,37 +1,31 @@
-import { ChevronDown, ChevronUp, GripVertical } from "lucide-react";
+import { GripVertical } from "lucide-react";
 import { CATEGORIES } from "@/lib/machine";
 import ProgramGlyph from "@/components/sparetime/ProgramGlyph";
-
-const MOVE =
-  "st-hand inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--st-radius)] border border-[var(--st-border-strong)] bg-[var(--st-surface)] hover:bg-[var(--st-hover)] active:bg-[var(--st-pressed)] disabled:border-[var(--st-line)] disabled:text-[var(--st-disabled)]";
 
 /**
  * One program in the order list. Not a way to open the program. While editing
  * it offers Move earlier / Move later and, on mouse and trackpad, dragging.
  */
-export default function OrderRow({ program, index, canMove, editing, dragging, dragProps, onMove }) {
+export default function OrderRow({ program, canMove, editing, dragging, dragProps, onMove }) {
   return (
     <li
       {...(editing ? dragProps : {})}
-      className={`flex min-h-[2.75rem] items-center gap-2.5 rounded-[var(--st-radius)] border px-2.5 py-1 ${
-        dragging ? "border-dashed border-[var(--st-ink-soft)] bg-[var(--st-hover)] opacity-60" : "border-transparent bg-[var(--st-paper)]"
-      }`}
+      className={dragging ? "opacity-50" : undefined}
     >
-      {editing ? <GripVertical aria-hidden="true" className="hidden h-4 w-4 shrink-0 text-[var(--st-ink-soft)] [@media(pointer:fine)]:block" /> : null}
-      <span className="w-6 shrink-0 text-right text-xs tabular-nums text-[var(--st-ink-soft)]">{index + 1}</span>
+      {editing ? <GripVertical aria-hidden="true" className="hidden h-4 w-4 shrink-0 [@media(pointer:fine)]:block" /> : null}
       <ProgramGlyph program={program} />
-      <span className="min-w-0 flex-1 truncate text-[15px]">{program.name}</span>
+      <span className="min-w-0 flex-1 truncate font-bold">{program.name}</span>
       {editing ? (
         <span className="flex shrink-0 gap-1">
-          <button id={`order-${program.id}-up`} type="button" disabled={!canMove(-1)} onClick={() => onMove(program.id, -1)} aria-label={`Move ${program.name} earlier`} className={MOVE}>
-            <ChevronUp aria-hidden="true" className="h-4 w-4" />
+          <button id={`order-${program.id}-up`} type="button" disabled={!canMove(-1)} onClick={() => onMove(program.id, -1)} aria-label={`Move ${program.name} earlier`} className="st-hand st-button">
+            Up
           </button>
-          <button id={`order-${program.id}-down`} type="button" disabled={!canMove(1)} onClick={() => onMove(program.id, 1)} aria-label={`Move ${program.name} later`} className={MOVE}>
-            <ChevronDown aria-hidden="true" className="h-4 w-4" />
+          <button id={`order-${program.id}-down`} type="button" disabled={!canMove(1)} onClick={() => onMove(program.id, 1)} aria-label={`Move ${program.name} later`} className="st-hand st-button">
+            Down
           </button>
         </span>
       ) : (
-        <span className="hidden shrink-0 text-xs text-[var(--st-ink-soft)] min-[420px]:inline">{CATEGORIES[program.category].label}</span>
+        <span className="st-fine shrink-0">{CATEGORIES[program.category].label}</span>
       )}
     </li>
   );

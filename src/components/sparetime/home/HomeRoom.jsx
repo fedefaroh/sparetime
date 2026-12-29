@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import ClockDock from "@/components/sparetime/ClockDock";
 import { useInstalledPrograms } from "@/components/sparetime/InstalledProgramsProvider";
 import { usePreferences } from "@/components/sparetime/PreferencesProvider";
+import CutFilter from "@/components/sparetime/room/CutFilter";
 import HomeDoor from "@/components/sparetime/home/HomeDoor";
 import HomeRadio, { radioLine } from "@/components/sparetime/home/HomeRadio";
 import HomeShelf from "@/components/sparetime/home/HomeShelf";
@@ -20,6 +21,7 @@ import { greeting } from "@/lib/person";
 import { DRAWING_KEY, isDrawing } from "@/lib/pixel-draw-store";
 import { radioLevel, recallRadio, toggleRadio, useRadio } from "@/lib/playback";
 import { STATIONS, stationIndex } from "@/lib/radio-stations";
+import { sheetOf } from "@/lib/sheet";
 import { readStoredString } from "@/lib/storage";
 
 // The room as it was left this visit: the lamp (null follows the hour), the blind, and how far the rain has fallen.
@@ -30,16 +32,6 @@ function roomFor(plan, part, things) {
   const key = [plan.w, plan.h, plan.scale, plan.columns, plan.plinth, part, things.date.toDateString(), things.lamp, things.noted, things.tuner, things.drawing?.join("")].join();
   if (built.key !== key) built = { key, room: createRoom(plan, part, things) };
   return built.room;
-}
-/** A drawn piece as a CSS picture. */
-function sheetOf(piece) {
-  const sheet = Object.assign(document.createElement("canvas"), { width: piece.width, height: piece.height });
-  const context = sheet.getContext("2d");
-  if (!context) return "none";
-  const image = context.createImageData(piece.width, piece.height);
-  piece.pixels.forEach((gray, i) => image.data.set([gray, gray, gray, 255], i * 4));
-  context.putImageData(image, 0, 0);
-  return `url(${sheet.toDataURL()})`;
 }
 
 /**
@@ -170,17 +162,7 @@ export default function HomeRoom({ programs, lastId, rainFalling, arriving, retu
 
   return (
     <div ref={stageRef} className="st-room-stage" data-arriving={arriving ? "true" : undefined}>
-      <svg width="0" height="0" aria-hidden="true" className="absolute">
-        {/* Lettering cut into whatever it lies on: a dark floor the grain shows through, shade under the upper edge, a lit slope at the foot, and light on the lip below. */}
-        <filter id="st-cut" x="-4%" y="-20%" width="108%" height="150%" colorInterpolationFilters="sRGB">
-          <feOffset in="SourceAlpha" dx={0.4 * u} dy={1.1 * u} result="d" /><feOffset in="SourceAlpha" dy={-0.9 * u} result="u" /><feOffset in="SourceAlpha" dx={0.1 * u} dy={1.15 * u} result="l" />
-          <feFlood floodColor="#0b0b0b" floodOpacity=".82" /><feComposite in2="SourceAlpha" operator="in" result="floor" />
-          <feFlood floodColor="#8a8a8a" floodOpacity=".34" /><feComposite in2="SourceAlpha" operator="in" /><feComposite in2="u" operator="out" result="slope" />
-          <feFlood floodColor="#000" floodOpacity=".95" /><feComposite in2="SourceAlpha" operator="in" /><feComposite in2="d" operator="out" result="shade" />
-          <feFlood floodColor="#fff" floodOpacity=".62" /><feComposite in2="l" operator="in" /><feComposite in2="SourceAlpha" operator="out" result="light" />
-          <feMerge><feMergeNode in="light" /><feMergeNode in="floor" /><feMergeNode in="slope" /><feMergeNode in="shade" /></feMerge>
-        </filter>
-      </svg>
+      <CutFilter u={u} />
       <h1 className="sr-only">Sparetime</h1>
       <div
         ref={roomRef}

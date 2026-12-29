@@ -28,7 +28,7 @@ export default function ResetQuestion({ id, name, onReset, onKeep, ...dialog }) 
       }}
       {...dialog}
     >
-      <p id={titleId} className="text-[17px] font-semibold">{line ? `Reset ${name}?` : `Nothing to reset`}</p>
+      <p id={titleId} className="text-[17px] font-bold">{line ? `Reset ${name}?` : `Nothing to reset`}</p>
       <p id={textId} className="mt-1 text-[15px] leading-snug">
         {line
           ? `${name} ${isMade(id) ? "will be empty" : "starts over as new"}, and this can’t be undone. Saved now: ${line[0].toLowerCase()}${line.slice(1)}${line.endsWith(".") ? "" : "."}`

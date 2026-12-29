@@ -63,12 +63,12 @@ export default function RestoreReview({ backup, onCancel }) {
   };
 
   return (
-    <section aria-labelledby="restore-heading" className="space-y-4">
+    <section aria-labelledby="restore-heading" className="st-planks-all space-y-4">
       <div>
-        <h4 id="restore-heading" ref={headingRef} tabIndex={-1} className="text-[17px] font-semibold outline-none">
+        <h3 id="restore-heading" ref={headingRef} tabIndex={-1} className="st-settings-legend">
           {made ? `Your backup from ${made}` : "Your backup"}
-        </h4>
-        <p className="mt-1 text-[15px] leading-snug">
+        </h3>
+        <p>
           {possible.length ? "Choose what to bring back. Nothing has changed yet." : "Everything in it that can be restored is already here."}
         </p>
       </div>
@@ -95,9 +95,9 @@ export default function RestoreReview({ backup, onCancel }) {
             event.preventDefault();
             setAsking(false);
           }}
-          className="space-y-3 rounded-[var(--st-radius)] border border-[var(--st-line)] bg-[var(--st-surface-2)] p-3"
+          className="st-asking space-y-3"
         >
-          <p id="restore-question" className="text-[15px] leading-snug">
+          <p id="restore-question">
             This replaces what is here for {list(replaced.map(inText))}. It can’t be undone unless you back up this device first.
           </p>
           <div className="flex flex-wrap gap-2">
@@ -109,14 +109,14 @@ export default function RestoreReview({ backup, onCancel }) {
       ) : (
         <div className="flex flex-wrap gap-2">
           {possible.length ? (
-            <button type="button" disabled={!chosen.length} onClick={() => (replaced.length ? setAsking(true) : restore())} className="st-hand st-button st-button-primary">
+            <button type="button" disabled={!chosen.length} onClick={() => (replaced.length ? setAsking(true) : restore())} className="st-hand st-button">
               Restore
             </button>
           ) : null}
           <button type="button" onClick={cancel} className="st-hand st-button">{possible.length ? "Cancel" : "Back"}</button>
         </div>
       )}
-      <p role="status" className="text-sm leading-snug empty:hidden">{message}</p>
+      <p role="status" className="empty:hidden">{message}</p>
     </section>
   );
 }

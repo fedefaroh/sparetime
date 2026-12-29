@@ -1,52 +1,25 @@
 import { usePreferences } from "@/components/sparetime/PreferencesProvider";
-import AppearancePreview from "@/components/sparetime/settings/AppearancePreview";
+import Choices from "@/components/sparetime/settings/Choices";
 
 const OPTIONS = [
-  { id: "light", label: "Light", detail: "Always the light gray appearance." },
-  { id: "dark", label: "Dark", detail: "Always the charcoal dark appearance." },
-  { id: "system", label: "System", detail: "Follows this device’s light or dark setting." },
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+  { value: "system", label: "Device" },
 ];
 
-/** Settings > Appearance: Light, Dark or System, applied at once. */
+/** Settings > Appearance: Light, Dark or this device's own, applied at once. The lamp on the shelf shows which. */
 export default function AppearanceSettings() {
   const { appearance, resolvedAppearance, setAppearance } = usePreferences();
+  const says = {
+    light: "The lamp is on. Programs are always light.",
+    dark: "The lamp is off. Programs are always dark.",
+    system: `Follows this device. Showing ${resolvedAppearance === "dark" ? "Dark" : "Light"} now.`,
+  };
 
   return (
-    <fieldset className="space-y-2">
-      <legend className="st-settings-legend">Light or dark</legend>
-      <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
-        {OPTIONS.map((option) => {
-          const checked = appearance === option.id;
-          return (
-            <label
-              key={option.id}
-              className={`st-hand flex flex-col gap-2 rounded-[var(--st-radius)] border p-2 ${
-                checked ? "st-on" : "border-[var(--st-line)] hover:bg-[var(--st-hover)]"
-              }`}
-            >
-              <AppearancePreview kind={option.id} />
-              <span className="flex min-h-[1.75rem] items-center gap-2">
-                <input
-                  type="radio"
-                  name="appearance"
-                  value={option.id}
-                  checked={checked}
-                  onChange={() => setAppearance(option.id)}
-                  className="h-4 w-4 shrink-0 accent-[var(--st-ink)]"
-                />
-                <span className="text-sm font-semibold">{option.label}</span>
-                {checked ? <span className="ml-auto text-xs font-normal text-[var(--st-ink-soft)]">Selected</span> : null}
-              </span>
-              <span className="text-xs font-normal leading-snug text-[var(--st-ink-soft)]">{option.detail}</span>
-            </label>
-          );
-        })}
-      </div>
-      {appearance === "system" ? (
-        <p className="text-xs text-[var(--st-ink-soft)]" aria-live="polite">
-          Showing {resolvedAppearance === "dark" ? "Dark" : "Light"} to match this device.
-        </p>
-      ) : null}
-    </fieldset>
+    <div className="space-y-2">
+      <Choices legend="Light or dark" name="appearance" options={OPTIONS} value={appearance} onChange={setAppearance} />
+      <p className="st-fine" aria-live="polite">{says[appearance]}</p>
+    </div>
   );
 }
