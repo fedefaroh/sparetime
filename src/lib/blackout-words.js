@@ -14,6 +14,7 @@ export const secondsLeft = (w) => Math.max(0, Math.ceil(DARK - w.time + w.offAt)
 /** What there is to do. */
 export function taskOf(w) {
   if (w.back) return "";
+  if (w.yard) return "Nobody here shoots back. Try whatever you like.";
   if (w.all) {
     const left = othersLeft(w), last = w.news.at(-1);
     if (last && left) return last.text; // who got whom, in the same place
@@ -55,6 +56,7 @@ export function nearOf(w, touching) {
     return w.use > 0 ? "Putting it back on…" : `${use} to ${w.morning ? "put it back on" : w.job ? "put the fuse in" : "throw the switch"}`;
   }
   if (w.reload) return "Reloading";
+  if (w.yard?.byGuns) return `${touching ? "Use" : "E"} to change guns`;
   const { kind, ammo, spare } = held(w);
   if (spare === 0 && !ammo) return w.guns[1 - w.slot].ammo + w.guns[1 - w.slot].spare ? `Nothing left in it. ${touching ? "Swap" : "Q"} for the other` : "Nothing left. Find a box";
   if (ammo <= gunOf(w).mag * 0.25 && spare !== 0) return touching ? `Press ${load}` : `${load} to reload`;
@@ -67,7 +69,7 @@ export const lightOf = (w) => (w.lit > 0.55 ? 2 : w.lit > 0.24 ? 1 : 0);
 export const LIGHT = ["Hidden", "Half seen", "Seen"];
 /** Where you're going, for the compass: { x, z }, and more than one if you don't know which. */
 export function goalsOf(w) {
-  if (w.back) return [];
+  if (w.back || w.yard) return [];
   if (w.all) return othersLeft(w) === 1 ? w.crew.filter((e) => !e.dead) : [];
   if (w.hours) return w.hours.phase === "out" && !w.hours.due.length && leftOf(w) <= 3 ? w.crew.filter((e) => !e.dead) : w.hours.boxes.filter((b) => b.full);
   const { SWITCH } = w.place;
@@ -82,7 +84,7 @@ export const saidOf = (w) => w.says.filter((one) => w.time - one.at < 2.4).slice
 /** The gun in your hands and the one you aren't holding. */
 export function gunsOf(w) {
   const [have, other] = [held(w), w.guns[1 - w.slot]];
-  return { name: GUNS[have.kind].name, ammo: have.ammo, mag: fitted(have.kind, have.fit).mag, other: `${GUNS[other.kind].name}, ${other.ammo}`, rest: other.kind, spare: have.spare ?? null, bottles: w.job || w.game ? w.bottles : null };
+  return { name: GUNS[have.kind].name, ammo: have.ammo, mag: fitted(have.kind, have.fit).mag, other: `${GUNS[other.kind].name}, ${other.ammo}`, rest: other.kind, spare: have.spare ?? null, bottles: !w.yard && (w.job || w.game) ? w.bottles : null };
 }
 
 /** One thing to learn at a time. Each goes once it's been done. */
@@ -110,12 +112,19 @@ export const ALL_LESSONS = [
   { keys: "Bright marks on the strip are shots. Go and see, or don’t.", thumbs: "Bright marks on the strip are shots. Go and see, or don’t.", done: (w) => w.shots.length > 0 && w.time > 14 },
   { keys: "Keep to the dark. C gets you down, and nobody hears you.", thumbs: "Keep to the dark. Down, and nobody hears you.", done: (w) => w.crouch || w.time > 45 },
 ];
-export const lessonsOf = (w) => (w.hours ? DEAD_LESSONS : w.all ? ALL_LESSONS : LESSONS);
+/** And in the yard. Somebody who's played before starts at the last of them. */
+export const YARD_LESSONS = [
+  { keys: "Right-click to aim. Click to shoot.", thumbs: "Aim, then Shoot", done: (w, did) => w.fired > 0 && did.has("aim") },
+  { keys: "Q to change guns", thumbs: "Swap changes guns.", done: (w, did) => did.has("swap") },
+  { keys: "E, wherever you are, for any gun on the wall", thumbs: "Use, wherever you are, for any gun on the wall", done: (w, did) => did.has("rack") },
+];
+export const lessonsOf = (w) => (w.yard ? YARD_LESSONS : w.hours ? DEAD_LESSONS : w.all ? ALL_LESSONS : LESSONS);
 /** What time it is and how many are about, where the other nights say how well you're hidden. */
 export const aboutOf = (w) => (w.all ? (w.back ? "" : `${countOf(othersLeft(w))} left`) : !w.hours ? "" : w.hours.phase === "out" ? `${HOURS[w.hours.n]}, ${leftOf(w)} about` : w.back ? "" : `Quiet until, ${HOURS[w.hours.n].toLowerCase()}`);
 
 /** What it says when it stops: { title, text }. */
 export function stoppedWords(w, shown) {
+  if (w.yard) return { title: "Stopped", text: "The boards will keep." };
   if (w.all) {
     const left = othersLeft(w);
     if (shown === "down") return { title: `${w.by?.name ?? "Somebody"} got you`, text: left === 1 ? "You were the last two." : `There were ${countOf(left).toLowerCase()} of them left.` };
@@ -174,6 +183,14 @@ export const ALL_WORTH = [
   "They hear shots and running. Come up quietly behind somebody, press Use, and nobody hears a thing.",
   "A bottle sends whoever hears it to the noise.",
   "If you’re hit, get behind something for a few seconds. Leave it long enough and they’ll all come looking.",
+];
+
+/** And in the yard. */
+export const YARD_WORTH = [
+  "The numbers on the walls are how far it is from the white line.",
+  "The board in the corner is the one you last shot at. The ringed hole is the newest.",
+  "The boards take as much as anybody out there does: once in the head is worth two or three in the body.",
+  "Change what’s fitted and try the same board again. That’s the quickest way to see what it does.",
 ];
 
 /** What each gun on the wall is for. */

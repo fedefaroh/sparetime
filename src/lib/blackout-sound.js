@@ -127,6 +127,8 @@ export function blackoutSound(e, w) {
     click(now, 0.3, 1900);
     click(now + 0.12, 0.24, 2500);
   } else if (e.type === "hit") click(now + 0.02, 0.4, 1500);
+  else if (e.type === "down" && w.yard) [[0.02, 0.5, 1900], [0.09, 0.3, 700], [0.34, 0.34, 420]].forEach(([when, level, pitch]) => click(now + when, level, pitch)); // a board, going over
+  else if (e.type === "board") click(now, 0.3 / (1 + Math.hypot(e.x - w.x, e.z - w.z) / 14), 620, side(e.x, e.z));
   else if (e.type === "down") {
     click(now + 0.02, 0.5, 1900);
     click(now + 0.08, 0.36, 1200);

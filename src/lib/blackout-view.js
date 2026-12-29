@@ -6,6 +6,7 @@ import { buildHotel } from "./blackout-rooms.js";
 import { buildForest } from "./blackout-wood.js";
 import { buildHill } from "./blackout-hill.js";
 import { buildTown } from "./blackout-town.js";
+import { board, buildYard } from "./blackout-boards.js";
 import { deadFolk } from "./blackout-dead-folk.js";
 import { folk } from "./blackout-folk.js";
 import { MADE, fittings } from "./blackout-guns.js";
@@ -16,12 +17,12 @@ const grey = (v) => new T.Color(v, v, v), mat = (v, more) => new T.MeshLambertMa
 const cube = new T.BoxGeometry(1, 1, 1);
 const block = (parent, m, x, y, z, w, h, d) => { const b = new T.Mesh(cube, m); b.position.set(x, y, z); b.scale.set(w, h, d); b.castShadow = b.receiveShadow = true; parent.add(b); return b; };
 
-const BUILD = { street: buildTown, orchard: buildOrchard, hotel: buildHotel, airfield: buildAirfield, forest: buildForest, mast: buildHill };
+const BUILD = { street: buildTown, orchard: buildOrchard, hotel: buildHotel, airfield: buildAirfield, forest: buildForest, mast: buildHill, yard: buildYard };
 
 /** A picture taller than it is wide sees more up and down, so it can still see enough to the sides. */
 const tallFov = (fov, aspect) => (aspect >= 1 ? fov : max(fov, (Math.atan2(Math.tan((fov * 0.8 * PI) / 360), aspect) * 360) / PI));
 export function createView(canvas, w0) {
-  const { id, LAMPS } = w0.place, rise = w0.game ? w0.place.dead.rise : w0.job?.rise ?? w0.place.rise, face = rise.face ?? PI;
+  const { id, LAMPS } = w0.place, rise = w0.game && w0.place.dead ? w0.place.dead.rise : w0.job?.rise ?? w0.place.rise, face = rise.face ?? PI;
   const gl = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
   gl.outputColorSpace = T.LinearSRGBColorSpace; gl.shadowMap.enabled = true; gl.shadowMap.type = T.BasicShadowMap; gl.autoClear = false;
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(74, 16 / 9, 0.05, 140), own = new T.Scene(), ownCam = new T.PerspectiveCamera(56, 16 / 9, 0.01, 10);
@@ -60,7 +61,7 @@ export function createView(canvas, w0) {
   scene.add(burn, cell);
   // A low light behind anybody at a window, so they can be made out.
   const lookouts = (w0.job?.more ?? []).filter((e) => e.y).map((at) => { const m = new T.Mesh(new T.PlaneGeometry(1.06, 1.26), new T.MeshBasicMaterial({ color: grey(0.2) })); m.position.set(Math.sign(at.x) * 7.955, 4.2, at.z); m.rotation.y = at.x > 0 ? -PI / 2 : PI / 2; scene.add(m); return { m, at }; });
-  const dead = w0.hours ? deadFolk() : null, person = (e) => { const p = dead ? dead.make(e) : folk(e); scene.add(p.g); return p; };
+  const dead = w0.hours ? deadFolk() : null, person = (e) => { const p = dead ? dead.make(e) : w0.yard ? board(e) : folk(e); scene.add(p.g); return p; };
   let people = new Map(); const folkOf = (e) => { if (!people.has(e)) people.set(e, person(e)); return people.get(e); }; w0.crew.forEach(folkOf);
   // Your guns. They're drawn afterwards, so they never go into a wall. Each is: { g, clip, slide, left, tip, sight, near }.
   const gun = new T.Group(); own.add(gun);
@@ -119,7 +120,7 @@ export function createView(canvas, w0) {
     took(event, w, calm) {
       if (event.type === "shot") {
         const [x, y, z] = eyes(w), c = cos(w.yaw), s = sin(w.yaw), from = [x + c * 0.12 * (1 - w.aim) - s * 0.7, y - 0.1, z - s * 0.12 * (1 - w.aim) - c * 0.7];
-        event.marks.forEach((m, k) => { if (k < 4) streak(from, m.at, 0.9); if (m.normal) { puff(m.at, m.normal, event.marks.length > 1 ? 3 : 7, 0.7); hole(m.at, m.normal); } });
+        event.marks.forEach((m, k) => { if (k < 4) streak(from, m.at, 0.9); if (m.normal) { puff(m.at, m.normal, event.marks.length > 1 ? 3 : 7, 0.7); hole(m.at, m.normal); } else if (w.yard && m.who) puff(m.at, [0, 0.2, 1], 3, 0.95, 1.6); });
         boltT = 1; if (!calm) shake = min(1, shake + (event.marks.length > 1 ? 0.8 : 0.3)); glow = 1;
       }
       if (event.type === "land" && !calm) dipT = max(dipT, event.hard);
@@ -146,7 +147,7 @@ export function createView(canvas, w0) {
       // Lamps. One of them has its shadows done again each time, so people cross the light.
       turnOf = (turnOf + 1) % max(1, lamps.length);
       const close = lamps.map((_, i) => i).sort((a, b) => hypot(LAMPS[a].x - ex, LAMPS[a].z - ez) - hypot(LAMPS[b].x - ex, LAMPS[b].z - ez));
-      lamps.forEach(({ light, bulb }, i) => { const on = w.lamps[i].on; light.intensity = on ? 30 : 0; bulb.material.color.copy(grey(on ? 1 : 0.03)); });
+      lamps.forEach(({ light, bulb }, i) => { const on = w.lamps[i].on; light.intensity = on ? 30 * (LAMPS[i].much ?? 1) : 0; bulb.material.color.copy(grey(on ? 1 : 0.03)); });
       if (lamps.length) lamps[close[turnOf % 2]].light.shadow.needsUpdate = true;
       const f = [-sin(cam.rotation.y) * cos(cam.rotation.x), sin(cam.rotation.x), -cos(cam.rotation.y) * cos(cam.rotation.x)], c = cos(w.yaw), s = sin(w.yaw);
       torch.intensity = w.torch ? torch.power0 : 0; torch.position.set(ex - c * 0.22, ey - 0.16, ez + s * 0.22); torch.target.position.set(ex + f[0] * 12, ey + f[1] * 12, ez + f[2] * 12);

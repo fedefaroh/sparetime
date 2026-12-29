@@ -24,16 +24,17 @@ function nextTo(boxes, id, [across, down]) {
 }
 
 /**
- * The valley from the hill, and the picture's what there is to press. `lit` is the places whose power's back, `at` the one your torch is on, and
- * `names` says each one: { [place]: "The hotel, dark" }. With `opening` it starts with all of it lit, and the power goes. `onLook(place)` turns the torch,
- * and `onGo(place)`
- * is a click on any of them, or a thumb on the one it's already on.
+ * The valley from the hill, and the picture's what there is to press. `lit` is the places whose power's back, `at` the one your torch is on, or null, and
+ * `names` says each one: { [place]: "The hotel, dark" }. With `opening` it starts with all of it lit, and the power goes. `onPoint(place)` is the mouse
+ * on one, or null when it has gone; `onLook(place)` is a thumb or the keyboard, which stays. `onGo(place, byMouse)` is a click on any of them, or a
+ * thumb on the one it's already on.
  */
-export default function Valley({ lit, at, names, opening, onLook, onGo }) {
+export default function Valley({ lit, at, names, opening, onPoint, onLook, onGo }) {
   const { reduceMotion } = useSparetime();
   const boxRef = useRef(null);
   const canvasRef = useRef(null);
-  const torch = useRef({ [at]: 1 });
+  const torch = useRef(at ? { [at]: 1 } : {});
+  const leaving = useRef(null);
   const began = useRef(null);
   const pressed = useRef(null); // which one your torch was on when a thumb came down: the first press looks, and the next goes
   const size = useSize(boxRef);
@@ -41,6 +42,13 @@ export default function Valley({ lit, at, names, opening, onLook, onGo }) {
   const scale = scaleFor(w, h);
   const view = useMemo(() => (w && h ? createValley(Math.ceil(w / scale), Math.ceil(h / scale)) : null), [w, h, scale]);
   const [out, setOut] = useState(!opening || reduceMotion); // whether it's all gone out
+  // From one place to the next there's a bit of field: only somewhere the mouse stays is it off them all.
+  const point = (id) => {
+    clearTimeout(leaving.current);
+    if (id) onPoint(id);
+    else leaving.current = setTimeout(() => onPoint(null), 160);
+  };
+  useEffect(() => () => clearTimeout(leaving.current), []);
   const draw = useCallback((now) => {
     began.current ??= now;
     const t = out ? 99 : (now - began.current) / 1000 - HOLD;
@@ -52,7 +60,7 @@ export default function Valley({ lit, at, names, opening, onLook, onGo }) {
   useEffect(() => {
     if (!view) return undefined;
     if (reduceMotion) {
-      torch.current = { [at]: 1 };
+      torch.current = at ? { [at]: 1 } : {};
       draw(0);
       return undefined;
     }
@@ -66,7 +74,7 @@ export default function Valley({ lit, at, names, opening, onLook, onGo }) {
         torch.current[id] = Math.abs(want - is) < 0.02 ? want : is + (want - is) * (want ? 0.22 : 0.3);
         moving ||= torch.current[id] !== is;
       }
-      if (moving || now - drawn > 90) { // the stars and the river are in no hurry
+      if (moving || now - drawn > (at ? 45 : 90)) { // the stars and the river are in no hurry
         drawn = now;
         draw(now);
       }
@@ -82,7 +90,7 @@ export default function Valley({ lit, at, names, opening, onLook, onGo }) {
         const way = WAYS[event.key];
         if (!way || !view) return;
         event.preventDefault();
-        const next = nextTo(view.boxes, at, way);
+        const next = at ? nextTo(view.boxes, at, way) : "street";
         if (!next) return;
         onLook(next);
         boxRef.current.querySelector(`[data-place="${next}"]`).focus();
@@ -92,8 +100,7 @@ export default function Valley({ lit, at, names, opening, onLook, onGo }) {
       <nav aria-label="Where to go">
         {view ? SPOTS.map((id) => {
           const [l, t, r, b] = view.boxes[id].map((one) => one * scale);
-          const more = Math.max(0, 44 - (b - t)) / 2; // never too small for a thumb
-          return <button key={id} type="button" data-place={id} aria-label={names[id]} aria-pressed={id === at} onFocus={() => onLook(id)} onPointerEnter={(event) => event.pointerType === "mouse" && onLook(id)} onPointerDown={(event) => { pressed.current = event.pointerType === "mouse" ? id : at; }} onClick={(event) => (event.detail && pressed.current !== id ? onLook(id) : onGo(id))} className="st-hand st-dark-place" style={{ left: l, top: t - more, width: r - l, height: b - t + more * 2 }} />;
+          return <button key={id} type="button" data-place={id} aria-label={names[id]} aria-pressed={id === at} onFocus={(event) => event.currentTarget.matches(":focus-visible") && onLook(id)} onPointerEnter={(event) => event.pointerType === "mouse" && point(id)} onPointerLeave={(event) => event.pointerType === "mouse" && point(null)} onPointerDown={(event) => { pressed.current = event.pointerType === "mouse" ? id : at; }} onClick={(event) => (event.detail && pressed.current !== id ? onLook(id) : onGo(id, event.detail > 0 && event.nativeEvent.pointerType === "mouse"))} className="st-hand st-dark-place" style={{ left: l, top: t, width: r - l, height: b - t }} />;
         }) : null}
       </nav>
     </div>
