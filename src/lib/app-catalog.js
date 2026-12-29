@@ -194,7 +194,7 @@ const ENTRIES = [
     blurb: "Six sports, penalties, and a week that ends with a mug, under the floodlights.",
     note: "Free",
     details: [
-      "One ground at the edge of the valley, in the evening, with the lights coming up over whatever you choose. There’s no menu: the picture of the ground is where you press.",
+      "One ground at the edge of the valley, in the evening, with the lights coming up over whatever you choose. There’s no menu: you look down on all of it from the hill, press a place, and walk down to it.",
       "Soccer is five a side, in two short halves. You’re Harbour, and you’re always the one with a name over them. Pass, sprint, shoot for a corner, and take the ball back when you lose it. Hill Farms can be easy, even or hard.",
       "Basketball is three a side against Town, on the court beside the track. Hold to jump and let go at the top to shoot, get back for the rebound, and go up with them to block. If it’s level at the end, the next basket wins.",
       "Football is five a side against the Airfield, on the field beside the runway. Choose a play drawn in chalk, snap it, and then you’re in it: throw to whoever’s got free, or run, and sidestep whoever comes for you. You get four tries to reach the chalk line, and once a match the mail plane comes over.",

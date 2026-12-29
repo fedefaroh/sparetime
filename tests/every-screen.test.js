@@ -27,7 +27,7 @@ test("nothing answers only to a mouse", () => {
 test("words on a selected surface, and on a locked choice, can be read", () => {
   const css = read("src/index.css");
   assert.match(css, /\.st-on:hover \{[^}]*--st-ink-soft: var\(--st-selected-soft\)/);
-  assert.equal(css.match(/--st-selected-soft: #/g).length, 5, "light, dark, both of Bulletin's papers, and baseball's slate");
+  assert.equal(css.match(/--st-selected-soft: #/g).length, 4, "light, dark, and both of Bulletin's papers");
   assert.match(css, /\.st-locked:disabled \{[^}]*var\(--st-ink-soft\)/);
 });
 

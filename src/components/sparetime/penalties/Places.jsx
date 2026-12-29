@@ -8,7 +8,7 @@ import { keepRun, keptRun } from "@/lib/penalties-session";
 import { readStoredString, writeStoredString } from "@/lib/storage";
 
 /** Seven places, one ball, and extra time for as long as it lasts. The Sports Ground's penalties. */
-export default function Places() {
+export default function Places({ onLeave }) {
   const [records, setRecords] = useState(() => parseRecords(readStoredString(PENALTIES_KEY)));
   // The game on screen, or no run for the list of places. `number` makes each game new.
   const [match, setMatch] = useState(() => ({ run: keptRun(), resumed: true, number: 0 }));
@@ -41,6 +41,6 @@ export default function Places() {
       onPlaces={() => setMatch(({ number }) => ({ run: null, resumed: false, number }))}
     />
   ) : (
-    <ChapterList records={records} onChoose={play} />
+    <ChapterList records={records} onChoose={play} onLeave={onLeave} />
   );
 }
