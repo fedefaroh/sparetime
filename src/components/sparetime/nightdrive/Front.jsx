@@ -2,6 +2,7 @@ import Cover from "@/components/sparetime/nightdrive/Cover";
 import { WITH_FRIENDS } from "@/lib/night-drive-friends";
 import { leftWords } from "@/lib/night-drive-nights";
 
+// What each is called stands in its picture, but for With Friends, which hasn't got its sign yet.
 const WAYS = [
   ["job", "town", "Night Shift", "Twelve jobs to do before morning."],
   ["free", "coast", "Just Drive", "No clock. Go wherever you like."],
@@ -25,12 +26,9 @@ export default function Front({ drives, mine, left, news, onChoose, onCarryOn })
         ) : null}
         <div className="st-night-ways">
           {WAYS.map(([mode, cover, name, line]) => (
-            <button key={mode} type="button" onClick={() => onChoose(mode)} className="st-hand st-night-way overflow-hidden rounded-[var(--st-radius-lg)] border border-[var(--st-border-strong)] bg-[var(--st-surface)] text-left hover:bg-[var(--st-hover)]">
+            <button key={mode} type="button" aria-label={`${name}. ${line}`} onClick={() => onChoose(mode)} className="st-hand st-night-way overflow-hidden rounded-[var(--st-radius-lg)] border border-[var(--st-border-strong)] bg-[var(--st-surface)] text-left hover:bg-[var(--st-hover)]">
               <Cover which={cover} car={mode === "free" && mine ? mine : drives.car} />
-              <span className="block px-4 pb-4 pt-3.5">
-                <span className="block font-display text-[1.5rem] leading-tight">{name}</span>
-                <span className="mt-1 block text-base">{line}</span>
-              </span>
+              <span className="block px-4 py-3 text-base">{mode === "friends" ? <b className="font-semibold">{name}. </b> : null}{line}</span>
             </button>
           ))}
         </div>

@@ -1,10 +1,10 @@
-import { middleOf } from "@/lib/night-drive-jobs";
+import { isStop, middleOf } from "@/lib/night-drive-jobs";
 import { SEG, findRoad } from "@/lib/night-drive-roads";
 
-const [WIDE, TALL, FOOT, RISE, POINTS] = [600, 46, 38, 28, 120];
+const [WIDE, TALL, FOOT, RISE, POINTS] = [600, 42, 34, 26, 120];
 
-/** A job's way from the side, with a dot for each place on it. The list under it says the same in words. */
-export default function JobHill({ job, Dot }) {
+/** A job's way from the side, drawn on its slip, with a number for each place on it. The list under it says the same in words. */
+export default function JobHill({ job }) {
   const road = findRoad(job.road);
   const long = middleOf(job.calls.at(-1)) - job.from;
   const spread = Math.max(20, road.high - road.low);
@@ -13,11 +13,11 @@ export default function JobHill({ job, Dot }) {
   return (
     <div aria-hidden="true" className="st-night-hill">
       <svg viewBox={`0 0 ${WIDE} ${TALL}`} preserveAspectRatio="none">
-        <polyline fill="none" stroke="var(--st-border-strong)" strokeWidth="2" vectorEffect="non-scaling-stroke" points={line} />
+        <polyline fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" points={line} />
       </svg>
-      {job.calls.map((call) => {
+      {job.calls.map((call, i) => {
         const at = middleOf(call);
-        return <Dot key={call.name} call={call} style={{ left: `${(((at - job.from) / long) * 100).toFixed(1)}%`, top: y(at) }} />;
+        return <span key={call.name} className={`st-night-dot ${isStop(call) ? "st-night-dot-stop" : ""}`} style={{ left: `${(((at - job.from) / long) * 100).toFixed(1)}%`, top: y(at) }}>{i + 1}</span>;
       })}
     </div>
   );

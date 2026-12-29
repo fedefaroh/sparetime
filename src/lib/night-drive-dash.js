@@ -94,6 +94,12 @@ export function drawDash(p, drive, { radio, still, passing = 0, air }) {
     const words = String(miles);
     const size = lift ? 3 : 2;
     const [x, y] = [box.x + box.width - words.length * size * 4, lift ? height - 24 : box.y - 14];
+    if (!lift) {
+      // It sits up above the radio, so it has a hood of its own to be read against.
+      const [left, right] = [box.x + box.width - 32, box.x + box.width + 3];
+      p.shape([[left - 4, y + 13], [left, y - 5], [right, y - 5], [right + 4, y + 13]], body);
+      p.line(left, y - 5, right, y - 5, 0.3 + passing * 0.4);
+    }
     p.text(x + 1, y + 1, words, 0.02, size);
     p.text(x, y, words, 1, size);
   }
