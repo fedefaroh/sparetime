@@ -22,19 +22,13 @@ function PlacePicture({ car, place, light, time, after }) {
   return <Tile draw={draw} after={after} />;
 }
 
-/** Setting up a photograph: where, in what light, under what sky, and where the camera is. `shot` is how it is now, and `count` how many are kept. */
-export default function Shoot({ car, shot, count, busy, onChange, onPhotographs, onTake }) {
+/** Setting up a photograph: where, in what light, under what sky, and where the camera is. `shot` is how it is now, and changing it is all there is here: taking it is a key. */
+export default function Shoot({ car, shot, onChange }) {
   const [row, setRow] = useState("place");
   const { light, time, weather } = shot;
   return (
     <>
-      <div className="st-night-line">
-        <Switch label="The shoot" options={ROWS} value={row} onChange={setRow} />
-        <div className="st-night-steps">
-          <button type="button" disabled={!count} onClick={onPhotographs} className="st-hand st-button">Photographs{count ? `, ${count}` : ""}</button>
-          <button type="button" aria-disabled={busy} onClick={onTake} className="st-hand st-button st-button-primary">Take it</button>
-        </div>
-      </div>
+      <Switch label="The shoot" options={ROWS} value={row} onChange={setRow} />
       {row === "place" ? (
         <div role="group" aria-label="Place" className="st-night-tiles st-night-places" style={{ "--n": PLACES.length }}>
           {PLACES.map(({ id, name }, i) => <Pick key={id} on={shot.place === id} onClick={() => onChange({ place: id })} picture={<PlacePicture car={car} place={id} light={light} time={time} after={i + 1} />}>{name}</Pick>)}
@@ -43,9 +37,9 @@ export default function Shoot({ car, shot, count, busy, onChange, onPhotographs,
       {row === "light" ? (
         <div role="group" aria-label="Light" className="st-night-lights">
           {LIGHTS.map(([id, name, about]) => (
-            <button key={id} type="button" aria-pressed={light === id} onClick={() => onChange({ light: id })} className={`st-hand rounded-[var(--st-radius)] border px-3.5 py-2 text-left text-[15px] ${light === id ? "st-on" : "border-[var(--st-border-strong)] bg-[var(--st-surface)] hover:bg-[var(--st-hover)]"}`}>
+            <button key={id} type="button" aria-pressed={light === id} onClick={() => onChange({ light: id })} className="st-hand st-bench-light">
               <span className="block font-semibold">{name}</span>
-              <span className="block text-[var(--st-ink-soft)]">{about}</span>
+              <span className="block">{about}</span>
             </button>
           ))}
         </div>

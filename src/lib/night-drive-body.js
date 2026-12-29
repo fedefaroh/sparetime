@@ -53,7 +53,7 @@ const BODIES = {
 };
 export const BODY_IDS = Object.keys(BODIES);
 
-const bodyOf = (car) => (typeof car === "string" ? BODIES[car] : car.body);
+export const bodyOf = (car) => (typeof car === "string" ? BODIES[car] : car.body);
 /** Where to look out over a car's bonnet from: so many metres behind its middle, and up. */
 export function seatOver(car) {
   const { cabin } = bodyOf(car);

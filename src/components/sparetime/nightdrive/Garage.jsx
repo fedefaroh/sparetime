@@ -1,18 +1,25 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import Cut from "@/components/sparetime/home/Cut";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
+import { Boards, Shelf } from "@/components/sparetime/nightdrive/Boards";
 import { whenText } from "@/components/sparetime/nightdrive/Earlier";
 import PartTiles from "@/components/sparetime/nightdrive/PartTiles";
-import Photographs, { BigPrint } from "@/components/sparetime/nightdrive/Photographs";
-import Shoot, { Switch } from "@/components/sparetime/nightdrive/Shoot";
+import Photographs, { BigPrint, download } from "@/components/sparetime/nightdrive/Photographs";
+import Shoot from "@/components/sparetime/nightdrive/Shoot";
 import Workshop from "@/components/sparetime/nightdrive/Workshop";
 import { useOpened } from "@/components/sparetime/nightdrive/useOpened";
 import YourCars from "@/components/sparetime/nightdrive/YourCars";
 import { useEditKeys } from "@/components/sparetime/nightdrive/useEditKeys";
+import Room from "@/components/sparetime/room/Room";
 import { clearCar, differs, earlierOf, fit, isFull, onBench, redo, saveCar, startCar, undo } from "@/lib/night-drive-bench";
-import { BENCH, LONGEST_PLATE, LOOKS, anyPlan, buildCar, carWords, changeWords, nameFor, partLabel, partOf, tidyCarName, tidyPlate, tryOut } from "@/lib/night-drive-garage";
+import { BENCH, LONGEST_PLATE, LOOKS, MOST_CARS, anyPlan, buildCar, carWords, changeWords, nameFor, partLabel, partOf, tidyCarName, tidyPlate, tryOut } from "@/lib/night-drive-garage";
+import { THINGS, createGarage, lookIn, planGarage, thingAt } from "@/lib/night-drive-garage-room";
 import { takePrint } from "@/lib/night-drive-develop";
+import { Light } from "@/lib/night-drive-light";
 import { MOST_PRINTS, addPrint } from "@/lib/night-drive-prints";
 import { FIRST_SHOT } from "@/lib/night-drive-shoot";
+import { airOf } from "@/lib/night-drive-sky";
+import { drawWorkshop } from "@/lib/night-drive-workshop";
 
 // Which way the car turns to show what's being worked on.
 const [FACE, SIDE, TAIL] = [2.35, Math.PI / 2, 0.75];
@@ -23,17 +30,31 @@ const HOLDS = { number: "mark", plate: "tails" }; // typed beside another part
 const SAID = { driven: "what pushes it", top: "what’s on top", behind: "what’s on the back", charm: "what’s on the mirror" };
 /** What a step changed, in words: "the headlights", or "a few things". */
 const stepText = (parts) => (parts.length > 2 ? "a few things" : parts.map((part) => SAID[part] ?? `the ${partLabel(part).toLowerCase()}`).join(" and "));
-const NEAR = 1.14; // how close you stand while you're working on it
 const NOTHING = [];
 
-const FIELD = "min-h-[2.75rem] rounded-[var(--st-radius)] border border-[var(--st-border-strong)] bg-[var(--st-surface)] text-center";
+/** How many rows of parts the drawer has room for, and how tall that leaves each picture, in CSS pixels. */
+const rowsIn = ({ pane }) => (pane.h > 108 ? 2 : 1);
+const tileHigh = (plan) => {
+  const [u, rows] = [plan.scale / 2, rowsIn(plan)];
+  return Math.floor((plan.pane.h * plan.scale - 44 - (22 + (rows - 1) * 8) * u) / rows - 24 * u);
+};
+/** As much of what's said as goes along the foot of the room, stopping where it can. The slate or the drawer has the rest. */
+function briefly(text, { w }) {
+  const most = Math.floor((w - 14) / 3.55); // letters, at the size the foot is written
+  if (text.length <= most) return text;
+  const stop = Math.max(text.lastIndexOf(". ", most), text.lastIndexOf(", ", most));
+  return stop > 0 ? `${text.slice(0, stop)}.` : text;
+}
+const ICONS = { undo: "M5 2 2 5l3 3M2 5h6q4 0 4 4t-4 4H5", redo: "M9 2l3 3-3 3M12 5H6Q2 5 2 9t4 4h3" };
+/** What it does, as it's chalked on the slate. */
+const figures = (car, { sixty, top, stops }) => ({ sixty, top, stops, weight: Math.round(car.weight / 10) * 10 });
 
 /** What's typed rather than chosen: the number to paint on it, or the plate. */
 function Typed({ part, plan, onFit }) {
   if (part === "mark" && plan.mark === "number") {
     return (
       <div role="group" aria-label="Number" className="flex items-center gap-2">
-        <button type="button" aria-label="One less" disabled={plan.number <= 1} onClick={() => onFit({ number: plan.number - 1 }, "mark")} className="st-hand st-button min-w-[2.75rem]">−</button>
+        <button type="button" aria-label="One less" disabled={plan.number <= 1} onClick={() => onFit({ number: plan.number - 1 }, "mark")} className="st-hand st-button st-slim">−</button>
         <input
           type="text"
           inputMode="numeric"
@@ -44,36 +65,60 @@ function Typed({ part, plan, onFit }) {
             const number = Number(event.target.value.replace(/\D/g, "").slice(-2));
             if (number) onFit({ number }, "mark");
           }}
-          className={`${FIELD} w-14 text-base tabular-nums`}
+          className="st-inlay st-bench-number"
         />
-        <button type="button" aria-label="One more" disabled={plan.number >= 99} onClick={() => onFit({ number: plan.number + 1 }, "mark")} className="st-hand st-button min-w-[2.75rem]">+</button>
+        <button type="button" aria-label="One more" disabled={plan.number >= 99} onClick={() => onFit({ number: plan.number + 1 }, "mark")} className="st-hand st-button st-slim">+</button>
       </div>
     );
   }
-  if (part !== "tails") return part === "charm" && plan.charm !== "nothing" ? <p className="text-[15px] text-[var(--st-ink-soft)]">You’ll see it from inside, when you’re driving.</p> : null;
+  if (part !== "tails") return part === "charm" && plan.charm !== "nothing" ? <p className="st-bench-note">You’ll see it from inside, when you’re driving.</p> : null;
   return (
-    <label className="flex items-center gap-2 text-[15px] font-semibold">
+    <label className="flex items-center gap-2 font-semibold">
       {partLabel("plate")}
-      <input type="text" value={plan.plate} maxLength={LONGEST_PLATE + 2} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="Blank" onChange={(event) => onFit({ plate: tidyPlate(event.target.value) }, "tails")} className={`${FIELD} w-32 px-3 font-display text-[1.125rem]`} />
+      <input type="text" value={plan.plate} maxLength={LONGEST_PLATE + 2} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="Blank" onChange={(event) => onFit({ plate: tidyPlate(event.target.value) }, "tails")} className="st-inlay st-bench-plate" />
     </label>
   );
 }
 
+/** The slate that hangs from the beam. An arrow is which way your last change took it. */
+function Slate({ now, was, style }) {
+  const lines = [["To 60", "sixty", now.sixty === null ? "Never" : `${now.sixty.toFixed(1)} s`], ["Top", "top", `${now.top} mph`], ["Stops in", "stops", `${now.stops} m`], ["Weighs", "weight", `${now.weight} kg`]];
+  const turned = (part) => {
+    if (!was || was[part] === now[part]) return null;
+    const more = (now[part] ?? Infinity) > (was[part] ?? Infinity);
+    return <><i aria-hidden="true" data-up={more} /><span className="sr-only">{more ? "more, " : "less, "}</span></>;
+  };
+  return <dl className="st-bench-slate" style={style}>{lines.map(([name, part, words]) => <div key={part}><dt>{name}</dt><dd>{turned(part)}{words}</dd></div>)}</dl>;
+}
+
+/** What stands in front of the workshop: the things on the bench, the slate, and the shade they throw. */
+function InFront({ room, plan, style }) {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const context = ref.current.getContext("2d");
+    const image = context.createImageData(plan.view.w, plan.view.h);
+    room.front(new Uint32Array(image.data.buffer));
+    context.putImageData(image, 0, 0);
+  }, [room, plan]);
+  return <canvas ref={ref} width={plan.view.w} height={plan.view.h} aria-hidden="true" className="st-bench-front" style={style} />;
+}
+
 /**
- * The Garage in Just Drive: one car in the middle of it, and everything you can do to it underneath. `cars` is what's saved and `bench` what you're
+ * The Garage in Just Drive: one car in the middle of it, and a bench along the front with everything you can do to it. `cars` is what's saved and `bench` what you're
  * working on, which waits for you but isn't in the Garage until it's saved. `prints` are the photographs you've kept. `back` is how you left it when you
  * took a car out, { turn, part, shot, scroll }, or null. `onSave` and `onPrints` say whether the browser kept it, and `unkept` is true while it won't.
  */
 export default function Garage({ cars, bench, prints, unkept, back = null, time, weather, onBench: keep, onSave, onPrints, onBack, onDrive }) {
   const { reduceMotion } = useSparetime();
-  const rootRef = useRef(null);
+  const paneRef = useRef(null);
   const canvasRef = useRef(null);
   const driveRef = useRef(null);
   const [part, setPart] = useState(() => (partsOf(bench.tab).includes(back?.part) ? back.part : partsOf(bench.tab)[0]));
   const facing = useRef(back?.turn ?? SHOWS[part]);
-  const [view, setView] = useState(() => ({ turn: facing.current }));
+  const [turned, setTurned] = useState(() => ({ turn: facing.current }));
   const [open, setOpen] = useState(null); // null while you're building, or "cars", "shoot" or "photographs"
   const [news, setNews] = useState(back ? "Back where you left it." : "");
+  const [was, setWas] = useState(null); // what the slate said before the last change
   const [gone, setGone] = useState(null); // { name, cars, bench } from before a car was taken apart
   const [name, setName] = useState({ id: null, text: "" }); // while it's being typed
   const [shot, setShot] = useState(() => back?.shot ?? { ...FIRST_SHOT, time, weather });
@@ -89,22 +134,22 @@ export default function Garage({ cars, bench, prints, unkept, back = null, time,
   const wall = useOpened(pinned);
   const seen = prints.find(({ id }) => id === seenId) ?? prints[0] ?? null;
   const shooting = open === "shoot";
-  const building = useMemo(() => ({ ...FIRST_SHOT, time, weather, up: 1.55, near: NEAR }), [time, weather]);
 
   // Back from a drive, everything is where you left it.
   useEffect(() => {
     if (!back) return;
     driveRef.current?.focus({ preventScroll: true });
-    const window = rootRef.current?.closest(".st-window-body");
-    if (window) window.scrollTop = back.scroll ?? 0;
+    const tiles = paneRef.current?.querySelector(".st-night-tiles");
+    if (tiles) tiles.scrollLeft = back.scroll ?? 0;
   }, [back]);
 
   const change = (next, words = "") => {
     setGone(null);
+    setWas(car && next.on === bench.on ? figures(car, tried) : null);
     keep(next);
     setNews(words);
   };
-  const show = (one) => setView({ turn: SHOWS[one] ?? FACE });
+  const show = (one) => setTurned({ turn: SHOWS[one] ?? FACE });
   const goTo = (next) => {
     setOpen(next);
     setNews("");
@@ -113,7 +158,7 @@ export default function Garage({ cars, bench, prints, unkept, back = null, time,
   const make = (plan) => {
     const next = startCar(bench, cars, plan);
     if (next === bench) return;
-    change(next, "A new one. It isn’t in the Garage until you save it. It’ll wait for you here.");
+    change(next, "A new one. Save it to keep it in the Garage.");
     show("shape");
   };
   const fitPart = (plan, one) => {
@@ -157,7 +202,7 @@ export default function Garage({ cars, bench, prints, unkept, back = null, time,
   const saveIt = () => {
     const named = settled();
     const kept = onSave((now) => saveCar(now, named, Date.now()), named.id);
-    change({ ...bench, on: named.id, works: named === work ? bench.works : fit(bench, work, { name: named.name }).works }, kept ? `${named.name} is saved.` : "This browser won’t keep it once Sparetime is closed.");
+    change({ ...bench, on: named.id, works: named === work ? bench.works : fit(bench, work, { name: named.name }).works }, kept ? `${named.name} is saved.` : "Not kept once Sparetime is closed.");
   };
   const asSaved = () => {
     const saved = cars.find(({ id }) => id === work.id);
@@ -221,146 +266,166 @@ export default function Garage({ cars, bench, prints, unkept, back = null, time,
     if (same && same.id !== work.id) keep({ ...bench, on: same.id });
     goTo("shoot");
     setShot(print.shot);
-    setView({ turn: print.shot.turn });
+    setTurned({ turn: print.shot.turn });
     setNews("Everything’s where it was when you took it.");
   };
 
   useEditKeys({ on: Boolean(work) && (!open || open === "cars"), onSave: () => saveIt(), onUndo: () => go(undo, "Undid"), onRedo: () => go(redo, "Put back") });
-  // Escape goes back a step first. After that it closes the window, as it does everywhere.
-  const back1 = () => goTo(open === "photographs" && work ? "shoot" : null);
-  const onKeyDown = (event) => {
-    if (event.key !== "Escape" || !open || event.defaultPrevented) return;
-    event.preventDefault();
-    back1();
-    canvasRef.current?.focus({ preventScroll: true });
-  };
-
-  const photographs = <Photographs prints={prints} seen={seen} gone={lost} onSee={(id) => { setSeenId(id); setNews(""); }} onLetGo={letGo} onPutBack={putBack} onSetUp={work ? setUpAgain : null} onSay={setNews} />;
-  if (!work) {
-    return (
-      <section ref={rootRef} aria-label="The Garage" onKeyDown={onKeyDown} className="st-night-garage">
-        <div className="st-night-garage-in">
-          <div className="flex items-center gap-3">
-            <button type="button" onClick={open ? back1 : onBack} className="st-hand st-button">Back</button>
-            <h2 className="text-[15px] font-semibold">{open ? "Photographs" : "The Garage"}</h2>
-          </div>
-          {open ? (
-            <>
-              <div className="st-night-workshop"><BigPrint print={seen} /></div>
-              <p role="status" className="st-night-status">{news || `${prints.length} of ${MOST_PRINTS} kept.`}</p>
-              <div className="st-night-foot">{photographs}</div>
-            </>
-          ) : (
-            <div className="mx-auto w-full max-w-[46rem] space-y-4">
-              {gone ? (
-                <div role="status" className="flex items-center justify-between gap-3 border-y border-[var(--st-line)] py-3">
-                  <p className="text-[15px]">{gone.name} is in pieces.</p>
-                  <button type="button" onClick={putTogether} className="st-hand st-button">Put it back</button>
-                </div>
-              ) : null}
-              <p className="font-display text-[1.25rem] leading-tight">Nothing in here yet.</p>
-              <p className="text-[15px] text-[var(--st-ink-soft)]">Build a car from parts and take it out in Just Drive. All the parts are here from the start.</p>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => make()} className="st-hand st-button st-button-primary">Build a car</button>
-                <button type="button" onClick={() => make(anyPlan())} className="st-hand st-button">Surprise me</button>
-                {prints.length ? <button type="button" onClick={() => goTo("photographs")} className="st-hand st-button">Photographs, {prints.length}</button> : null}
-              </div>
-            </div>
-          )}
-        </div>
-      </section>
-    );
-  }
-
-  const isNew = !cars.some(({ id }) => id === work.id);
-  const saved = work.saved && settled() === work;
-  const words = carWords(car, work.plan, tried);
+  const stepBack = () => goTo(open === "photographs" && work ? "shoot" : null); // the way back and Escape do this first
+  const photographs = <Photographs prints={prints} seen={seen} gone={lost} onSee={(id) => { setSeenId(id); setNews(""); }} onLetGo={letGo} onPutBack={putBack} onSetUp={work ? setUpAgain : null} />;
+  const mode = open ?? (work ? null : "empty");
+  const planOf = useCallback((w, h) => planGarage(w, h, mode), [mode]);
+  const draw = useCallback((plan) => createGarage(plan, car), [car]);
+  const isNew = !cars.some(({ id }) => id === work?.id);
+  const saved = Boolean(work?.saved) && settled() === work;
+  const words = work ? carWords(car, work.plan, tried) : "";
   const { label, options } = partOf(part);
+  const now = work ? figures(car, tried) : null;
   const resting = {
-    shoot: "Drag the car to turn it. Drag up or down to raise or lower the camera.",
+    shoot: "Drag to turn it, or to raise the camera.",
     photographs: `${prints.length} of ${MOST_PRINTS} kept.`,
-  }[open] ?? `${tried.sixty === null ? "Never sees 60" : `60 in ${tried.sixty.toFixed(1)} seconds`}. ${tried.top} mph at most. Stops in ${tried.stops} metres. ${Math.round(car.weight / 10) * 10} kilos.`;
+    empty: `Room for ${MOST_CARS}.`,
+  }[mode] ?? `${now.sixty === null ? "Never sees 60" : `60 in ${now.sixty.toFixed(1)} s`}. ${now.top} mph. ${now.weight} kg.`;
+  const said = news || (unkept ? "This browser isn’t keeping your changes." : "");
   const title = { cars: "Your cars", shoot: "Photograph it", photographs: "Photographs" }[open] ?? "The Garage";
-  const takeOut = () => onDrive(buildCar(settled()), { turn: facing.current, part, shot, scroll: rootRef.current?.closest(".st-window-body")?.scrollTop ?? 0 });
+  const takeOut = () => onDrive(buildCar(settled()), { turn: facing.current, part, shot, scroll: paneRef.current?.querySelector(".st-night-tiles")?.scrollLeft ?? 0 });
+  const pick = (id) => {
+    if (id === "camera") goTo("shoot");
+    else choosePart(partsOf(id)[0]);
+  };
+  const keysFor = (tight, tiny) => ({
+    undo: { label: "Undo", disabled: !work?.past.length, onClick: () => go(undo, "Undid") },
+    redo: { label: "Redo", disabled: !work?.next.length, onClick: () => go(redo, "Put back") },
+    save: work ? { label: saved ? "Saved" : "Save", disabled: saved, onClick: saveIt } : { label: "Surprise me", words: tight ? "Surprise" : null, onClick: () => make(anyPlan()) },
+    all: { label: `Photographs${prints.length ? `, ${prints.length}` : ""}`, words: tight ? "Photos" : null, disabled: !prints.length, onClick: () => goTo("photographs") },
+    go: {
+      shoot: { label: "Take it", disabled: busy, soft: true, onClick: take },
+      photographs: { label: "Save as a picture", words: tight ? "Save it" : null, disabled: !seen, onClick: async () => setNews(await download(seen)) },
+      empty: { label: "Build a car", onClick: () => make() },
+    }[mode] ?? { label: "Take it out", words: tiny ? "Drive" : null, onClick: takeOut },
+  });
   return (
-    <section ref={rootRef} aria-label="The Garage" onKeyDown={onKeyDown} className="st-night-garage">
-      <div className="st-night-garage-in">
-        <div className="st-night-garage-top">
-          <div className="flex min-w-0 gap-2">
-            <button type="button" onClick={open ? back1 : onBack} className="st-hand st-button">Back</button>
-            {open ? null : <button type="button" aria-label={`${work.name}. Your cars`} onClick={() => goTo("cars")} className="st-hand st-button min-w-0"><span className="st-night-wide truncate">{work.name}</span><span className="st-night-narrow">Cars</span><span aria-hidden="true">▾</span></button>}
-          </div>
-          <h2 className={`min-w-0 text-center text-[15px] font-semibold ${shooting || open === "photographs" ? "" : "st-night-wide"}`}>{title}</h2>
-          <div className="flex justify-end gap-2">
-            {shooting || open === "photographs" ? null : (
-              <>
-                <button type="button" onClick={() => goTo("shoot")} className="st-hand st-button"><span className="st-night-wide">Photograph it</span><span className="st-night-narrow">Photo</span></button>
-                <button ref={driveRef} type="button" onClick={takeOut} className="st-hand st-button st-button-primary"><span className="st-night-wide">Take it out</span><span className="st-night-narrow">Drive</span></button>
-              </>
+    <Room programId="night-drive" title="Night Drive" heading={title} goesTo="Just Drive" hour="lamp" planOf={planOf} draw={draw} says={(plan) => (!mode && plan.wide ? resting : briefly(said, plan) || resting)} onStep={() => open && stepBack} onClose={onBack}>
+      {({ plan, place, room }) => {
+        const { view, wide, tight, tag, scale } = plan;
+        const framed = { ...view, h: view.h - plan.deep }; // a photograph stands clear of what's on the bench
+        const look = lookIn(plan, car);
+        return (
+          <>
+            <p role="status" className="sr-only">{said}</p>
+            {open === "photographs" ? <div className="st-night-workshop" style={place(framed)}><BigPrint print={seen} /></div> : work ? (
+              <Standing
+                key={shooting ? "standing for it" : "standing"}
+                car={car}
+                label={`${work.name}. ${words} Arrow keys turn it.${shooting ? " Enter takes the photograph." : ""}`}
+                shot={shooting ? shot : null}
+                look={look}
+                time={time}
+                weather={weather}
+                place={{ ...place(shooting ? framed : view), "--clear": plan.hung && view.h < plan.hung.h + plan.deep + 26 ? `${plan.hung.w * scale}px` : "0px" }} // the camera hangs where the arrow would be
+                view={turned}
+                facing={facing}
+                prints={wall}
+                thingAt={(x, y) => thingAt(view, look, x, y)}
+                nameOf={(id) => THINGS.find(([each]) => each === id)[1]}
+                onThing={pick}
+                onPart={shooting ? null : choosePart}
+                onShot={shooting ? changeShot : null}
+                onTake={shooting ? take : null}
+                canvasRef={canvasRef}
+              />
+            ) : <EmptyFloor time={time} weather={weather} plan={plan} look={look} style={place(view)} prints={wall} />}
+            {shooting || open === "photographs" || plan.beside ? null : <InFront room={room} plan={plan} style={place(view)} />}
+            {plan.slate && now ? <Slate now={now} was={was} style={place({ x: plan.slate.x + 9, y: plan.slate.y + 6, w: plan.slate.w - 18, h: plan.slate.h - 12 })} /> : null}
+            {tag && work ? (
+              <button type="button" aria-label={`${work.name}. Your cars`} onClick={() => goTo("cars")} className="st-hand st-room-back" style={place(tag)}>
+                {tag.w < 30 ? (
+                  <svg viewBox="0 0 18 12" aria-hidden="true" className="st-bench-icon"><path d="M1 9V6l3-1 2-4h6l3 4 2 1v3h-2a2 2 0 0 1-4 0H7a2 2 0 0 1-4 0zM7 2 6 5h6l-1.500-3z" fill="currentColor" fillRule="evenodd" /></svg>
+                ) : <Cut key={`${work.name} ${tag.w}`} room={tag.w * scale - 14} short="Cars">{tight ? "Cars" : work.name}</Cut>}
+              </button>
+            ) : null}
+            {plan.things.length ? <Shelf label="On the bench" slots={plan.things} plan={plan} place={place} onPick={pick} names={THINGS.slice(0, plan.things.length).map(([id, name]) => [id, name, { "aria-current": (id === "camera" ? shooting || open === "photographs" : !open && bench.tab === id) || undefined, "aria-controls": "night-panel" }])} /> : null}
+            {plan.hung && work ? <button type="button" aria-label="Photograph it" onClick={() => goTo("shoot")} className="st-hand st-bench-hung" style={place(plan.hung)}><span className="st-cut">Photo</span></button> : null}
+            {mode ? (
+              <Boards ref={paneRef} key={`boards ${mode}`} style={place(plan.pane)}>
+                {said && briefly(said, plan) !== said ? <p aria-hidden="true" className="font-semibold">{said}</p> : null}
+                {open === "photographs" ? photographs : null}
+                {shooting ? <Shoot car={car} shot={shot} onChange={changeShot} /> : null}
+                {open === "cars" ? (
+                  <YourCars
+                    works={works}
+                    cars={all}
+                    work={work}
+                    words={words}
+                    name={{ text: name.id === work.id ? name.text : work.name, onType: (text) => setName({ id: work.id, text }), onDone: keepName }}
+                    full={isFull(bench, cars)}
+                    earlier={earlierOf({ ...cars.find(({ id }) => id === work.id), plan: work.plan })}
+                    changed={!saved && !isNew}
+                    gone={gone?.name}
+                    onChoose={(id) => { change({ ...bench, on: id }); show("shape"); }}
+                    onNew={() => make()}
+                    onCopy={() => make(work.plan)}
+                    onSurprise={() => { change(fit(bench, work, { plan: anyPlan() }), "Undo puts it back."); show("shape"); }}
+                    onApart={takeApart}
+                    onPutBack={putTogether}
+                    onEarlier={({ at, plan: before }) => { change(fit(bench, work, { plan: before }), `${work.name} is how it was ${whenText(at)}. Undo puts it back.`); show("shape"); }}
+                    onAsSaved={asSaved}
+                  />
+                ) : null}
+                {mode === "empty" ? (
+                  <>
+                    <h2>Nothing in here yet.</h2>
+                    <p>Build a car from parts and take it out in Just Drive. All the parts are here from the start.</p>
+                    {gone ? <button type="button" onClick={putTogether} className="st-hand st-button">Put {gone.name} back</button> : null}
+                    {prints.length ? <button type="button" onClick={() => goTo("photographs")} className="st-hand st-button">Photographs, {prints.length}</button> : null}
+                  </>
+                ) : null}
+              </Boards>
+            ) : (
+              <div ref={paneRef} id="night-panel" className="st-bench-pane" data-two={rowsIn(plan) > 1 ? "true" : undefined} style={{ ...place(plan.pane), "--tile": `${tileHigh(plan)}px` }}>
+                <div className="st-bench-which">
+                  <div role="group" aria-label="Which part">
+                    {partsOf(bench.tab).map((one) => <button key={one} type="button" aria-pressed={one === part} onClick={() => choosePart(one)} className="st-hand"><span className="st-cut">{partOf(one).label}</span></button>)}
+                  </div>
+                  <Typed part={part} plan={work.plan} onFit={fitPart} />
+                  {wide && said ? <p aria-hidden="true">{said}</p> : null}
+                </div>
+                <PartTiles part={part} label={label} options={options} plan={work.plan} onFit={fitPart} />
+              </div>
             )}
-          </div>
-        </div>
-        {open === "photographs" ? <div className="st-night-workshop"><BigPrint print={seen} /></div> : (
-          <Workshop
-            key={shooting ? "shoot" : "build"}
-            car={car}
-            label={`${work.name}. ${words} Arrow keys turn it.${shooting ? " Enter takes the photograph." : ""}`}
-            shot={shooting ? shot : building}
-            view={view}
-            facing={facing}
-            prints={wall}
-            onPart={shooting ? null : choosePart}
-            onShot={shooting ? changeShot : null}
-            onTake={shooting ? take : null}
-            canvasRef={canvasRef}
-          />
-        )}
-        <p role="status" className="st-night-status">{news || (unkept ? "This browser isn’t keeping your changes." : resting)}</p>
-        <div className={`st-night-foot ${shooting || open === "photographs" ? "st-night-foot-low" : ""}`}>
-          {open === "photographs" ? photographs : null}
-          {shooting ? <Shoot car={car} shot={shot} count={prints.length} busy={busy} onChange={changeShot} onPhotographs={() => goTo("photographs")} onTake={take} /> : null}
-          {open === "cars" ? (
-            <YourCars
-              works={works}
-              cars={all}
-              work={work}
-              words={words}
-              name={{ text: name.id === work.id ? name.text : work.name, onType: (text) => setName({ id: work.id, text }), onDone: keepName }}
-              full={isFull(bench, cars)}
-              earlier={earlierOf({ ...cars.find(({ id }) => id === work.id), plan: work.plan })}
-              changed={!saved && !isNew}
-              gone={gone?.name}
-              onChoose={(id) => { change({ ...bench, on: id }); show("shape"); }}
-              onNew={() => make()}
-              onCopy={() => make(work.plan)}
-              onSurprise={() => { change(fit(bench, work, { plan: anyPlan() }), "Undo puts it back."); show("shape"); }}
-              onApart={takeApart}
-              onPutBack={putTogether}
-              onEarlier={({ at, plan }) => { change(fit(bench, work, { plan }), `${work.name} is how it was ${whenText(at)}. Undo puts it back.`); show("shape"); }}
-              onAsSaved={asSaved}
-            />
-          ) : null}
-          {open ? null : (
-            <>
-              <div className="st-night-line">
-                <Switch label="Parts of the car" options={BENCH} value={bench.tab} onChange={(tab) => choosePart(partsOf(tab)[0])} />
-                <div className="st-night-steps">
-                  <button type="button" disabled={!work.past.length} onClick={() => go(undo, "Undid")} className="st-hand st-button">Undo</button>
-                  <button type="button" disabled={!work.next.length} onClick={() => go(redo, "Put back")} className="st-hand st-button">Redo</button>
-                  <button type="button" disabled={saved} onClick={saveIt} className="st-hand st-button">{saved ? "Saved" : "Save"}</button>
+            {Object.entries(plan.keys).map(([id, box]) => {
+              const { label: name, words: short, disabled, soft, onClick } = keysFor(tight, plan.w < 180)[id];
+              return (
+                <div key={id} style={place(box)}>
+                  <button ref={id === "go" ? driveRef : undefined} type="button" aria-label={ICONS[id] || short ? name : undefined} disabled={disabled && !soft} aria-disabled={soft && disabled ? true : undefined} onClick={onClick} className={`st-hand st-button st-night-key ${id === "go" ? "st-night-go" : ""}`}>
+                    {ICONS[id] ? <svg viewBox="0 0 14 14" aria-hidden="true" className="st-bench-icon"><path d={ICONS[id]} fill="none" stroke="currentColor" strokeWidth="2.2" /></svg> : short ?? name}
+                  </button>
                 </div>
-              </div>
-              <div className="st-night-line st-night-which-line">
-                <div role="group" aria-label="Which part" className="st-night-which">
-                  {partsOf(bench.tab).map((one) => <button key={one} type="button" aria-pressed={one === part} onClick={() => choosePart(one)} className="st-hand">{partOf(one).label}</button>)}
-                </div>
-                <Typed part={part} plan={work.plan} onFit={fitPart} />
-              </div>
-              <PartTiles part={part} label={label} options={options} plan={work.plan} onFit={fitPart} />
-            </>
-          )}
-        </div>
-      </div>
-    </section>
+              );
+            })}
+          </>
+        );
+      }}
+    </Room>
   );
+}
+
+/** The car where it stands: in the workshop while you build, seen past the bench, or wherever the photograph is. */
+function Standing({ shot, look, time, weather, place, view, ...rest }) {
+  const { up, near, low, aside } = look;
+  const building = useMemo(() => ({ ...FIRST_SHOT, time, weather, up, near, low, aside }), [time, weather, up, near, low, aside]);
+  return <div style={place}><Workshop {...rest} view={view} shot={shot ?? building} /></div>;
+}
+
+/** The workshop with nothing standing in it. */
+function EmptyFloor({ time, weather, plan, look, style, prints }) {
+  const ref = useRef(null);
+  const { w, h } = plan.view;
+  const { up, near, low, aside } = look;
+  useLayoutEffect(() => {
+    const picture = new Light(w, h);
+    drawWorkshop(picture, null, { up, near, low, aside, still: true, air: airOf(time, weather), prints: prints.filter(Boolean) });
+    picture.show(ref.current.getContext("2d"));
+  }, [w, h, up, near, low, aside, time, weather, prints]);
+  return <canvas ref={ref} width={w} height={h} role="img" aria-label="The workshop, with nobody’s car in it." style={style} />;
 }

@@ -28,7 +28,7 @@ const typing = () => document.activeElement?.matches("input, textarea") === true
  * A program that is a room of its own, as Home is: the App Store and Settings. The room is one picture in the light of the
  * hour (`planOf(width, height)`, then `draw(plan, part)`), and `children({ plan, place, part })` lays its buttons and words
  * exactly on it. The beam holds the way back and the time, and the bottom rail holds the radio and a timer while either
- * is on, or `says`. `bell` going up rings whatever rings. With reduced motion nothing moves by itself.
+ * is on, or `says` (words, or what gives them for the plan). `bell` going up rings whatever rings. With reduced motion nothing moves by itself.
  *
  * It can also be one screen of a program: `heading` is that screen's name and `goesTo` where its way back leads. `hour` is
  * for a room that's always in the same light. `onStep(plan)` gives what the way back and
@@ -174,7 +174,7 @@ export default function Room({ programId, title, planOf, draw, bell = 0, still =
             <RoomScale.Provider value={plan.scale}>{children({ plan, place, room, part })}</RoomScale.Provider>
             <div className="st-room-says st-room-foot" style={place({ x: 7, y: plan.h - PLINTH + 1, w: plan.w - 14, h: PLINTH - 1 })}>
               <RadioDock />
-              <ClockDock onOpen={() => openFrom("clock", { focus: null }, { view: "timers" })} rest={<span className="st-room-word">{saves === false ? "This browser isn’t keeping your work" : says}</span>} />
+              <ClockDock onOpen={() => openFrom("clock", { focus: null }, { view: "timers" })} rest={<span className="st-room-word">{saves === false ? "This browser isn’t keeping your work" : typeof says === "function" ? says(plan) : says}</span>} />
             </div>
           </>
         ) : null}

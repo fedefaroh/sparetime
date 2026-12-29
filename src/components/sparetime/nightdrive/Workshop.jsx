@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { RoomScale } from "@/components/sparetime/room/RoomScale";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { useSize } from "@/hooks/use-size";
 import { useGameLoop } from "@/hooks/useGameLoop";
@@ -19,15 +20,16 @@ const between = (from, to) => ((((to - from + Math.PI) % FULL) + FULL) % FULL) -
  * The car, standing where `shot` says: see night-drive-shoot.js. It can be dragged round, or turned with the arrow keys. `view` is { turn }, and a new one
  * turns the car that way; `facing` is a ref kept at which way it's turned. While you're building, `onPart` is called with the part you press. While you're
  * photographing, `onShot` is called with what a drag up or down, or the wheel, changes, the picture has the photograph's shape, and Enter calls `onTake`.
- * Once nothing has moved for a moment, what you see is the photograph you'd get. `prints` are the photographs on the wall, opened, and `children` lie over the picture.
+ * Once nothing has moved for a moment, what you see is the photograph you'd get. `thingAt(x, y)` is which other thing in the room is there, for `onThing`, and `nameOf` what it's called. `prints` are the photographs on the wall, opened, and `children` lie over the picture.
  */
-export default function Workshop({ car, label, shot, view, facing, prints, onPart = null, onShot = null, onTake = null, canvasRef, children }) {
+export default function Workshop({ car, label, shot, view, facing, prints, onPart = null, onShot = null, onTake = null, thingAt = null, onThing = null, nameOf = null, canvasRef, children }) {
   const { reduceMotion } = useSparetime();
+  const roomScale = useContext(RoomScale); // while you build, its pixels are the room's
   const boxRef = useRef(null);
   const fineRef = useRef(null);
   const drag = useRef(null);
   const now = useRef({ tick: 40, drawn: 40, turn: view.turn, goal: view.turn, queued: null, key: "", room: null, fine: false, rest: null });
-  const [tag, setTag] = useState(null); // { part, x, y } under the pointer
+  const [tag, setTag] = useState(null); // { name, x, y } under the pointer
   const size = useSize(boxRef);
   const pinned = useMemo(() => prints.filter(Boolean), [prints]);
   const [scale, width, height] = useMemo(() => {
@@ -35,10 +37,10 @@ export default function Workshop({ car, label, shot, view, facing, prints, onPar
     const [, , wide, high] = frameOf(shot.frame);
     const ratio = onShot ? Math.min(size.width / wide, size.height / high) : 0;
     const [w, h] = ratio ? [wide * ratio, high * ratio] : [size.width, size.height];
-    const step = Math.max(1, Math.round(h / 190));
+    const step = roomScale && !ratio ? roomScale : Math.max(1, Math.round(h / 190));
     const fill = ratio ? Math.floor : Math.ceil;
     return [step, Math.max(80, fill(w / step)), Math.max(60, fill(h / step))];
-  }, [size, shot.frame, onShot]);
+  }, [size, shot.frame, onShot, roomScale]);
   const picture = useMemo(() => new Light(width, height), [width, height]);
 
   const [fineWide, fineHigh] = frameOf(shot.frame).slice(2);
@@ -63,9 +65,9 @@ export default function Workshop({ car, label, shot, view, facing, prints, onPar
     const context = canvasRef.current?.getContext("2d");
     if (!context) return;
     const still = now.current;
-    const { place, light, time, weather, up, near, aside } = shot;
+    const { place, light, time, weather, up, near, aside, low } = shot;
     // The room only has to be drawn again when something other than the car or the weather has changed.
-    const key = [width, height, place, light, time, weather, up, near, aside, light === "own" ? still.turn.toFixed(3) : ""].join();
+    const key = [width, height, place, light, time, weather, up, near, aside, low, light === "own" ? still.turn.toFixed(3) : ""].join();
     const same = key === still.key && still.wall === pinned;
     still.room = drawShot(picture, car, { ...shot, turn: still.turn }, { tick: still.tick, still: reduceMotion, prints: pinned, kept: same ? still.room : null });
     Object.assign(still, { key, wall: pinned, drawn: still.tick });
@@ -140,12 +142,15 @@ export default function Workshop({ car, label, shot, view, facing, prints, onPar
 
   const under = (event) => {
     const { left, top } = event.currentTarget.getBoundingClientRect();
-    return partAt(car, { width, height, turn: now.current.turn, near: shot.near }, (event.clientX - left) / scale, (event.clientY - top) / scale);
+    const [x, y] = [(event.clientX - left) / scale, (event.clientY - top) / scale];
+    const part = partAt(car, { width, height, turn: now.current.turn, up: shot.up, near: shot.near, aside: shot.aside, low: shot.low }, x, y);
+    const thing = part ? null : thingAt?.(x, y);
+    return part ? { part, name: partLabel(part) } : thing ? { thing, name: nameOf(thing) } : null;
   };
   const point = (event) => {
-    const part = event.pointerType === "mouse" ? under(event) : null;
+    const hit = event.pointerType === "mouse" ? under(event) : null;
     const box = boxRef.current.getBoundingClientRect();
-    setTag(part && { part, x: Math.min(box.width - 130, event.clientX - box.left + 14), y: Math.max(4, event.clientY - box.top - 36) });
+    setTag(hit && { ...hit, x: Math.min(box.width - 130, event.clientX - box.left + 14), y: Math.max(4, event.clientY - box.top - 36) });
   };
   const move = (event) => {
     const held = drag.current;
@@ -166,9 +171,10 @@ export default function Workshop({ car, label, shot, view, facing, prints, onPar
     const held = drag.current;
     drag.current = null;
     if (!onPart || !held || held.far >= PRESS || event.type !== "pointerup") return;
-    const part = under(event);
+    const hit = under(event);
     setTag(null);
-    if (part) onPart(part);
+    if (hit?.part) onPart(hit.part);
+    else if (hit) onThing(hit.thing);
   };
   const eighth = (way) => () => turnTo(now.current.goal + (way * Math.PI) / 4);
   const onKeyDown = (event) => {
@@ -208,9 +214,9 @@ export default function Workshop({ car, label, shot, view, facing, prints, onPar
         style={{ width: width * scale, height: height * scale, touchAction: onShot ? "none" : "pan-y" }}
       />
       {onShot ? <canvas ref={fineRef} width={fineWide} height={fineHigh} aria-hidden="true" className="st-night-fine" style={{ width: width * scale, height: height * scale }} /> : null}
-      {tag ? <span aria-hidden="true" className="st-night-tag" style={{ left: tag.x, top: tag.y }}>{partLabel(tag.part)}</span> : null}
-      <button type="button" aria-label="Turn it one way" onClick={eighth(1)} className="st-hand st-button st-night-turn left-2"><span aria-hidden="true">←</span></button>
-      <button type="button" aria-label="Turn it the other way" onClick={eighth(-1)} className="st-hand st-button st-night-turn right-2"><span aria-hidden="true">→</span></button>
+      {tag ? <span aria-hidden="true" className="st-night-tag" style={{ left: tag.x, top: tag.y }}>{tag.name}</span> : null}
+      <button type="button" aria-label="Turn it one way" onClick={eighth(1)} className="st-hand st-night-turn left-0"><i aria-hidden="true" /></button>
+      <button type="button" aria-label="Turn it the other way" onClick={eighth(-1)} className="st-hand st-night-turn st-night-turn-right"><i aria-hidden="true" /></button>
       {children}
     </div>
   );

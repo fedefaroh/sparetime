@@ -326,7 +326,7 @@ function drawGleam(p, eye, much, ground = 0) {
 export const halfLong = ({ body }) => (Math.max(...body.lower.map(([forward]) => forward)) - Math.min(...body.lower.map(([forward]) => forward))) / 2;
 const SHINE = { soft: 0.78, one: 0.5, own: 0.14 }; // what falls on the car
 
-/** The car in the room. `turn` is how far round it stands: a quarter turn shows its side, a half turn its face. `up`, `near`, `aside` and `low` place the
+/** The car in the room, or the room without one. `turn` is how far round it stands: a quarter turn shows its side, a half turn its face. `up`, `near`, `aside` and `low` place the
  * camera: see eyeOf. The room itself takes longest, so what's returned can be handed back as `kept` for as long as only the car or the weather changes. */
 export function drawWorkshop(p, car, { turn = 2.35, tick = 0, still = false, air = airOf(), light = "soft", paper = null, prints = [], up, near, aside, low, kept = null } = {}) {
   const eye = eyeOf(p.width, p.height, { up, near, aside, low });
@@ -337,6 +337,7 @@ export function drawWorkshop(p, car, { turn = 2.35, tick = 0, still = false, air
     room = { level: Float32Array.from(p.level), door };
   }
   if (!still) drawWeather(p, room.door, { air, tick });
+  if (!car) return room;
   drawUnder(p, eye, { half: car.body.half, long: halfLong(car), turn, much: paper ? 0.86 : 0.92 });
   const lamps = [light === "own", light === "own"];
   drawBody(p, car, eye, { x: 0, z: Z, ground: 0, yaw: turn, roll: 0, pitch: 0, steer: 0.16, light: SHINE[light], braking: false, reversing: false, lamps, tick: null, fine: true, empty: true, soft: true });
@@ -345,9 +346,9 @@ export function drawWorkshop(p, car, { turn = 2.35, tick = 0, still = false, air
 }
 
 /** Which part of the car is at a place in the picture, or null. `x` and `y` are in the picture's own pixels, and the rest is as it was drawn. */
-export function partAt(car, { width, height, turn, near }, x, y) {
+export function partAt(car, { width, height, turn, up, near, aside, low }, x, y) {
   const { body } = car;
-  const eye = eyeOf(width, height, { near });
+  const eye = eyeOf(width, height, { up, near, aside, low });
   const forwards = body.lower.map(([forward]) => forward);
   const [tail, nose, sill] = [Math.min(...forwards), Math.max(...forwards), body.lower[0][1]];
   const [face, rear] = [Math.cos(turn) < 0.2, Math.cos(turn) > -0.2]; // which end can be seen

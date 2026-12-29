@@ -1,25 +1,27 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import GameOverlay from "@/components/sparetime/game/GameOverlay";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useFreshKeys } from "@/components/sparetime/game/useFreshKeys";
 import { useInstalledPrograms } from "@/components/sparetime/InstalledProgramsProvider";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import Controls from "@/components/sparetime/nightdrive/Controls";
 import JobEnd from "@/components/sparetime/nightdrive/JobEnd";
 import Finish from "@/components/sparetime/nightdrive/Finish";
-import { TrayTop } from "@/components/sparetime/nightdrive/Ready";
-import { RuleChoices, ShownChoice, SkyChoices } from "@/components/sparetime/nightdrive/SkyChoices";
+import { RuleChoices, ShownChoice } from "@/components/sparetime/nightdrive/SkyChoices";
 import { useDriving } from "@/components/sparetime/nightdrive/useDriving";
-import { useSize } from "@/hooks/use-size";
+import { useRadioKey } from "@/components/sparetime/nightdrive/useRadioKey";
+import Wheel from "@/components/sparetime/nightdrive/Wheel";
 import { useGameLoop } from "@/hooks/useGameLoop";
 import { lapSound } from "@/lib/game-sounds";
 import { KNOCK, carOf } from "@/lib/night-drive";
 import { dashParts } from "@/lib/night-drive-dash";
+import { isWide, scaleFor } from "@/lib/night-drive-dashboard";
 import { clockText, endText, leftOf, leftText, newsText, nextText } from "@/lib/night-drive-jobs";
 import { createCamera, drawDrive, follow, dashGrain } from "@/lib/night-drive-draw";
 import { Light } from "@/lib/night-drive-light";
+import { blinking, drawPulledOver } from "@/lib/night-drive-pulled-over";
 import { driveSound, soundOf } from "@/lib/night-drive-sound";
 import { findRoad, homeOf, nameAt } from "@/lib/night-drive-roads";
 import { VIEWS, gapTo, nextOf, timeText } from "@/lib/night-drive-saved";
-import { TIMES, airOf, easeAir, hourOf, lightningAt, skyName, timeAt } from "@/lib/night-drive-sky";
+import { TIMES, WEATHERS, airOf, easeAir, hourOf, lightningAt, skyName, timeAt } from "@/lib/night-drive-sky";
 import { canTurn } from "@/lib/night-drive-turn";
 import { changeWorld, gapNow, interrupt, othersOf, passTime, stepTrip, toBeat } from "@/lib/night-drive-trip";
 import { recallRadio, selectStation, toggleRadio, useRadio } from "@/lib/playback";
@@ -28,19 +30,71 @@ import { STATIONS, stationIndex } from "@/lib/radio-stations";
 const PIXELS = [180_000, 100_000, 57_600]; // about how many the picture is drawn with, whatever its size on screen
 const [TIMED, TOO_LONG] = [90, 11]; // so many pictures, taking this many ms each, and it moves on to fewer pixels
 const WORDS_LAST = 5000; // ms a line of news stays
-const INSTRUCTIONS = [
-  ["st-with-keys", "Up to go, Down to brake, Left and Right to steer. Space is the handbrake.", " The clock starts when you do."],
-  ["st-with-thumbs", "Your left thumb steers, from wherever you put it. The right side brakes. The car goes by itself.", " The clock starts when you touch the road."],
-];
+const INSTRUCTIONS = [["st-with-keys", "Up to go, Left and Right to steer."], ["st-with-thumbs", "Left thumb steers. The right side brakes."]];
+const SHORT = { late: "Late", dawn: "Dawn" }; // what won't go on a key
 const LOOK_UP = 30; // steps between one look at how late it's got and the next
 
 const lampLine = ([left, right]) => (!left && !right ? "Both headlights are gone." : `Your ${left ? "right" : "left"} headlight’s gone.`);
+
+/** What's outside: the road from where you're sitting, or the car from the side of it once you've pulled over. `drawing` is told how to draw it, for the loop that drives. */
+function Outside({ box: { width: W, height: H, stage, dots }, trip, camera, goal, view, shown, pulled, drawing, thumbProps, canvasRef, label, radio, children }) {
+  const { drive, timed, run } = trip;
+  const { reduceMotion } = useSparetime();
+  // Whole pixels, as near as they come to the same number of them on any screen.
+  const [plain, setPlain] = useState(0); // how much simpler the picture is, on a machine that needs it
+  const scale = scaleFor(...stage, PIXELS[plain], dots);
+  const [width, height] = [Math.max(120, Math.ceil(W / scale)), Math.max(60, Math.ceil(H / scale))];
+  const picture = useMemo(() => new Light(width, height), [width, height]);
+  const spent = useRef({ count: 0, sum: 0 });
+  const tick = useRef(0);
+  const draw = useCallback(() => {
+    const context = canvasRef.current?.getContext("2d");
+    if (!context) return;
+    const from = performance.now();
+    if (pulled) drawPulledOver(picture, drive, camera, { tick: tick.current, still: reduceMotion, call: run?.lamps });
+    else drawDrive(picture, drive, camera, { view, shown, still: reduceMotion, radio, others: othersOf(trip), call: run?.lamps, reading: run ? leftText(leftOf(run)).split(" ") : timed ? [clockText(drive.time * 1000), "time"] : null });
+    picture.show(context);
+    if (pulled) return;
+    const taken = spent.current;
+    taken.sum += performance.now() - from;
+    taken.count += 1;
+    if (taken.count < TIMED) return;
+    if (taken.sum / TIMED > TOO_LONG) setPlain((step) => Math.min(PIXELS.length - 1, step + 1));
+    spent.current = { count: 0, sum: 0 };
+  }, [picture, drive, trip, run, timed, camera, view, shown, pulled, reduceMotion, radio, canvasRef]);
+  useLayoutEffect(() => {
+    drawing.current = draw;
+    if (!pulled) follow(camera, drive, reduceMotion);
+    draw();
+  }, [draw, drawing, camera, drive, pulled, reduceMotion]);
+  // Stopped at the side, only the hazard lights and the weather go on, and a few pictures a second are enough for that.
+  const last = useRef({ at: 0, lit: false });
+  useGameLoop({
+    running: pulled && !reduceMotion,
+    onStep: () => {
+      tick.current += 1;
+      easeAir(camera.air, goal);
+    },
+    onDraw: () => {
+      const lit = blinking(tick.current, false);
+      if (lit === last.current.lit && tick.current - last.current.at < 6) return;
+      last.current = { at: tick.current, lit };
+      draw();
+    },
+  });
+  return (
+    <>
+      <canvas ref={canvasRef} width={width} height={height} tabIndex={pulled ? -1 : 0} aria-label={label} {...thumbProps} className="touch-none select-none outline-none" style={{ width: width * scale, height: height * scale, WebkitTouchCallout: "none" }} />
+      {children?.({ width, height, scale })}
+    </>
+  );
+}
 
 /**
  * Behind the wheel. States: driving (which includes waiting to set off), learning before anybody's first drive, paused, controls (looked up while paused), and done once it's been timed.
  * `onLearned` is told once they've seen the controls; without it there's nothing to learn.
  * `view` is where you see it from, and `shown` how much is written on the screen. `driver` is who's driving, with friends. In Just Drive `rules` and `onChange`
- * change the night as you go. `leave` is the buttons once it's paused, and `after()` gives them once it's over.
+ * change the night as you go. `leave` is the keys once it's paused, and `after()` gives them once it's over: { label, short, onClick }.
  */
 export default function Drive({ trip, startPaused, view, shown, weather, rules, driver = null, leave, after, onLearned = null, onView, onShown, onFinish, onChange }) {
   const { drive, timed, run } = trip; // `run` is the job, on Night Shift
@@ -53,13 +107,13 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
   const { isInstalled } = useInstalledPrograms();
   const radio = useRadio();
   const hasRadio = isInstalled("radio");
-  const boxRef = useRef(null);
+  const radioKey = useRadioKey();
   const canvasRef = useRef(null);
-  const size = useSize(boxRef);
+  const drawing = useRef(null);
   const [state, setState] = useState(startPaused ? "paused" : onLearned ? "learning" : "driving");
   const goal = useMemo(() => airOf(hour, weather), [hour, weather]);
   const [camera] = useState(() => ({ ...createCamera(), air: { ...goal } }));
-  const [changing, setChanging] = useState(null); // which of the night's controls are open: "sky", or "rules", which only change while it's stopped
+  const [open, setOpen] = useState(null); // which of the night's controls are out: "sky", or "rules", which only change while it's stopped
   const [clock, setClock] = useState(timed ? drive.time : drive.travelled);
   const [next, setNext] = useState(() => run && nextText(run, drive)); // where the job goes next, and how far
   const [gap, setGap] = useState(null); // ms behind whoever's to beat, as you go
@@ -72,34 +126,11 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
 
   useEffect(recallRadio, []);
 
-  // Whole pixels, as near as they come to the same number of them on any screen.
-  const [plain, setPlain] = useState(0); // how much simpler the picture is, on a machine that needs it
-  const scale = size ? Math.max(1, Math.round(Math.sqrt((size.width * size.height) / PIXELS[plain]))) : 1;
-  const [width, height] = size ? [Math.max(120, Math.ceil(size.width / scale)), Math.max(120, Math.ceil(size.height / scale))] : [320, 180];
-  const picture = useMemo(() => new Light(width, height), [width, height]);
-
   const dash = useMemo(
     () => (hasRadio ? { on: radio.playing, name: radio.station.name, dial: stationIndex(radio.stationId) / (STATIONS.length - 1) } : null),
     [hasRadio, radio.playing, radio.station, radio.stationId],
   );
-  const spent = useRef({ count: 0, sum: 0 });
-  const draw = useCallback(() => {
-    const context = canvasRef.current?.getContext("2d");
-    if (!context) return;
-    const from = performance.now();
-    drawDrive(picture, drive, camera, { view, shown, still: reduceMotion, radio: dash, others: othersOf(trip), call: run?.lamps, reading: run ? leftText(leftOf(run)).split(" ") : timed ? [clockText(drive.time * 1000), "time"] : null });
-    picture.show(context);
-    const taken = spent.current;
-    taken.sum += performance.now() - from;
-    taken.count += 1;
-    if (taken.count < TIMED) return;
-    if (taken.sum / TIMED > TOO_LONG) setPlain((step) => Math.min(PIXELS.length - 1, step + 1));
-    spent.current = { count: 0, sum: 0 };
-  }, [picture, drive, trip, camera, view, shown, reduceMotion, dash]);
-  useEffect(() => {
-    follow(camera, drive, reduceMotion);
-    draw();
-  }, [draw, camera, drive, reduceMotion]);
+  const draw = useCallback(() => drawing.current?.(), []);
   useEffect(() => {
     if (state === "driving") canvasRef.current?.focus({ preventScroll: true });
   }, [state]);
@@ -118,6 +149,7 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
     interrupt(trip);
     setState("paused");
   }, [trip]);
+  const { mainRef, keyProps } = useFreshKeys(driving ? null : state);
   const nextStation = useCallback(() => {
     selectStation(STATIONS[(stationIndex(radio.stationId) + 1) % STATIONS.length].id);
     if (!radio.playing) toggleRadio();
@@ -229,7 +261,7 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
     onChange(part);
   };
   const resume = () => {
-    if (changing) setChanging("sky");
+    if (open === "rules") setOpen(null);
     setState("driving");
   };
   const learned = useCallback(() => {
@@ -238,85 +270,84 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
   }, [state, onLearned]);
   const extras = [["V", "Another view"], ["Esc", "Pause"], ...(hasRadio ? [["R", "Radio on or off"], ["N", "Next station"]] : []), ...(timed ? [] : [["H", "What’s on the screen"]])];
   const reading = run ? leftText(leftOf(run)) : timed ? timeText(clock * 1000) : `${(clock / 1609.3).toFixed(1)} miles`; // what the dashboard says, in words
-  // What's written on the sky: the news, or how to drive until you do, or where you are.
-  const said = news ? news.text : !moved ? INSTRUCTIONS.map(([who, how, when]) => (
-    <span key={who} className={who}>{how}{timed ? when : ""}{run ? " Pausing means the job won’t be marked done." : ""}</span>
+  // What the dashboard's window says: the news, or how to drive until you do, or where you are.
+  const said = news ? news.text : !moved ? run ? "The clock starts when you go. If you pause, the job won’t be marked done." : INSTRUCTIONS.map(([who, how]) => (
+    <span key={who} className={who}>{how}{timed ? " The clock starts when you do." : ""}</span>
   )) : resting ? (
     <>
       <span className="st-with-keys">Hold Down and Left or Right to turn round.</span>
       <span className="st-with-thumbs">Keep braking and steer to turn round.</span>
     </>
-  ) : !run && shown === "all" ? where : null;
-  const grain = dashGrain(width, height);
-  const box = Object.fromEntries(Object.entries(dashParts(Math.ceil(width / grain), Math.ceil(height / grain)).radio).map(([part, value]) => [part, value * grain]));
-  const key = (left, wide) => ({ left: left * scale, top: box.y * scale, width: wide * scale, height: box.height * scale });
+  ) : run ? next : shown === "all" ? <b>{where}</b> : null;
+  const chasing = driver || (beat && !run) ? `${driver ? `${driver}. ` : ""}${!beat ? car.name : gap === null ? `${timeText(beat.time)} to beat` : gapTo(gap, beat.who)}` : null;
+  const side = driving ? <>{inside && shown === "all" ? reading : <span className="sr-only">{reading}</span>}{chasing ? ` ${chasing}` : null}</> : null;
+
+  const toggle = (what) => () => setOpen(open === what ? null : what);
+  const sky = { id: "sky", label: "Sky", on: open === "sky", onClick: toggle("sky"), more: { "aria-expanded": open === "sky" } };
+  const skies = [
+    TIMES.map(({ id, name }) => ({ id: `time-${id}`, label: name, words: SHORT[id], on: time === id, onClick: () => changeSky({ time: id }), more: { "aria-pressed": time === id } })),
+    WEATHERS.map(({ id, name }) => ({ id: `weather-${id}`, label: name, on: weather === id, onClick: () => onChange({ weather: id }), more: { "aria-pressed": weather === id } })),
+  ];
+  const keyOf = ({ label, short, onClick }) => ({ id: label, label, words: short, onClick });
+  const seenFrom = VIEWS.find(([id]) => id === view)[1];
+  /** The keys there are now, for a screen this size. */
+  const rows = (W, H) => {
+    const wide = isWide(W, H);
+    const inRows = (...lists) => (wide ? [lists.flat()] : lists.filter((list) => list.length));
+    if (state === "learning") return [[{ id: "go", label: "Set off", mainRef, onClick: learned }]];
+    if (state === "controls") return [[{ id: "go", label: "Back to the car", mainRef, onClick: learned }]];
+    if (state === "done") return [after().map((each, i) => ({ ...keyOf(each), ...(i ? {} : { mainRef }) }))];
+    const nights = open === "sky" && !timed ? inRows(...skies) : [];
+    if (driving) return [...nights, [...(timed ? [] : [sky]), { id: "view", label: `Seen from: ${seenFrom}. Change it`, words: seenFrom, onClick: onView }, { id: "pause", label: "Pause", onClick: pause }]];
+    const on = { id: "on", label: "Carry on", mainRef, onClick: resume };
+    const rules = { id: "rules", label: "Rules, how it drives", words: "Rules", on: open === "rules", onClick: toggle("rules"), more: { "aria-expanded": open === "rules" } };
+    if (open === "sky") return [...nights, [on, sky, rules]];
+    if (open === "rules") return [[on, sky, rules]];
+    const [first, ...others] = [...leave].sort((a, b) => (b.label === "Start again") - (a.label === "Start again"));
+    const controls = { id: "controls", label: "Controls", onClick: () => setState("controls") };
+    return inRows([on, keyOf(first)], [...(timed ? [] : [sky, rules]), controls, ...(radioKey ? [radioKey] : [])], others.map(keyOf));
+  };
+  const title = { learning: "Before you set off", controls: "Controls", paused: "Pulled over" }[state] ?? (state !== "done" ? null : run ? endText(run, { paused: trip.paused }).title : timeText(trip.time));
+  const body = state === "learning" || state === "controls" ? <Controls title={title} extras={extras} onDone={learned} />
+    : state === "done" ? <><h2>{title}</h2>{run ? <JobEnd trip={trip} /> : <Finish trip={trip} driver={driver} />}</>
+      : state === "paused" && open === "rules" ? (
+        <div className="st-wheel-rules">
+          <RuleChoices rules={rules} onChange={(part) => onChange({ rules: { ...rules, ...part } })} />
+          <ShownChoice shown={shown} onChange={onChange} />
+        </div>
+      ) : null;
+  const line = driving ? said : trip.paused ? "You’ve stopped the clock, so this job won’t be marked done. You can still finish it." : <><b>Pulled over.</b> {where}, {reading}{timed ? "" : " in"}.</>;
 
   return (
-    <div className="st-night-road">
-      <div ref={boxRef} className="st-night-drive">
-        <canvas
-          ref={canvasRef}
-          width={width}
-          height={height}
-          tabIndex={0}
-          aria-label={`${car.name} on ${road.name.toLowerCase()}, ${skyName(time, weather).toLowerCase()}. Drive with the arrow keys. Space is the handbrake.`}
-          {...thumbProps}
-          className="absolute left-0 top-0 touch-none select-none outline-none"
-          style={{ width: width * scale, height: height * scale, imageRendering: "pixelated", WebkitTouchCallout: "none" }}
-        />
-        {inside && hasRadio && driving ? (
-          <>
-            <button type="button" onClick={toggleRadio} aria-label={`${radio.playing ? "Pause" : "Play"} radio, ${radio.station.name}`} className="st-hand st-dash-key" style={key(box.x, box.width - box.next - 2)} />
-            <button type="button" onClick={nextStation} aria-label="Next station" className="st-hand st-dash-key" style={key(box.x + box.width - box.next, box.next)} />
-          </>
-        ) : null}
-        {driving ? (
-          <div className="st-night-over">
-            <div className="st-night-place">
-              <p role="status">{said}</p>
-              {run && !said ? <p className="tabular-nums">{next}</p> : null}
-              {inside && shown === "all" ? <p className="tabular-nums">{reading}</p> : <span className="sr-only">{reading}</span>}
-              {driver || (beat && !run) ? <p className="tabular-nums">{driver ? `${driver}. ` : ""}{!beat ? car.name : gap === null ? `${timeText(beat.time)} to beat` : gapTo(gap, beat.who)}</p> : null}
-            </div>
-            <div className="st-night-tools">
-              {timed ? null : <button type="button" aria-expanded={Boolean(changing)} aria-controls={changing ? "night-tray" : undefined} onClick={() => setChanging(changing ? null : "sky")} className={`st-hand st-button ${changing ? "st-on" : ""}`}>Sky</button>}
-              <button type="button" onClick={onView} className="st-hand st-button">{VIEWS.find(([id]) => id === nextOf(VIEWS, view))[1]}</button>
-              <button type="button" onClick={pause} className="st-hand st-button">Pause</button>
-            </div>
-          </div>
-        ) : null}
-        {state === "paused" ? (
-          <GameOverlay title="Paused" actions={[{ label: "Carry on", onClick: resume }, ...leave, { label: "Controls", onClick: () => setState("controls") }]}>
-            {trip.paused ? <p className="text-[15px]">You’ve stopped the clock, so this job won’t be marked done. You can still finish it.</p> : null}
-          </GameOverlay>
-        ) : null}
-        {state === "learning" || state === "controls" ? <Controls first={state === "learning"} extras={extras} onDone={learned} /> : null}
-        {state === "done" ? (
-          <GameOverlay title={run ? endText(run, { paused: trip.paused }).title : timeText(trip.time)} actions={after()}>
-            {run ? <JobEnd trip={trip} /> : <Finish trip={trip} driver={driver} />}
-          </GameOverlay>
-        ) : null}
-      </div>
-      {changing ? (
-        <section id="night-tray" aria-label="The night" className="st-night-tray space-y-3">
-          <TrayTop
-            halves={[["sky", "Sky"], ["rules", "How it drives"]]}
-            value={changing}
-            onChange={(half) => {
-              if (half === "rules" && driving) pause();
-              setChanging(half);
-            }}
-          >
-            <button type="button" onClick={() => setChanging(null)} className="st-hand st-button">Close</button>
-          </TrayTop>
-          {changing === "sky" ? <SkyChoices time={time} weather={weather} onChange={changeSky} /> : (
-            <div className="flex flex-wrap gap-x-8 gap-y-3">
-              <RuleChoices rules={rules} onChange={(part) => onChange({ rules: { ...rules, ...part } })} />
-              <ShownChoice shown={shown} onChange={onChange} />
-            </div>
-          )}
-        </section>
-      ) : null}
-    </div>
+    <Wheel heading={driving ? "Driving" : title} rows={rows} line={line} side={side} body={body} edge={!driving || view !== "behind"} dialog={driving ? null : title} keyProps={keyProps} onEscape={state === "paused" ? resume : null}>
+      {(box) => (
+        <Outside
+          box={box}
+          trip={trip}
+          camera={camera}
+          goal={goal}
+          view={view}
+          shown={shown}
+          pulled={state === "paused" || state === "controls" || state === "done"}
+          drawing={drawing}
+          canvasRef={canvasRef}
+          thumbProps={thumbProps}
+          radio={dash}
+          label={`${car.name} on ${road.name.toLowerCase()}, ${skyName(time, weather).toLowerCase()}. Drive with the arrow keys. Space is the handbrake.`}
+        >
+          {inside && hasRadio && driving ? ({ width, height, scale }) => {
+            const grain = dashGrain(width, height);
+            const at = Object.fromEntries(Object.entries(dashParts(Math.ceil(width / grain), Math.ceil(height / grain)).radio).map(([part, value]) => [part, value * grain]));
+            const key = (left, across) => ({ left: left * scale, top: at.y * scale, width: across * scale, height: at.height * scale });
+            return (
+              <>
+                <button type="button" onClick={toggleRadio} aria-label={`${radio.playing ? "Pause" : "Play"} radio, ${radio.station.name}`} className="st-hand st-dash-key" style={key(at.x, at.width - at.next - 2)} />
+                <button type="button" onClick={nextStation} aria-label="Next station" className="st-hand st-dash-key" style={key(at.x + at.width - at.next, at.next)} />
+              </>
+            );
+          } : null}
+        </Outside>
+      )}
+    </Wheel>
   );
 }

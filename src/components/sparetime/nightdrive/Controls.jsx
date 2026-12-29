@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import GameOverlay from "@/components/sparetime/game/GameOverlay";
 
 const CAPS = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", Space: "space" };
 // An arrow in nine rows of pixels, pointing up, and turned for the others.
@@ -17,11 +16,11 @@ function Cap({ id, held }) {
 }
 
 /**
- * How to drive, over the road it's about. It opens before anybody's first drive, and from Pause after that. With keys it's the
+ * How to drive, in the dashboard's window. It opens before anybody's first drive, and from Pause after that. With keys it's the
  * keys themselves, which go down as you press them; with thumbs it's the two halves of the picture, where the thumbs go.
- * `extras` are the other keys, [key, what it does]. `onDone` puts it away.
+ * `extras` are the other keys, [key, what it does]. `onDone` puts it away, as the key under it does.
  */
-export default function Controls({ first, extras, onDone }) {
+export default function Controls({ title, extras, onDone }) {
   const [held, setHeld] = useState(() => new Set());
   useEffect(() => {
     const press = (event) => {
@@ -54,7 +53,8 @@ export default function Controls({ first, extras, onDone }) {
   }, [onDone]);
   const cap = (id) => <Cap id={id} held={held.has(id)} />;
   return (
-    <GameOverlay title={first ? "Before you set off" : "Controls"} actions={[{ label: first ? "Set off" : "Back", onClick: onDone }]}>
+    <>
+      <h2>{title}</h2>
       <div className="st-with-keys w-full">
         <div className="st-night-keys">
           <dl className="st-night-keys-main">
@@ -77,6 +77,6 @@ export default function Controls({ first, extras, onDone }) {
         </div>
         <p className="mt-2 text-[15px]">The car goes by itself.</p>
       </div>
-    </GameOverlay>
+    </>
   );
 }

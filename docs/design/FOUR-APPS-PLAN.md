@@ -73,3 +73,4 @@ Found by playing every screen on December 28, 2026. All eleven are built; 6, 7 a
 9. **The opening screen.** (Done December 28, 2026.) Two strong pictures, with their names typed in a panel underneath.
 10. **Storm.** It looked almost the same as rain. Done December 28, 2026, with every other weather, wider roads and new steering.
 11. **The opening screen when it's narrow.** (Done December 28, 2026.) The Night Shift picture is cropped, and loses its canal and car.
+12. **The opening, the bars, driving and the Garage.** (Done December 29, 2026: a road that splits, your own dashboard, pulling over, and a workshop with a bench.) Two pictures under a plain bar, the same bar while driving, and a Garage of plain boxes.

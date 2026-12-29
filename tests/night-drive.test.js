@@ -10,7 +10,6 @@ import { cragTop, mastFrom } from "../src/lib/night-drive-mountain.js";
 import { WOODS } from "../src/lib/night-drive-forest.js";
 import { valleyOf } from "../src/lib/night-drive-valley.js";
 import { SHOPS, planTown } from "../src/lib/night-drive-town.js";
-import { COVERS, drawCover } from "../src/lib/night-drive-covers.js";
 import { dashParts } from "../src/lib/night-drive-dash.js";
 import { Light } from "../src/lib/night-drive-light.js";
 import { BODY_IDS } from "../src/lib/night-drive-body.js";
@@ -581,24 +580,6 @@ test("names are tidied, and there are always two to four drivers", () => {
   assert.match(namesProblem(parsePlayers(null)), /needs a name/);
   assert.match(namesProblem([{ name: "Sam" }, { name: " sam " }]), /same name/);
   assert.equal(namesProblem([{ name: "Sam" }, { name: "Ana" }]), null);
-});
-
-test("the pictures for the front draw at any shape, with any car, and are always the same", () => {
-  assert.deepEqual(COVERS, ["town", "coast", "valley"]);
-  for (const which of COVERS) {
-    for (const [width, height] of [[380, 214], [170, 96], [120, 200]]) {
-      const picture = new Light(width, height);
-      drawCover(picture, which, "wren");
-      assert.ok(picture.level.every(Number.isFinite), `${which} ${width}`);
-    }
-    const [one, two, other] = ["wren", "wren", "parcel"].map((car) => {
-      const picture = new Light(320, 180);
-      drawCover(picture, which, car);
-      return picture.level.join();
-    });
-    assert.equal(one, two);
-    assert.notEqual(one, other, `${which}: your own car is in it`);
-  }
 });
 
 test("the town is planned once: every street is built, each part its own way, and the square opens out", () => {

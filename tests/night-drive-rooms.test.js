@@ -109,7 +109,7 @@ test("the things on the sill show how tonight is set", () => {
 });
 
 test("each room's name can be cut in home's letters", () => {
-  for (const name of ["Just Drive", "Night Shift", "Taking turns", "Your times", "Road Maker"]) for (const gap of [1, 2]) {
+  for (const name of ["Just Drive", "Night Shift", "Taking turns", "Your times", "Road Maker", "Garage"]) for (const gap of [1, 2]) {
     const { pixels, wide } = spell(name, gap);
     assert.ok(pixels.length > 400 && pixels.every(([x, y]) => x >= 0 && x < wide && y >= 0 && y < 23), `${name}, ${gap}`);
   }
@@ -123,8 +123,7 @@ test("a room inside a program takes the whole computer while it's there, and its
   assert.match(read("Desktop.jsx"), /whole && activeId \? "room" : layoutFor\(activeId\)/);
   const program = read("programs/NightDriveProgram.jsx");
   const inWindow = program.slice(program.indexOf('<ProgramWindow title="Night Drive"'));
-  for (const name of ["Times", "NightShift", "JustDrive", "RoadMaker"]) assert.ok(!inWindow.includes(`<${name}`) && program.includes(`<${name}`), name);
-  for (const name of ["Front", "Garage", "Drive"]) assert.ok(inWindow.includes(`<${name}`), name);
+  for (const name of ["Times", "NightShift", "JustDrive", "RoadMaker", "Front", "Garage", "Drive"]) assert.ok(!inWindow.includes(`<${name}`) && program.includes(`<${name}`), name);
 });
 
 test("nothing you could do before the rooms were built is missing from them", () => {

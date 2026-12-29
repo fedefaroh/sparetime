@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { drawCover } from "../src/lib/night-drive-covers.js";
 import { createDrive } from "../src/lib/night-drive.js";
 import { createCamera, drawDrive, follow } from "../src/lib/night-drive-draw.js";
 import { Light } from "../src/lib/night-drive-light.js";
-import { banner, roadSign } from "../src/lib/night-drive-signs.js";
 import { drawStrip, stripTall } from "../src/lib/night-drive-strip.js";
 
 const SIZES = [[320, 180], [440, 280], [173, 318], [188, 100], [560, 330]];
@@ -49,25 +47,6 @@ test("the longest readings still fit across the narrowest phone", () => {
 
 test("just the speed leaves the rest of the road alone", () => {
   for (const [width, height] of SIZES) assert.ok(Math.min(...columns(strip(width, height, { only: true }))) > width * 0.5, `${width}`);
-});
-
-test("both names are whole in every picture on the front, wide or narrow", () => {
-  for (const [width, height] of [[380, 214], [330, 390], [345, 290], [360, 150], [260, 420], [350, 690]]) {
-    const reach = Math.min(Math.max(width / 420, height / 290) * 240, height * 1.13, width);
-    for (const [sign, up, middle] of [[(p, to) => banner(p, to, reach / 200, false), [3.5, 0.4], 0.42], [roadSign, [3.5, 0.44], 0.54]]) {
-      const p = new Light(width, height);
-      p.level.fill(-1);
-      sign(p, (x, y, z) => [width * middle + (x * reach) / z, height * up[1] + ((up[0] - y) * reach) / z, reach / z]);
-      const lit = [...p.level.keys()].filter((i) => p.level[i] > 0.8);
-      const [across, down] = [lit.map((i) => i % width), lit.map((i) => Math.floor(i / width))];
-      assert.ok(Math.min(...across) > 0 && Math.max(...across) < width - 1 && Math.min(...down) > 0, `${width} by ${height}: ${Math.min(...across)} to ${Math.max(...across)}, from ${Math.min(...down)}`);
-    }
-    for (const which of ["town", "coast"]) {
-      const p = new Light(width, height);
-      drawCover(p, which, "wren");
-      assert.ok(p.level.every(Number.isFinite));
-    }
-  }
 });
 
 test("held upright, the road at your feet has as fine a grain as the road ahead", () => {
