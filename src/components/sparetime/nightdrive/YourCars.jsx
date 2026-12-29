@@ -17,7 +17,7 @@ export default function YourCars({ works, cars, work, words, name, full, earlier
           onChange={(event) => name.onType(event.target.value)}
           onBlur={name.onDone}
           onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
-          className="min-h-[2.75rem] w-full min-w-0 rounded-[var(--st-radius)] border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-3 font-display text-[1.125rem] sm:w-56"
+          className="st-inlay"
         />
         <div className="st-night-steps">
           <button type="button" disabled={full} onClick={onNew} className="st-hand st-button">New car</button>

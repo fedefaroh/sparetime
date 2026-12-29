@@ -80,7 +80,7 @@ export function follow(camera, drive, still) {
 
 /** Draws one frame into `p`. `view` is "behind", "bonnet" or "inside". `others` are [{ car, at, across, facing, faint, name }].
  * `call` is where the job goes next, as lampsAt gives it: its work lamps, and a flag on the hill.
- * `stand` is for a photograph, with a camera of its own: { yaw, back, up, reach, low, aside } is where it stands and how it looks, { turn, lamps } the car, { light, lampX } what's been set up to light it, and `under` draws its shadow.
+ * `stand` is for a photograph, with a camera of its own: { yaw, back, up, reach, low, aside, clear } is where it stands and how it looks, { turn, lamps } the car, { light, lampX } what's been set up to light it, and `under` draws its shadow.
  * `room` under 1 stands further back, for a picture of it. `shown` is what's along the bottom of it, outside the car: "all" (the hill, `reading` and the speed), "speed" or "nothing".
  * `reading` is a number and a word after it, ["2:33", "left"], or null for the miles you've driven. */
 export function drawDrive(p, drive, camera, look) {
@@ -116,7 +116,7 @@ function drawAll(p, drive, camera, { view = "behind", still = false, radio = nul
   const base = along(road, road.height, from);
   const up = stand ? along(road, road.height, drive.at) + stand.up : Math.max(base, riding ? 0 : along(road, road.height, drive.at) - 0.3) + (inside ? car.eye : over ? seat.up : 2.3 + clamp((car.tall - 1.46) * 0.75, 0, 0.6));
   if (stand) horizon = height * stand.low - (stand.up * reach) / back;
-  const eye = { middle: width * (0.5 + (stand?.aside ?? 0)), horizon, reach, up, g };
+  const eye = { middle: width * (0.5 + (stand?.aside ?? 0)), horizon, reach, up, g, clear: stand?.clear ?? NEAREST };
   const dark = air.dark + air.eyes; // what you make out with no lamp at all
   const start = ((from % road.length) + road.length) % road.length;
   const first = Math.floor(start / SEG);
@@ -477,7 +477,7 @@ function drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars, air, dark
   const seen = (post, m, up) => {
     const out = outBy(m);
     const [x, z] = [post.x + out * Math.cos(post.angle), post.z - out * Math.sin(post.angle)];
-    if (z < NEAREST) return [-9999, 0, 0, x, z]; // behind you
+    if (z < eye.clear) return [-9999, 0, 0, x, z]; // behind you, or in the way
     return [eye.middle + (x * eye.reach) / z, eye.horizon + ((eye.up - post.y - up) * eye.reach) / z, eye.reach / z, x, z];
   };
   // A stretch of wall or rail, cut off where it passes you: both ends, seen.

@@ -6,7 +6,7 @@ import { showTones } from "@/lib/night-drive-light";
 import { printFile, printWords, unpack } from "@/lib/night-drive-prints";
 
 /** Downloads one as a picture three times the size, with nothing on it but the photograph. Resolves to what to say. */
-async function download(print) {
+export async function download(print) {
   try {
     const picture = await unpack(print);
     const canvas = Object.assign(document.createElement("canvas"), { width: picture.width, height: picture.height });
@@ -23,7 +23,7 @@ export function BigPrint({ print }) {
 }
 
 /** The photographs you've kept, and what can be done with the one that's `seen`. `gone` is one you've just let go. */
-export default function Photographs({ prints, seen, gone, onSee, onLetGo, onPutBack, onSetUp, onSay }) {
+export default function Photographs({ prints, seen, gone, onSee, onLetGo, onPutBack, onSetUp }) {
   return (
     <>
       <div className="st-night-line">
@@ -32,7 +32,6 @@ export default function Photographs({ prints, seen, gone, onSee, onLetGo, onPutB
           {gone ? <button type="button" onClick={onPutBack} className="st-hand st-button">Put it back</button> : null}
           {seen ? <button type="button" onClick={() => onLetGo(seen)} className="st-hand st-button">Let it go</button> : null}
           {seen && onSetUp ? <button type="button" onClick={() => onSetUp(seen)} className="st-hand st-button">Set it up again</button> : null}
-          {seen ? <button type="button" onClick={async () => onSay(await download(seen))} className="st-hand st-button st-button-primary">Save as a picture</button> : null}
         </div>
       </div>
       <div role="group" aria-label="Photographs" className="st-night-tiles st-night-prints">

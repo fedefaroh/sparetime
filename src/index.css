@@ -1487,28 +1487,36 @@ fieldset:disabled :is(.st-choices, .st-switch), .st-switch:has(:disabled) { opac
 .st-found { background-color: var(--st-ink); color: var(--st-surface); padding: 0 0.125rem; }
 @media (min-width: 640px) { .st-papered { padding: 1.5rem; } }
 
-/* Night Drive: the road has the whole window, and an open tray takes its room from the bottom of it. */
-.st-window-body:has(.st-night-road) { padding: 0; }
-.st-window-content:has(> .st-night-road) { display: flex; max-width: none; flex: 1; }
-.st-night-road { display: flex; min-width: 0; flex: 1; flex-direction: column; }
-.st-night-drive { position: relative; min-height: 11rem; flex: 1 1 0; overflow: hidden; background: #0d0d0d; }
-.st-night-tray { flex: none; border-top: 1px solid var(--st-border-strong); padding: 0.875rem 1rem 1rem; }
-/* What's written on the sky, and the buttons. */
-.st-night-over { position: absolute; z-index: 1; inset: 0.75rem 0.75rem auto; display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem 1rem; pointer-events: none; }
-.st-night-place { display: grid; min-width: 0; justify-items: start; gap: 0.25rem; }
-.st-night-place p { max-width: 34rem; padding: 0.25rem 0.625rem; border-radius: 4px; background: #0d0d0d; color: #f3f3f3; font-weight: 600; line-height: 1.35; }
-.st-night-place p:empty { display: none; }
-.st-night-tools { display: flex; flex: none; gap: 0.375rem; pointer-events: auto; }
-.st-night-tools .st-button { border-color: #6b6b6b; background: #171717; color: #f3f3f3; }
-.st-night-tools .st-button:hover { background: #383838; }
-.st-night-tools .st-button.st-on { border-color: #f3f3f3; background: #383838; }
-.st-night-tools .st-button:focus-visible { outline-color: #f3f3f3; }
-@media (max-width: 640px) { .st-night-over { flex-direction: column-reverse; justify-content: flex-start; } .st-night-tools { align-self: flex-end; } }
-@media (max-height: 500px) {
-  .st-night-drive [role="alertdialog"] { gap: 0.3rem; padding: 0.375rem; }
-  .st-night-drive table { line-height: 1.2; }
-}
-/* How to drive: the keys, which go down as they're pressed, or the two halves of the picture. */
+/* Night Drive from the driver's seat: the road fills the screen, and everything there is to press is a key in the dashboard under it. */
+.st-wheel { width: 100%; height: 100%; overflow: hidden; background: #0d0d0d; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); color: #f3f3f3; user-select: none; -webkit-user-select: none; }
+.st-wheel-stage { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.st-wheel canvas { position: absolute; left: 0; top: 0; max-width: none; image-rendering: pixelated; }
+.st-wheel-out { position: relative; overflow: hidden; }
+.st-wheel-out > button { position: absolute; }
+.st-wheel-out > canvas:focus-visible { outline: none; }
+.st-wheel-veil { position: absolute; inset: 0; background: #0d0d0d; opacity: 0; pointer-events: none; }
+.st-wheel-dash { position: absolute; right: 0; bottom: 0; left: 0; }
+.st-wheel-key { position: absolute; overflow: hidden; padding: 7px 2px 0; border-radius: 0; font-family: var(--font-display); font-size: 16px; font-weight: 750; line-height: 1; text-align: center; white-space: nowrap; }
+.st-wheel-key:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.st-wheel-key:active { padding-top: 9px; }
+.st-wheel button:focus-visible { outline: 3px solid #f7f7f7; outline-offset: -4px; }
+.st-wheel-line { position: absolute; display: flex; align-items: center; justify-content: center; gap: 12px; overflow: hidden; padding: 0 10px; color: #cfcfcf; font-size: 15px; line-height: 1.25; }
+.st-wheel-line p { min-width: 0; }
+.st-wheel-line p > span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.st-wheel-line b { color: #f7f7f7; font-weight: 700; }
+.st-wheel-line .st-wheel-side { flex: none; max-width: 50%; margin-left: auto; font-variant-numeric: tabular-nums; }
+.st-wheel-body { position: absolute; overflow: hidden auto; overscroll-behavior: contain; scrollbar-color: #8f8f8f transparent; scrollbar-width: thin; color: #e6e6e6; font-size: 16px; --st-ink: #f3f3f3; --st-ink-soft: #cfcfcf; --st-surface: #171717; --st-border-strong: #6b6b6b; --st-line: #4d4d4d; }
+.st-wheel-body > div { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 16px; text-align: center; }
+.st-wheel-body h2 { color: #f7f7f7; font-family: var(--font-display); font-size: 24px; font-weight: 750; line-height: 1.15; }
+.st-wheel-rules { display: flex; flex-wrap: wrap; gap: 14px 32px; text-align: left; }
+.st-wheel-rules .st-choice-keys { gap: 3px; }
+.st-wheel-rules .st-choice-keys .st-button { border: 0; border-radius: 0; background: #2f2f2f; color: #f3f3f3; font-family: var(--font-display); font-size: 15px; font-weight: 700; box-shadow: inset 0 2px 0 #747474, inset 0 -3px 0 #141414; }
+.st-wheel-rules .st-choice-keys .st-button:hover { background: #3d3d3d; }
+.st-wheel-rules .st-choice-keys .st-button.st-on { background: #f0f0f0; color: #0d0d0d; box-shadow: inset 0 -3px 0 #a8a8a8; }
+@media (min-width: 860px) { .st-wheel-key { font-size: 17px; } .st-wheel-line { justify-content: flex-start; padding: 0 16px; font-size: 18px; } .st-wheel-line p > span { line-height: 1.2; } }
+@media (min-width: 1600px) { .st-wheel-key { font-size: 21px; } .st-wheel-line { font-size: 20px; } }
+@media (max-width: 374px) { .st-wheel-key { font-size: 14.5px; } .st-wheel-line { padding: 0 7px; font-size: 14px; } }
+@media (max-height: 500px) { .st-wheel-key { font-size: 15px; } .st-wheel-line { font-size: 15px; } .st-wheel-body > div { gap: 6px; padding: 8px 12px; } .st-wheel-body h2 { font-size: 20px; } .st-wheel-body table { line-height: 1.2; } }
 .st-night-keys { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1.25rem 3rem; padding-block: 0.5rem; }
 .st-night-keys-main { display: grid; justify-items: center; gap: 0.5rem; }
 .st-night-keys-main dd { font-size: 15px; font-weight: 600; }
@@ -1531,9 +1539,8 @@ fieldset:disabled :is(.st-choices, .st-switch), .st-switch:has(:disabled) { opac
 @media (max-height: 640px) { .st-night-keys-more { grid-template-columns: 1fr 1fr; gap: 0.375rem 1.5rem; } }
 /* On a phone held sideways, or any window that low, what each does goes beside it. */
 @media (max-height: 500px) {
-  .st-night-drive [role="alertdialog"] { justify-content: safe center; }
-  .st-night-thumbs p { padding-block: 0.25rem; }
-  .st-night-keys { padding-block: 0; }
+    .st-night-thumbs p { padding-block: 0.25rem; }
+  .st-night-keys { gap: 0.5rem 4.75rem; padding-block: 0; }
   .st-night-keys-main { gap: 0.25rem; }
   .st-night-cap { width: 2.75rem; height: 1.75rem; border-bottom-width: 3px; }
   .st-night-cap-held { border-bottom-width: 1px; height: calc(1.75rem - 2px); margin-top: 2px; }
@@ -1548,17 +1555,17 @@ fieldset:disabled :is(.st-choices, .st-switch), .st-switch:has(:disabled) { opac
 /* Tall enough to work on, and never so tall the buttons under it are out of sight. */
 .st-night-parked { height: clamp(8rem, 32dvh, 17rem); }
 /* The ways to drive: side by side with room, or one under another. */
-.st-night-front { container-type: inline-size; }
-.st-night-front-in { display: flex; min-height: calc(100dvh - 11rem); flex-direction: column; justify-content: center; gap: 1rem; }
-.st-night-ways { display: grid; min-height: 0; max-height: 46rem; flex: 1; grid-auto-rows: 1fr; gap: 1rem; }
-.st-night-way { display: grid; grid-template-rows: minmax(11rem, 1fr) auto; }
-.st-night-way:hover { border-color: var(--st-ink); }
-.st-night-cover { border-bottom: 1px solid var(--st-line); }
-@container (min-width: 36rem) { .st-night-ways { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); } }
 .st-night-says { flex-basis: 100%; order: 1; }
 .st-night-says:empty { display: none; }
 .st-night-switch .st-button:first-child { border-radius: var(--st-radius) 0 0 var(--st-radius); }
 .st-night-switch .st-button:last-child { margin-left: -1px; border-radius: 0 var(--st-radius) var(--st-radius) 0; }
+.st-night-many { display: flex; }
+.st-night-many .st-button:not(:first-child):not(:last-child) { margin-left: -1px; border-radius: 0; }
+.st-night-many .st-on { position: relative; z-index: 1; }
+@container (max-width: 47.5rem) {
+  .st-night-many:not(.st-own-room *) { display: grid; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.375rem; }
+  .st-night-many.st-night-switch:not(.st-own-room *) .st-button:nth-child(n) { margin: 0; padding-inline: 0.25rem; border-radius: var(--st-radius); }
+}
 .st-night-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
 .st-night-row-cars { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @container (min-width: 44rem) {
@@ -1687,98 +1694,74 @@ input.st-night-name { filter: url("#st-cut"); }
 .st-own-room :is(.st-night-card, .st-night-turned, .st-night-ink, .st-night-piece button, .st-night-lines button, .st-night-jobs button, .st-night-log button, .st-night-list button, .st-night-peg input):focus-visible { outline: calc(var(--u) * 3px) solid #0f0f0f; outline-offset: calc(var(--u) * -5px); box-shadow: inset 0 0 0 calc(var(--u) * 2px) #f7f7f7; }
 @media (max-width: 359px) { .st-night-head h2 { font-size: calc(var(--u) * 19px); } }
 @media (max-width: 459px) { .st-night-boards { padding: calc(var(--u) * 12px) calc(var(--u) * 12px) calc(var(--u) * 10px); } .st-night-boards > * + * { margin-top: calc(var(--u) * 9px); } }
-/* The Garage: the picture takes the room there is, and what's under it always starts in the same place. */
-.st-night-garage { container-type: inline-size; width: 100%; max-width: 68rem; margin-inline: auto; }
-.st-night-garage-in { display: flex; min-height: calc(100dvh - 11rem); flex-direction: column; gap: 0.625rem; }
-.st-night-garage-top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.75rem; }
-.st-night-garage-top button:nth-child(2) { gap: 0.375rem; }
-.st-night-narrow { display: none; }
-.st-night-workshop { position: relative; display: grid; min-height: 11rem; flex: 1 1 0; place-items: center; overflow: hidden; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); background: #0d0d0d; }
+/* The Garage: the workshop fills the room behind the bench, and the drawer under it holds whatever you've picked. */
+.st-night-workshop { position: relative; display: grid; width: 100%; height: 100%; place-items: center; overflow: hidden; background: #0d0d0d; }
 .st-night-workshop > canvas { position: absolute; image-rendering: pixelated; }
 .st-night-workshop > .st-night-fine { visibility: hidden; image-rendering: auto; pointer-events: none; }
-.st-night-workshop canvas:focus-visible { outline: 2px solid #f3f3f3; outline-offset: -4px; }
+.st-night-workshop canvas:focus-visible { outline: 3px solid #f7f7f7; outline-offset: -5px; box-shadow: none; }
 .st-night-workshop > .st-night-print { inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.st-night-turn { position: absolute; bottom: 0.5rem; }
-.st-night-tag { position: absolute; z-index: 1; padding: 0.125rem 0.5rem; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius); background: var(--st-surface); font-size: 14px; font-weight: 600; pointer-events: none; }
-.st-night-status { min-height: 1.5rem; font-size: 15px; font-variant-numeric: tabular-nums; text-align: center; }
-.st-night-foot { display: flex; min-height: 12.5rem; flex-direction: column; gap: 0.625rem; }
-.st-night-foot-low { min-height: 9.25rem; }
-.st-night-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
-.st-night-which-line { min-height: 2.75rem; justify-content: flex-start; gap: 0 1.5rem; }
-.st-night-steps { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.st-night-many { display: flex; }
-.st-night-many .st-button:not(:first-child):not(:last-child) { margin-left: -1px; border-radius: 0; }
-.st-night-many .st-on { position: relative; z-index: 1; }
-.st-night-which { display: flex; gap: 1.125rem; }
-.st-night-which button { flex: none; min-height: 2.75rem; border-bottom: 2px solid transparent; font-size: 15px; color: var(--st-ink-soft); }
-.st-night-which button:hover, .st-night-which button[aria-pressed="true"] { color: var(--st-ink); }
-.st-night-which button[aria-pressed="true"] { border-color: var(--st-ink); font-weight: 600; }
-.st-night-tiles { display: grid; grid-template-columns: repeat(max(var(--n, 6), 6), minmax(0, 1fr)); gap: 0.5rem; }
-.st-night-prints { --n: 8; }
-.st-night-tile { display: flex; min-width: 0; flex-direction: column; justify-content: flex-start; overflow: hidden; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius); background: var(--st-surface); font-size: 14px; line-height: 1.25; text-align: center; }
-.st-night-tile:hover { background: var(--st-hover); }
-.st-night-tile[aria-pressed="true"] { border-color: var(--st-ink); outline: 1px solid var(--st-ink); outline-offset: -2px; background: var(--st-selected); font-weight: 600; }
-.st-night-tile:focus-visible { outline: 3px solid var(--st-ink); outline-offset: 1px; }
-.st-night-tile > canvas { display: block; width: 100%; aspect-ratio: 118 / 62; object-fit: cover; image-rendering: pixelated; }
+.st-night-turn { position: absolute; bottom: calc(var(--u) * 92px); display: grid; width: 48px; height: 48px; place-items: center; }
+.st-night-workshop:has(> .st-night-fine) .st-night-turn { bottom: 0; }
+.st-night-turn-right { right: var(--clear, 0px); }
+.st-night-turn { filter: drop-shadow(2px 0 0 #0d0d0d) drop-shadow(-2px 0 0 #0d0d0d) drop-shadow(0 2px 0 #0d0d0d) drop-shadow(0 -2px 0 #0d0d0d); }
+.st-night-turn i { display: block; width: 12px; height: 22px; background: #f3f3f3; clip-path: polygon(100% 0, 100% 24%, 80% 24%, 80% 36%, 60% 36%, 60% 44%, 45% 44%, 45% 56%, 60% 56%, 60% 64%, 80% 64%, 80% 76%, 100% 76%, 100% 100%, 60% 100%, 60% 88%, 40% 88%, 40% 76%, 20% 76%, 20% 60%, 0 60%, 0 40%, 20% 40%, 20% 24%, 40% 24%, 40% 12%, 60% 12%, 60% 0); opacity: 0.75; }
+.st-night-turn-right i { transform: scaleX(-1); }
+.st-night-turn:hover i { opacity: 1; }
+.st-night-turn:focus-visible { outline: 3px solid #f7f7f7 !important; outline-offset: -4px !important; box-shadow: none !important; }
+.st-night-tag { position: absolute; z-index: 1; padding: 0.125rem 0.5rem; background: #0d0d0d; color: #f3f3f3; font-size: 15px; font-weight: 600; pointer-events: none; }
+.st-home-room > canvas.st-bench-front { z-index: 1; pointer-events: none; }
+.st-bench-slate { z-index: 1; display: flex; flex-direction: column; justify-content: space-around; color: #efefef; font-size: calc(var(--u) * 15px); line-height: 1.15; pointer-events: none; }
+.st-bench-slate div { display: flex; justify-content: space-between; white-space: nowrap; }
+.st-bench-slate dt { color: #c4c4c4; }
+.st-bench-slate dd { font-weight: 700; font-variant-numeric: tabular-nums; }
+.st-bench-slate i { display: inline-block; margin-right: 5px; border: solid transparent; border-width: 7px 4px 0; border-top-color: #f7f7f7; }
+.st-bench-slate i[data-up="true"] { border-width: 0 4px 7px; border-bottom-color: #f7f7f7; }
+.st-own-room .st-setting { z-index: 1; }
+.st-bench-hung { z-index: 1; display: flex; align-items: flex-end; justify-content: center; font-family: var(--font-display); font-size: calc(var(--u) * 16px); font-weight: 750; line-height: calc(var(--u) * 30px); }
+.st-bench-hung:hover .st-cut { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.st-own-room .st-bench-icon { display: block; width: calc(var(--u) * 18px); margin: auto; }
+.st-own-room .st-room-back .st-bench-icon { width: calc(var(--u) * 26px); }
+.st-bench-pane { display: flex; flex-direction: column; gap: calc(var(--u) * 4px); padding: calc(var(--u) * 8px) calc(var(--u) * 8px) calc(var(--u) * 4px); }
+.st-bench-which { display: flex; flex: none; align-items: center; gap: calc(var(--u) * 10px); min-height: 44px; overflow: auto hidden; scrollbar-width: none; }
+.st-bench-which > [aria-label="Which part"] { display: flex; flex: none; }
+.st-bench-which [aria-label="Which part"] button { min-width: 44px; min-height: 44px; padding: 0 calc(var(--u) * 10px); font-family: var(--font-display); font-size: calc(var(--u) * 17px); font-weight: 750; }
+.st-bench-which [aria-label="Which part"] button:hover .st-cut { text-decoration: underline; text-underline-offset: 4px; }
+.st-bench-which [aria-label="Which part"] [aria-pressed="true"] { background: #0a0a0ab8; box-shadow: inset 0 calc(var(--u) * 4px) 0 #000000b0, 0 calc(var(--u) * 2px) 0 #ffffff80; }
+.st-bench-which [aria-pressed="true"] .st-cut { color: #f4f4f4; filter: none; }
+.st-bench-which > p[aria-hidden] { flex: 1; min-width: 0; font-weight: 600; line-height: 1.2; text-align: right; }
+.st-bench-which > :is(label, div) { flex: none; white-space: nowrap; }
+.st-bench-note { flex: none; }
+.st-own-room .st-bench-number { width: calc(var(--u) * 56px); min-height: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+.st-own-room .st-bench-plate { width: calc(var(--u) * 120px); min-height: 44px; text-align: center; font-family: var(--font-display); }
+.st-own-room .st-bench-which .st-button { min-width: 44px; min-height: 44px; padding-inline: 0; }
+.st-night-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 100px), 1fr)); gap: calc(var(--u) * 8px); padding: calc(var(--u) * 3px); }
+.st-bench-pane .st-night-tiles { flex: 1; min-height: 0; grid-auto-flow: column; grid-template: minmax(0, 1fr) / none; grid-auto-columns: max-content; justify-content: start; overflow: auto hidden; scrollbar-width: none; }
+.st-bench-pane[data-two] .st-night-tiles { grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.st-night-tile { display: flex; min-width: 0; min-height: 0; flex-direction: column; align-items: center; font-family: var(--font-display); font-size: calc(var(--u) * 15px); font-weight: 750; line-height: calc(var(--u) * 21px); text-align: center; }
+.st-night-tile > canvas { display: block; width: 100%; height: auto; aspect-ratio: 118 / 66; outline: calc(var(--u) * 2px) solid #0d0d0d; outline-offset: calc(var(--u) * -2px); box-shadow: 0 calc(var(--u) * 2px) 0 #ffffff60; image-rendering: pixelated; }
+.st-bench-pane .st-night-tile > canvas { width: calc(var(--tile) * 1.788); height: var(--tile); }
+.st-night-tile[aria-pressed="true"] > canvas { outline: calc(var(--u) * 4px) solid #f7f7f7; }
+.st-night-tile > span { max-width: 100%; padding-top: calc(var(--u) * 3px); color: #000; filter: url("#st-cut"); }
+.st-bench-pane .st-night-tile > span { white-space: nowrap; }
+.st-night-boards .st-night-tile > span { font-stretch: 84%; }
+.st-night-tile:is(:hover, [aria-pressed="true"]) > span { text-decoration: underline; text-decoration-thickness: calc(var(--u) * 2.5px); text-underline-offset: 3px; }
+.st-night-tile > span i { display: block; font-family: var(--font-body, inherit); font-style: normal; font-weight: 500; }
+.st-night-tile:focus-visible { outline: calc(var(--u) * 3px) solid #0f0f0f; outline-offset: 0; box-shadow: inset 0 0 0 calc(var(--u) * 3px) #f7f7f7; }
 .st-night-prints .st-night-tile > * { width: 100%; aspect-ratio: 16 / 9; background: #0d0d0d; object-fit: contain; image-rendering: auto; }
-.st-night-tile > span { display: block; overflow: hidden; padding: 0.3125rem 0.1875rem 0.375rem; text-overflow: ellipsis; white-space: nowrap; }
-.st-night-places .st-night-tile > span { white-space: normal; }
-.st-night-tile i { display: block; font-size: 13px; font-style: normal; font-weight: 400; color: var(--st-ink-soft); }
-.st-night-lights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
-.st-night-slide { display: flex; align-items: center; gap: 0.5rem; font-size: 15px; }
-.st-night-slide input { width: 7.5rem; height: 2.75rem; accent-color: var(--st-ink); }
-@container (max-width: 47.5rem) {
-  .st-night-narrow { display: inline; }
-  .st-night-wide { display: none; }
-  .st-night-garage-top { gap: 0.375rem; }
-  .st-night-garage-top:has(> h2.st-night-wide) { display: flex; justify-content: space-between; }
-  .st-night-garage-top .st-button { padding-inline: 0.625rem; }
-  .st-night-many { display: grid; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.375rem; }
-  .st-night-foot-low > .st-night-line:first-child .st-night-many { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .st-night-many.st-night-switch .st-button:nth-child(n) { margin: 0; padding-inline: 0.25rem; border-radius: var(--st-radius); }
-  .st-night-line > .st-night-steps { width: 100%; }
-  .st-night-line > .st-night-steps:has(> :nth-child(4)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .st-night-steps .st-button { flex: 1; padding-inline: 0.375rem; }
-  .st-night-which { overflow-x: auto; gap: 0.875rem; }
-  .st-night-tiles { display: flex; overflow-x: auto; margin: -3px; padding: 3px; }
-  .st-night-tile { flex: 0 0 7rem; }
-  .st-night-lights { grid-template-columns: minmax(0, 1fr); }
-  .st-night-slide { width: 100%; justify-content: space-between; }
-  .st-night-slide input { width: 60%; }
-  .st-night-status { display: grid; min-height: 2.75rem; place-items: center; font-size: 14px; }
-  .st-night-workshop { min-height: 13rem; }
-  .st-night-turn { top: 0.5rem; bottom: auto; }
-}
-/* A phone held sideways: the car on the left, and everything you do to it beside it. */
-@media (min-width: 40rem) and (max-height: 30rem) {
-  .st-night-garage-in:has(> .st-night-workshop) { display: grid; min-height: 0; grid-template-columns: minmax(0, 11fr) minmax(0, 14fr); grid-template-rows: auto auto 1fr; gap: 0.375rem 0.75rem; margin-block: -0.875rem; }
-  .st-night-garage-in > .st-night-workshop { position: sticky; top: -0.875rem; height: calc(100dvh - 8.75rem); min-height: 0; grid-column: 1; grid-row: 1 / span 3; align-self: start; }
-  .st-night-workshop ~ * { min-width: 0; min-height: 0; grid-column: 2; }
-  .st-night-garage-top:has(~ .st-night-workshop) { grid-column: 2; }
-  .st-night-garage .st-night-narrow { display: inline; }
-  .st-night-garage .st-night-wide { display: none; }
-  .st-night-garage-top:has(> h2.st-night-wide) { display: flex; justify-content: space-between; gap: 0.375rem; }
-  .st-night-garage .st-button { padding-inline: 0.625rem; }
-  .st-night-status { display: block; min-height: 1.25rem; font-size: 14px; text-align: left; }
-  .st-night-garage .st-night-foot { gap: 0.375rem; }
-  .st-night-foot:has(> .st-night-which-line) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; }
-  .st-night-foot:has(> .st-night-which-line) > .st-night-line { display: contents; }
-  .st-night-foot:has(> .st-night-which-line) > *, .st-night-foot > .st-night-line > * { grid-column: 1 / -1; }
-  .st-night-foot > .st-night-line > .st-night-which { grid-area: 2 / 1; }
-  .st-night-foot:has(> .st-night-which-line) > .st-night-line > .st-night-steps { grid-area: 2 / 2; flex-wrap: nowrap; gap: 0.25rem; width: auto; }
-  .st-night-garage .st-night-line { gap: 0.375rem; }
-  .st-night-garage .st-night-many { display: flex; width: 100%; }
-  .st-night-garage .st-night-many .st-button { flex: 1; padding-inline: 0.25rem; font-size: 15px; }
-  .st-night-garage .st-night-line > .st-night-steps { display: flex; width: 100%; }
-  .st-night-garage .st-night-steps .st-button { flex: 1; }
-  .st-night-which { overflow-x: auto; }
-  .st-night-tiles { display: flex; overflow-x: auto; margin: -3px; padding: 3px; }
-  .st-night-tile { flex: 0 0 6.5rem; }
-  .st-night-lights { grid-template-columns: minmax(0, 1fr); }
-  .st-night-slide { width: 100%; justify-content: space-between; }
-  .st-night-slide input { width: 60%; }
-}
-.st-night-drive canvas:focus-visible { box-shadow: inset 0 0 0 2px #f3f3f3; }
+.st-night-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: calc(var(--u) * 8px) calc(var(--u) * 14px); }
+.st-night-line .st-inlay { flex: 1 1 calc(var(--u) * 180px); }
+.st-night-steps { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 6px); }
+.st-night-boards .st-night-steps .st-button { flex: 1 0 auto; font-size: calc(var(--u) * 15px); padding-inline: calc(var(--u) * 10px); }
+.st-night-lights { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 190px), 1fr)); gap: calc(var(--u) * 6px); }
+.st-bench-light { min-height: 44px; padding: calc(var(--u) * 7px) calc(var(--u) * 10px); border-bottom: calc(var(--u) * 2px) solid #00000050; text-align: left; line-height: 1.25; }
+.st-bench-light:hover > :first-child { text-decoration: underline; text-underline-offset: 3px; }
+.st-bench-light[aria-pressed="true"] { background: #0a0a0ac8; color: #f7f7f7; box-shadow: inset 0 calc(var(--u) * 4px) 0 #000; }
+.st-night-slide { display: flex; flex: 1 1 calc(var(--u) * 260px); align-items: center; justify-content: space-between; gap: calc(var(--u) * 10px); }
+.st-night-slide input { width: 58%; height: 44px; accent-color: #0f0f0f; }
+.st-home-room[data-kind="wide"] .st-night-go { font-size: calc(var(--u) * 24px); }
+@media (max-width: 599px) { .st-bench-which [aria-label="Which part"] button { padding-inline: 8px; font-size: 15.5px; font-stretch: 82%; } }
+@media (max-width: 374px) { .st-wheel-key { font-stretch: 84%; } .st-bench-which [aria-label="Which part"] button { padding-inline: 6px; font-size: 14px; font-stretch: 72%; } .st-own-room .st-night-key { font-size: 15px; font-stretch: 80%; } .st-own-room .st-night-go { font-size: 18px; } }
+@media (max-height: 500px) { .st-home-room[data-kind="wide"] .st-night-go { font-size: 19px; } .st-night-turn { bottom: 0; } }
 .st-dash-key { position: absolute; border-radius: 2px; }
 .st-dash-key:hover { background: rgb(255 255 255 / 0.08); }
 .st-dash-key:focus-visible { outline: 3px solid #f3f3f3; outline-offset: 1px; }

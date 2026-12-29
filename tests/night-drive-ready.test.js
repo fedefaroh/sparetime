@@ -46,7 +46,10 @@ test("Just Drive still has everything there was to choose, and Night Shift takes
 });
 
 test("the grip, the gravity and the traffic only change once the car has stopped", () => {
-  assert.match(part("Drive"), /half === "rules" && driving\) pause\(\)/);
+  const drive = part("Drive");
+  const rules = drive.indexOf('id: "rules"');
+  assert.ok(rules > 0 && drive.lastIndexOf("paused", rules) > 0, "Rules is a key you only have once you've pulled over");
+  assert.match(drive, /<RuleChoices/);
 });
 
 test("the new screens keep to Sparetime's look", () => {
