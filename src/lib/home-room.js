@@ -242,6 +242,7 @@ export function createRoom(plan, part, { lamp: lampOn, date, drawing = null, not
   if (!day) p.line(radio + 38, sill - 27, radio + 48, sill - 42, 150);
   p.outdoors(radio - 1, sill - 27, 48, 27, false);
   for (let j = 0; j < 16; j += 1) p.outdoors(radio + 37 + Math.round(j * 0.66), sill - 27 - j, 3, 1, false);
+  const stand = { radio, sill }; // where each thing stands, for coming in to bring it there
   spots.radio = [radio - 2, sill - 28, 50, 29];
   const inner = win.x + win.w - bar;
   let steam = null;
@@ -262,7 +263,8 @@ export function createRoom(plan, part, { lamp: lampOn, date, drawing = null, not
   }
   if (clear) {
     // Nothing else stands here.
-  } else if (small) { steam = drawMug(p, inner - 18, sill, 204); foot(inner - 18, 11); p.outdoors(inner - 20, sill - 11, 18, 11, false); } else {
+  } else if (small) { stand.mug = inner - 18; steam = drawMug(p, inner - 18, sill, 204); foot(inner - 18, 11); p.outdoors(inner - 20, sill - 11, 18, 11, false); } else {
+    stand.plant = inner - 40; stand.mug = inner - 74;
     drawPlant(p, inner - 40, sill, day ? 74 : 122, day ? 23 : night ? 74 : 84); foot(inner - 38, 12);
     steam = drawMug(p, inner - 74, sill, night ? 190 : 240); foot(inner - 74, 11);
     p.outdoors(inner - 76, sill - 40, 76, 40, false);
@@ -313,7 +315,7 @@ export function createRoom(plan, part, { lamp: lampOn, date, drawing = null, not
   spots.blind = [blindAt.x, win.y, blindAt.w, 22];
 
   return {
-    width: w, height: h, picture: p, spots, display,
+    width: w, height: h, picture: p, spots, stand, display,
     /** The key itself: a block of paler wood, thick enough to press. */
     key() { const k = new PixelBuffer(key.w, key.h); lay(k, 0, 0, key.w, key.h - 3, Math.min(238, hour.lip + 12), 131, { strength: 0.6 }); tint(k, 0, 0, key.w, 1, 40); tint(k, 0, 1, 1, key.h - 4, 24); tint(k, key.w - 1, 0, 1, key.h - 3, -40); lay(k, 0, key.h - 3, key.w, 3, hour.wood - 40, 132); tint(k, 0, key.h - 3, key.w, 1, -30); return k; },
     /**

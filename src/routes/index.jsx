@@ -4,8 +4,8 @@ import Entrance from "@/components/sparetime/Entrance";
 import { usePreferences } from "@/components/sparetime/PreferencesProvider";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { createEntranceTransition } from "@/lib/entrance-transition";
-import { keepGlass } from "@/lib/left-glass";
-import { wakeSound } from "@/lib/system-sounds";
+import { APP_STORE_PROGRAMS } from "@/lib/app-catalog";
+import { comeInSound, wakeSound } from "@/lib/system-sounds";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -29,14 +29,23 @@ function EntranceRoute() {
   const [phase, setPhase] = useState("idle");
   const [head, setHead] = useState(0);
   const transitionRef = useRef(null);
-  const glassRef = useRef(null);
 
   useEffect(() => () => transitionRef.current?.cancel(), []);
 
+  // Home is fetched while they're looking at the window, so pressing the key only has to open it.
+  useEffect(() => {
+    if (navigator.connection?.saveData) return undefined;
+    const timer = setTimeout(() => {
+      router.preloadRoute({ to: "/desktop" })?.catch?.(() => {}); // pressing the key tries again
+      for (const src of ["/home/things.png", ...APP_STORE_PROGRAMS.map(({ icon }) => icon)]) if (src) new Image().src = src;
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [router]);
+
   const handleEnter = () => {
     if (transitionRef.current) return;
-    keepGlass(glassRef.current);
     wakeSound(); // this press is what lets the browser play the notes
+    comeInSound();
     transitionRef.current = createEntranceTransition({
       reduceMotion,
       preload: () => router.preloadRoute({ to: "/desktop" }),
@@ -51,5 +60,5 @@ function EntranceRoute() {
     transitionRef.current.start();
   };
 
-  return <Entrance onEnter={handleEnter} phase={phase} head={head} reduceMotion={reduceMotion} returning={returning} name={name} glassRef={glassRef} />;
+  return <Entrance onEnter={handleEnter} phase={phase} head={head} reduceMotion={reduceMotion} returning={returning} name={name} />;
 }

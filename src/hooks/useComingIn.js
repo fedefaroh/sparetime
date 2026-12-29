@@ -1,50 +1,64 @@
 import { useLayoutEffect, useRef } from "react";
-import { COMING_MS, COMING_BACK_MS, paneTimes } from "@/lib/entrance-transition";
-import { forgetGlass, leftGlass } from "@/lib/left-glass";
+import { COMING_MS, COMING_BACK_MS, clearsAt, paneTimes } from "@/lib/entrance-transition";
+import { journey } from "@/lib/entrance-journey";
+import { forgetEntrance, leftEntrance } from "@/lib/left-glass";
 import { paneSound } from "@/lib/system-sounds";
 
 /**
- * Coming in from the entrance: the misted window you were looking through draws back to where it stands on the wall,
- * and the room grows out from around it, both as one movement, with four soft notes. Any key, click or tap ends it at
- * once. Never with reduced motion. Gives the ref for the place the glass hangs; `plan` is null until the room is ready.
+ * Coming in: the computer's casing goes past the edges of your own screen, so what you're holding takes its place. The
+ * window it was round settles back to the wall of the room inside, its mist clearing outward from the key, and what stood
+ * on the lip goes with it to the sill. One movement, with four soft notes. Any key, click or tap ends it at once. Never
+ * with reduced motion. Gives the ref for the place the entrance is laid; `plan` and `stand` (home-room.js) are null until
+ * the room is ready.
  */
-export function useComingIn({ arriving, returning, plan, roomRef, onArrived }) {
-  const glassRef = useRef(null);
+export function useComingIn({ arriving, returning, plan, stand, roomRef, onArrived }) {
+  const layerRef = useRef(null);
 
-  // The glass is up before anything else, so the picture never breaks.
+  // The entrance is up before anything else, so the picture never breaks.
   useLayoutEffect(() => {
-    const glass = arriving ? leftGlass() : null;
-    if (glass) glassRef.current.replaceChildren(glass.canvas);
-    if (glass) Object.assign(glass.canvas.style, { top: `${glass.height - parseFloat(glass.canvas.style.height)}px` });
+    const was = arriving ? leftEntrance() : null;
+    if (was) layerRef.current.replaceChildren(was.element);
   }, [arriving]);
 
   useLayoutEffect(() => {
     if (!arriving || !plan) return undefined;
-    const glass = leftGlass();
-    const [room, sheet] = [roomRef.current, glassRef.current];
-    if (!glass || !room.animate) {
+    const was = leftEntrance();
+    const room = roomRef.current;
+    if (!was || !room.animate) {
       onArrived();
       return undefined;
     }
-    const { x, y, w, h } = Object.fromEntries(Object.entries(plan.window).map(([side, n]) => [side, n * plan.scale]));
-    const [across, down] = [glass.width / w, glass.height / h];
-    const time = { duration: returning ? COMING_BACK_MS : COMING_MS, easing: "cubic-bezier(.3,0,.2,1)", fill: "both" };
-    const moves = [
-      room.animate([{ transform: `translate(${-x * across}px, ${-y * down}px) scale(${across}, ${down})` }, { transform: "none" }], time),
-      sheet.animate([{ transform: "none" }, { transform: `translate(${x}px, ${y}px) scale(${1 / across}, ${1 / down})` }], time),
-      sheet.animate([{ opacity: 1 }, { opacity: 1, offset: 0.25 }, { opacity: 0, offset: 0.8 }, { opacity: 0 }], { ...time, easing: "linear" }),
-    ];
-    const wall = getComputedStyle(sheet).backgroundColor; // the wall under the window goes first
-    moves.push(sheet.animate([{ backgroundColor: wall }, { backgroundColor: "transparent", offset: 0.5 }, { backgroundColor: "transparent" }], { ...time, easing: "linear" }));
+    const { element, plan: machine, glass } = was;
+    const duration = returning ? COMING_BACK_MS : COMING_MS;
+    element.style.background = "transparent";
+    const moves = journey({ element, machine, room, plan, stand, left: room.offsetLeft, top: room.offsetTop }, { duration }); // the room keeps clear of a phone's notch
+
+    // The mist goes outward from the key, in the picture's own pixels.
+    const canvas = element.querySelector('[data-part="glass"] canvas');
+    const context = canvas?.getContext("2d");
+    const image = context?.createImageData(glass.width, glass.height);
+    const out = image && new Uint32Array(image.data.buffer);
+    const wave = clearsAt(machine);
+    const began = performance.now();
+    let frame = 0;
+    const clear = () => {
+      const passed = Math.min(1, (performance.now() - began) / (duration * 0.6));
+      wave(out, glass, passed);
+      context.putImageData(image, 0, 0);
+      if (passed < 1) frame = requestAnimationFrame(clear);
+    };
+    if (context) clear();
+
     const notes = paneTimes(returning).map((at, index) => setTimeout(() => paneSound(index, returning), at));
     const done = () => {
-      forgetGlass();
+      forgetEntrance();
       onArrived();
     };
     moves[0].onfinish = done;
     window.addEventListener("pointerdown", done, true);
     window.addEventListener("keydown", done, true);
     return () => {
+      cancelAnimationFrame(frame);
       moves.forEach((move) => {
         move.onfinish = null;
         move.cancel();
@@ -53,7 +67,7 @@ export function useComingIn({ arriving, returning, plan, roomRef, onArrived }) {
       window.removeEventListener("pointerdown", done, true);
       window.removeEventListener("keydown", done, true);
     };
-  }, [arriving, returning, plan, roomRef, onArrived]);
+  }, [arriving, returning, plan, stand, roomRef, onArrived]);
 
-  return glassRef;
+  return layerRef;
 }

@@ -17,6 +17,7 @@ import { dayPart } from "@/lib/day-part";
 import { createRoom, drawRows, planOf } from "@/lib/home-room";
 import { FRAME_MS } from "@/lib/home-scene";
 import { isNoted, whatIsWaiting } from "@/lib/home-waiting";
+import { keepHome } from "@/lib/left-glass";
 import { greeting } from "@/lib/person";
 import { DRAWING_KEY, isDrawing } from "@/lib/pixel-draw-store";
 import { radioLevel, recallRadio, toggleRadio, useRadio } from "@/lib/playback";
@@ -57,6 +58,7 @@ export default function HomeRoom({ programs, lastId, rainFalling, arriving, retu
   const artRef = useRef(null);
   const paintRef = useRef(null);
   const heard = useRef(null);
+  const latest = useRef(null);
 
   useLayoutEffect(() => {
     const stage = stageRef.current;
@@ -96,6 +98,15 @@ export default function HomeRoom({ programs, lastId, rainFalling, arriving, retu
     paintRef.current?.();
   }, [radio.playing, radio.stationId]);
 
+  // Leaving, home is kept as it was, for the entrance to step back out of.
+  useLayoutEffect(() => {
+    latest.current = room && { plan, stand: room.stand };
+  }, [room, plan]);
+  useLayoutEffect(() => {
+    const element = roomRef.current;
+    return () => latest.current && keepHome(element, latest.current);
+  }, []);
+
   // The living picture. Nothing is drawn while the page is hidden.
   useLayoutEffect(() => {
     const canvas = artRef.current;
@@ -127,7 +138,7 @@ export default function HomeRoom({ programs, lastId, rainFalling, arriving, retu
     if (!rainFalling) paintRef.current?.();
   }, [now, rainFalling]);
 
-  const glassRef = useComingIn({ arriving, returning, plan: room ? plan : null, roomRef, onArrived });
+  const layerRef = useComingIn({ arriving, returning, plan: room ? plan : null, stand: room?.stand, roomRef, onArrived });
 
   const place = ({ x, y, w, h }) => ({ position: "absolute", left: x * plan.scale, top: y * plan.scale, width: w * plan.scale, height: h * plan.scale });
   const point = (program) => {
@@ -198,7 +209,7 @@ export default function HomeRoom({ programs, lastId, rainFalling, arriving, retu
           </div>
         ) : null}
       </div>
-      {arriving ? <div ref={glassRef} aria-hidden="true" className="st-room-glass" /> : null}
+      {arriving ? <div ref={layerRef} aria-hidden="true" className="st-room-entrance" /> : null}
     </div>
   );
 }

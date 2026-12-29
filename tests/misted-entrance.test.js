@@ -3,7 +3,10 @@ import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { CURSORS, DEFAULT_CURSOR, DEFAULT_TRAIL } from "../src/lib/cursors.js";
 import { DAY_PARTS } from "../src/lib/day-part.js";
-import { createEntranceWindow, entranceSize } from "../src/lib/entrance-scene.js";
+import { THINGS, drawCase, drawKey, machineOf } from "../src/lib/entrance-machine.js";
+import { createEntranceWindow } from "../src/lib/entrance-scene.js";
+import { clearsAt, pastTheEdges } from "../src/lib/entrance-transition.js";
+import { planOf } from "../src/lib/home-room.js";
 import { createGlass } from "../src/lib/misted-glass.js";
 
 const TONES = new Set([13, 30, 52, 84, 122, 163, 204, 232, 247]);
@@ -45,20 +48,67 @@ test("mist: what is written stays readable however much is wiped", () => {
   assert.ok(mean(16) - mean(19) > 60, `${mean(16)} beside, ${mean(19)} written`);
 });
 
+const SIZES = [[320, 568], [364, 750], [390, 664], [638, 866], [844, 390], [1024, 768], [1440, 789], [1920, 1080], [2560, 1300]];
+
 test("entrance: the window draws at every size and hour, and can be wiped past its edges", () => {
-  for (const [width, height] of [[320, 300], [375, 620], [740, 270], [1280, 660], [2560, 1300]]) {
-    const size = entranceSize(width, height);
-    assert.ok(size.width * size.scale >= width && size.height * size.scale >= height);
+  for (const [width, height] of SIZES) {
+    const { open, small } = machineOf(width, height);
     for (const part of DAY_PARTS) {
-      const { glass, weather, underline } = createEntranceWindow(size, part);
-      glass.wipe(-20, -20, size.width + 20, size.height + 20);
+      const { glass, weather, underline } = createEntranceWindow({ width: open.w, height: open.h, small }, part);
+      glass.wipe(-20, -20, open.w + 20, open.h + 20);
       underline(0, 1);
       weather(3);
-      const out = new Uint32Array(size.width * size.height);
+      const out = new Uint32Array(open.w * open.h);
       glass.paint(out);
       assert.ok(new Set(out).size > 4);
     }
   }
+});
+
+test("entrance: the computer fills every screen, in home's own pixels, with everything standing where it should", () => {
+  for (const [width, height] of SIZES) {
+    const at = `${width} by ${height}`;
+    const plan = machineOf(width, height);
+    const { w, h, side, open, sill, panel, well, key, lamp, words, stand, scale } = plan;
+    assert.equal(scale, planOf(width, height, 20).scale, at);
+    assert.ok(w * scale >= width && h * scale >= height, at);
+    assert.ok(open.h > h * 0.45, `${at}: the window is most of it`);
+    assert.ok(key.h * scale >= 44 && key.w * scale >= 120, `${at}: the key is big enough to press`);
+    const within = (one, { x, y, w: a, h: b }) => assert.ok(one.x >= x && one.y >= y && one.x + one.w <= x + a && one.y + one.h <= y + b, at);
+    within(words, panel); within(key, well);
+    // Everything hangs on the window's lines: the casing is as thick all round, and the front keeps the glass's edges.
+    assert.deepEqual([open.x, open.y, w - open.x - open.w, h - well.y - well.h], [side, side, side, side], at);
+    assert.deepEqual([panel.x, well.x + well.w], [open.x, open.x + open.w], at);
+    assert.equal(stand.radio, words.x, `${at}: the radio stands over the words`);
+    if (plan.small) assert.ok(panel.w === open.w && well.w === open.w && lamp.x - 5 > words.x + words.w, at);
+    else assert.ok(Math.abs(panel.w - well.w) <= 1 && lamp.x - 5 >= panel.x + panel.w && lamp.x + 5 < well.x, `${at}: a half to each pane, with the lamp between`);
+    // The radio, the mug and the plant are all there, whole, and clear of each other.
+    assert.ok(stand.radio > open.x && stand.radio + 48 < stand.mug && stand.mug + 14 < stand.plant && stand.plant + 34 <= w, at);
+    assert.ok(stand.base > sill && Object.values(THINGS).every((thing) => stand.base - thing.h > 0), at);
+    const picture = drawCase(plan, "day");
+    assert.equal(picture.open[(open.y + 5) * w + open.x + 5], 1, "you see the window through it");
+    assert.equal(picture.open[(panel.y + 5) * w + panel.x + 5], 0);
+    assert.equal(drawKey(plan, "night").width, key.w);
+    // Grown that much, its screen is as large as yours or larger on every side.
+    const much = pastTheEdges(plan);
+    const [cx, cy] = [open.x + open.w / 2, open.y + open.h / 2];
+    assert.ok(cx - (open.w / 2) * much <= 0 && cx + (open.w / 2) * much >= w && cy - (open.h / 2) * much <= 0 && cy + (open.h / 2) * much >= h, at);
+  }
+});
+
+test("entrance: the mist clears outward from the key, and all of it goes", () => {
+  const plan = machineOf(390, 750);
+  const { w: width, h: height } = plan.open;
+  const glass = { width, height, misted: new Uint32Array(width * height).fill(1), clear: new Uint32Array(width * height).fill(2) };
+  const out = new Uint32Array(width * height);
+  const wave = clearsAt(plan);
+  const rows = (from, to) => out.slice(from * width, to * width).filter((n) => n === 2).length;
+  wave(out, glass, 0);
+  assert.equal(rows(0, height), 0);
+  wave(out, glass, 0.5);
+  assert.ok(rows(height - 20, height) > rows(0, 20), "the foot of the window, by the key, goes first");
+  wave(out, glass, 1);
+  assert.equal(rows(0, height), width * height);
 });
 
 test("mice: every picture is there, points from inside itself, and the first one matches the page's own", () => {
