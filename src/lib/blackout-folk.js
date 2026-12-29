@@ -61,12 +61,13 @@ export function folk(e) {
     g, seen: 0,
     pose(one, w, dt, i) {
       const low = 1 - one.tall, going = one.moving ? min(1, one.moving / 3.4) : 0, t = one.stride * PI, calm = one.state === "calm" ? 1 : 0; this.ease = (this.ease ?? 0) + (calm - (this.ease ?? 0)) * min(1, dt * 5);
-      g.position.set(one.x, 0, one.z); g.rotation.set(0, one.yaw, 0); g.visible = one.state !== "gone" && !w.back;
-      legs.forEach(({ hip, knee }, n) => { const s = n ? 1 : -1, swing = sin(t + (n ? PI : 0)) * going; hip.position.y = 0.84 - low * 0.5; hip.rotation.x = swing * 0.62 + low * (n ? 1.5 : 0.35); hip.rotation.z = s * (0.03 + low * 0.12); knee.rotation.x = -(max(0, cos(t + (n ? PI : 0))) * going * 0.95 + low * (n ? 1.6 : 1.75)); });
+      const inside = one.y ? Math.sign(one.x) * (low + min(1, one.dead) * 1.1) : 0; g.position.set(one.x + inside, one.y ?? 0, one.z); g.rotation.set(0, one.yaw, 0); g.visible = one.state !== "gone" && !w.back;
+      legs.forEach(({ hip, knee }, n) => { hip.visible = !one.y; // behind the sill
+        const s = n ? 1 : -1, swing = sin(t + (n ? PI : 0)) * going; hip.position.y = 0.84 - low * 0.5; hip.rotation.x = swing * 0.62 + low * (n ? 1.5 : 0.35); hip.rotation.z = s * (0.03 + low * 0.12); knee.rotation.x = -(max(0, cos(t + (n ? PI : 0))) * going * 0.95 + low * (n ? 1.6 : 1.75)); });
       trunk.position.y = 0.84 - low * 0.56 + Math.abs(sin(t)) * 0.035 * going; trunk.rotation.set(-low * 0.12 - (k === "rush" ? 0.12 : 0.05) * going * (1 - low) - this.ease * 0 + one.hurt * 0.26, sin(t) * 0.07 * going, sin(t) * 0.03 * going);
       head.rotation.set(one.hurt * 0.3 + sin(w.time * 1.1 + i) * 0.02, calm ? sin(w.time * 0.6 + i * 2.1) * 0.5 : 0, 0);
       fire.visible = one.flash > 0.55 && !one.dead; if (lens) lens.material.color.setScalar(one.dead ? 0.05 : 1);
-      if (one.dead) { const d = min(1, one.dead), drop = d * d, a = Math.atan2(one.fall[0], one.fall[1]) - one.yaw; g.rotateOnAxis(new T.Vector3(cos(a), 0, -sin(a)), drop * 1.5); g.position.y = drop * 0.14; legs[0].hip.rotation.x = drop * 0.35; legs[0].knee.rotation.x = -drop * 0.7; legs[1].hip.rotation.x = -drop * 0.1; head.rotation.set(0, drop * 0.7, 0); trunk.rotation.x = 0; }
+      if (one.dead && !one.y) { const d = min(1, one.dead), drop = d * d, a = Math.atan2(one.fall[0], one.fall[1]) - one.yaw; g.rotateOnAxis(new T.Vector3(cos(a), 0, -sin(a)), drop * 1.5); g.position.y = drop * 0.14; legs[0].hip.rotation.x = drop * 0.35; legs[0].knee.rotation.x = -drop * 0.7; legs[1].hip.rotation.x = -drop * 0.1; head.rotation.set(0, drop * 0.7, 0); trunk.rotation.x = 0; }
     },
     mouth: (one) => [one.x - sin(one.yaw) * 0.18, tallOf(one) - 0.24, one.z - cos(one.yaw) * 0.18],
   };

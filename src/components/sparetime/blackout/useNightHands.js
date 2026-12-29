@@ -1,24 +1,32 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { clamp, clear, eyes, tallOf } from "@/lib/blackout-rules";
+import { clamp, clear, eyes, fovOf, tallOf } from "@/lib/blackout-rules";
 
-const PRESSES = { KeyC: ["crouch", true], Space: ["jump", true], KeyQ: ["swap", true], Digit1: ["slot", 0], Digit2: ["slot", 1], KeyE: ["take", true], Enter: ["tap", true], KeyR: ["reload", true], KeyF: ["torch", true] };
-const ONE_PRESS = ["tap", "jump", "crouch", "reload", "torch", "swap", "slot", "take"];
+const PRESSES = { KeyC: ["crouch", true], Space: ["jump", true], KeyQ: ["swap", true], Digit1: ["slot", 0], Digit2: ["slot", 1], KeyE: ["take", true], Enter: ["tap", true], KeyR: ["reload", true], KeyF: ["torch", true], KeyG: ["throw", true] };
+const ONE_PRESS = ["tap", "jump", "crouch", "reload", "torch", "swap", "slot", "take", "throw"];
 const REACH = 46; // how far a thumb goes before the stick comes along with it
-const fresh = () => ({ keys: new Set(), press: {}, fire: false, aim: false, since: 0, dx: 0, dy: 0, edgeX: 0, edgeY: 0, free: true, turning: [0, 0], by: "mouse", asAim: false, wheelAt: 0, stick: null });
+const fresh = () => ({ keys: new Set(), press: {}, fire: false, aim: false, since: 0, dx: 0, dy: 0, edgeX: 0, edgeY: 0, turning: [0, 0], by: "mouse", asAim: false, wheelAt: 0, stick: null });
 
 /**
  * The hands on a night: mouse and keys, keys alone, or two thumbs. `read(w, dt)` gives what they're doing now, in the shape the rules
- * take, and `after(w, left)` puts back single presses that no step has had yet. `fieldRef` is the picture. `onStop` is for P, Escape and losing the mouse.
+ * take, and `after(w, left)` puts back single presses that no step has had yet. `fieldRef` is the picture. `speed`
+ * and `aim` are how quick it turns, and `by` how the right button aims. `onStop` is for P, Escape and losing the mouse, and `onTask` for T.
+ * `grip` is how the browser is with the mouse: "held", "loose" until you click, or "never" if it won't give it.
  */
-export function useNightHands({ playing, fieldRef, speed, onStop }) {
+export function useNightHands({ playing, fieldRef, speed, aim, by, onStop, onTask }) {
   const hand = useRef(null);
   hand.current ??= fresh();
   const knob = useRef(null);
   const latest = useRef({});
   const [touching, setTouching] = useState(() => window.matchMedia("(pointer: coarse)").matches);
   const [aiming, setAiming] = useState(false);
+  const [grip, setGrip] = useState("loose");
+  const gripped = useRef({ now: "loose", lost: -9e9, no: 0 }); // `no` is how many times running it's been refused
+  const setGripped = useCallback((now) => {
+    gripped.current.now = now;
+    setGrip(now);
+  }, []);
   useEffect(() => {
-    latest.current = { speed, onStop, touching };
+    latest.current = { speed, aim, by, onStop, onTask, touching };
   });
 
   const setAim = useCallback((on, since = -1) => {
@@ -40,17 +48,23 @@ export function useNightHands({ playing, fieldRef, speed, onStop }) {
       try {
         await field.requestPointerLock();
       } catch {
-        // It turns at the edges of the picture instead.
+        const g = gripped.current;
+        if (performance.now() - g.lost < 2000) return; // it always says no just after Escape
+        g.no += 1;
+        if (g.no > 1) setGripped("never"); // so it turns at the edges of the picture instead
       }
     }
-  }, [fieldRef]);
+  }, [fieldRef, setGripped]);
 
   useEffect(() => {
     const field = fieldRef.current;
     if (!playing || !field) return undefined;
-    // Hold the right button, or press it once to stay aimed and once more to stop: a trackpad can't hold one button and press the other.
-    const aimDown = () => (hand.current.aim ? setAim(false) : setAim(true, performance.now()));
-    const aimUp = () => hand.current.aim && hand.current.since > 0 && performance.now() - hand.current.since > 260 && setAim(false);
+    // Held, or pressed on and off, or either: a trackpad can't hold one button and press the other.
+    const aimDown = () => (hand.current.aim && latest.current.by !== "hold" ? setAim(false) : setAim(true, performance.now()));
+    const aimUp = () => {
+      const { aim: on, since } = hand.current;
+      if (on && latest.current.by !== "press" && since > 0 && (latest.current.by === "hold" || performance.now() - since > 260)) setAim(false);
+    };
     const on = {
       mousemove(event) {
         const h = hand.current;
@@ -58,12 +72,12 @@ export function useNightHands({ playing, fieldRef, speed, onStop }) {
         if (Math.abs(event.movementX) + Math.abs(event.movementY) > 2) h.by = "mouse";
         h.dx += clamp(event.movementX, -260, 260);
         h.dy += clamp(event.movementY, -260, 260);
-        if (!h.free) return;
+        if (gripped.current.now !== "never") return;
         const box = field.getBoundingClientRect();
         const [x, y] = [(event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height];
         const inside = x > -0.02 && x < 1.02 && y > -0.02 && y < 1.02;
-        h.edgeX = !inside ? 0 : x < 0.25 ? x / 0.25 - 1 : x > 0.75 ? (x - 0.75) / 0.25 : 0;
-        h.edgeY = !inside ? 0 : y < 0.15 ? 1 - y / 0.15 : y > 0.85 ? (0.85 - y) / 0.15 : 0;
+        h.edgeX = !inside ? 0 : x < 0.12 ? x / 0.12 - 1 : x > 0.88 ? (x - 0.88) / 0.12 : 0;
+        h.edgeY = !inside ? 0 : y < 0.08 ? 1 - y / 0.08 : y > 0.92 ? (0.92 - y) / 0.08 : 0;
       },
       mouseup(event) {
         const h = hand.current;
@@ -91,6 +105,7 @@ export function useNightHands({ playing, fieldRef, speed, onStop }) {
       setTouching(false);
       const press = PRESSES[event.code];
       if (press) [, h.press[press[0]]] = press;
+      if (event.code === "KeyT") latest.current.onTask();
       if (event.code === "KeyV" || event.code === "Slash") setAim(!h.aim);
       if (event.code.startsWith("Shift")) setAim(false);
       if (event.code.startsWith("Arrow") || event.code === "Slash") h.by = "keys";
@@ -115,8 +130,14 @@ export function useNightHands({ playing, fieldRef, speed, onStop }) {
     };
     const onMenu = (event) => event.preventDefault();
     const onLock = () => {
-      if (document.pointerLockElement === field) hand.current.free = false;
-      else if (!hand.current.free) latest.current.onStop();
+      if (document.pointerLockElement === field) {
+        gripped.current.no = 0;
+        setGripped("held");
+      } else if (gripped.current.now === "held") {
+        gripped.current.lost = performance.now();
+        setGripped("loose");
+        latest.current.onStop();
+      }
     };
     for (const [name, does] of Object.entries(on)) window.addEventListener(name, does);
     window.addEventListener("keydown", onKeyDown, true);
@@ -131,18 +152,24 @@ export function useNightHands({ playing, fieldRef, speed, onStop }) {
       field.removeEventListener("wheel", onWheel);
       field.removeEventListener("contextmenu", onMenu);
       document.removeEventListener("pointerlockchange", onLock);
-      if (document.pointerLockElement === field) document.exitPointerLock();
+      if (document.pointerLockElement === field) {
+        gripped.current.lost = performance.now();
+        setGripped("loose");
+        document.exitPointerLock();
+      }
     };
-  }, [playing, fieldRef, hold, setAim]);
+  }, [playing, fieldRef, hold, setAim, setGripped]);
 
   const read = useCallback((w, dt) => {
     const h = hand.current;
     const down = (code) => (h.keys.has(code) ? 1 : 0);
-    const rate = 0.0021 * latest.current.speed * (h.aim ? 0.55 : 1);
+    // Bringing the sights up slows your hand by as much as it brings the street closer, so what's in the middle moves the same.
+    const aimed = 0.55 * latest.current.aim * (Math.tan((fovOf({ ...w, aim: 1 }) * Math.PI) / 360) / Math.tan((25 * Math.PI) / 180));
+    const rate = 0.0021 * latest.current.speed * (1 + (aimed - 1) * w.aim);
     let dyaw = -h.dx * rate;
     let dpitch = -h.dy * rate;
     h.dx = h.dy = 0;
-    if (h.free) {
+    if (gripped.current.now === "never") {
       dyaw -= h.edgeX * 2.4 * dt;
       dpitch += h.edgeY * 1.1 * dt;
     }
@@ -162,7 +189,7 @@ export function useNightHands({ playing, fieldRef, speed, onStop }) {
         const a = Math.atan2(-(e.x - x), -(e.z - z)) - w.yaw;
         const [oy, op] = [Math.atan2(Math.sin(a), Math.cos(a)), Math.atan2(tallOf(e) - 0.42 - y, far) - w.pitch];
         const off = Math.hypot(oy, op);
-        if (off < close && far < 45 && clear(x, y, z, e.x, tallOf(e) - 0.35, e.z)) {
+        if (off < close && far < 45 && clear(x, y, z, e.x, tallOf(e) - 0.35, e.z) && !(e.y && e.tall < 0.4)) {
           close = off;
           best = [oy, op];
         }
@@ -275,5 +302,5 @@ export function useNightHands({ playing, fieldRef, speed, onStop }) {
       onContextMenu: (event) => event.preventDefault(),
     };
   };
-  return { read, after, letGo, hold, setAim, aiming, touching, knob, turnProps, stickProps, padProps };
+  return { read, after, letGo, hold, setAim, aiming, touching, grip, knob, turnProps, stickProps, padProps };
 }

@@ -77,7 +77,7 @@ export const LAMPS = [[-4.6, 2.5, -22.5, 11], [-12.6, 2.6, -26, 8], [4.9, 2.5, -
 /** Where the crew are, and what they're like. `to` is the other end of a walk. */
 export const CREW = [
   { kind: "lamp", x: -1, z: -21, to: [3.5, -24], part: 0 },
-  { kind: "steady", x: -6.2, z: -24.5, part: 0 },
+  { kind: "steady", x: -6.2, z: -24.5, face: Math.PI + 0.4, part: 0 },
   { kind: "steady", x: 3, z: -34.5, to: [3, -40], part: 1 },
   { kind: "rush", x: -4.8, z: -36.5, part: 1 },
   { kind: "round", x: 11, z: -39.6, part: 1 },
@@ -86,6 +86,26 @@ export const CREW = [
   { kind: "steady", x: 6, z: -69.5, part: 2 },
   { kind: "steady", x: -4.4, z: -68, part: 2 },
 ];
+/** What there is to do here besides the switch: the fuse has been taken out of it, and once it's back in you have to get home down a lit street. */
+const JOB = {
+  fuses: [{ x: -11.3, y: 1.12, z: -28.2 }, { x: 11.3, y: 1.12, z: -44.2 }], // on the counters of the two shops with a light on
+  home: -5.5, // how far back down is far enough
+  back: [{ x: 0, z: -68.6, yaw: Math.PI }, { x: 8.6, z: -57.1, yaw: Math.PI / 2 }, { x: -8.6, z: -35.2, yaw: -Math.PI / 2 }], // where to start again from on the way
+  ways: [[-14.6, -49], [14.6, -41], [-3, -1.6], [3, -1.6]],
+  // One stands guard in each lit shop, with their back to the way through from next door. `y` is somebody at an upstairs window.
+  more: [
+    { kind: "steady", x: -10.6, z: -23.9, face: -Math.PI / 2, part: 0 },
+    { kind: "steady", x: 10.4, z: -45.2, face: Math.PI / 2, part: 1 },
+    { kind: "steady", x: 7.8, y: 2.75, z: -48, part: 1, from: 1 },
+    { kind: "steady", x: -7.8, y: 2.75, z: -36, part: 1, from: 2 },
+    { kind: "steady", x: 7.8, y: 2.75, z: -20, part: 0, from: 2 },
+    { kind: "round", x: -1, z: -62, to: [-9, -64], part: 2, from: 2 },
+  ],
+  // Who comes when the lights do: [seconds after, kind, way in].
+  last: [[1.5, "rush", 0], [2.5, "steady", 1], [7, "steady", 2], [8, "rush", 3], [15, "round", 0], [16, "steady", 2]],
+  lastHard: [[4, "rush", 1], [10, "round", 1], [12, "steady", 3], [18, "rush", 2]],
+  rise: { y: 3.4, z: -7, face: 0 },
+};
 /** Guns lying about, on the counters of the open shops. */
 export const LOOSE = [{ kind: "shotgun", x: -11.3, y: 1.1, z: -26.6 }, { kind: "smg", x: 11.3, y: 1.1, z: -42.6 }];
 /** Doorways to start again from, once you've got that far. */
@@ -96,7 +116,7 @@ export const STREET = {
   parts: [99, -21, -50], // how far up you have to be before each part of the crew minds you
   grid: { x: -17, z: -79.5, wide: 34, deep: 80 }, inside: (x, z) => Math.abs(x) <= 15.9 && z <= -0.3 && z >= -78, most: 7000, sky: 0.05,
   flank: { x: 7, z: -3 }, see: "There! By the shops!",
-  rise: { y: 3.1, z: -62.6 },
+  rise: { y: 3.1, z: -62.6 }, job: JOB,
   words: {
     go: "Go up the street and put the power back on.", near: "The switch is in the yard, against the far wall.", nearAt: -60,
     safe: "the last doorway that’s safe", waits: "The street waits for you.", title: "The High Street has its lights back", text: "Everybody’s at the window to see who did it.",

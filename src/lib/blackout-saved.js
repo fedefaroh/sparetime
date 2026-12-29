@@ -7,7 +7,23 @@ export const SPEEDS = { least: 0.35, most: 2.85 };
 /** The places there are to go so far, as they are in blackout-valley.js. */
 export const READY = ["street", "orchard", "hotel", "airfield", "forest", "mast"];
 
-/** What was saved, with anything missing or damaged put right: { hard, speed, lit, mornings }. */
+/** How the right button aims: held down, pressed on and off, or whichever you do with it. */
+export const AIM_BY = [["both", "Either"], ["hold", "Hold"], ["press", "Press"]];
+export const AIM_SPEEDS = { least: 0.4, most: 2 };
+/** The guns on the wall, by where you carry them, and what can be fitted to each. */
+export const FITS = [["plain", "Nothing"], ["quiet", "Quiet barrel"], ["more", "More rounds"], ["steady", "Steady grip"]];
+export const WALL = [["rifle", "smg", "shotgun", "long"], ["pistol", "revolver", "stub"]];
+const SHORT = { revolver: ["more"], stub: ["more"] }; // two barrels are two barrels
+export const fitsFor = (kind) => FITS.filter(([id]) => !SHORT[kind]?.includes(id));
+const KIT = [{ kind: "rifle", fit: "plain" }, { kind: "pistol", fit: "plain" }];
+const kitOf = (raw) => KIT.map((usual, i) => {
+  const one = Array.isArray(raw) ? raw[i] : null;
+  if (!WALL[i].includes(one?.kind)) return usual;
+  return { kind: one.kind, fit: fitsFor(one.kind).some(([id]) => id === one.fit) ? one.fit : "plain" };
+});
+const between = (value, { least, most }) => (Number.isFinite(value) ? Math.max(least, Math.min(most, value)) : 1);
+
+/** What was saved, with anything missing or damaged put right: { hard, speed, aim, by, kit, knows, lit, mornings }. `knows` is whether you've been shown how. */
 export function parseBlackout(raw) {
   let saved = null;
   try {
@@ -18,12 +34,16 @@ export function parseBlackout(raw) {
   const from = saved?.version === 1 ? saved : {};
   return {
     hard: LEVELS.some(([id]) => id === from.hard) ? from.hard : "fair",
-    speed: Number.isFinite(from.speed) ? Math.max(SPEEDS.least, Math.min(SPEEDS.most, from.speed)) : 1,
+    speed: between(from.speed, SPEEDS),
+    aim: between(from.aim, AIM_SPEEDS),
+    by: AIM_BY.some(([id]) => id === from.by) ? from.by : "both",
+    kit: kitOf(from.kit),
+    knows: from.knows === true,
     lit: Array.isArray(from.lit) ? READY.filter((id) => from.lit.includes(id)) : [],
     mornings: Number.isSafeInteger(from.mornings) && from.mornings > 0 ? from.mornings : 0,
   };
 }
-export const blackoutText = ({ hard, speed, lit, mornings }) => JSON.stringify({ version: 1, hard, speed, lit, mornings });
+export const blackoutText = ({ hard, speed, aim, by, kit, knows, lit, mornings }) => JSON.stringify({ version: 1, hard, speed, aim, by, kit, knows, lit, mornings });
 export const withLights = (all, id) => ({ ...all, lit: READY.filter((one) => one === id || all.lit.includes(one)) });
 export const withMorning = (all) => ({ ...all, mornings: all.mornings + 1 });
 
