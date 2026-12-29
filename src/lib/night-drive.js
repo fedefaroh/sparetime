@@ -3,7 +3,7 @@
 // and `facing`, how far the car is turned from the way the road goes. No React.
 import { worldOf } from "./night-drive-sky.js";
 import { holdOn, rollOn } from "./night-drive-laid.js";
-import { HALF_ROAD, SEG, along, bowAt, edgeAt, findRoad, inBay, inPuddle, markerAt, postOf, slopeAt } from "./night-drive-roads.js";
+import { HALF_ROAD, LANE, SEG, along, bowAt, edgeAt, findRoad, inBay, inPuddle, markerAt, postOf, slopeAt } from "./night-drive-roads.js";
 
 const STEP = 1 / 60;
 const HALVES = 2; // each step is worked out in two
@@ -68,10 +68,11 @@ export const KNOCK = 1.2; // and what can be felt
 export function createDrive(roadId = "hill", car = "wren", at = 0, world = worldOf()) {
   return {
     road: roadId, car, world, // `car` is one of the six by its id, or one from the Garage
-    at, across: 1.9, facing: 0, // on the right of the line, by the last houses
+    at, across: LANE, facing: 0, // on the right of the line, by the last houses
     ahead: 0, side: 0, turning: 0, // metres and radians a second, from the driver's seat
     steer: 0, wheel: 0, gear: 0, revs: 0.14, shifting: 0, reversing: 0, thrown: 0,
     slide: 0, spray: 0, surface: "road", weight: 1, braking: false, knock: 0,
+    hit: null, rubbing: null, // what the knock was against, and what it's scraping along: "rail", "stone", "post", "thing" or "car"
     lamps: [true, true], // left, right
     load: 0, // how far the weight has gone forward, on its springs: below 0 is back
     fallen: [], // the posts you've knocked over: see postOf
@@ -108,6 +109,7 @@ function meetPost(drive, road, half) {
   drive.fallen.push(post);
   drive.ahead *= 0.96;
   drive.knock = Math.max(drive.knock, 1.6);
+  drive.hit = "post";
 }
 
 /** Something standing in a lay-by. It doesn't move, so you do. */
@@ -121,12 +123,14 @@ function meetThing(drive, { at, out, round }, road, half) {
     if (drive.ahead * ahead <= 0) return;
     if (ahead > 0 && drive.ahead < 1) drive.across += drive.steer * 0.012; // nose to it and steering away: it slides off, and never sticks
     drive.knock = Math.max(drive.knock, Math.abs(drive.ahead));
+    drive.hit = "thing";
     if (ahead > 0 && drive.ahead > HARD * carOf(drive.car).guard) drive.lamps[aside > 0 ? 1 : 0] = false;
     drive.ahead *= -0.15;
   } else {
     drive.across -= Math.sign(aside) * wide;
     if (drive.side * aside > 0) {
       drive.knock = Math.max(drive.knock, Math.abs(drive.side));
+      drive.hit = "thing";
       drive.side *= -0.2;
     }
     drive.facing *= 0.96;
@@ -143,6 +147,8 @@ function meetEdge(drive, road, edge, forward, out) {
   if (into <= 0) return;
   const rail = along(road, road.land[which], drive.at) < -0.35;
   drive.knock = Math.max(drive.knock, into);
+  drive.hit = rail ? "rail" : "stone";
+  drive.rubbing = drive.hit;
   if (into > HARD * carOf(drive.car).guard * (rail ? 1.5 : 1)) drive.lamps[which] = false;
   const kept = forward * (1 - clamp(into * (rail ? 0.025 : 0.06), rail ? 0.004 : 0.011, 0.6));
   const back = side * (kept * lean - into * 0.3);
@@ -159,6 +165,7 @@ export function hitCar(drive, other, gap, aside, long) {
   const into = Math.abs(drive.ahead - theirs);
   const beside = Math.abs(gap) < long * 0.72 && Math.abs(drive.ahead - theirs) < 12;
   drive.knock = Math.max(drive.knock, beside ? Math.min(2, into) : into);
+  drive.hit = "car";
   if (beside) {
     // Door to door: pushed apart.
     drive.side -= Math.sign(aside) * 1.4;
@@ -172,11 +179,12 @@ export function hitCar(drive, other, gap, aside, long) {
   other.speed *= 0.4;
 }
 
-// A steady pair of hands. A key is all or nothing, so on its own it throws a car about. With this, a key
-// leans the car across the road by so much, letting go lets it straighten, and part of a bend is felt for
-// you. It asks no more of the tyres than they have: too fast is still too fast.
+// A steady pair of hands. A key is all or nothing, so on its own it throws a car about. With this, holding a key
+// keeps the car turning, round in a curve, for as long as it's held; letting go unwinds the wheel and it comes straight
+// again in its own time; and part of a bend is felt for you. It asks no more of the tyres than they have: too fast is still too fast.
 const STEADY = 0.92; // how much of the steering is steadied
 const FEEL = 0.55; // how much of a bend the car finds by itself: the rest is yours
+const [TURNED, PULL, UNWIND] = [1.7, 8.5, 1.15]; // how far a held key turns it, how hard, and how soon it straightens
 const PROMPT = 16; // how soon it goes from turning as it is to turning as it should
 const SAVING = 1.4; // how much more the tyres hold, at most, just before the edge
 const mixed = (by, hands, share) => by + (hands - by) * share;
@@ -189,12 +197,18 @@ function steadyAt(drive, hand, speed) {
 function handsOn(drive, car, road, speed) {
   const goes = drive.facing + Math.atan2(drive.side, Math.max(speed, 3)); // which way it's really going, next to the road
   const [far, soon] = feelOf(drive.car);
-  const lean = drive.steer * clamp(far / Math.max(speed, 6), 0.1, 0.55); // about this many metres a second across
+  const held = Math.abs(drive.steer);
+  const most = clamp((far * TURNED) / Math.max(speed, 8), 0.2, 0.85); // as far round from the way the road goes as it will turn
+  const quick = Math.min(1.05, (PULL * far) / 4.4 / Math.max(speed, 6)); // radians a second: tight when it's slow, wide when it's fast
+  const into = clamp((goes * Math.sign(drive.steer)) / most, -1, 1); // how much of that it has turned already
+  const carve = drive.steer * quick * (into > 0 ? 1 - into ** 3 : 1);
+  // The wheel unwinding, when it's let go or turned the other way.
+  const unwind = -clamp(goes * soon * UNWIND, -quick * 2.2, quick * 2.2) * (into > 0 ? 1 - held : 1);
   const round = along(road, road.bend, drive.at + speed * 0.12);
   // Let go and nearly half of a bend is yours to find. Turn into it and the car turns with you, all the way round.
   const feel = mixed(FEEL, 1.1, clamp(drive.steer * Math.sign(round) * 1.6, 0, 1));
   const bend = round * feel + drive.steer * 0.004;
-  const turn = bend * speed + (lean - goes) * soon; // radians a second it should be turning
+  const turn = bend * speed + carve + unwind; // radians a second it should be turning
   const holds = (car.grip * drive.world.grip * GRAVITY * 0.95 * holdOn(laidAt(road, drive.at), car, drive.world)) / Math.max(speed, 3);
   const wanted = clamp(turn, -holds, holds);
   // The front wheels turn as far as that takes: past the way the car's going, by as much as the tyres have to slip to pull it round.
@@ -304,6 +318,7 @@ export function step(drive, input) {
   const road = findRoad(drive.road);
   drive.ticks += 1;
   drive.knock = 0;
+  drive.hit = drive.rubbing = null;
   if (!drive.moved) {
     if (!input.gas && !input.brake) return false;
     drive.moved = true;

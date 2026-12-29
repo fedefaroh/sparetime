@@ -1,6 +1,6 @@
 // The twelve jobs of Night Shift, two on each road, and the rules they're judged by. No React.
 import { CARS, CAR_LIST } from "./night-drive.js";
-import { SEG, edgeAt, findRoad } from "./night-drive-roads.js";
+import { WIDER, SEG, edgeAt, findRoad } from "./night-drive-roads.js";
 
 const SIX = CAR_LIST.map(({ id }) => id);
 
@@ -44,7 +44,7 @@ export const carFor = (job, car) => (job.cars.includes(car) ? car : job.cars[0])
 export const isStop = (call) => call.at === undefined;
 const [HALF_A_SECOND, STILL] = [30, 0.4]; // steps, and metres a second
 const HARD = 4; // metres a second into something, which breaks glass
-const [IN_BAY, AT_KERB] = [3.2, 1.6]; // how far over, in metres, counts as having pulled in
+const [IN_BAY, AT_KERB] = [4.6, 2]; // how far over, in metres, counts as having pulled in
 const startOf = (call) => call.at ?? (call.bay ?? call.kerb)[0];
 const endOf = (call) => call.at ?? (call.bay ?? call.kerb)[1];
 export const middleOf = (call) => (startOf(call) + endOf(call)) / 2;
@@ -61,7 +61,7 @@ export function lampsAt(job, next) {
   const put = (at, out) => (set[Math.floor((at % road.length) / SEG)] ??= []).push({ kind: "call", out });
   if (!isStop(call)) for (const side of [-1, 1]) put(call.at, side * 5.7);
   else if (call.kerb) for (const at of call.kerb) put(at, call.side * 5.3);
-  else call.bay.forEach((at, i) => put(at, call.side * Math.max(5.7, edgeAt(road, (at + (i ? -14 : 14)) % road.length, call.side) - 1.6))); // at the back of the lay-by, out of your way
+  else call.bay.forEach((at, i) => put(at, call.side * Math.max(5.7, edgeAt(road, (at + (i ? -14 : 14)) % road.length, call.side) - WIDER - 1.6))); // at the back of the lay-by, out of your way
   return { at: middleOf(call), set };
 }
 

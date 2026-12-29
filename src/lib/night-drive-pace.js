@@ -27,7 +27,7 @@ export function driveLike(drive, nerve) {
   }
   const look = 6 + speed * 0.45;
   const bend = along(road, road.bend, drive.at + look * 0.6);
-  const turn = -(drive.across - Math.max(-1.6, Math.min(1.6, bend * 60))) / look - drive.facing + bend * look * 0.9 - drive.turning * 0.12;
+  const turn = -(drive.across - Math.max(-2.4, Math.min(2.4, bend * 80))) / look - drive.facing + bend * look * 0.9 - drive.turning * 0.12;
   return { steer: Math.max(-1, Math.min(1, turn * 4)), gas: speed < most ? 1 : 0, brake: speed > most + 1.5 ? 1 : 0, hand: false };
 }
 

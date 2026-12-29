@@ -4,7 +4,11 @@ import { plannedAs, turnRound } from "./night-drive-back.js";
 import { seeded } from "./pixel-buffer.js";
 
 export const SEG = 4; // metres between readings
-export const HALF_ROAD = 4.3; // metres from the middle to the edge
+export const WIDER = 1.6; // metres more road on each side than the places beside it were first measured from. Everything off the road stands this much further out: see outBy
+export const HALF_ROAD = 4.3 + WIDER; // metres from the middle to the edge
+export const LANE = 2.7; // metres from the middle, where a car keeps to its own side
+/** Where something written so far from the middle really stands. In the middle of the road it's where it says. */
+export const outBy = (m) => m + Math.max(-1, Math.min(1, m / 4)) * WIDER;
 export const VERGE = 2.6; // metres of grass before whatever stops you
 const wrap = (value, size) => ((value % size) + size) % size;
 
@@ -88,7 +92,7 @@ const STOUT = { lookout: 1.5, shelter: 1.5, hide: 1.4, logs: 1.8, van: 2.2 };
 /** What you can drive into: [{ at, out, round }]. */
 export const solidIn = (landmarks, wide) => Object.entries(landmarks).flatMap(([i, all]) => all.flatMap(({ kind, out }) => {
   const [room, round] = [wide[out > 0 ? 1 : 0][i], STOUT[kind]];
-  return round && room > 0.3 && Math.abs(out) - round < HALF_ROAD + VERGE + room ? [{ at: i * SEG, out, round }] : [];
+  return round && room > 0.3 && Math.abs(outBy(out)) - round < HALF_ROAD + VERGE + room ? [{ at: i * SEG, out: outBy(out), round }] : [];
 }));
 
 /** Turns stretches into a road. `more.bays` is where the verge opens out, and `fenced` when it has a white fence and not a steel rail. `more.made` is for one from the Road Maker (night-drive-maker.js): its bends come to exactly what was asked, it can be `loose` while its ends don't meet, and it says for itself where its lamps are. */
@@ -175,7 +179,7 @@ export function build(id, name, about, stretches, names, places, checks, starts,
   // Rain gathers in some places. You can see them shine.
   const random = seeded(seed);
   const puddles = Array.from({ length: Math.round(count * SEG / 260) }, (_, index) => ({
-    at: 90 + index * 260 + random() * 120, across: (random() - 0.5) * 5, long: 5 + random() * 6, wide: 1.1 + random() * 0.9,
+    at: 90 + index * 260 + random() * 120, across: (random() - 0.5) * 7.4, long: 5 + random() * 6, wide: 1.1 + random() * 0.9,
   }));
   return Object.freeze({ ...more, ...grown, ...(wide ? { wide, solid: solidIn(landmarks, wide) } : {}), id, name, about, count, sea, length: count * SEG, bend, height, heading, beside, boards, lamps, lamplit, land, landmarks, names, checks, starts, puddles, low: Math.min(...height), high: Math.max(...height) });
 }

@@ -7,7 +7,7 @@ import { cragTop, drawCrag, drawSummit } from "./night-drive-mountain.js";
 import { drawWood } from "./night-drive-forest.js";
 import { HOUSE, drawHouse } from "./night-drive-house.js";
 import { drawPlace } from "./night-drive-places.js";
-import { MOON, drawFar } from "./night-drive-far.js";
+import { MOON, drawFar, lumpsAt } from "./night-drive-far.js";
 import { drawSprite, drawStone, plant } from "./night-drive-scenery.js";
 import { plannedAs, stretchAs } from "./night-drive-back.js";
 import { drawCanal, drawLantern, drawStreet, drawString, planTown } from "./night-drive-town.js";
@@ -17,7 +17,8 @@ import { airOf, roadAir } from "./night-drive-sky.js";
 import { lightLeft } from "./night-drive-turn.js";
 import { Light } from "./night-drive-light.js";
 import { KNOCK, carOf, createDrive, feelOf, milesAnHour, speedOf } from "./night-drive.js";
-import { HALF_ROAD, SEG, VERGE, along, findRoad, markerAt, postOf, slopeAt } from "./night-drive-roads.js";
+import { HALF_ROAD, SEG, VERGE, WIDER, along, findRoad, markerAt, outBy, postOf, slopeAt } from "./night-drive-roads.js";
+import { drawBank, drawCurtains, drawFalling, drawMirror, drawSplashes, flashAt, lightened } from "./night-drive-weather.js";
 
 const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, value));
 const mix = (from, to, share) => from + (to - from) * share;
@@ -29,7 +30,9 @@ const NOISE = Float32Array.from({ length: 4096 }, (_, i) => {
 const speck = (a, b = 0) => NOISE[(a * 157 + b * 2713) & 4095];
 
 const SEEN = 120; // readings of road drawn
-const EDGE = HALF_ROAD + VERGE;
+const EDGE = HALF_ROAD + VERGE; // on the ground
+const BESIDE = EDGE - WIDER; // and as everything beside the road is measured, before outBy
+const STUDDED = 1 / 170; // a bend tighter than this has studs along its edges
 const DROP = -0.35; // how far the land has to fall away before you see over the edge
 const BANK = 3.4; // metres, at its highest
 // The headlamps: how far they carry, and how wide they start and open out.
@@ -88,7 +91,7 @@ function drawAll(p, drive, camera, { view = "behind", still = false, radio = nul
   const riding = inside || over; // the camera goes with the car, not after it
   const { width, height, level } = p;
   const road = findRoad(drive.road);
-  const air = roadAir(camera.air);
+  const air = lightened(roadAir(camera.air), still ? 0 : flashAt(drive.ticks, camera.air));
   const speed = speedOf(drive);
   const tick = still ? 0 : drive.ticks;
   const car = carOf(drive.car);
@@ -118,6 +121,8 @@ function drawAll(p, drive, camera, { view = "behind", still = false, radio = nul
   const facing = road.heading[first] + road.bend[first] * (start % SEG) + yaw;
   const sunAt = road.sunset && air.sunAt > 3 ? road.sunset : air.sunAt;
   drawFar(p, eye, facing, drive, still, air, sunAt, true);
+  const turns = air.rain > 0.05 ? Float32Array.from({ length: width }, (_, column) => facing + Math.atan((column - eye.middle) / reach)) : null;
+  if (turns && !road.summit) drawCurtains(p, horizon, turns, { air, tick, g });
   if (road.summit) drawSummit(p, road, eye, { start, across, facing }, air, tick);
   // Over the edge: the valley floor, with somebody's light on here and there.
   const bearings = Int32Array.from({ length: width }, (_, column) => Math.floor((facing + Math.atan((column - eye.middle) / reach)) * 150));
@@ -185,6 +190,10 @@ function drawAll(p, drive, camera, { view = "behind", still = false, radio = nul
   // In town, where the road and the pavement are, so the canal keeps to its own side of the railings.
   const field = fieldOf(road);
   const shore = road.beside.includes("street") ? (land0.length === level.length ? land0.fill(0) : (land0 = new Uint8Array(level.length))) : null;
+  // And where there's water lying, for what's upside down in it.
+  if (air.wet > 0.6 && film0.length !== level.length) [film0, held0] = [new Float32Array(level.length), new Float32Array(level.length)];
+  const wet0 = air.wet > 0.6 ? held0 : null;
+  if (wet0) film0.fill(0);
   // A little of what's behind too, so a wall beside you doesn't stop short.
   for (let n = 3; n > 0; n -= 1) {
     const i = (Math.floor(start / SEG) - n + road.count) % road.count;
@@ -227,11 +236,14 @@ function drawAll(p, drive, camera, { view = "behind", still = false, radio = nul
         const ripple = 0.82 + 0.3 * Math.sin(place * 2.1 + tick * 0.2) * speck(row, tick >> 1);
         const under = road.lamplit.map((list) => along(road, list, place));
         const bay = road.wide?.map((list) => along(road, list, place));
+        let pooling = -1; // how much water lies there, worked out for every fourth pixel
         const thin = 0.55 / metre; // half the least a line can be and still be seen
         for (let column = 0, at = row * width; column < width; column += 1, at += 1) {
           const aside = (column - centre) / metre;
           const m = aside / slant;
           const side = Math.abs(m);
+          const off = side - WIDER; // as what's beside the road is measured
+          const beside = m > 0 ? off : -off;
           if (side > EDGE && falls[m > 0 ? 1 : 0]) {
             if (row >= level0) level[at] = over[m > 0 ? 1 : 0](row, column); // above that it's all sky
             if (open) open[at] = road.beside[i] === "bridge" || road.sea[m > 0 ? 1 : 0][i] ? 0 : 1;
@@ -253,38 +265,56 @@ function drawAll(p, drive, camera, { view = "behind", still = false, radio = nul
             tone = 0.3 + speck(Math.floor(m * 30), Math.floor(spot * 7)) * 0.1;
             light *= mix(1, ripple * 1.05, Math.min(1, air.wet));
             // The same from edge to edge, but for a square of newer tar here and there. Nothing on it says where to drive.
-            if (speck(Math.floor(spot / 7), m > 0 ? 3 : 4) > 0.93 && side > 0.7 && side < 3.4) tone *= 0.92;
+            if (speck(Math.floor(spot / 7), m > 0 ? 3 : 4) > 0.93 && side > 0.7 && side < 4.8) tone *= 0.92;
             if (surface !== "tar") tone = drawnAs(surface, m, spot, metre);
             // Paint throws the lamps straight back at you, so the lines show the way before the road does.
             if (!isPaved(surface)) painted = 0;
             else if (side < 0.1 + thin && ((spot % 9) + 9) % 9 < 4.2) [tone, painted] = [0.86, 0.9];
-            else if (Math.abs(side - 4.02) < 0.075 + thin) [tone, painted] = [0.8, 0.8];
+            else if (Math.abs(side - HALF_ROAD + 0.28) < 0.075 + thin) [tone, painted] = [0.8, 0.8];
             const runway = flat && crossingTone(flat, m, spot);
             if (runway) [tone, painted] = runway;
-            if (air.snow > 0.05) tone = mix(tone, 0.5 + speck(Math.floor(m * 7), Math.floor(spot * 3)) * 0.14, air.snow * (tone > 0.8 || painted ? 0.55 : 0.92));
+            if (air.snow > 0.05) tone = mix(tone, 0.34 + speck(Math.floor(m * 16), Math.floor(spot * 7)) * 0.12, air.snow * (painted ? 0.15 : 0.9)); // ploughed: darker than what's piled either side, with the lines showing
             if (pooled) {
               const [a, b] = [(((spot - pool.at + road.length * 1.5) % road.length) - road.length / 2) / pool.long, (m - pool.across) / pool.wide];
               const wet = a * a + b * b;
               if (wet < 1) tone = (wet > 0.8 ? 0.6 : 0.82 - speck(Math.floor(m * 5), (tick >> 2) + row) * 0.4) * (isPaved(surface) ? 1 : 0.62); // muddier off the tar
             }
             if (spot > 0 && spot < 2) tone = (Math.floor(m + 20) + Math.floor(spot)) % 2 ? 0.95 : 0.08;
-          } else if (flat) [tone, painted] = fieldTone(flat, m, spot, metre);
+          } else if (flat) [tone, painted] = fieldTone(flat, beside, spot, metre);
           else if (street) {
             // A kerb, flagstones, and cobbles where it opens out.
-            const [flag, row] = side < 8 ? [spot / 0.9, side / 0.72] : [spot / 0.42 + (Math.floor(side / 0.36) % 2) * 0.5, side / 0.36];
+            const [flag, row] = off < 8 ? [spot / 0.9, off / 0.72] : [spot / 0.42 + (Math.floor(off / 0.36) % 2) * 0.5, off / 0.36];
             const joint = metre > 14 && (row - Math.floor(row) < 0.09 || flag + 9 - Math.floor(flag + 9) < 0.08);
-            tone = side < 4.55 ? 0.62 : (0.3 + speck(Math.floor(flag), Math.floor(row) + (m > 0 ? 60 : 0)) * (side < 8 ? 0.1 : 0.18)) * (joint ? 0.62 : 1);
+            tone = off < 4.55 ? 0.62 : (0.3 + speck(Math.floor(flag), Math.floor(row) + (m > 0 ? 60 : 0)) * (off < 8 ? 0.1 : 0.18)) * (joint ? 0.62 : 1);
           } else if (bay && bay[m > 0 ? 1 : 0] > 0.3 && side < EDGE + bay[m > 0 ? 1 : 0]) {
             // A lay-by: stones rolled flat.
             tone = 0.46 + (speck(Math.floor(m * 13), Math.floor(spot * 8)) - 0.5) * 0.24;
-          } else if (paved && side < 6.2) tone = side < 4.55 ? 0.6 : 0.36 + (Math.floor(spot) % 3 ? 0 : 0.05);
+          } else if (paved && off < 6.2) tone = off < 4.55 ? 0.6 : 0.36 + (Math.floor(spot) % 3 ? 0 : 0.05);
           else tone = (trees ? 0.12 : 0.14) + speck(Math.floor(m * 12), Math.floor(spot * 6)) * 0.16 + speck(Math.floor(m * 1.6), Math.floor(spot * 0.8)) * 0.07;
-          if (air.snow > 0.05 && side >= HALF_ROAD) tone = mix(tone, 0.78 + speck(Math.floor(m * 5), Math.floor(spot * 3)) * 0.14, air.snow * 0.92);
-          let shown = tone * (dark + light * (1 - air.snow * 0.5)) + painted * (0.14 + light * 0.5);
+          if (air.snow > 0.05 && side >= HALF_ROAD) tone = mix(tone, off < 5.1 ? 0.98 : 0.74 + speck(Math.floor(m * 9), Math.floor(spot * 5)) * 0.12, air.snow * 0.92);
+          if (air.snow > 0.05 && side < HALF_ROAD) {
+            // Powder blowing over it from the banks, in long thin tongues.
+            const tongue = lumpsAt(spot * 5 + m * 9 - tick * 0.5, m * 2.2 + 20) - 0.5;
+            if (tongue > 0) tone = mix(tone, 0.82, Math.min(0.75, tongue * 4) * air.snow * (painted ? 0.4 : 1));
+          }
+          let sheen = 0;
+          let watery = 0;
+          if (air.wet > 0.6 && (side < HALF_ROAD || street)) {
+            // Wet tar is darker, but it has the sky in it: more the flatter you look along it, and most where the water stands.
+            if (!(column & 3) || pooling < 0) pooling = clamp((lumpsAt(spot * 2.1, m * 1.7 + 30) - 0.42) * 5);
+            const film = pooling;
+            tone *= 1 - 0.2 * Math.min(1, air.wet) * (1 - painted);
+            sheen = Math.min(1.2, air.wet) * (air.low * 0.4 + 0.02) * (0.3 + film * 0.9) * Math.min(1, far / 16) * (0.86 + 0.28 * speck(row, tick >> 2));
+            light *= 1 + film * 0.22;
+            watery = 0.35 + film * 0.65;
+          }
+          let shown = tone * (dark + light * (1 - air.snow * 0.5)) + painted * (0.14 + light * 0.5) + sheen;
           // Street lamps lean out over the road, and light most of the way across it.
-          shown += tone * 0.95 * (under[0] * Math.exp(-(((m + 3.2) / 4.4) ** 2)) + under[1] * Math.exp(-(((m - 3.2) / 4.4) ** 2)));
+          shown += tone * 0.95 * (under[0] * Math.exp(-(((m + 3.2 + WIDER) / 5.2) ** 2)) + under[1] * Math.exp(-(((m - 3.2 - WIDER) / 5.2) ** 2)));
           if (stand) shown += tone * stand.light * Math.exp(-((((column - eye.middle) / metre - stand.lampX) ** 2) / 9 + ((far - back + 0.3) ** 2) / 14));
+          if (air.snow > 0.05 && shown > 0.62) shown = 0.62 + (shown - 0.62) * mix(1, 0.34, air.snow); // white, but never so white you can't see how it lies
           level[at] = mix(shown, air.haze + light * (air.clear < 90 ? 0.22 : 0.05), fog);
+          if (wet0) [film0[at], wet0[at]] = [watery, level[at]];
         }
       }
       clip = Math.min(clip, top);
@@ -321,8 +351,9 @@ function drawAll(p, drive, camera, { view = "behind", still = false, radio = nul
   // Whatever is between you and your own car is drawn after it.
   const beyond = riding ? cars : cars.filter(({ lead }) => lead >= gap - 1);
   drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars: beyond, air, dark, shore, call });
-  if (!still && air.rain > 0.05) drawRain(p, eye, speed, tick, inside, air.rain);
-  if (!still && air.snow > 0.05) drawSnow(p, eye, speed, tick, air.snow);
+  if (wet0) drawMirror(p, eye, { film: film0, was: held0, tick, wet: Math.min(1.2, air.wet) });
+  if (!still && air.rain > 0.05 && !stand) drawSplashes(p, posts, eye, { tick, gone: drive.travelled, air, lampsAt, wide: EDGE });
+  if (!still) drawFalling(p, eye, { speed, gone: drive.travelled, tick, air, lampsAt, ground: base, inside });
   // What falls on the car itself from the lamps it passes under.
   const passing = Math.min(1, along(road, road.lamplit[0], drive.at) + along(road, road.lamplit[1], drive.at));
   const light = stand ? 0.12 + Math.min(0.32, air.dark * 0.6) + passing * 0.12 + stand.light * 0.36 : 0.44 + Math.min(0.5, air.dark * 0.6) + passing * 0.4;
@@ -350,13 +381,15 @@ function drawAll(p, drive, camera, { view = "behind", still = false, radio = nul
   const miles = String(milesAnHour(drive));
   const size = Math.round(3 * g);
   const [left, top, thick] = [width - 7 * g - miles.length * size * 4, height - 7 * g - size * 5, size / 3];
-  // Over a pale bonnet it needs an edge all round to be read.
-  for (const [dx, dy] of over ? [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]] : [[1, 1]]) p.text(left + dx * thick, top + dy * thick, miles, 0.02, size);
+  // Over a pale bonnet, or snow, it needs an edge all round to be read.
+  for (const [dx, dy] of over || air.snow > 0.3 ? [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]] : [[1, 1]]) p.text(left + dx * thick, top + dy * thick, miles, 0.02, size);
   p.text(left, top, miles, 1, size);
 }
 
 let land0 = new Uint8Array(0);
 let seen0 = new Uint8Array(0);
+let film0 = new Float32Array(0);
+let held0 = new Float32Array(0);
 const NEAREST = 0.6; // metres; nothing closer is drawn
 const BARRIER = { field: [0.5, 0.2], wall: [0.95, 0.42], bridge: [0.75, 0.6], houses: [0.6, 0.45], wood: [0.55, 0.16] };
 
@@ -468,13 +501,14 @@ const standsBy = (road, i, side) => [0, 1, 2, 3, 4].some((on) => road.landmarks[
 function drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars, air, dark, shore, call }) {
   const placesAt = (i) => (call?.set[i] ? [...(road.landmarks[i] ?? []), ...call.set[i]] : road.landmarks[i] ?? []);
   const seen = (post, m, up) => {
-    const [x, z] = [post.x + m * Math.cos(post.angle), post.z - m * Math.sin(post.angle)];
+    const out = outBy(m);
+    const [x, z] = [post.x + out * Math.cos(post.angle), post.z - out * Math.sin(post.angle)];
     if (z < NEAREST) return [-9999, 0, 0, x, z]; // behind you
     return [eye.middle + (x * eye.reach) / z, eye.horizon + ((eye.up - post.y - up) * eye.reach) / z, eye.reach / z, x, z];
   };
   // A stretch of wall or rail, cut off where it passes you: both ends, seen.
   const stretch = (post, next, m, up = 0, nextUp = up, nextM = m) => {
-    const ends = [post, next].map(({ x, y, z, angle }, i) => [x + (i ? nextM : m) * Math.cos(angle), y + (i ? nextUp : up), z - (i ? nextM : m) * Math.sin(angle)]);
+    const ends = [post, next].map(({ x, y, z, angle }, i) => [x + outBy(i ? nextM : m) * Math.cos(angle), y + (i ? nextUp : up), z - outBy(i ? nextM : m) * Math.sin(angle)]);
     if (ends[0][2] < NEAREST && ends[1][2] < NEAREST) return null;
     return ends.map((end, i) => {
       const other = ends[1 - i];
@@ -496,12 +530,13 @@ function drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars, air, dark
     const [x, y, size, wx, wz] = seen(post, m, up);
     if (!size) return;
     const light = glowing(wx, wz, i, side);
-    drawSprite(p, plant(kind, which, true), x, y, tall * size, softly(light) * dim, air.haze, fogAt(wz), floor, which % 3 === 1);
+    drawSprite(p, plant(kind, which, true), x, y, tall * size, softly(light) * dim, air.haze, fogAt(wz), floor, which % 3 === 1, air.snow);
   };
   const see = { stretch, seen, glowing, fogAt, shore };
   const town = road.beside.includes("street") ? planTown(road) : null;
   const field = fieldOf(road);
   const built = !road.falls; // its banks are held back with stone; where there are waterfalls it's the mountain's own rock
+  const beacons = []; // work lamps in fog
   let wire = null; // the top of the last telegraph pole
   for (let n = posts.length - 1; n >= 0; n -= 1) {
     const post = posts[n];
@@ -511,13 +546,14 @@ function drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars, air, dark
     const floor = clip + 1;
     const kind = road.beside[i];
     const quay = town && (!road.canal || road.canal[i]);
+    drawBank(p, eye, post, floor, { air, tick, lampsAt, lamplit: Math.min(1, road.lamplit[0][i] + road.lamplit[1][i]) });
     for (const side of [-1, 1]) {
       const [own, was] = plannedAs(road, i, side); // the same trees, whichever way you come
       const chance = speck(own, was + 5);
       let later = null; // what stands nearer than the landmarks do
       const which = side > 0 ? 1 : 0;
       const extra = wideAt(road, which, i);
-      const edge = EDGE + extra;
+      const edge = BESIDE + extra;
       const land = road.land[which][i];
       const bank = Math.max(0, land) * BANK;
       const above = bank > 0.8 && road.valley && !road.turf[i] ? bank * cragTop(i * SEG) * (built ? STONEWORK : 1) : built && bank > 0.8 && !road.turf?.[i] ? bank * cragTop(i * SEG) * STONEWORK : bank; // what grows on a cliff grows on top of it
@@ -546,7 +582,7 @@ function drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars, air, dark
         }
         drawStreet(p, road, { post, next, side, which, floor, air, tick, see });
         // Iron posts keep the cars off the pavement.
-        const [bx, by, bs, wx, wz] = seen(post, side * EDGE, 0);
+        const [bx, by, bs, wx, wz] = seen(post, side * BESIDE, 0);
         if (bs) {
           const iron = mix(0.05 + glowing(wx, wz, i, which) * 0.2, air.haze, fogAt(wz));
           p.rect(bx - 0.11 * bs, by - 0.85 * bs, Math.max(1, 0.22 * bs), 0.85 * bs, (cx) => (cx < bx - 0.03 * bs ? iron * 2 : iron), floor);
@@ -554,7 +590,7 @@ function drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars, air, dark
         }
         if (side > 0 && i % 5 === 2 && town[0][i].kind === "old" && town[1][i].kind === "old") drawString(p, seen(post, 0.6 - town[0][i].line, 5.6), seen(post, town[1][i].line - 0.6, 5.6), fogAt(post.z), floor);
       } else if (kind === "field") {
-        later = () => drawField(p, field[i], { post, next, side, which, edge: EDGE, bend: road.bend[i], heading: road.heading[i], floor, air, g: eye.g, see });
+        later = () => drawField(p, field[i], { post, next, side, which, edge: BESIDE, bend: road.bend[i], heading: road.heading[i], floor, air, g: eye.g, see });
       } else if (kind === "bridge" && quay) drawCanal(p, road, { post, next, side, which, floor, air, tick, see });
       else if (kind === "wood" && road.woods) drawWood(p, road.woods[i], { post, next, side, which, edge, bank: above, floor, air, tick, clear: standsBy(road, i, side), own, was, see });
       else if (!road.sea[which][i] && (land > DROP || kind !== "bridge")) {
@@ -568,7 +604,7 @@ function drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars, air, dark
           const tall = leafy ? 6.5 + speck(pick, 2) * 4 : 7 + speck(pick, 2) * 7;
           const [, ty, ts] = seen(post, side * out, falls ? -5 : bank);
           // Down a drop only the tops show, over the edge of the road.
-          const lip = falls ? ty - 5 * ts + (eye.up - post.y) * ts * (out / EDGE - 1) : Infinity;
+          const lip = falls ? ty - 5 * ts + (eye.up - post.y) * ts * (out / BESIDE - 1) : Infinity;
           grows(leafy ? "broadleaf" : "conifer", pick, post, side * out, falls ? -5 : above, tall, i, which, Math.min(floor, Math.ceil(lip)), k ? 0.62 : 0.85);
         }
       }
@@ -601,6 +637,7 @@ function drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars, air, dark
           if (under.length !== p.level.length) under = new Float32Array(p.level.length);
           under.set(p.level);
         }
+        if (what === "call" && air.clear < 95 && spot[2]) beacons.push([spot, floor]);
         drawPlace(p, what, spot, lit(spot[3], spot[4], 0.42, 0.1), hides, 0, 1, tick);
         if (misty) for (let k = 0; k < under.length; k += 1) if (p.level[k] !== under[k]) p.level[k] = mix(Math.min(1.1, p.level[k]), under[k], misty);
       }
@@ -610,12 +647,12 @@ function drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars, air, dark
       // The hill itself, where the road is cut into it.
       if (next && bank > 0.4) {
         const over = Math.max(0, road.land[which][next.i]) * BANK;
-        const foot = stretch(post, next, side * EDGE);
+        const foot = stretch(post, next, side * BESIDE);
         if (foot) {
           const [near, far] = foot;
           const shades = [glowing(near[3], near[4], i, which), glowing(far[3], far[4], next.i, which)];
           if (road.turf?.[i]) for (let row = TERRACES - 1; row >= 0; row -= 1) {
-            const slope = row ? stretch(post, next, side * (EDGE + row * 0.45)) : foot;
+            const slope = row ? stretch(post, next, side * (BESIDE + row * 0.45)) : foot;
             if (slope) drawTurf(p, row, slope[0], slope[1], bank, over, i * SEG, SEG, shades, [air.haze, fogAt(near[4])], air.snow, floor);
           }
           else if (built) {
@@ -625,9 +662,9 @@ function drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars, air, dark
             for (const k of post.z > 90 ? [2] : post.z > 45 ? [1, 3] : [0, 1, 2, 3, 4]) {
               const [on, one] = [(4 - k) / 5, own * 5 + k];
               const spot = { x: mix(post.x, next.x, on), z: mix(post.z, next.z, on), y: mix(post.y, next.y, on), angle: post.angle };
-              if (speck(one, 71) > 0.12) grows("trail", one, spot, side * (EDGE - 0.15), lid - 1.05 - speck(one, 72) * 0.8, 1.7 + speck(one, 73) * 1.1, i, which, floor, 1.15);
-              if (speck(one, 75) > 0.72) grows("fern", one + 3, spot, side * (EDGE - 0.2), lid * (0.2 + speck(one, 76) * 0.4), 0.7, i, which, floor);
-              if (speck(one, 77) > 0.35) grows(speck(one, 79) > 0.5 ? "bush" : "fern", one + 5, spot, side * (EDGE - 0.35), -0.1, 0.45 + speck(one, 78) * 0.6, i, which, floor);
+              if (speck(one, 71) > 0.12) grows("trail", one, spot, side * (BESIDE - 0.15), lid - 1.05 - speck(one, 72) * 0.8, 1.7 + speck(one, 73) * 1.1, i, which, floor, 1.15);
+              if (speck(one, 75) > 0.72) grows("fern", one + 3, spot, side * (BESIDE - 0.2), lid * (0.2 + speck(one, 76) * 0.4), 0.7, i, which, floor);
+              if (speck(one, 77) > 0.35) grows(speck(one, 79) > 0.5 ? "bush" : "fern", one + 5, spot, side * (BESIDE - 0.35), -0.1, 0.45 + speck(one, 78) * 0.6, i, which, floor);
             }
           } else if (road.valley) drawCrag(p, near, far, bank, over, i * SEG, SEG, shades, [air.haze, fogAt(near[4])], { snow: air.snow, tick, falls: road.falls, floor });
           else drawStone(p, "rock", near, far, bank, over, i * SEG, SEG, shades, [air.haze, fogAt(near[4])], floor);
@@ -635,7 +672,7 @@ function drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars, air, dark
       }
 
       // What stops you.
-      const ends = next && stretch(post, next, side * edge, 0, 0, side * (EDGE + wideAt(road, which, next.i)));
+      const ends = next && stretch(post, next, side * edge, 0, 0, side * (BESIDE + wideAt(road, which, next.i)));
       if (ends && ends[0][2] > 1.2 && kind !== "street" && (BARRIER[kind] || bank < 1)) {
         const [[x, y, scale, atX, atZ], [nx, ny, ns, nextX, nextZ]] = ends;
         if (quay) {
@@ -682,7 +719,7 @@ function drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars, air, dark
       // Grass, up against whatever's there.
       if (!["bridge", "houses", "street", "field"].includes(kind) && post.z < 75 && !(road.sea[which][i] && chance < 0.3)) {
         for (const k of post.z > 40 ? [0] : [0, 1, 2]) grows(speck(own + k, 81) > 0.8 ? "fern" : "grass", own * 3 + k, post, side * (edge - 0.1 - speck(own, k + 82) * 1.1), 0, 0.3 + speck(own * 3 + k, 83) * 0.5, i, which, floor);
-        if (land < DROP && !road.sea[which][i] && speck(own, 84) > 0.35) grows("bush", own + 2, post, side * (EDGE + 1.1), -1, 1.5 + chance * 1.2, i, which, floor, 0.95);
+        if (land < DROP && !road.sea[which][i] && speck(own, 84) > 0.35) grows("bush", own + 2, post, side * (BESIDE + 1.1), -1, 1.5 + chance * 1.2, i, which, floor, 0.95);
       }
 
       // Telegraph poles, on the left, with the wire hanging between them.
@@ -716,18 +753,24 @@ function drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars, air, dark
         const shine = clamp(lampsAt(wz, wx) * 9);
         if (es && shine > 0.12) p.rect(ex - 0.06 * es, ey - 1, Math.max(1, 0.12 * es), Math.max(1, 0.06 * es), shine, floor);
       }
+      // And studs along both edges wherever it bends, so you see which way it goes, and how far round, before you're there.
+      if (Math.abs(road.bend[i]) > STUDDED && isPaved(road.laid?.[i])) {
+        const [ex, ey, es, wx, wz] = seen(post, side * 4.18, 0.05);
+        const shine = clamp(lampsAt(wz, wx) * 14 + 0.3) * Math.exp(-wz / Math.min(190, air.clear * 2.2));
+        if (es && wz > 5) p.rect(ex - 0.08 * es, ey - Math.max(eye.g, 0.09 * es), Math.max(eye.g, 0.16 * es), Math.max(eye.g, 0.09 * es), mix(air.haze, 1, shine), floor);
+      }
       const marker = markerAt(road, i, side);
       const [px, py, ps, wx, wz] = seen(post, side * (edge - 0.35), 0);
       const shine = clamp(lampsAt(wz, wx) * 4 + 0.12);
       if (marker === "board") {
-        const [w, h] = [1.7 * ps, 0.9 * ps];
-        const bright = mix(0.1 + shine * 0.95, air.haze, 1 - Math.exp(-wz / 260));
+        const [w, h] = [2.3 * ps, 1.2 * ps];
+        const bright = mix(0.3 + shine * 0.75, air.haze, 1 - Math.exp(-wz / 260));
         p.rect(px - 0.06 * ps, py - 1.2 * ps, Math.max(1, 0.12 * ps), 1.2 * ps, bright * 0.4, floor);
-        p.rect(px - w / 2, py - 2 * ps, w, h, bright, floor);
+        p.rect(px - w / 2, py - 2.2 * ps, w, h, bright, floor);
         // The arrow points the way round, away from the side it stands on.
         if (w > 5) for (let a = 0; a < h; a += 1) {
           const tip = (1 - Math.abs((a / h) * 2 - 1)) * w * 0.34;
-          p.rect(px - side * (tip - w * 0.12) - (side > 0 ? w * 0.24 : 0), py - 2 * ps + a, w * 0.24, 1, 0.03, floor);
+          p.rect(px - side * (tip - w * 0.12) - (side > 0 ? w * 0.24 : 0), py - 2.2 * ps + a, w * 0.24, 1, 0.03, floor);
         }
       } else if (marker && drive.fallen.includes(postOf(road, i, side))) p.rect(px - 0.5 * ps, py - 0.16 * ps, ps, Math.max(1, 0.16 * ps), lit(wx, wz, 0.8), floor);
       else if (marker) {
@@ -738,6 +781,13 @@ function drawBeside(p, road, eye, posts, { drive, lampsAt, tick, cars, air, dark
         p.rect(px - 0.06 * ps, py - 0.82 * ps, Math.max(1, 0.12 * ps), Math.max(1, 0.18 * ps), mix(0.35 + shine * 0.8, air.haze, 1 - Math.exp(-wz / 260)), floor);
       }
     }
+  }
+  // A work lamp is where you're going, so no bank of fog in front of it ever puts it out.
+  for (const [[x, y, size, , z], floor] of beacons) if (z < 130) {
+    const [half, top, share] = [Math.max(2.6, 0.62 * size), y - 2.5 * size, Math.exp(-z / 90)];
+    const rim = Math.max(1.5, half * 0.3);
+    p.rect(x - half - rim, top - half * 1.6 - rim, (half + rim) * 2, (half + rim) * 2, mix(air.haze, 0.05, share), floor);
+    p.rect(x - half, top - half * 1.6, half * 2, half * 2, mix(air.haze, 1.1, share), floor);
   }
 }
 
@@ -761,32 +811,6 @@ function drawLamp(p, [x, y, scale, , z], side, floor, tick, air, g, dark) {
   p.glow(x - reach, y - 5.4 * scale, Math.min(70 * g, Math.max(3 * g, 2.6 * scale)), 0.62 * fog, floor);
   p.rect(x - reach - 0.34 * scale, y - 5.66 * scale, Math.max(1, 0.68 * scale), Math.max(1, 0.14 * scale), post, floor);
   p.rect(x - reach - 0.28 * scale, y - 5.52 * scale, Math.max(1, 0.56 * scale), Math.max(1, 0.16 * scale), mix(air.haze, 1.15, fog), floor);
-}
-
-/** Rain meets the glass faster the faster you go. */
-function drawRain(p, { middle, horizon, g }, speed, tick, inside, hard) {
-  const size = p.width / g / 320;
-  for (let i = 0; i < 110 * hard * 1.5; i += 1) {
-    const angle = speck(i, 21) * Math.PI * 2;
-    const near = (speck(i, 22) + tick * (0.02 + speed / 900) * (0.6 + speck(i, 23) * 0.5)) % 1;
-    const out = (8 + near * near * 215 * Math.max(0.7, size)) * g;
-    const [x, y] = [middle + Math.cos(angle) * out * 1.15, horizon + 4 + Math.sin(angle) * out * 0.8 + near * 18 * g];
-    const lamp = Math.exp(-(((y - horizon - 40 * g) / (60 * g)) ** 2));
-    const long = (2 + near * (5 + speed * 0.12)) * g;
-    for (let k = 0; k < long; k += 1) p.add(x + Math.cos(angle) * k, y + Math.sin(angle) * k * 0.7 + k * 0.55, (0.08 + lamp * (inside ? 0.3 : 0.4)) * near);
-  }
-}
-
-/** Snow comes at you slowly until you go quickly. */
-function drawSnow(p, { middle, horizon, g }, speed, tick, thick) {
-  for (let i = 0; i < 150 * thick * 1.5; i += 1) {
-    const angle = speck(i, 61) * Math.PI * 2;
-    const near = (speck(i, 62) + tick * (0.0035 + speed / 1500) * (0.6 + speck(i, 63) * 0.6)) % 1;
-    const out = 6 + near ** 1.7 * p.width * 0.68;
-    const x = middle + Math.cos(angle) * out + Math.sin(tick * 0.03 + i) * 3 * near * g;
-    const y = horizon + Math.sin(angle) * out * 0.7 + near * 26 * g;
-    p.rect(x, y, near > 0.75 ? 2 * g : g, near > 0.75 ? 2 * g : g, 0.35 + near * 0.6);
-  }
 }
 
 /** Water off the back wheels, and a good deal more of it when they slide. */

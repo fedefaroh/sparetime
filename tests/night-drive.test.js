@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CARS, CAR_LIST, createDrive, milesAnHour, speedOf, step } from "../src/lib/night-drive.js";
-import { HALF_ROAD, ROADS, SEG, VERGE, along, edgeAt, findRoad, nameAt, slopeAt } from "../src/lib/night-drive-roads.js";
+import { HALF_ROAD, ROADS, SEG, VERGE, WIDER, along, edgeAt, findRoad, nameAt, outBy, slopeAt } from "../src/lib/night-drive-roads.js";
 import { createCamera, dashGrain, drawDrive, follow } from "../src/lib/night-drive-draw.js";
 import { KINDS, drawPlace } from "../src/lib/night-drive-places.js";
 import { PLANTS, drawSprite, plant } from "../src/lib/night-drive-scenery.js";
@@ -78,8 +78,8 @@ test("every part of every road has a name, and what stands by it stands clear", 
     assert.equal(new Set(road.starts.map((at) => nameAt(road, at))).size, 4, `${road.id}: four different places to start`);
     // Nothing is built on a bank or over a drop, but for what stands well out in the sea. Owls aren't built: they sit on the fence.
     for (const [i, things] of Object.entries(road.landmarks)) for (const { kind, out } of things) {
-      assert.ok(KINDS.includes(kind) && Math.abs(out) > HALF_ROAD + VERGE, `${road.id}: ${kind} is off the road`);
-      assert.ok(Math.abs(road.land[out > 0 ? 1 : 0][i]) < 0.6 || (road.sea[out > 0 ? 1 : 0][i] && Math.abs(out) > 30) || (kind === "owl" && road.land[out > 0 ? 1 : 0][i] < 0 && Math.abs(out) < HALF_ROAD + VERGE + 0.1), `${road.id}: ${kind} at ${i * SEG}`);
+      assert.ok(KINDS.includes(kind) && Math.abs(outBy(out)) > HALF_ROAD + VERGE, `${road.id}: ${kind} is off the road`);
+      assert.ok(Math.abs(road.land[out > 0 ? 1 : 0][i]) < 0.6 || (road.sea[out > 0 ? 1 : 0][i] && Math.abs(out) > 30) || (kind === "owl" && road.land[out > 0 ? 1 : 0][i] < 0 && Math.abs(outBy(out)) < HALF_ROAD + VERGE + 0.1), `${road.id}: ${kind} at ${i * SEG}`);
     }
   }
 });
@@ -190,7 +190,7 @@ test("a tap moves you over and it settles straight, but nothing drives for you",
 });
 
 test("walls hold, a hard one breaks the lamp on that side, and the last houses mend it", () => {
-  const drive = at(HILL.length - 60, { ahead: 30, facing: 0.5, across: 3 });
+  const drive = at(HILL.length - 60, { ahead: 30, facing: 0.5, across: 3 + WIDER });
   run(drive, 1, { ...REST, gas: 1 });
   assert.deepEqual(drive.lamps, [true, false]);
   assert.ok(Math.abs(drive.across) <= EDGE + 1e-6);
@@ -322,7 +322,7 @@ test("six cars, each with a body, and no two drive alike", () => {
 });
 
 test("the rally car keeps its feet on grass, where the others lose time", () => {
-  const onGrass = (id) => run(Object.assign(createDrive("hill", id, 1640), { across: 5.4, moved: true }), 5, (drive) => { drive.across = 5.4; drive.facing = 0; return { ...REST, gas: 1 }; }).ahead;
+  const onGrass = (id) => run(Object.assign(createDrive("hill", id, 1640), { across: 7, moved: true }), 5, (drive) => { drive.across = 7; drive.facing = 0; return { ...REST, gas: 1 }; }).ahead;
   const onRoad = (id) => run(Object.assign(createDrive("hill", id, 1640), { moved: true }), 5, (drive) => { drive.across = 0; drive.facing = 0; return { ...REST, gas: 1 }; }).ahead;
   const lost = (id) => 1 - onGrass(id) / onRoad(id);
   for (const id of ["wren", "alderman", "magpie", "parcel", "cab"]) assert.ok(lost("badger") < lost(id), id);
@@ -721,7 +721,7 @@ test("the airfield has runways with paint on them, and something to see at the e
     for (let m = -30; m <= 30; m += 0.7) {
       const [tone, paint] = fieldTone(here, m, i * SEG + 1, 20);
       assert.ok(tone > 0 && tone < 1);
-      if (paint) { painted += 1; assert.ok(Math.abs(m) > HALF_ROAD + VERGE); }
+      if (paint) { painted += 1; assert.ok(Math.abs(outBy(m)) > HALF_ROAD + VERGE); }
     }
   });
   assert.ok(painted > 500);
@@ -730,7 +730,7 @@ test("the airfield has runways with paint on them, and something to see at the e
 test("everything on the airfield stands clear of the course", () => {
   const road = findRoad("airfield");
   const half = { hangar: 12, airliner: 11, bomber: 15.1, tower: 7.2, huts: 9.8, biplane: 4.6, engine: 4, bowser: 3.4, caravan: 3, radar: 3.6, tail: 5, lights: 2.7, tank: 3, sock: 3.8, searchlight: 1.5, hare: 0.3 };
-  for (const list of Object.values(road.landmarks)) for (const { kind, out } of list) assert.ok(Math.abs(out) - half[kind] > HALF_ROAD + VERGE, `${kind} ${out}`);
+  for (const list of Object.values(road.landmarks)) for (const { kind, out } of list) assert.ok(Math.abs(outBy(out)) - half[kind] > HALF_ROAD + VERGE, `${kind} ${out}`);
 });
 
 test("the mast stays put: it never jumps as you drive, and it's where the road brings you", () => {
@@ -749,7 +749,7 @@ test("the mast stays put: it never jumps as you drive, and it's where the road b
     last = now;
   }
   const [side, deep] = mastFrom(road, { start: index * SEG, across: 0, facing: road.heading[index] });
-  assert.ok(Math.abs(side - out) < 0.01 && Math.abs(deep) < 0.01);
+  assert.ok(Math.abs(side - outBy(out)) < 0.01 && Math.abs(deep) < 0.01);
 });
 
 test("the mountain is high: cliffs over the road, and a valley with a lake a long way under it", () => {
