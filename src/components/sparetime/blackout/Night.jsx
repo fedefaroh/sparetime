@@ -11,7 +11,7 @@ import { blackoutSound, quietBlackout } from "@/lib/blackout-sound";
 import { LESSONS, gunsOf, lightOf, nearOf, saidOf, stoppedWords, taskOf } from "@/lib/blackout-words";
 
 const RATE = 120; // steps a second
-export const newNight = (mode, hard, place) => (mode === "morning" ? createMorning({ hard }) : createNight({ hard, place }));
+export const newNight = (mode, hard, place, before) => (mode === "morning" ? createMorning({ hard }) : createNight({ hard, place, before }));
 const same = (a, b) => Object.keys(b).every((key) => a[key] === b[key]);
 const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -74,7 +74,7 @@ export default function Night({ first, mode, hard, stopped, speed, onSpeed, onDo
     view.current?.reset(night.current);
     go();
   };
-  const afresh = () => begin(newNight(mode, hard, night.current.place.id));
+  const afresh = () => begin(newNight(mode, hard, night.current.place.id, night.current.before));
 
   // Closing the window keeps a night that isn't over.
   useEffect(() => {

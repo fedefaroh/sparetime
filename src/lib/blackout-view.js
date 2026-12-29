@@ -4,6 +4,7 @@ import { buildAirfield } from "./blackout-field.js";
 import { buildOrchard } from "./blackout-grove.js";
 import { buildHotel } from "./blackout-rooms.js";
 import { buildForest } from "./blackout-wood.js";
+import { buildHill } from "./blackout-hill.js";
 import { buildTown } from "./blackout-town.js";
 import { folk } from "./blackout-folk.js";
 import { MADE } from "./blackout-guns.js";
@@ -14,7 +15,7 @@ const grey = (v) => new T.Color(v, v, v), mat = (v, more) => new T.MeshLambertMa
 const cube = new T.BoxGeometry(1, 1, 1);
 const block = (parent, m, x, y, z, w, h, d) => { const b = new T.Mesh(cube, m); b.position.set(x, y, z); b.scale.set(w, h, d); b.castShadow = b.receiveShadow = true; parent.add(b); return b; };
 
-const BUILD = { street: buildTown, orchard: buildOrchard, hotel: buildHotel, airfield: buildAirfield, forest: buildForest };
+const BUILD = { street: buildTown, orchard: buildOrchard, hotel: buildHotel, airfield: buildAirfield, forest: buildForest, mast: buildHill };
 
 export function createView(canvas, w0) {
   const { id, LAMPS, rise } = w0.place;
@@ -29,7 +30,7 @@ export function createView(canvas, w0) {
   scene.add(night, moon, moon.target);
   // The place, and a second look at it from underneath where there's a wet road to use it.
   const mirror = new T.WebGLRenderTarget(16, 9, { minFilter: T.NearestFilter, magFilter: T.NearestFilter }), under = new T.PerspectiveCamera(74, 16 / 9, 0.05, 140), water = new T.Plane(new T.Vector3(0, 1, 0), -0.03); under.rotation.order = "YXZ";
-  const wet = { mirror: { value: mirror.texture }, shape: { value: new T.Vector2(16, 9) }, shine: { value: 1 } }, town = BUILD[id](scene, wet), [haze, hazeFrom, hazeTo] = town.fog;
+  const wet = { mirror: { value: mirror.texture }, shape: { value: new T.Vector2(16, 9) }, shine: { value: 1 } }, town = BUILD[id](scene, wet, w0.before), [haze, hazeFrom, hazeTo] = town.fog;
   { const { from, at, reach, far } = town.moon; moon.position.set(...from); moon.target.position.set(...at); Object.assign(moon.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far }); scene.fog.near = hazeFrom; scene.fog.far = hazeTo; }
   // The crew's lamps.
   const lamps = LAMPS.map((l) => {
@@ -166,7 +167,7 @@ export function createView(canvas, w0) {
       const on = w.shine ?? 0.05; ownNight.intensity = 0.24 + min(0.5, on * 0.4); ownLight.intensity = 0.55 + min(1, on) * 1.6; ownFlash.intensity = calm ? 0 : glow * 0.55;
       ownCam.fov = 56 - 14 * a; ownCam.updateProjectionMatrix();
       post.uniforms.hurt.value = w.state === "down" ? 1.5 : max(0, 1 - w.hp / 100) ** 0.8; post.uniforms.up.value = (w.state === "down" ? 0.5 : 1) * fade;
-      town.round.position.set(cam.position.x, 0, cam.position.z);
+      town.round.position.set(cam.position.x, 0, cam.position.z); town.valley?.position.copy(cam.position).multiplyScalar(1 - town.valley.scale.x); // far off, by being small and close
       if (town.ground) {
         under.position.set(cam.position.x, -cam.position.y, cam.position.z); under.rotation.set(-cam.rotation.x, cam.rotation.y, -cam.rotation.z); under.fov = cam.fov; under.aspect = cam.aspect; under.updateProjectionMatrix();
         const shadows = gl.shadowMap.autoUpdate; gl.shadowMap.autoUpdate = false; gl.clippingPlanes = [water]; town.ground.visible = false; gl.setRenderTarget(mirror); gl.clear(); gl.render(scene, under); gl.clippingPlanes = []; gl.shadowMap.autoUpdate = shadows; town.ground.visible = true;

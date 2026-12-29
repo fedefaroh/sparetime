@@ -2,6 +2,7 @@
 import { AIRFIELD } from "./blackout-airfield.js";
 import { FOREST } from "./blackout-forest.js";
 import { HOTEL } from "./blackout-hotel.js";
+import { HILL } from "./blackout-mast.js";
 import { ORCHARD } from "./blackout-orchard.js";
 import { STREET } from "./blackout-street.js";
 const { abs, atan2, cos, exp, hypot, max, min, PI, sin } = Math;
@@ -152,12 +153,12 @@ function shove(w, who, near, loud) {
   });
 }
 /** The places there are, by name. */
-export const MAPS = { street: STREET, orchard: ORCHARD, hotel: HOTEL, airfield: AIRFIELD, forest: FOREST };
-export function createNight({ random = Math.random, hard = "fair", place: id = "street" } = {}) {
+export const MAPS = { street: STREET, orchard: ORCHARD, hotel: HOTEL, airfield: AIRFIELD, forest: FOREST, mast: HILL };
+export function createNight({ random = Math.random, hard = "fair", place: id = "street", before = [] } = {}) {
   const place = MAPS[id], { START, LOOSE, LAMPS, CREW } = place;
   visit(place);
   return {
-    place, doors: (place.doors ?? []).map(() => ({ open: false, way: 1, at: -9 })),
+    place, before, doors: (place.doors ?? []).map(() => ({ open: false, way: 1, at: -9 })),
     hard: HARD[hard], morning: false, power: 0,
     random, time: 0, state: "play", from: 0,
     x: START.x, z: START.z, yaw: START.yaw, pitch: 0, vx: 0, vz: 0, y: 0, vy: 0, ground: true, air: 0, hop: 0, tall: EYE.stand, eye: EYE.stand, crouch: false, lean: 0, side: 0, aim: 0, run: 0, stride: 0,
