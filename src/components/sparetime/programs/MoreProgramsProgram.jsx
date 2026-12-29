@@ -4,25 +4,27 @@ import { useInstalledPrograms } from "@/components/sparetime/InstalledProgramsPr
 import StoreAppPage from "@/components/sparetime/more/StoreAppPage";
 import StoreBar from "@/components/sparetime/more/StoreBar";
 import StoreBrowse from "@/components/sparetime/more/StoreBrowse";
-import StoreRow from "@/components/sparetime/more/StoreRow";
+import StoreWindow from "@/components/sparetime/more/StoreWindow";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { createActivationGuard } from "@/lib/program-activation";
 import { useProgramResolver } from "@/hooks/useProgramResolver";
-import { APP_STORE_PROGRAMS, APP_STORE_SECTIONS, appVerb, findAppStoreProgram } from "@/lib/app-catalog";
+import { APP_STORE_PROGRAMS, APP_STORE_SECTIONS, findAppStoreProgram } from "@/lib/app-catalog";
 import { closedNote, isProgramFound, isProgramKept, isProgramListed } from "@/lib/availability";
 import { pauseRadio } from "@/lib/playback";
-import { isRegisteredProgram } from "@/lib/program-registry";
+import { isRegisteredProgram, loadProgram } from "@/lib/program-registry";
 import { isValidDestination, openedFrom } from "@/lib/program-history";
 import { currentEntryReturn, markCurrentEntry, stageReturn, takeReturn } from "@/lib/program-return";
 import { deleteSavedData, hasSavedData } from "@/lib/saved-data";
 
+const LEAST = 700; // milliseconds a download shows for, so a quick one can still be seen
+
 function lockedNotice(program, installed) {
-  return installed ? `${program.name} isn't open on this account yet.` : `${program.name} isn't in your programs. Press ${appVerb(program)} to add it and open it.`;
+  return installed ? `${program.name} isn't open on this account yet.` : `${program.name} isn't on this device yet. Download it and it's yours.`;
 }
 
 /**
- * The App Store: a wall of apps, the ones this person has, and a page for each app.
+ * The App Store: a shop front, one list of apps by kind, and a page for each app.
  * Which one is showing lives in this history entry's search (?app=, ?view=, or
  * ?locked= from the access gate; ?cat= and ?q= for the category and search). Moving between them replaces the entry, so
  * Close still returns to wherever the store was opened from, and a refresh or
@@ -38,7 +40,8 @@ export default function MoreProgramsProgram() {
   const { ready, isInstalled, install, uninstall } = useInstalledPrograms();
   const resolve = useProgramResolver();
   const [message, setMessage] = useState("");
-  const [starting, setStarting] = useState(null); // { id, focus } of an app being added, about to open
+  const [getting, setGetting] = useState([]); // ids coming down now
+  const [rang, setRang] = useState(0); // how many have come down since the store opened
 
   const requested = findAppStoreProgram(search.locked ?? search.app);
   const app = requested && isProgramFound(requested.id) ? requested : null;
@@ -102,27 +105,33 @@ export default function MoreProgramsProgram() {
       await navigate({ to: "/program/$programId", params: { programId }, state: openedFrom(origin) });
     });
   };
-  // One press: an app that isn't in the person's programs is added first, and opens once it is there.
-  const start = (program, focus) => {
-    if (isInstalled(program.id)) {
-      open(program.id, focus);
-      return;
-    }
-    setStarting({ id: program.id, focus });
-    install(program.id);
-  };
-  const startingHere = starting !== null && isInstalled(starting.id);
+  // What happened is said at the foot of the window for a while, and a failure until the next thing.
   useEffect(() => {
-    if (!startingHere) return;
-    setStarting(null);
-    open(starting.id, starting.focus);
-  }, [startingHere]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!message || message.includes("couldn’t")) return undefined;
+    const timer = setTimeout(() => setMessage(""), 6000);
+    return () => clearTimeout(timer);
+  }, [message]);
+
+  // A real download: the app's code is fetched, and then it's one of the person's programs.
+  const download = async (program) => {
+    setGetting((now) => [...now, program.id]);
+    setMessage("");
+    try {
+      await Promise.all([loadProgram(program.id), new Promise((done) => setTimeout(done, LEAST))]);
+      install(program.id);
+      setRang((times) => times + 1);
+      setMessage(`${program.name} is on this device.`);
+    } catch {
+      setMessage(`${program.name} couldn’t be downloaded. Check your connection, then try again.`);
+    }
+    setGetting((now) => now.filter((id) => id !== program.id));
+  };
   const remove = (program) => {
     if (program.id === "radio") pauseRadio();
     uninstall(program.id);
-    setMessage(`${program.name} was uninstalled.${hasSavedData(program.id) ? " What you saved in it is still on this device." : ""}`);
+    setMessage(`${program.name} was deleted.${hasSavedData(program.id) ? " What you saved in it is still on this device." : ""}`);
     // Its row leaves the Yours list, so keep keyboard focus on what happened.
-    if (!app && yours) statusRef.current?.focus();
+    if (!app && yours) requestAnimationFrame(() => statusRef.current?.focus());
   };
   const erase = (program) => {
     const done = deleteSavedData(program.id);
@@ -136,31 +145,29 @@ export default function MoreProgramsProgram() {
 
   return (
     <ProgramWindow title="App Store" bodyRef={bodyRef} onClose={closeProgram} desktopWidth="60rem">
-      <div className="mx-auto w-full space-y-6">
+      <div className="st-store mx-auto w-full space-y-6">
         {app ? (
           <StoreAppPage
             program={app}
             installed={isInstalled(app.id)}
+            getting={getting}
             notice={message || lockedText}
             backLabel={yours ? "Yours" : "App Store"}
             onBack={() => show(viewSearch)}
             onShow={(id) => show({ ...viewSearch, app: id })}
-            onStart={start}
-            onUninstall={remove}
+            onDownload={download}
+            onOpen={(program, focus) => open(program.id, focus)}
+            onDelete={remove}
             onDeleteData={erase}
           />
         ) : (
           <>
-            <header className="space-y-1">
-              <p className="font-display text-[1.6rem]">App Store</p>
-              <p className="text-[15px] text-[var(--st-ink-soft)]">Pick something. It opens straight away, and stays in your programs.</p>
-            </header>
+            <StoreWindow programs={listed} rang={rang} onShow={showApp} />
             <StoreBar
               query={query}
               sections={APP_STORE_SECTIONS.filter((id) => listed.some((program) => program.category === id))}
               category={category}
               yours={yours}
-              count={yourPrograms.length}
               onQuery={(text) => {
                 setQuery(text);
                 if (yours) show({});
@@ -168,18 +175,20 @@ export default function MoreProgramsProgram() {
               onCategory={(id) => show({ ...(id && { cat: id }), ...(query && { q: query }) })}
               onYours={() => { setQuery(""); show({ view: "installed" }); }}
             />
-            {yours ? (
-              <>
-                <p ref={statusRef} role="status" tabIndex={-1} className={message ? "rounded-[var(--st-radius)] border border-[var(--st-line)] bg-[var(--st-surface-2)] p-3 text-sm" : "sr-only"}>{message}</p>
-                {yourPrograms.length > 0 ? (
-                  <ul>{yourPrograms.map((program) => <StoreRow key={program.id} program={program} onShow={showApp} onStart={start} onUninstall={remove} />)}</ul>
-                ) : (
-                  <p className="text-[15px] text-[var(--st-ink-soft)]">Nothing here yet. Choose All to find an app.</p>
-                )}
-              </>
-            ) : (
-              <StoreBrowse programs={listed} query={query} category={category} onShowAll={() => { setQuery(""); show({}); }} onShow={showApp} onStart={start} />
-            )}
+            <StoreBrowse
+              programs={yours ? yourPrograms : category && !query.trim() ? listed.filter((program) => program.category === category) : listed}
+              query={query}
+              category={category}
+              yours={yours}
+              isInstalled={isInstalled}
+              getting={getting}
+              onShowAll={() => { setQuery(""); show({}); }}
+              onShow={showApp}
+              onDownload={download}
+              onOpen={(program, focus) => open(program.id, focus)}
+              onDelete={remove}
+            />
+            <p ref={statusRef} role="status" tabIndex={-1} className={message ? "st-store-news" : "sr-only"}>{message}</p>
           </>
         )}
         {app ? <p role="status" className="sr-only">{message}</p> : null}

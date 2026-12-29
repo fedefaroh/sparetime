@@ -1335,16 +1335,48 @@ button.st-score-row:hover { background: var(--st-hover); }
   }
 }
 
-/* The App Store's wall. Two pictures across on a phone, then three, then four. */
-.st-store-wall { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; }
-[data-window-mid="true"] .st-store-wall { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-[data-window-wide="true"] .st-store-wall { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.st-store-picture { display: block; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); background: var(--st-surface-2); }
-.st-store-picture:hover, li:focus-within > .st-store-picture { border-color: var(--st-ink); }
-.st-store-picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.st-store-picture-pick { height: 100%; min-height: 13rem; border: 0; border-radius: 0; }
-.st-store-name { min-height: var(--st-touch); min-width: var(--st-touch); overflow-wrap: anywhere; padding: 10px 2px; text-align: left; font-weight: 600; line-height: 1.25; }
-.st-store-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* The App Store: the shop front keeps its own grays, and under it is one plain list, two across where there's room. */
+.st-shop { position: relative; overflow: hidden; border-radius: var(--st-radius-lg); background: #171717; }
+.st-shop canvas { display: block; image-rendering: pixelated; }
+.st-shop-sign { position: absolute; inset: 0 0 auto; display: flex; align-items: center; justify-content: center; color: #f7f7f7; font-family: var(--font-display); font-size: 1.75rem; font-stretch: 140%; font-variant-ligatures: none; font-weight: 800; line-height: 1; }
+.st-shop-item { position: absolute; }
+.st-shop-item img { display: block; width: 100%; height: 100%; image-rendering: pixelated; transition: transform 0.16s ease-out; }
+.st-shop-item:is(:hover, :focus-visible) img { transform: translateY(-6px); }
+.st-shop-item:focus-visible { outline: 3px solid #171717; outline-offset: 2px; box-shadow: 0 0 0 2px #f7f7f7; }
+.st-shop-says { min-height: 1.5rem; margin-top: 0.75rem; text-align: center; font-size: 16px; }
+.st-store-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1.5rem; border-bottom: 1px solid var(--st-line); }
+.st-store-tabs { display: flex; min-width: 0; gap: 1.25rem; overflow-x: auto; scrollbar-width: none; }
+.st-store-tab { min-height: var(--st-touch); flex: none; border-bottom: 2px solid transparent; color: var(--st-ink-soft); font-size: 16px; transition: color 0.15s, border-color 0.15s; }
+.st-store-tab:hover { color: var(--st-ink); }
+.st-store-tab[aria-pressed="true"] { border-color: var(--st-ink); color: var(--st-ink); font-weight: 600; }
+.st-store-tab:focus-visible { outline-offset: -2px; }
+.st-store-search { width: 100%; min-height: var(--st-touch); margin-bottom: 0.5rem; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius); background: var(--st-field); padding: 0 0.75rem; color: var(--st-ink); font-size: 16px; }
+[data-window-wide="true"] .st-store-search { width: 12rem; }
+.st-store-news { position: sticky; bottom: 0; z-index: 1; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius); background: var(--st-surface-2); padding: 0.75rem; font-size: 15px; }
+.st-store-list { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 2rem; }
+@container (min-width: 50rem) { .st-store-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.st-store { container-type: inline-size; }
+.st-store-row { display: flex; min-width: 0; min-height: 6.75rem; align-items: center; gap: 0.75rem; border-bottom: 1px solid var(--st-line); }
+.st-store-entry { display: flex; min-width: 0; flex: 1; align-items: center; gap: 0.875rem; padding: 0.75rem 0; text-align: left; }
+.st-store-picture { display: block; overflow: hidden; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius); background: var(--st-surface-2); aspect-ratio: 4 / 3; }
+.st-store-picture img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.35s ease-out; }
+.st-store-entry .st-store-picture { width: 6.75rem; flex: none; }
+.st-store-entry:is(:hover, :focus-visible) .st-store-picture { border-color: var(--st-ink); }
+.st-store-entry:is(:hover, :focus-visible) .st-store-picture img { transform: scale(1.07); }
+.st-store-do { display: flex; width: 6.25rem; flex: none; flex-direction: column; align-items: stretch; }
+.st-store-bin { display: flex; min-height: var(--st-touch); align-items: center; justify-content: center; color: var(--st-ink-soft); }
+.st-store-bin:hover { color: var(--st-ink); }
+.st-get { min-width: 6.25rem; padding-inline: 0.5rem; }
+.st-get-closed { padding: 0.75rem 0; color: var(--st-ink-soft); font-size: 14px; text-align: center; }
+.st-get-bar { width: 100%; height: 8px; border: 1px solid currentcolor; padding: 1px; }
+.st-get-bar::before { content: ""; display: block; height: 100%; background: currentcolor; animation: st-get 0.7s steps(7) both; }
+@keyframes st-get { from { width: 0; } to { width: 100%; } }
+.st-store-top { display: grid; align-items: center; gap: 1.25rem 2rem; }
+[data-window-wide="true"] .st-store-top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.st-store-in { animation: st-store-in 0.24s ease-out; }
+@keyframes st-store-in { from { opacity: 0; transform: translateY(6px); } }
+[data-reduce-motion="true"] :is(.st-store-in, .st-get-bar::before) { animation: none; }
+[data-reduce-motion="true"] :is(.st-shop-item img, .st-store-picture img) { transform: none !important; transition: none; }
 
 /* Program interiors reflow against the window's own width: the window-wide:, window-mid: and
    window-notes: variants, defined in tailwind.config.js and set by ProgramWindow. */

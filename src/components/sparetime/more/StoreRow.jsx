@@ -1,55 +1,33 @@
-import ProgramGlyph from "@/components/sparetime/ProgramGlyph";
 import StoreConfirm from "@/components/sparetime/more/StoreConfirm";
+import StoreGet from "@/components/sparetime/more/StoreGet";
 import { useUninstall } from "@/components/sparetime/more/useUninstall";
-import { appVerb } from "@/lib/app-catalog";
-import { closedNote } from "@/lib/availability";
 
-/**
- * One App Store row: the icon, name and caption open the app's page; the button
- * opens it at once. `caption` replaces the usual one, and `idPrefix` keeps ids
- * unique when an app is listed twice on a page. With onUninstall (the Yours list) it can also be uninstalled.
- */
-export default function StoreRow({ program, onShow, onStart, onUninstall, caption, idPrefix = "" }) {
-  const { ask, confirm } = useUninstall(program, onUninstall);
-  const closed = closedNote(program.id); // nothing to open for now
-  const actionId = `${idPrefix}action-${program.id}`;
-  const entryId = `${idPrefix}entry-${program.id}`;
+/** One app in the App Store's list: its picture and name open its page, with Download or Play beside them, and a bin once it's here. */
+export default function StoreRow({ program, installed, getting, onShow, onDownload, onOpen, onDelete }) {
+  const { ask, confirm } = useUninstall(program, (gone) => {
+    onDelete(gone);
+    // The bin goes with it, so keep keyboard focus on the button beside it.
+    requestAnimationFrame(() => document.getElementById(`action-${gone.id}`)?.focus({ preventScroll: true }));
+  });
+  const entryId = `entry-${program.id}`;
+  if (confirm) return <li className="st-store-row"><StoreConfirm {...confirm} /></li>;
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-[var(--st-line)] py-2">
-      <button
-        type="button"
-        id={entryId}
-        onClick={() => onShow(program.id, entryId)}
-        className={`st-hand flex min-h-[var(--st-touch)] min-w-0 flex-1 items-center gap-3 rounded-[var(--st-radius)] p-2 text-left hover:bg-[var(--st-hover)] active:bg-[var(--st-pressed)] ${onUninstall ? "basis-[15rem]" : ""}`}
-      >
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--st-radius-lg)] border border-[var(--st-line)] bg-[var(--st-field)]">
-          <ProgramGlyph program={program} size={48} />
-        </span>
-        <span className="min-w-0 flex-1">
+    <li className="st-store-row">
+      <button type="button" id={entryId} aria-label={`About ${program.name}. ${program.blurb}`} onClick={() => onShow(program.id, entryId)} className="st-hand st-store-entry">
+        <span className="st-store-picture"><img src={program.cover} alt="" width={640} height={480} loading="lazy" draggable={false} /></span>
+        <span className="min-w-0">
           <span className="block text-[16px] font-semibold leading-tight">{program.name}</span>
-          <span className="mt-0.5 block text-sm text-[var(--st-ink-soft)]">{caption ?? program.blurb}</span>
+          <span className="mt-1 block text-sm leading-snug text-[var(--st-ink-soft)]">{program.blurb}</span>
         </span>
       </button>
-      {confirm ? (
-        <StoreConfirm {...confirm} />
-      ) : (
-        <div className="ml-auto flex shrink-0 items-center gap-2">
-          {closed ? <span className="px-2 text-sm text-[var(--st-ink-soft)]">{closed.label}</span> : <button
-            type="button"
-            id={actionId}
-            aria-label={`${appVerb(program)} ${program.name}`}
-            onClick={() => onStart(program, actionId)}
-            className="st-hand st-button w-[5.5rem]"
-          >
-            {appVerb(program)}
-          </button>}
-          {onUninstall ? (
-            <button type="button" id={`uninstall-${program.id}`} aria-label={`Uninstall ${program.name}`} onClick={ask} className="st-hand st-button">
-              Uninstall
-            </button>
-          ) : null}
-        </div>
-      )}
+      <div className="st-store-do">
+        <StoreGet program={program} installed={installed} getting={getting} onDownload={onDownload} onOpen={onOpen} />
+        {installed ? (
+          <button type="button" id={`delete-${program.id}`} aria-label={`Delete ${program.name}`} title="Delete" onClick={ask} className="st-hand st-store-bin">
+            <svg viewBox="0 0 12 12" width="24" height="24" shapeRendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 1h4v1h3v1H1V2h3zM2 4h8v7H2zM4 5v5h1V5zM7 5v5h1V5z" fillRule="evenodd" /></svg>
+          </button>
+        ) : null}
+      </div>
     </li>
   );
 }
