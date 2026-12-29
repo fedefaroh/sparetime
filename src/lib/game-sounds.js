@@ -301,27 +301,5 @@ export function sillSound(what) {
   else if (what === "turn") stroke({ length: 0.3, pitch: 420, to: 360, level: 0.1, soft: true });
 }
 
-/** What a car sounds like from what it is doing (`voice` is how high its engine runs, `loud` how much of it you hear): { engine, tyres, slide }, for the beds under Night Drive. */
-export function carAir({ revs, ahead, slide, surface }, gas, inside, { voice, loud }) {
-  const speed = Math.min(1, Math.abs(ahead) / 42);
-  const rough = { grass: 1, dirt: 0.8, gravel: 0.9, cobbles: 0.5 }[surface] ?? 0;
-  return {
-    engine: { level: (0.026 + gas * 0.016) * (inside ? 1.15 : 1) * loud, pitch: (34 + revs * 118) * voice, open: 150 + revs * 330 + gas * 240 },
-    tyres: { level: speed * (0.045 + rough * 0.05) * (inside ? 0.75 : 1), pitch: { grass: 420, dirt: 480, gravel: 900, cobbles: 640 }[surface] ?? (surface === "puddle" ? 1500 : 2100) },
-    slide: { level: slide * 0.075, pitch: 760 + speed * 260 },
-  };
-}
-/** The car meets a wall. `hard` from 0 to 1. */
-export function crashSound(hard) {
-  rustle({ length: 0.12 + hard * 0.16, pitch: 240, sharp: 0.8, level: 0.16 + hard * 0.34, fade: 5 });
-  note(72, { length: 0.16, level: 0.05 + hard * 0.09 });
-}
-/** Thunder, a while after the light. `away` from 0 to 1. */
-export const thunderSound = (away) => {
-  rustle({ after: 0.5 + away * 1.6, length: 1.5, pitch: 110, sharp: 0.6, level: 0.2 - away * 0.09, fade: 2 });
-  rustle({ after: 0.9 + away * 1.6, length: 2, pitch: 70, sharp: 0.7, level: 0.15 - away * 0.06, fade: 1.6 });
-};
-/** A headlamp breaks: a little glass, after the knock. */
-export const lampBreakSound = () => [0.04, 0.09, 0.17].forEach((after, i) => rustle({ after, length: 0.05, pitch: 4200 + i * 900, sharp: 6, level: 0.09 - i * 0.02 }));
 /** Over the line: the two bells of a filling-station forecourt, run over by the wheels. */
 export const lapSound = (best) => [0, 0.11, ...(best ? [0.34, 0.45] : [])].forEach((after) => note(1318.5, { after, length: 0.4, level: 0.022 }));

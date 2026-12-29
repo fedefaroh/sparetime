@@ -102,6 +102,8 @@ export default function NightDriveProgram() {
     setUnkept(!writeStoredString(NIGHT_DRIVE_SHIFT_KEY, shiftText(next)));
     return next;
   };
+  // Somebody who's driven before this was here doesn't need telling. It's under Pause for anybody.
+  const taught = drives.taught || Boolean(left) || doneCount(shift) > 0 || hasTime(drives);
   const front = () => setAt({ screen: "front" });
   /** Changes the saved cars, and makes `id` the one Just Drive takes out. False when the browser wouldn't keep them. */
   const saveGarage = (change, id) => {
@@ -323,6 +325,7 @@ export default function NightDriveProgram() {
           rules={drives.rules}
           driver={mode === "friends" ? match.players[nextTurn(match).player].name : null}
           {...buttons()}
+          onLearned={taught ? null : () => choose({ taught: true })}
           onView={() => choose({ view: nextOf(VIEWS, drives.view) })}
           onShown={() => choose({ shown: nextOf(SHOWN, drives.shown) })}
           onFinish={finish}

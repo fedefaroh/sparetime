@@ -33,6 +33,13 @@ function lumps(seed, drawn) {
   return sheet.map((value) => value / total);
 }
 let clouds = null;
+/** How thick the cloud or the fog is at a place on the sheet, from 0 to 1, running smoothly from one to the next along it. */
+export function lumpsAt(x, y) {
+  clouds ??= lumps(31, 5);
+  const [i, share] = [Math.floor(x), x - Math.floor(x)];
+  const line = ((Math.floor(y) % TALL) + TALL) % TALL * WIDE;
+  return clouds[line + (i & (WIDE - 1))] * (1 - share) + clouds[line + ((i + 1) & (WIDE - 1))] * share;
+}
 
 /** How high a line of hills is all the way round, with the trees along the top of it. */
 function ridge(seed, tall, trees) {
@@ -51,6 +58,10 @@ function ridge(seed, tall, trees) {
 const RIDGES = [[ridge(4, 30, 0.4), 0.62], [ridge(11, 19, 1.4), 0.36], [ridge(23, 9, 3), 0.17]];
 // The same hills from the road: higher, and wooded to the top.
 const WOODED = [[ridge(4, 38, 0.5), 0.62], [ridge(11, 26, 2.6), 0.4], [ridge(23, 15, 6), 0.2]];
+const speckle = (x, y) => {
+  const h = Math.imul(Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263), 1274126177);
+  return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+};
 const random = seeded(19);
 // Windows across the valley: [bearing, up, how big, whether it's a house]
 const LIGHTS = Array.from({ length: 84 }, (_, i) => {
@@ -79,7 +90,20 @@ export function drawFar(p, { middle, horizon, reach, g }, facing, drive, still, 
     const x = across(bearing);
     if (x === null) continue;
     const twinkle = still || bright < 0.8 ? 1 : 0.6 + 0.4 * Math.sin(drive.ticks * 0.05 + bearing * 90);
-    p.add(x, horizon * (0.01 + up * 0.84), air.stars * (0.22 + bright ** 3 * 0.8) * twinkle);
+    const [y, shine] = [horizon * (0.01 + up * 0.84), air.stars * (onRoad ? 0.34 + bright ** 3 * 0.75 : 0.22 + bright ** 3 * 0.8) * twinkle];
+    const size = onRoad && bright > 0.45 ? Math.max(1, Math.round(g * 0.6)) : 1;
+    for (let dx = 0; dx < size; dx += 1) for (let dy = 0; dy < size; dy += 1) p.add(x + dx, y + dy, shine);
+    // The few brightest are a little bigger than a point.
+    if (onRoad && bright > 0.93) for (const [dx, dy] of [[-1, 0], [size, 0], [0, -1], [0, size]]) p.add(x + dx, y + dy, shine * 0.34);
+  }
+  // On a clear night the band of the galaxy, right over the valley.
+  if (air.stars > 0.3 && onRoad) for (let y = 0; y < horizon * 0.86; y += 1) for (let x = 0; x < width; x += 1) {
+    const [up, turn] = [1 - y / horizon, bearings[x]];
+    const off = up - 0.16 - 0.62 * Math.sin((turn - 0.6) * 0.5) ** 2;
+    const band = Math.exp(-((off / 0.17) ** 2));
+    if (band < 0.05) continue;
+    const dust = lumpsAt((turn / ROUND) * WIDE * 5, up * 90);
+    level[y * width + x] += air.stars * band * (Math.max(0, dust - 0.36) * 0.62 + (speckle(Math.floor(turn * 700), Math.floor((y / g) * 1.4)) > 0.982 ? 0.3 : 0)) * (1 - air.moon * 0.35);
   }
   const sun = air.sun > 0.01 ? across(sunAt) : null;
   if (sun !== null) p.glow(sun, horizon + 2 * g, reach * 0.8, air.sun);
@@ -96,7 +120,7 @@ export function drawFar(p, { middle, horizon, reach, g }, facing, drive, still, 
 
   // Clouds in long streaks: lit from below by a low sun, or along their edges by the moon.
   const drift = still ? 0 : drive.ticks * 0.012;
-  const thick = 0.52 - (1 - air.moon) * 0.02 - (air.rain + air.snow > 0.1 ? 0.12 : 0);
+  const thick = 0.52 + (onRoad ? air.stars * 0.05 : 0) - (1 - air.moon) * 0.02 - (air.rain + air.snow > 0.1 ? 0.12 : 0);
   if (air.clear > 60) for (let y = 0; y < Math.min(foot, horizon); y += 1) {
     const up = y / horizon;
     const deep = up ** 1.4 * 120;
@@ -112,17 +136,45 @@ export function drawFar(p, { middle, horizon, reach, g }, facing, drive, still, 
       level[at] = mix(level[at], bright * (1.18 - Math.min(0.42, lump * 2.6)), strong * Math.min(1, lump * 14));
     }
   }
+  // Under rain, low cloud: torn, dark underneath, and going somewhere.
+  if (onRoad && air.rain > 0.1 && air.clear > 60) {
+    const [deepest, by] = [Math.min(0.85, 0.36 + air.rain * 0.2), still ? 0 : drive.ticks * 0.05];
+    for (let y = 0; y < Math.min(foot, horizon); y += 2) {
+      const up = 1 - y / horizon;
+      const line = 60 * up ** 0.7;
+      const strong = deepest * Math.min(1, up * 4);
+      for (let x = 0; x < width; x += 2) {
+        const place = (bearings[x] / ROUND) * WIDE * 3 + by;
+        const lump = lumpsAt(place, line) * 0.7 + lumpsAt(place * 2 + 300, line * 2 + 9) * 0.3 - 0.4;
+        if (lump <= 0) continue;
+        // Its edge catches what light there is; the middle of it has none.
+        const [tone, share] = [(air.top * 0.35 + air.low * 0.45) * (1.55 - Math.min(1.15, lump * 9)), strong * Math.min(1, lump * 9)];
+        for (let row = y; row < Math.min(height, y + 2); row += 1) for (let at = row * width + x; at < Math.min(row * width + width, row * width + x + 2); at += 1) level[at] = mix(level[at], tone, share);
+      }
+    }
+  }
   if (air.flash > 0.5 && !still) {
     // Lightning, now and then: the whole sky, and the fork itself.
     const bolt = lightningAt(drive.ticks);
     if (bolt) {
       const { since, place } = bolt;
-      const bright = (since < 4 || (since > 7 && since < 10) ? 0.3 : 0.1) * air.flash;
-      for (let i = 0; i < foot * width; i += 1) level[i] += bright;
-      let x = across(place * ROUND);
-      if (x !== null && since < 10) for (let y = 0; y < horizon; y += 1) {
-        x += (clouds[(Math.floor(place * 60) * WIDE + Math.floor(y / g) * 37) % clouds.length] - 0.5) * 5;
-        p.rect(x, y, 2 * g, 1, 1);
+      const from = across(facing + (place - 0.5) * 1.3); // somewhere in front of you
+      if (from !== null && since < 9) {
+        // The cloud it comes out of, then the bolt itself, with branches that don't reach the ground.
+        const fade = since < 3 ? 1 : 1 - (since - 2) / 8;
+        p.glow(from, horizon * 0.12, 90 * g, 0.5 * fade);
+        const fork = (x, y, to, lean, thick) => {
+          let [left, turn] = [x, 0];
+          for (let row = Math.floor(y); row < to; row += 1) {
+            if (row % Math.max(2, Math.round(3 * g)) === 0) turn = (speckle(row, Math.floor(place * 9999)) - 0.5) * 3.4 + lean;
+            left += turn;
+            p.rect(left - thick / 2, row, Math.max(1, thick), 1, fade);
+            p.add(left - thick, row, 0.3 * fade);
+            p.add(left + thick, row, 0.3 * fade);
+            if (thick > g && row > horizon * 0.2 && speckle(row, Math.floor(place * 777)) > 1 - 0.05 / g) fork(left, row, Math.min(to * 0.92, row + horizon * 0.3), lean + (speckle(row, 5) > 0.5 ? 1.1 : -1.1), g * 0.6);
+          }
+        };
+        fork(from, 0, horizon, 0, 1.7 * g);
       }
     }
   }
@@ -131,7 +183,7 @@ export function drawFar(p, { middle, horizon, reach, g }, facing, drive, still, 
     for (let x = 0; x < width; x += 1) {
       const place = (bearings[x] / ROUND) * 4096;
       const top = horizon + 2 * g - line[Math.floor(place) & 4095] * g;
-      const tone = mix(against * (0.12 + air.dark * 0.5 + air.low * 0.62), air.haze, 0.1) + air.snow * 0.08;
+      const tone = mix(against * (0.12 + air.dark * 0.5 + air.low * 0.62), air.haze, 0.1 + Math.min(0.5, air.rain * 0.16) * onRoad) + air.snow * 0.08;
       for (let y = Math.max(0, Math.floor(top)); y < foot; y += 1) {
         // Woods and fields on them, a little lighter and darker.
         const rough = clouds[((Math.floor((y - horizon) / g) + 640) % TALL) * WIDE + (Math.floor(place * (1.5 + which)) & (WIDE - 1))];

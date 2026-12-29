@@ -1,8 +1,7 @@
 // The other people out tonight, in Just Drive. They keep to their side and drive home. No React.
 import { hitCar } from "./night-drive.js";
-import { along, findRoad } from "./night-drive-roads.js";
+import { LANE, along, findRoad } from "./night-drive-roads.js";
 
-const LANE = 2.1; // metres from the middle
 const [LONG, WIDE] = [4.3, 1.66]; // how near two cars are when they touch
 const CARS_OUT = ["wren", "alderman", "parcel", "cab", "wren", "badger"];
 

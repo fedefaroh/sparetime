@@ -20,7 +20,7 @@ const WEATHER = {
   clear: { name: "Clear", about: "Dry road, and you can see for miles", clear: 420, cover: 1, thick: 0, wet: 0, rain: 0, snow: 0, flash: 0, open: 1, grip: 1.1, puddles: false },
   rain: { name: "Rain", about: "Wet, with water lying in places", clear: 185, cover: 0.62, thick: 0, wet: 1, rain: 1, snow: 0, flash: 0, open: 0, grip: 1, puddles: true },
   storm: { name: "Storm", about: "Heavy rain, and lightning", clear: 115, cover: 0.34, thick: 0, wet: 1.4, rain: 2.3, snow: 0, flash: 1, open: 0, grip: 0.9, puddles: true },
-  fog: { name: "Fog", about: "You see one bend at a time", clear: 34, cover: 0.7, thick: 0.34, wet: 0.35, rain: 0, snow: 0, flash: 0, open: 0, grip: 1.03, puddles: false },
+  fog: { name: "Fog", about: "You see one bend at a time", clear: 40, cover: 0.7, thick: 0.25, wet: 0.35, rain: 0, snow: 0, flash: 0, open: 0, grip: 1.03, puddles: false },
   snow: { name: "Snow", about: "Bright, quiet and very slippery", clear: 125, cover: 0.8, thick: 0.05, wet: 0, rain: 0, snow: 1, flash: 0, open: 0, grip: 0.64, puddles: false },
 };
 const listOf = (all) => Object.freeze(Object.entries(all).map(([id, { name, about }]) => Object.freeze({ id, name, about })));

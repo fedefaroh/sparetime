@@ -1,5 +1,7 @@
 // What makes a mountain road one: cliffs it's cut into, water coming down them, and the mast on the summit, which
 // you can see from a long way off in the direction it really is. No React.
+import { outBy } from "./night-drive-roads.js";
+
 const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, value));
 const mix = (from, to, share) => from + (to - from) * share;
 const speck = (x, y = 0) => {
@@ -148,7 +150,7 @@ function mapOf(road) {
     return known.get(road);
   }
   const [i] = Object.entries(road.landmarks).find(([, list]) => list.some(({ kind }) => kind === "mast"));
-  const [index, { out }] = [Number(i), road.landmarks[i].find(({ kind }) => kind === "mast")];
+  const [index, { out }] = [Number(i), road.landmarks[i].map((one) => ({ ...one, out: outBy(one.out) })).find(({ kind }) => kind === "mast")];
   const [x, z] = [new Float32Array(road.count + 1), new Float32Array(road.count + 1)];
   for (let n = 0; n < road.count; n += 1) {
     x[n + 1] = x[n] + Math.sin(road.heading[n]) * SEG;

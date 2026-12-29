@@ -81,7 +81,7 @@ export function parseLeft(raw) {
   const night = saved?.version === 1 ? parseNight(saved) : null;
   if (night && saved.own && !night.own) return null; // the road it was on can't be made out
   const long = night && findRoad(wayId(night)).length;
-  if (!night || ![saved.at, saved.across, saved.travelled].every(Number.isFinite) || saved.at < 0 || saved.at >= long || Math.abs(saved.across) > 7 || saved.travelled < 0) return null;
+  if (!night || ![saved.at, saved.across, saved.travelled].every(Number.isFinite) || saved.at < 0 || saved.at >= long || Math.abs(saved.across) > 15 || saved.travelled < 0) return null;
   const { garage } = saved;
   const built = isId(garage?.id) && garage.plan && typeof garage.plan === "object" ? { id: garage.id, name: tidyCarName(garage.name) || "Your car", plan: parsePlan(garage.plan) } : null;
   const hour = Number.isFinite(saved.hour) && saved.hour >= 0 && saved.hour <= LAST_HOUR ? saved.hour : hourOf(night.time);

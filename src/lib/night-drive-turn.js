@@ -1,10 +1,9 @@
 // Turning round in the road, in Just Drive: come to a stop, then hold Down and a direction. The car swings
 // across, it's dark for a moment while the lamps go over the hedge, and you're going back the way you came. No React.
-import { HALF_ROAD, findRoad, inBay } from "./night-drive-roads.js";
+import { HALF_ROAD, LANE, findRoad, inBay } from "./night-drive-roads.js";
 
 const [HOLD, OUT, HOME] = [36, 50, 54]; // steps: held for, swinging out, and coming round
 const [FAR, DIP] = [1.2, 14]; // radians each way, and steps of going dark
-const LANE = 1.9; // metres right of the middle
 const ease = (share) => share * share * (3 - 2 * share);
 
 /** Where a drive is on the same road the other way round. */
@@ -58,7 +57,7 @@ function goBack(drive, traffic) {
   drive.road = otherWay(road);
   drive.at = there(drive.at);
   drive.laps = 0;
-  drive.turn.landed = Math.max(-2.4, Math.min(2.4, -drive.across));
+  drive.turn.landed = Math.max(-3.4, Math.min(3.4, -drive.across));
   for (const one of traffic) Object.assign(one, { place: there(one.place), across: -one.across, way: -one.way, facing: one.facing ? 0 : Math.PI });
 }
 

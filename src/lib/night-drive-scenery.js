@@ -290,7 +290,7 @@ export const PLANTS = Object.freeze(Object.keys(MAKES));
  * Draws a sprite standing at (x, foot), `tall` pixels high. `light` is how lit it is, and `haze` with `fog`
  * what the air between does to it. Nothing is drawn at or below the row `floor`.
  */
-export function drawSprite(p, sizes, x, foot, tall, light, haze, fog, floor = Infinity, flip = false) {
+export function drawSprite(p, sizes, x, foot, tall, light, haze, fog, floor = Infinity, flip = false, snow = 0) {
   if (tall < 1.5) return;
   const { height: whole, width: broad } = sizes[0];
   const wide = (tall * broad) / whole;
@@ -303,13 +303,17 @@ export function drawSprite(p, sizes, x, foot, tall, light, haze, fog, floor = In
   const [firstX, lastX] = [Math.max(0, Math.ceil(left)), Math.min(p.width, Math.floor(left + wide))];
   const last = Math.min(p.height, floor, Math.ceil(foot));
   const [kept, air] = [light * (1 - fog), haze * fog];
+  const lies = snow > 0.05 ? Math.max(1, Math.round(height * 0.035)) * width : 0; // how deep it's settled on whatever's open to the sky
   for (let row = Math.max(0, Math.ceil(top)); row < last; row += 1) {
     const from = Math.min(height - 1, Math.floor((row - top) * stepY)) * width;
     let to = row * p.width + firstX;
     for (let column = firstX; column < lastX; column += 1, to += 1) {
       const at = Math.min(width - 1, Math.floor((column - left) * stepX));
       const tone = tones[from + (flip ? width - 1 - at : at)];
-      if (tone >= 0) p.level[to] = tone * kept + air;
+      if (tone < 0) continue;
+      const above = lies ? from - lies + (flip ? width - 1 - at : at) : 0;
+      const settled = lies && (above < 0 || tones[above] < 0 || tone - tones[above] > 0.16) ? snow * 0.75 : 0;
+      p.level[to] = (settled ? tone + (1.05 - tone) * settled : tone) * kept + air;
     }
   }
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import GameOverlay from "@/components/sparetime/game/GameOverlay";
 import { useInstalledPrograms } from "@/components/sparetime/InstalledProgramsProvider";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
+import Controls from "@/components/sparetime/nightdrive/Controls";
 import JobEnd from "@/components/sparetime/nightdrive/JobEnd";
 import Finish from "@/components/sparetime/nightdrive/Finish";
 import { TrayTop } from "@/components/sparetime/nightdrive/Ready";
@@ -9,13 +10,13 @@ import { RuleChoices, ShownChoice, SkyChoices } from "@/components/sparetime/nig
 import { useDriving } from "@/components/sparetime/nightdrive/useDriving";
 import { useSize } from "@/hooks/use-size";
 import { useGameLoop } from "@/hooks/useGameLoop";
-import { airBed, engineBed } from "@/lib/game-beds";
-import { carAir, crashSound, lampBreakSound, lapSound, thunderSound } from "@/lib/game-sounds";
+import { lapSound } from "@/lib/game-sounds";
 import { KNOCK, carOf } from "@/lib/night-drive";
 import { dashParts } from "@/lib/night-drive-dash";
 import { endText, leftOf, leftText, newsText, nextText } from "@/lib/night-drive-jobs";
 import { createCamera, drawDrive, follow, dashGrain } from "@/lib/night-drive-draw";
 import { Light } from "@/lib/night-drive-light";
+import { driveSound, soundOf } from "@/lib/night-drive-sound";
 import { findRoad, homeOf, nameAt } from "@/lib/night-drive-roads";
 import { VIEWS, gapText, gapTo, nextOf, timeText } from "@/lib/night-drive-saved";
 import { TIMES, airOf, easeAir, hourOf, lightningAt, skyName, timeAt } from "@/lib/night-drive-sky";
@@ -32,11 +33,12 @@ const LOOK_UP = 30; // steps between one look at how late it's got and the next
 const lampLine = ([left, right]) => (!left && !right ? "Both headlights are gone." : `Your ${left ? "right" : "left"} headlight’s gone.`);
 
 /**
- * Behind the wheel. States: driving (which includes waiting to set off), paused, and done once it's been timed.
+ * Behind the wheel. States: driving (which includes waiting to set off), learning before anybody's first drive, paused, controls (looked up while paused), and done once it's been timed.
+ * `onLearned` is told once they've seen the controls; without it there's nothing to learn.
  * `view` is where you see it from, and `shown` how much is written on the screen. `driver` is who's driving, with friends. In Just Drive `rules` and `onChange`
  * change the night as you go. `leave` is the buttons once it's paused, and `after()` gives them once it's over.
  */
-export default function Drive({ trip, startPaused, view, shown, weather, rules, driver = null, leave, after, onView, onShown, onFinish, onChange }) {
+export default function Drive({ trip, startPaused, view, shown, weather, rules, driver = null, leave, after, onLearned = null, onView, onShown, onFinish, onChange }) {
   const { drive, timed, run } = trip; // `run` is the job, on Night Shift
   const inside = view === "inside";
   const [hour, setHour] = useState(trip.hour); // how late it is: see hourOf
@@ -50,7 +52,7 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
   const boxRef = useRef(null);
   const canvasRef = useRef(null);
   const size = useSize(boxRef);
-  const [state, setState] = useState(startPaused ? "paused" : "driving");
+  const [state, setState] = useState(startPaused ? "paused" : onLearned ? "learning" : "driving");
   const goal = useMemo(() => airOf(hour, weather), [hour, weather]);
   const [camera] = useState(() => ({ ...createCamera(), air: { ...goal } }));
   const [changing, setChanging] = useState(null); // which of the night's controls are open: "sky", or "rules", which only change while it's stopped
@@ -95,8 +97,8 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
     draw();
   }, [draw, camera, drive, reduceMotion]);
   useEffect(() => {
-    if (!startPaused) canvasRef.current?.focus({ preventScroll: true });
-  }, [startPaused]);
+    if (state === "driving") canvasRef.current?.focus({ preventScroll: true });
+  }, [state]);
 
   // Changed while you're out: the road at once, the sky as weather does, or at once with reduced motion.
   useEffect(() => {
@@ -130,21 +132,20 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
     if (!driving) letGo();
   }, [driving, letGo]);
 
-  const { rain } = goal;
-  // The engine, the tyres and the rain, for as long as it's being driven. They need a press first, so they start with it.
-  const beds = useRef(null);
+  // Everything there is to hear, for as long as it's being driven. It ends with it: paused, over or left, nothing goes on.
+  const sound = useRef(null);
+  const started = useRef(false);
   useEffect(() => {
-    if (!driving || !moved) return undefined;
-    const made = { engine: engineBed(), tyres: airBed({ pitch: 2100, sharp: 0.5 }), slide: airBed({ pitch: 800, sharp: 2.2 }), rain: airBed({ pitch: 2600, sharp: 0.4 }) };
-    beds.current = made;
+    if (!driving) return undefined;
+    const made = driveSound();
+    if (!started.current && !drive.moved) made.start();
+    started.current = true;
+    sound.current = made;
     return () => {
-      beds.current = null;
-      Object.values(made).forEach((bed) => bed.stop());
+      sound.current = null;
+      made.stop();
     };
-  }, [driving, moved]);
-  useEffect(() => {
-    beds.current?.rain.set({ level: (inside ? 0.026 : 0.018) * Math.min(1.8, rain), pitch: inside ? 1500 : 2600, smooth: 0.8 });
-  }, [inside, driving, moved, rain]);
+  }, [driving, drive]);
 
   useEffect(() => {
     if (!news) return undefined;
@@ -153,6 +154,7 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
   }, [news]);
 
   const quiet = useRef(0); // steps before another knock is heard
+  const pulled = useRef(false); // the handbrake
   useGameLoop({
     running: driving,
     onStep: () => {
@@ -161,9 +163,12 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
       const { round, passed, what } = stepTrip(trip, input);
       follow(camera, drive, reduceMotion);
       easeAir(camera.air, goal);
+      sound.current?.set(soundOf(drive, input, camera.air, inside, car));
+      if (input.hand && !pulled.current) sound.current?.handbrake();
+      pulled.current = input.hand;
       if (!drive.moved) return;
       const bolt = goal.flash ? lightningAt(drive.ticks) : null;
-      if (bolt?.since === 0) thunderSound(bolt.place);
+      if (bolt?.since === 0) sound.current?.thunder(bolt.place);
       passTime(trip, rules);
       if (trip.hour !== hour && drive.ticks % LOOK_UP === 0) {
         setHour(trip.hour);
@@ -171,11 +176,9 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
         if (now !== time && shown === "all") setNews({ text: `${TIMES.find(({ id }) => id === now).name}.` });
       }
       if (!moved) setMoved(true);
-      const air = carAir(drive, input.gas, inside, car);
-      for (const name of ["engine", "tyres", "slide"]) beds.current?.[name].set(air[name]);
       quiet.current -= 1;
       if (drive.knock > KNOCK && quiet.current <= 0) {
-        crashSound(Math.min(1, drive.knock / 12));
+        sound.current?.knock(drive.hit, drive.knock / 12);
         quiet.current = 12;
       }
       const road = findRoad(drive.road); // it changes when you turn round
@@ -186,7 +189,7 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
         setState("done");
         onFinish();
       } else if (what) {
-        if (what === "broken") lampBreakSound();
+        if (what === "broken") sound.current?.glass();
         const before = what === "call" ? beat?.splits?.[run.next - 1] : undefined;
         setNews({ text: newsText(run, what, trip.rivals.length && before !== undefined ? gapTo(run.made.at(-1).time - before, beat.who) : null) });
       } else if (round && timed && !run) {
@@ -199,7 +202,7 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
       } else if (passed) {
         setNews({ text: `${nameAt(road, passed.metres)}, ${timeText(passed.time)}.${passed.gap === null ? "" : ` ${gapTo(passed.gap, beat.who)}.`}` });
       } else if (drive.lamps.join() !== lamps && !drive.lamps.every(Boolean)) {
-        lampBreakSound();
+        sound.current?.glass();
         setNews({ text: `${lampLine(drive.lamps)}${run ? "" : ` It’ll be mended at ${homeOf(road)}.`}` });
       }
       if (drive.ticks % 6 === 0) {
@@ -224,8 +227,12 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
   const resume = () => {
     if (changing) setChanging("sky");
     setState("driving");
-    canvasRef.current?.focus({ preventScroll: true });
   };
+  const learned = useCallback(() => {
+    if (state === "learning") onLearned();
+    setState(state === "learning" ? "driving" : "paused");
+  }, [state, onLearned]);
+  const extras = [["V", "Another view"], ["Esc", "Pause"], ...(hasRadio ? [["R", "Radio on or off"], ["N", "Next station"]] : []), ...(timed ? [] : [["H", "What’s on the screen"]])];
   const grain = dashGrain(width, height);
   const box = Object.fromEntries(Object.entries(dashParts(Math.ceil(width / grain), Math.ceil(height / grain)).radio).map(([part, value]) => [part, value * grain]));
   const key = (left, wide) => ({ left: left * scale, top: box.y * scale, width: wide * scale, height: box.height * scale });
@@ -261,10 +268,11 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
           </>
         ) : null}
         {state === "paused" ? (
-          <GameOverlay title="Paused" actions={[{ label: "Carry on", onClick: resume }, ...leave]}>
+          <GameOverlay title="Paused" actions={[{ label: "Carry on", onClick: resume }, ...leave, { label: "Controls", onClick: () => setState("controls") }]}>
             {trip.paused ? <p className="text-[15px]">You’ve stopped the clock, so this job won’t be marked done. You can still finish it.</p> : null}
           </GameOverlay>
         ) : null}
+        {state === "learning" || state === "controls" ? <Controls first={state === "learning"} extras={extras} onDone={learned} /> : null}
         {state === "done" ? (
           <GameOverlay title={run ? endText(run, { paused: trip.paused }).title : timeText(trip.time)} actions={after()}>
             {run ? <JobEnd trip={trip} /> : <Finish trip={trip} driver={driver} />}
@@ -272,7 +280,7 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
         ) : null}
       </div>
       <p role="status" className="min-h-[1.5rem] text-center text-sm text-[var(--st-ink-soft)]">
-        {state === "done" ? null : news ? <span className="text-[var(--st-ink)]">{news.text}</span> : moved && resting ? (
+        {state === "done" || state === "learning" || state === "controls" ? null : news ? <span className="text-[var(--st-ink)]">{news.text}</span> : moved && resting ? (
           <>
             <span className="st-with-keys">Hold Down and Left or Right to turn round.</span>
             <span className="st-with-thumbs">Keep braking and steer to turn round.</span>
