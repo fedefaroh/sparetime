@@ -1,4 +1,4 @@
-/** The question before uninstalling an app or deleting its saved data. Keeping things as they are has the focus. */
+/** The question before deleting an app or deleting its saved data. Keeping things as they are has the focus. */
 export default function StoreConfirm({ label, question, action, onConfirm, onCancel }) {
   return (
     <div

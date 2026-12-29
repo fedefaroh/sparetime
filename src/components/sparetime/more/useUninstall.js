@@ -1,23 +1,23 @@
 import { useState } from "react";
 import { hasSavedData } from "@/lib/saved-data";
 
-/** Asks before uninstalling. `confirm` holds StoreConfirm's props while the question is open. */
+/** Asks before deleting an app. What was saved in it always stays. `confirm` holds StoreConfirm's props while the question is open. */
 export function useUninstall(program, onUninstall) {
   const [question, setQuestion] = useState(null);
 
   const ask = () =>
     setQuestion(
       hasSavedData(program.id)
-        ? `Uninstall ${program.name}? What you saved in it stays on this device and comes back if you add it again.`
-        : `Uninstall ${program.name}? You can add it again at any time.`,
+        ? `Delete ${program.name}? What you saved in it stays on this device, and it’ll be there if you download it again.`
+        : `Delete ${program.name}? You can download it again whenever you like.`,
     );
   const close = () => setQuestion(null);
 
   const confirm = question
     ? {
-        label: `Uninstall ${program.name}`,
+        label: `Delete ${program.name}`,
         question,
-        action: "Uninstall",
+        action: "Delete",
         onConfirm: () => {
           close();
           onUninstall(program);
@@ -25,7 +25,7 @@ export function useUninstall(program, onUninstall) {
         onCancel: () => {
           close();
           // The button comes back once the question closes.
-          requestAnimationFrame(() => document.getElementById(`uninstall-${program.id}`)?.focus());
+          requestAnimationFrame(() => document.getElementById(`delete-${program.id}`)?.focus());
         },
       }
     : null;

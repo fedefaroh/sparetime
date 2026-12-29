@@ -8,8 +8,8 @@ export default function StoreGoesWith({ program, onShow }) {
     .map(([id, reason]) => ({ ...findAppStoreProgram(id), reason }));
   if (!others.length) return null;
   return (
-    <section aria-labelledby="store-app-with" className="space-y-1">
-      <h4 id="store-app-with" className="st-title">Goes well with</h4>
+    <section aria-labelledby="store-app-with" className="space-y-3">
+      <h4 id="store-app-with" className="font-display text-[1.375rem] leading-tight">Goes well with</h4>
       <ul className="-mx-2">
         {others.map(({ id, name, cover, reason }) => (
           <li key={id}>

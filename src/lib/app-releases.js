@@ -130,17 +130,7 @@ export function appRelease(id) {
   return { saves, releases, latest: releases[0] };
 }
 
-/** The most recently released apps, newest first; brand new apps lead within a day. */
-export function latestReleases(programs, count) {
-  return programs
-    .map((program) => ({ program, latest: program.latest, isNew: program.releases.length === 1 }))
-    .sort((a, b) => b.latest.date.localeCompare(a.latest.date) || Number(b.isNew) - Number(a.isNew))
-    .slice(0, count);
-}
-
 // A fixed locale and time zone, so the server and the browser write the same day.
 const format = (options) => new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" });
 const LONG = format({ year: "numeric", month: "long", day: "numeric" });
-const SHORT = format({ month: "short", day: "numeric" });
 export const releaseDate = (date) => LONG.format(new Date(`${date}T00:00:00Z`));
-export const shortReleaseDate = (date) => SHORT.format(new Date(`${date}T00:00:00Z`));

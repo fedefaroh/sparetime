@@ -1,20 +1,23 @@
 import { CATEGORIES } from "@/lib/machine";
 
-/** The App Store's one row of controls: search, the categories, and the person's own apps. */
-export default function StoreBar({ query, sections, category, yours, count, onQuery, onCategory, onYours }) {
-  const chip = (key, label, on, press) => (
-    <button key={key} type="button" aria-pressed={on} onClick={press} className={`st-hand st-button ${on ? "st-on" : ""}`}>
-      {label}
-    </button>
+/** The App Store's one line of controls: the kinds of app, the person's own, and search. */
+export default function StoreBar({ query, sections, category, yours, onQuery, onCategory, onYours }) {
+  const tab = (key, label, on, press) => (
+    <button key={key} type="button" aria-pressed={on} onClick={press} className="st-hand st-store-tab">{label}</button>
   );
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="st-store-bar">
+      <div role="group" aria-label="Show" className="st-store-tabs">
+        {tab("all", "All", !yours && !category, () => onCategory(null))}
+        {sections.map((id) => tab(id, CATEGORIES[id].label, !yours && category === id, () => onCategory(id)))}
+        {tab("yours", "Yours", yours, onYours)}
+      </div>
       <input
         type="search"
         value={query}
         maxLength={60}
         aria-label="Search apps"
-        placeholder="Search apps"
+        placeholder="Search"
         autoComplete="off"
         onChange={(event) => onQuery(event.target.value)}
         onKeyDown={(event) => {
@@ -23,13 +26,8 @@ export default function StoreBar({ query, sections, category, yours, count, onQu
           event.stopPropagation();
           onQuery("");
         }}
-        className="block min-h-[var(--st-touch)] min-w-0 flex-1 basis-[14rem] cursor-text rounded-[var(--st-radius)] border border-[var(--st-border-strong)] bg-[var(--st-field)] px-3 text-base text-[var(--st-ink)] [&::-webkit-search-cancel-button]:grayscale"
+        className="st-store-search cursor-text [&::-webkit-search-cancel-button]:grayscale"
       />
-      <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
-        {chip("all", "All", !yours && !category, () => onCategory(null))}
-        {sections.map((id) => chip(id, CATEGORIES[id].label, !yours && category === id, () => onCategory(id)))}
-        {chip("yours", `Yours (${count})`, yours, onYours)}
-      </div>
     </div>
   );
 }

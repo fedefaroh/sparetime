@@ -75,7 +75,7 @@ test("a failed or blocked deletion is reported, never assumed", () => {
   assert.equal(deleteSavedData("dice"), false);
 });
 
-test("uninstalling asks first and never deletes; deleting is its own question", () => {
+test("deleting an app asks first and keeps what was saved; deleting that is its own question", () => {
   const store = read("src/components/sparetime/programs/MoreProgramsProgram.jsx");
   const remove = store.slice(store.indexOf("const remove ="), store.indexOf("const erase ="));
   assert.ok(remove.includes("uninstall(program.id)") && !remove.includes("deleteSavedData"));
