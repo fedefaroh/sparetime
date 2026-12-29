@@ -49,7 +49,7 @@ export const KINDS = {
 };
 const SAYS = {
   see: ["Over there!", "Somebody’s here!"], what: ["Who’s that?", "Did you hear something?"], lost: ["Where’d they go?", "I’ve lost them.", "Can anybody see them?"],
-  down: ["They got one of us!", "Man down!", "Somebody’s hit!", "Keep your heads down!"], load: ["Reloading!", "Cover me!"], rush: ["I’m going in!"], round: ["I’ll go round the back."], lamp: ["Get some light on them!"], out: ["Who shot the lamp?"], pull: ["I’m at the switch!", "Pulling it!", "Lights out!"], pump: ["I’m at the pump!", "Shutting it off!"], start: ["That’s the pump!", "They’ve started the pump!"],
+  down: ["They got one of us!", "Man down!", "Somebody’s hit!", "Keep your heads down!"], load: ["Reloading!", "Cover me!"], rush: ["I’m going in!"], round: ["I’ll go round the back."], lamp: ["Get some light on them!"], out: ["Who shot the lamp?"], pull: ["I’m at the switch!", "Pulling it!", "Lights out!"], pump: ["I’m at the pump!", "Shutting it off!"], start: ["That’s the pump!", "They’ve started the pump!"], key: ["Somebody’s in the rooms!", "Check the rooms!"],
 };
 
 /** How far along a ray the first box is, and which way it faces: { t, box, nx, ny, nz }, or null. */
@@ -202,11 +202,16 @@ function hang(w) {
 function shove(w, who, near, loud) {
   w.place.doors?.forEach((d, i) => {
     const one = w.doors[i], [across, along] = d.along === "x" ? [who.z - d.z, who.x - d.x] : [who.x - d.x, who.z - d.z];
-    if (one.open || abs(across) > near || abs(along) > d.wide / 2 + 0.05) return;
+    if (one.open || (w.search && !w.search.open && d.x === w.job.lock.x && d.z === w.job.lock.z) || abs(across) > near || abs(along) > d.wide / 2 + 0.05) return;
     one.open = true; one.way = across > 0 ? 1 : -1; one.at = w.time; d.box.open = true;
     w.events.push({ type: "door", x: d.x, z: d.z, loud });
     if (who === w) hear(w, d.x, d.z, loud ? 14 : 4, false);
   });
+}
+/** Which room the key's in, and the three the book gives, with at least one along each corridor. */
+function hidden(rooms, random) {
+  const any = (list) => list[Math.floor(random() * list.length)], room = any(rooms), across = any(rooms.filter((r) => r.x * room.x < 0)), third = any(rooms.filter((r) => r !== room && r !== across));
+  return { room: room.number, maybe: [room, across, third].map((r) => r.number).sort((a, b) => a - b), read: false, seen: [], got: false, open: false, bare: null, bareAt: -9 };
 }
 /** The places there are, by name. */
 export const MAPS = { street: STREET, orchard: ORCHARD, hotel: HOTEL, airfield: AIRFIELD, forest: FOREST, mast: HILL };
@@ -218,7 +223,7 @@ export function createNight({ random = Math.random, hard = "fair", place: id = "
   return {
     place, before, doors: (place.doors ?? []).map(() => ({ open: false, way: 1, at: -9 })),
     hard: { ...HARD[hard], ...(wits?.hit && { hit: wits.hit, aim: wits.aim }) }, morning: false, power: 0,
-    job, wits, fuse: job?.fuses ? { ...job.fuses[random() < 0.5 ? 0 : 1], got: false } : null, pump: job?.pump ? { ...job.pump, long: job.pump.long[hard], most: job.pump.most[hard], on: false, started: false, full: 0, stage: 0, beat: 0 } : null, bottles: BOTTLES, thrown: [], flares: [], flareAt: 0, hush: 0, out: 0, wave: [], behind: null,
+    job, wits, fuse: job?.fuses ? { ...job.fuses[random() < 0.5 ? 0 : 1], got: false } : null, pump: job?.pump ? { ...job.pump, long: job.pump.long[hard], most: job.pump.most[hard], on: false, started: false, full: 0, stage: 0, beat: 0 } : null, search: job?.rooms ? hidden(job.rooms, random) : null, bottles: BOTTLES, thrown: [], flares: [], flareAt: 0, hush: 0, out: 0, wave: [], behind: null,
     random, time: 0, state: "play", from: 0,
     x: START.x, z: START.z, yaw: START.yaw, pitch: 0, vx: 0, vz: 0, y: 0, vy: 0, ground: true, air: 0, hop: 0, tall: EYE.stand, eye: EYE.stand, crouch: false, lean: 0, side: 0, aim: 0, run: 0, stride: 0,
     hp: 100, hurtAt: -9, hits: [], torch: false,
@@ -352,6 +357,7 @@ function tricks(w, i, dt) {
     }
   }
   if (w.pump) { pumping(w, i, dt); return; }
+  if (w.search) { searching(w, i, dt); return; }
   // The lights are on, and everybody left is coming to see who did it.
   if (!w.power || w.back) return;
   while (w.wave[0]?.at <= w.time) {
@@ -361,6 +367,31 @@ function tricks(w, i, dt) {
   for (const e of w.crew) if (!e.dead && (e.state !== "fight" || e.lost > 3.5)) Object.assign(e, { state: "fight", last: [w.x + (w.random() - 0.5) * 4, w.z + (w.random() - 0.5) * 4], lost: 0 }, e.way.length ? {} : { spot: null, aim: 0, shots: 0 });
   while (w.out < w.job.back.length - 1 && w.z > w.job.back[w.out + 1].z + 1) { w.out++; w.events.push({ type: "reached" }); }
   if (w.z > w.job.home && w.state === "play") { w.back = w.time; w.state = "done"; w.events.push({ type: "dawn" }); for (const e of w.crew) if (!e.dead) e.state = "gone"; }
+}
+/** The key: the book that says where it might be, the wardrobes, whoever comes looking once you've got it, the lock, and the switch behind it. */
+function searching(w, i, dt) {
+  const s = w.search, { rooms, book, lock, ways } = w.job, by = (at, far) => hypot(at.x - w.x, at.z - w.z) < far, room = rooms.find((r) => by(r, 1.35));
+  s.byBook = !s.read && !s.got && by(book, 1.5);
+  s.byRoom = room && !s.seen.includes(room.number) ? room : null;
+  s.byKey = !s.got && room?.number === s.room && s.seen.includes(s.room);
+  s.byLock = !s.open && by(lock, 1.5);
+  if (i.take && s.byBook) { s.read = true; i.take = false; w.events.push({ type: "page" }); }
+  else if (i.take && s.byKey) {
+    s.got = true; i.take = false; w.bottles = BOTTLES; w.events.push({ type: "key" });
+    w.wave = [...w.job.hunt, ...(w.wits.watch > 1 ? w.job.huntHard : [])].slice(0, w.wits.watch ? 9 : 2).map(([at, kind, way]) => ({ at: w.time + at, kind, way, to: [room.x, room.z] })).sort((a, b) => a.at - b.at);
+  }
+  const does = s.byRoom ? 0.9 : s.byLock && s.got ? 1.3 : s.open && w.atSwitch && !w.busy ? 1.2 : 0;
+  if (!does || !i.use) w.use = max(0, w.use - dt * 2);
+  else if ((w.use += dt / does) >= 1) {
+    w.use = 0;
+    if (s.byRoom) { s.seen.push(room.number); w.events.push({ type: "wardrobe" }); hear(w, w.x, w.z, 5, false); if (room.number !== s.room) { s.bare = room.number; s.bareAt = w.time; } }
+    else if (s.byLock) { s.open = true; w.events.push({ type: "unlock" }); w.crew.push(...w.job.inside.filter((e) => (e.from ?? 0) <= w.wits.watch).map(person)); }
+    else { w.back = w.time; w.state = "done"; w.events.push({ type: "power" }); for (const e of w.crew) if (!e.dead) e.state = "gone"; return; }
+  }
+  while (w.wave[0]?.at <= w.time) { // they don't know where you are, only which room it came from
+    const one = w.wave.shift(), [x, z] = [0, 1, 2, 3].map((k) => ways[(one.way + k) % ways.length]).find(([a, b]) => hypot(a - w.x, b - w.z) > 12 && !clear(a, 1.5, b, w.x, w.eye, w.z)) ?? ways[one.way];
+    const e = { ...person({ kind: one.kind, x, z, part: 0 }), state: "look", last: one.to, wait: 0.2 + w.random() * 0.4 }; w.crew.push(e); if (!s.told) { s.told = true; say(w, e, "key", 0); } w.events.push({ type: "come", x, z });
+  }
 }
 const comers = (w) => [...w.job.come, ...(w.wits.watch > 1 ? w.job.comeHard : [])].filter((_, n) => w.wits.watch || n % 5 !== 2 && n % 5 !== 4).map(([at, kind, way, after]) => ({ at, kind, way, after })).sort((a, b) => a.at - b.at);
 const SHUT = 2.4; // seconds they need at it
@@ -572,7 +603,7 @@ export function step(w, i, dt) {
       w.use = 0; w.power = w.time; w.woken = [true, true, true]; w.events.push({ type: "power" });
       w.wave = [...w.job.last, ...(w.wits.watch > 1 ? w.job.lastHard : [])].filter((_, n) => w.wits.watch || n % 2 === 0).map(([at, kind, way]) => ({ at: w.time + at, kind, way })).sort((a, b) => a.at - b.at);
     }
-  } else if (!w.job && w.atSwitch && i.use && !w.busy) { w.use += dt / 1.2; if (w.use >= 1) { w.back = w.time; w.state = "done"; w.events.push({ type: "power" }); for (const e of w.crew) if (!e.dead) e.state = "gone"; } } else if (!w.pump) w.use = max(0, w.use - dt * 2);
+  } else if (!w.job && w.atSwitch && i.use && !w.busy) { w.use += dt / 1.2; if (w.use >= 1) { w.back = w.time; w.state = "done"; w.events.push({ type: "power" }); for (const e of w.crew) if (!e.dead) e.state = "gone"; } } else if (!w.pump && !w.search) w.use = max(0, w.use - dt * 2);
 }
 /** Where there are no lamps, a torch shows you up to all of them as soon as it's on you. */
 function caught(w, e, x, y, z) {

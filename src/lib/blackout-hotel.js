@@ -97,12 +97,25 @@ export const CREW = [
   { kind: "rush", x: -4.6, z: -58.4, to: [1, -58.4], part: 2 },
   { kind: "steady", x: 8.4, z: -57.6, part: 2 },
   { kind: "round", x: 9, z: -65.3, to: [-6, -65.3], part: 2 },
-  { kind: "steady", x: 3.8, z: -75.6, part: 2 },
 ];
 /** Guns lying about: one behind the bar, one on the bed in number seven. */
 export const LOOSE = [{ kind: "shotgun", x: -18, y: 1.17, z: -22.4 }, { kind: "smg", x: 18.4, y: 0.7, z: -48.2 }];
 /** Places to start again from, once you've got that far. */
 export const STARTS = [START, { x: -14.4, z: -28.4, yaw: 0 }, { x: -11.9, z: -39.4, yaw: 0 }, { x: -11.2, z: -60.4, yaw: 0 }];
+
+/**
+ * What there is to do here: the boiler room's locked, and the porter's key is hanging in a wardrobe in one of the rooms. The book on the desk says which
+ * three it could be. `rooms` is where you stand to look in each, `lock` the door it opens, `inside` whoever's been shut in behind it, and `hunt` who comes
+ * to see what the noise was once you've got it: [seconds after, kind, way in].
+ */
+const JOB = {
+  rooms: ROOMS.map(({ s, z, number }) => ({ number, x: s * 14.85, z: z - 6.7 })),
+  book: { x: -7.4, z: -24.8 }, lock: { x: 4.6, z: FAR },
+  inside: [{ kind: "steady", x: 3.8, z: -75.6, part: 2 }, { kind: "rush", x: 0.8, z: -76.4, part: 2, from: 1 }],
+  more: [{ kind: "steady", x: 16.4, z: -35.2, part: 1, from: 1 }, { kind: "steady", x: -16.8, z: -59.6, part: 1, from: 1 }, { kind: "round", x: 16.8, z: -59.4, part: 1, from: 2 }],
+  ways: [[0, -12.4], [-16.8, -16], [16.8, -20.4], [7.8, -58.2]],
+  hunt: [[2, "steady", 0], [3.5, "rush", 3], [6, "steady", 1], [11, "round", 2]], huntHard: [[4, "lamp", 0], [9, "rush", 1]],
+};
 
 /** Everything the rules, the picture and the words need to know about being here. */
 export const HOTEL = {
@@ -110,7 +123,7 @@ export const HOTEL = {
   parts: [99, -28.5, -51], clearOf: 7,
   grid: { x: -21, z: -79, wide: 42, deep: 80 }, inside: (x, z) => Math.abs(x) <= SIDE - 0.3 && z <= -0.3 && z >= BACK, most: 14000, sky: 0.05,
   unlit: true, flank: { x: 19, z: -3 }, see: "There! In the hall!", floor: (x, z) => (z > FRONT ? "stone" : Math.abs(x) < OUT && z < SWING ? "stone" : "carpet"),
-  rise: { x: 0, y: 5, z: 9, yaw: 0, cut: 1.5 }, // it's over in the boiler room, so you see it from the gates
+  job: JOB, rise: { x: 0, y: 5, z: 9, yaw: 0, cut: 1.5 }, // it's over in the boiler room, so you see it from the gates
   words: {
     go: "Get through the hotel to the boiler room. Walk into a door to open it.", near: "The switch is in the boiler room, on the back wall.", nearAt: -52,
     safe: "the last safe spot you got to", waits: "Nobody’s checking out.", title: "The hotel has its lights back", text: "Forty windows, and every one of them lit.",
