@@ -22,7 +22,25 @@ export function buildOrchard(scene) {
   const wheel = new T.Group(); wheel.position.set(-1.12, 1.35, -107); const w = new Batch();
   for (let i = 0; i < 18; i++) { const a = i * PI / 9, c = (i + 1) * PI / 9; w.rod([0, cos(a) * 1.05, sin(a) * 1.05], [0, cos(c) * 1.05, sin(c) * 1.05], 0.1, 0.62, { seg: 6 }); } for (let i = 0; i < 6; i++) { const a = i * PI / 3; w.rod([0, 0, 0], [0, cos(a) * 1.0, sin(a) * 1.0], 0.05, 0.42, { seg: 5 }); } w.rod([-0.3, 0, 0], [0.16, 0, 0], 0.14, 0.75, { seg: 8 });
   wheel.add(w.mesh(surfaced())); scene.add(wheel);
+  // The pressure, on a dial you can read from anywhere in the house, and the light there is under the trees that the pump has lit.
+  const dial = new Batch(), needle = new T.Group(), DIAL = [-0.35, 2.85, HOUSE.back + 0.36]; dial.rod(DIAL, [DIAL[0], DIAL[1], DIAL[2] + 0.1], 0.62, 0.3, { seg: 20 }); dial.rod([DIAL[0], DIAL[1], DIAL[2] + 0.1], [DIAL[0], DIAL[1], DIAL[2] + 0.12], 0.54, 1, { seg: 20 });
+  for (let i = 0; i <= 8; i++) { const a = -2.2 + i * 0.55; dial.mid(DIAL[0] + sin(a) * 0.45, DIAL[1] + cos(a) * 0.45, DIAL[2] + 0.125, i % 2 ? 0.02 : 0.035, i % 2 ? 0.07 : 0.12, 0.01, 0.04, 0, 0, 0, -a); } scene.add(dial.mesh(surfaced(), { cast: false }));
+  { const n = new T.Mesh(new T.BoxGeometry(0.05, 0.42, 0.02).translate(0, 0.17, 0), new T.MeshBasicMaterial({ color: grey(0.02) })); needle.add(n); needle.position.set(DIAL[0], DIAL[1], DIAL[2] + 0.14); scene.add(needle); }
+  const under = [[0, -86, 1], [-13, -80, 1], [13, -80, 1], [0, -62, 2]].map(([x, z, n]) => { const light = new T.PointLight(0xffffff, 0, 26, 1); light.position.set(x, 3.4, z); scene.add(light); return { light, n }; });
+  let spin = 0, quick = 0, shownStage = 0, sinceStage = 0;
   return {
+    /** The pump, while it's what you're there for. */
+    tick(w, dt, calm) {
+      const p = w.pump; if (!p) return;
+      if (p.stage !== shownStage) { shownStage = p.stage; sinceStage = 0; } sinceStage += dt;
+      quick += ((p.on || w.back ? 2 + p.full * 4 : w.atPump ? w.use * 1.2 : 0) - quick) * (1 - Math.exp(-dt * (p.on ? 1.2 : 0.7))); spin -= quick * dt * (calm ? 0.12 : 1); wheel.rotation.x = spin;
+      needle.rotation.z = 2.2 - p.full * 4.4 + (p.on && !calm ? sin(w.time * 23) * 0.025 : 0);
+      if (!p.stage) { for (const { light } of under) light.intensity = 0; return; }
+      const edge = w.place.litTo(p.stage), was = w.place.litTo(p.stage - 1), run = calm ? 1 : min(1, sinceStage / 1.1), far = was + (edge - was) * run, on = (z) => (z < far ? 1 : 0), since = w.back ? w.time - w.back : 0;
+      strung.bulbs.forEach(({ m, z }) => { if (!w.back) m.material.color.setScalar(max(0.17, on(z))); else if (on(z)) m.material.color.setScalar(1); }); strung.glow.visible = true;
+      { const { position, color } = strung.glow.geometry.attributes; for (let i = 0; i < position.count; i++) { const v = on(position.getZ(i)) * 0.95; if (v || !w.back) color.setXYZ(i, v, v, v); } color.needsUpdate = since < 7; }
+      for (const { light, n } of under) light.intensity = p.stage >= n ? 9 * (p.stage > n ? 1 : run) * max(0, 1 - since / 2.5) : 0;
+    },
     ...sky(scene), lever,
     moon: { from: [30, 46, -14], at: [0, 0, -56], reach: 62, far: 150 }, fog: [0.018, 22, 118],
     /** The power coming back: the pump first, then a lamp at a time all the way down to the gate. */

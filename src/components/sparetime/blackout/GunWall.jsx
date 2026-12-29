@@ -97,7 +97,7 @@ export default function GunWall({ kit, place, go, back = "Back", onKit, onGo, on
         </div>
       </div>
       <Cabinet className="st-dark-bar st-shed-bar">
-        <div className="st-dark-bar-ways"><Fuse label={back} onClick={onBack} />{onTry ? <Fuse label={tall || short ? "Try them" : "Try them out"} onClick={onTry} /> : null}</div>
+        <div className="st-dark-bar-ways"><Fuse label={back} onClick={onBack} />{onTry ? <Fuse label="Practice" onClick={onTry} /> : null}</div>
         <div className="st-shed-fits">
           <FuseRow label={`Fitted to the ${GUNS[kind].name.toLowerCase()}`} quiet={short} options={fitsFor(kind)} value={fit} onChange={(id) => onKit(kit.map((one, i) => (i === side ? { ...one, fit: id } : one)))} />
         </div>

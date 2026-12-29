@@ -42,6 +42,7 @@ const wordsOf = (w, lesson, touching) => ({
   dark: Boolean(w.morning && !w.power && !w.back),
   near: nearOf(w, touching),
   pulling: Boolean(w.pulling),
+  stalled: Boolean(w.pump?.started && !w.pump.on && !w.back),
   light: lightOf(w),
   about: aboutOf(w),
   said: saidOf(w),
@@ -195,7 +196,7 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
       before = now;
       const doing = read(w, dt);
       if (w.state === "done") { // it's out of your hands: you turn to look
-        Object.assign(doing, { mx: 0, my: 0, fire: 0, dyaw: angle((w.job ? 0 : Math.PI) - w.yaw) * dt * 2.2, dpitch: (0.06 - w.pitch) * dt * 2.2 });
+        Object.assign(doing, { mx: 0, my: 0, fire: 0, dyaw: angle((w.fuse ? 0 : Math.PI) - w.yaw) * dt * 2.2, dpitch: (0.06 - w.pitch) * dt * 2.2 });
       }
       owed += dt;
       const steps = Math.min(6, Math.floor(owed * RATE + 1e-6));
@@ -284,7 +285,7 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
     done: mode === "everybody" ? [{ label: "Go again", onClick: afresh }, guns, valley, home] : [valley, { label: mode !== "night" ? "Another night" : "Play it again", onClick: afresh }, guns, home],
   };
   const { title, text } = shown === "play" ? {} : stoppedWords(night.current, shown);
-  const urgent = words.dark || words.pulling;
+  const urgent = words.dark || words.pulling || words.stalled;
   return (
     <div className="st-blackout-game" data-touch={touching ? "true" : undefined} data-stopped={playing ? undefined : "true"}>
       <div ref={fieldRef} tabIndex={0} role="group" aria-label={`${first.place.name.replace("the", "The")} at night, seen through your own eyes`} {...hands.turnProps} className={`st-blackout-field ${playing && !touching && hands.grip !== "loose" ? "st-blackout-on" : ""}`}>
@@ -335,7 +336,7 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
         <Controls all={all} mode={mode} over onSet={onSet} onBack={() => setPage(null)} />
       ) : page === "guns" ? (
         <div className="st-blackout-wall">
-          {first.yard ? <GunWall kit={all.kit} go="Try them" back="Leave the yard" onKit={(kit) => onSet({ kit })} onGo={carryOut} onBack={() => onFront(false)} /> : <GunWall kit={all.kit} go={shown === "down" && !first.all ? "Get up" : "Start again"} onKit={(kit) => onSet({ kit })} onGo={() => { setPage(null); if (shown === "down" && !first.all) getUp(all.kit); else afresh(); }} onBack={() => setPage(null)} />}
+          {first.yard ? <GunWall kit={all.kit} go="Practice" back="Leave the yard" onKit={(kit) => onSet({ kit })} onGo={carryOut} onBack={() => onFront(false)} /> : <GunWall kit={all.kit} go={shown === "down" && !first.all ? "Get up" : "Start again"} onKit={(kit) => onSet({ kit })} onGo={() => { setPage(null); if (shown === "down" && !first.all) getUp(all.kit); else afresh(); }} onBack={() => setPage(null)} />}
         </div>
       ) : (
         <FuseBoard title={title} over actions={actions[shown]}>

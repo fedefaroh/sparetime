@@ -158,8 +158,18 @@ export function blackoutSound(e, w) {
   else if (e.type === "cut") { // everything goes off at once
     click(now, 0.5, 700);
     tone(now, 1.1, 100, 34, 0.5, 0, "triangle");
-  } else if (e.type === "hands") for (let i = 0; i < 6; i += 1) click(now + i * 0.5, 0.26, 1100 + (i % 2) * 300, side(0, -77.5)); // somebody at the switch
-  else if (e.type === "power") { // the lever, the hum, and the windows one by one
+  } else if (e.type === "hands") for (let i = 0; i < 6; i += 1) click(now + i * 0.5, 0.26, 1100 + (i % 2) * 300, side(e.x, e.z)); // somebody at the switch, or the pump
+  else if (e.type === "pump") { // it turns over, coughs, and catches
+    for (const [when, level] of [[0, 0.3], [0.34, 0.4], [0.62, 0.5]]) { noise(now + when, 0.16, 700, level); tone(now + when, 0.14, 92, 50, level); }
+  } else if (e.type === "beat") tone(now, 0.13, 74, 46, 0.34 / (1 + Math.hypot(e.x - w.x, e.z - w.z) / 12), side(e.x, e.z));
+  else if (e.type === "stretch" || e.type === "ready") { // a breaker going over, and the next lot of lamps
+    click(now, 0.4, 900);
+    for (let i = 0; i < 4; i += 1) click(now + 0.12 + i * 0.09, 0.14, 1500 - i * 60);
+    if (e.type === "ready") tone(now + 0.2, 1.2, 392, 390, 0.12);
+  } else if (e.type === "stall") {
+    click(now, 0.4, 700);
+    for (const [when, level] of [[0.1, 0.4], [0.5, 0.28], [1.05, 0.18]]) tone(now + when, 0.2, 70, 38, level, side(e.x, e.z));
+  } else if (e.type === "power") { // the lever, the hum, and the windows one by one
     tone(now, 0.09, 120, 60, 0.9);
     click(now, 0.5, 900);
     for (let i = 0; i < 9; i += 1) click(now + 0.6 + i * 0.32, 0.16, 1200 - i * 40);
