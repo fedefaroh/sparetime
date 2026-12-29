@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef } from "react";
+import { RoomScale } from "@/components/sparetime/room/RoomScale";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { useSize } from "@/hooks/use-size";
 import { useGameLoop } from "@/hooks/useGameLoop";
@@ -20,13 +21,14 @@ const EVERY = 2; // sixtieths of a second between one picture and the next, whic
 export default function Picture({ car, road = null, at = null, time, weather, still = false, className = "st-night-parked" }) {
   const { reduceMotion: calm } = useSparetime();
   const reduceMotion = calm || still; // a photograph keeps still for everybody
+  const roomScale = useContext(RoomScale); // in a room its pixels are the room's
   const boxRef = useRef(null);
   const canvasRef = useRef(null);
   const tick = useRef(0);
   const drawn = useRef(0);
   const size = useSize(boxRef);
-  const scale = size ? size.width > 800 ? Math.max(2, Math.round(size.width / WIDEST)) : Math.max(1, Math.min(Math.max(Math.round(size.width / ACROSS), Math.round(size.height / 150)), Math.max(2, Math.round(Math.sqrt(size.width * size.height) / ACROSS)))) : 1;
-  const [width, height] = size ? [Math.max(120, Math.ceil(size.width / scale)), Math.max(70, Math.ceil(size.height / scale))] : [320, 130];
+  const scale = roomScale ?? (size ? size.width > 800 ? Math.max(2, Math.round(size.width / WIDEST)) : Math.max(1, Math.min(Math.max(Math.round(size.width / ACROSS), Math.round(size.height / 150)), Math.max(2, Math.round(Math.sqrt(size.width * size.height) / ACROSS)))) : 1);
+  const [width, height] = size ? [Math.max(roomScale ? 1 : 120, Math.ceil(size.width / scale)), Math.max(roomScale ? 1 : 70, Math.ceil(size.height / scale))] : [320, 130];
   const picture = useMemo(() => new Light(width, height), [width, height]);
   const air = useMemo(() => airOf(time, weather), [time, weather]);
   const scene = useMemo(() => (road ? sceneOf(road, car, at ?? findRoad(road).view, air) : null), [road, car, at, air]);

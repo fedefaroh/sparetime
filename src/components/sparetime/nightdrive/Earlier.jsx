@@ -18,7 +18,7 @@ export default function Earlier({ name, versions, picture, onChoose }) {
       <ul className="grid gap-2">
         {versions.map((version) => (
           <li key={version.at}>
-            <button type="button" onClick={() => onChoose(version)} className="st-hand flex w-full items-center gap-3 rounded-[var(--st-radius-lg)] border border-[var(--st-border-strong)] bg-[var(--st-surface)] p-1.5 pr-3 text-left hover:bg-[var(--st-hover)]">
+            <button type="button" onClick={() => onChoose(version)} className="st-hand st-night-card flex w-full items-center gap-3 rounded-[var(--st-radius-lg)] border border-[var(--st-border-strong)] bg-[var(--st-surface)] p-1.5 pr-3 text-left hover:bg-[var(--st-hover)]">
               <span className="w-24 shrink-0">{picture(version.plan)}</span>
               <span className="min-w-0 text-sm">
                 <span className="block font-semibold">Go back to this</span>
