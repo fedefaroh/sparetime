@@ -102,7 +102,7 @@ test("Until Morning: with nobody at the switch it's lost, and left alone it's si
 
 test("what's saved survives, and damage never does harm", () => {
   const fresh = { hard: "fair", speed: 1, lit: [], mornings: 0 };
-  for (const raw of [null, "", "{", "7", "null", "[]", '{"version":2,"mornings":9}', '{"version":1,"hard":"toString","speed":"x","lit":"street","mornings":-1}', '{"version":1,"lit":["mast","nowhere"],"mornings":1.5}']) assert.deepEqual(parseBlackout(raw), fresh, raw);
+  for (const raw of [null, "", "{", "7", "null", "[]", '{"version":2,"mornings":9}', '{"version":1,"hard":"toString","speed":"x","lit":"street","mornings":-1}', '{"version":1,"lit":["moon","nowhere"],"mornings":1.5}']) assert.deepEqual(parseBlackout(raw), fresh, raw);
   const mine = withMorning(withLights({ ...fresh, hard: "hard", speed: 1.5 }, "street"));
   assert.deepEqual(parseBlackout(blackoutText(mine)), { hard: "hard", speed: 1.5, lit: ["street"], mornings: 1 });
   assert.deepEqual(withLights(mine, "street").lit, ["street"]);
@@ -265,4 +265,29 @@ test("the forest: a torch on you gives you away, and the same one turned the oth
     return w.lit;
   };
   assert.ok(night(0) > night(Math.PI) + 0.3);
+});
+
+test("the mast: you can climb it, and its switch only works from the top", () => {
+  const w = alone(createNight({ random: seeded(6), place: "mast" }));
+  const { SWITCH: there } = MAPS.mast;
+  Object.assign(w, { x: there.x, z: there.z + 1.15 });
+  assert.ok(!run(w, 4, { use: 1 }).some(({ type }) => type === "power"), "not from underneath");
+  Object.assign(w, { x: 2.9, z: -90.4 });
+  for (const [x, z] of [[2.9, -92.2], [2.9, -97.9], [-2.9, -97.9], [-2.9, -92.1], [2.9, -92.1], [2.9, -94.2], [0, -96.8]]) {
+    for (let i = 0; i < 800 && Math.hypot(x - w.x, z - w.z) > 0.3; i += 1) {
+      w.yaw = Math.atan2(w.x - x, w.z - z);
+      step(w, { ...STILL, my: 1 }, 1 / 120);
+    }
+    assert.ok(Math.hypot(x - w.x, z - w.z) <= 0.3, `stuck on the way to ${x}, ${z}`);
+  }
+  assert.ok(Math.abs(w.y - 12) < 0.05);
+  assert.ok(run(w, 4, { use: 1 }).some(({ type }) => type === "power"));
+});
+
+test("the mast: it ends one way with somewhere still dark, and another with nowhere left", () => {
+  const others = READY.filter((id) => id !== "mast");
+  const title = (before) => stoppedWords(createNight({ random: seeded(3), place: "mast", before }), "done").title;
+  assert.match(title([]), /mast/);
+  assert.match(title(others.slice(1)), /mast/);
+  assert.match(title(others), /valley/);
 });

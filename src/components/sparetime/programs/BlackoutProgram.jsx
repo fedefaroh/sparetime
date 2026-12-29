@@ -47,7 +47,7 @@ export default function BlackoutProgram() {
           }}
         />
       ) : (
-        <Front key={page} from={page} all={all} onHard={(hard) => save({ ...latest.current, hard })} onStart={(mode, place) => setNight({ w: newNight(mode, latest.current.hard, place), mode, stopped: false })} />
+        <Front key={page} from={page} all={all} onHard={(hard) => save({ ...latest.current, hard })} onStart={(mode, place) => setNight({ w: newNight(mode, latest.current.hard, place, latest.current.lit), mode, stopped: false })} />
       )}
     </ProgramWindow>
   );

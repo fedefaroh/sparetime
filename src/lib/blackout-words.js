@@ -1,5 +1,5 @@
 // Everything Blackout writes over the picture, read off the night as it goes. No React.
-import { DARK, GUNS, held, hourOf } from "./blackout-rules.js";
+import { DARK, GUNS, MAPS, held, hourOf } from "./blackout-rules.js";
 
 /** What time it is, to the nearest five minutes gone. */
 export function clockOf(w) {
@@ -56,7 +56,10 @@ export function stoppedWords(w, shown) {
   const left = w.crew.filter((one) => !one.dead).length;
   if (shown === "down") return { title: "You’re down", text: `${left === 1 ? "One of them is" : `${left} of them are`} left. You’ll start from ${w.place.words.safe}.` };
   if (shown === "lost") return { title: "The lights stayed off", text: `They held the switch at ${clockOf(w)}, and the night went on without you.` };
-  if (shown === "done" && !w.morning) return { title: w.place.words.title, text: w.place.words.text };
+  if (shown === "done" && !w.morning) {
+    const { words, id } = w.place, every = Object.keys(MAPS).every((one) => one === id || w.before.includes(one));
+    return every && words.all ? words.all : { title: words.title, text: words.text };
+  }
   if (shown === "done") return { title: "It’s morning", text: w.outs ? `The lights went out ${times(w.outs)}, and you put them back${w.outs > 1 ? " every time" : ""}.` : "The lights never went out." };
   return { title: "Stopped", text: w.morning ? `It’s ${clockOf(w)}, and it’ll stay ${clockOf(w)} until you’re back.` : w.place.words.waits };
 }

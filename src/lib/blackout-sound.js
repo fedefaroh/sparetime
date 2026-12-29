@@ -98,8 +98,11 @@ export function blackoutSound(e, w) {
     noise(now, 0.1, 620, 0.12 + e.hard * 0.25);
     tone(now, 0.09, 90, 48, 0.12 + e.hard * 0.3);
   } else if (e.type === "step") {
-    const on = w.place.floor?.(w.x, w.z) ?? "stone";
-    if (e.loud && on === "grass") noise(now, 0.11, e.loud > 8 ? 2100 : 1700, e.loud > 8 ? 0.1 : 0.055, 0, "bandpass");
+    const on = w.place.floor?.(w.x, w.z, w.y) ?? "stone";
+    if (e.loud && on === "metal") {
+      noise(now, 0.05, 900, e.loud > 8 ? 0.16 : 0.09);
+      tone(now, 0.16, 410 + (Math.floor(w.stride) % 2) * 36, 390, e.loud > 8 ? 0.05 : 0.028, 0, "triangle"); // it rings a little
+    } else if (e.loud && on === "grass") noise(now, 0.11, e.loud > 8 ? 2100 : 1700, e.loud > 8 ? 0.1 : 0.055, 0, "bandpass");
     else if (e.loud && on === "snow") {
       noise(now, 0.09, 1150, e.loud > 8 ? 0.13 : 0.075, 0, "bandpass"); // it gives, and then it packs down
       noise(now + 0.06, 0.07, 700, e.loud > 8 ? 0.11 : 0.06, 0, "bandpass");
