@@ -15,7 +15,7 @@ const heard = (moves) => {
   const game = moves.split(" ").filter(Boolean).reduce(play, newGame());
   return chessMoment(game.positions, { check: inCheck(currentPosition(game)), over: Boolean(outcome(game)) });
 };
-const HIGH_STREET = ["dice", "step", "clock", "coin", "pay", "open", "paint", "dab", "bus", "shut", "end"];
+const HIGH_STREET = ["dice", "step", "clock", "coin", "pay", "open", "paint", "dab", "bus", "shut", "end", "gates", "clack"];
 const QUIET = { took: false, castled: false, check: false, over: false };
 
 test("Chess: each move is heard for what it is", () => {

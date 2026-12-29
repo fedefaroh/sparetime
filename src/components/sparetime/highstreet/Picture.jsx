@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { useGameLoop } from "@/hooks/useGameLoop";
-import { TAKES } from "@/hooks/useHighStreet";
-import { HIGH, WIDE, chimneys, drawPeople, drawTown, placeAt, spot } from "@/lib/high-street-draw";
+import { TAKES, TRAIN } from "@/hooks/useHighStreet";
+import { HIGH, LINED, MAP, WIDE, chimneys, drawBanner, drawMap, drawPeople, drawTown, placeAt, spot } from "@/lib/high-street-draw";
 import { dayOf, isIn, newsOf, ratesAt } from "@/lib/high-street-rules";
 import { about } from "@/lib/high-street-talk";
 import { Light } from "@/lib/night-drive-light";
@@ -30,11 +30,13 @@ function changing(p, { kind, at, old, from }, now) {
 }
 
 /** The street. `scene` is from createScene, and is looked at each time it's drawn. `idle` is a street to show when nobody's playing. */
-export default function Picture({ scene, idle, label, onPlace }) {
+export default function Picture({ scene, idle, label, onPlace, banner = false }) {
   const { reduceMotion } = useSparetime();
   const boxRef = useRef(null);
   const canvasRef = useRef(null);
+  const mapRef = useRef(null);
   const picture = useMemo(() => new Light(WIDE, HIGH), []);
+  const map = useMemo(() => new Light(...MAP), []);
   const shown = useRef({ key: "", day: null, last: 0 });
 
   const draw = useCallback(() => {
@@ -54,17 +56,21 @@ export default function Picture({ scene, idle, label, onPlace }) {
     if (key !== at.key) {
       at.key = key;
       scene.town = drawTown(street, day, sky, (id) => Boolean(scene.shut?.has(id)));
+      if (banner) drawBanner(scene.town);
     }
     picture.level.set(scene.town.level);
     const painter = scene.change ? changing(picture, scene.change, now) : null;
     drawPeople(picture, {
       people: g ? g.seats.map((seat, i) => ({ seat: i, name: seat.figure, far: scene.far[i], moving: scene.moving === i, turn: !g.over && g.turn === i, out: !isIn(seat) })) : [],
       ways: scene.ways.map((way) => ({ at: way.to, label: String(way.steps), on: scene.hot === way.to })),
-      look: scene.looking, time: reduceMotion ? 0 : now / 1000, sky, day, bus: scene.bus, calm: reduceMotion, smoke: chimneys(street), painter,
+      look: scene.looking, time: reduceMotion ? 0 : now / 1000, sky, day, bus: scene.bus, coming: scene.train ? Math.min(1, (now - scene.train) / TRAIN) : null, down: Boolean(g && !g.over && g.seats.some((seat) => seat.wait)), calm: reduceMotion, smoke: chimneys(street), painter,
       tags: scene.tags.map((tag) => ({ ...tag, age: Math.max(0, (now - tag.born) / 1000) })),
     });
     picture.show(context);
-  }, [scene, idle, picture, reduceMotion]);
+    const box = boxRef.current;
+    drawMap(map, { g: street, far: g ? scene.far : [], ways: scene.ways, hot: scene.hot, turn: g && !g.over ? g.turn : null, view: [box.scrollLeft / box.scrollWidth, box.clientWidth / box.scrollWidth], time: reduceMotion ? 0 : now / 1000 });
+    map.show(mapRef.current.getContext("2d"));
+  }, [scene, idle, picture, map, reduceMotion, banner]);
   useEffect(draw); // whatever has just been said or pressed
   useGameLoop({
     running: !reduceMotion,
@@ -77,7 +83,7 @@ export default function Picture({ scene, idle, label, onPlace }) {
     },
   });
 
-  // On a phone the street is wider than the screen, and goes along with whoever's walking.
+  // The town is wider than the screen, and goes along with whoever's walking.
   useEffect(() => {
     scene.follow = (at, smooth = true) => {
       const box = boxRef.current;
@@ -85,7 +91,7 @@ export default function Picture({ scene, idle, label, onPlace }) {
       box.scrollTo({ left: (spot(at).x / WIDE) * box.scrollWidth - box.clientWidth / 2, behavior: smooth ? "smooth" : "auto" });
     };
     const { g } = scene;
-    if (g) scene.follow(g.seats[g.turn].at, false);
+    scene.follow(g ? g.seats[g.turn].at : LINED, false);
     return () => {
       scene.follow = () => {};
     };
@@ -100,12 +106,18 @@ export default function Picture({ scene, idle, label, onPlace }) {
     const choice = scene.ways.some((way) => way.to === place);
     scene.looking = place < 0 || choice ? null : place;
     if (scene.ways.length) scene.hot = choice ? place : null;
-    canvas.classList.toggle("st-hand", choice);
+    canvas.classList.toggle("st-hand", place >= 0);
     canvas.title = about(scene.g, place);
     if (reduceMotion) draw();
   };
+  /** The map goes to wherever on it was pressed. */
+  const goTo = (event) => {
+    const [box, small] = [boxRef.current, mapRef.current.getBoundingClientRect()];
+    box.scrollTo({ left: ((event.clientX - small.left) / small.width) * box.scrollWidth - box.clientWidth / 2, behavior: reduceMotion ? "auto" : "smooth" });
+  };
   return (
-    <div ref={boxRef} className="st-street-town">
+    <>
+    <div ref={boxRef} className="st-street-town" onScroll={reduceMotion ? draw : undefined}>
       <canvas
         ref={canvasRef}
         width={WIDE}
@@ -117,5 +129,7 @@ export default function Picture({ scene, idle, label, onPlace }) {
         onPointerLeave={() => point(-1)}
       />
     </div>
+    <canvas ref={mapRef} width={MAP[0]} height={MAP[1]} title="The whole town. Press it to look there." aria-hidden="true" onClick={goTo} className="st-hand st-street-map" />
+    </>
   );
 }

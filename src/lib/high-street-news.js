@@ -12,6 +12,8 @@ export const BIG = [
   { say: "Snow, and it’s settling. You can only walk one of your dice, not both.", short: true, sky: "snow" },
   { say: "The Regal’s got a new film, and there’s a queue past the tea rooms. They both charge double.", twice: ["regal", "tea"] },
   { say: "Early closing at the school. Books and secondhand things charge double.", twice: ["books", "finch"] },
+  { say: "School’s out over the line. The toy shop, the sweet shop and the bicycles charge double.", twice: ["toys", "sweets", "bikes"] },
+  { say: "It’s the Friday dance on Station Road. Music, shoes and the tailor’s charge double.", twice: ["music", "shoes", "tailor"] },
 ];
 export const SMALL = [
   "Nothing much. One glove’s been found, a left one.",

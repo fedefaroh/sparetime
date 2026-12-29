@@ -1,14 +1,18 @@
-// The street, drawn: two rows of shopfronts with a pavement all the way round. What each shop looks like says who has it and how it's doing.
+// The town, drawn: High Street and Station Road side by side, two rows of shopfronts each, with the railway between and a pavement all the way round. What each shop looks like says who has it and how it's doing.
 import { Light } from "./night-drive-light.js";
 import { athlete, LOOKS } from "./sports-ground-athletes.js";
 import { limb, speck, mix } from "./sports-ground-people.js";
 import { cat } from "./sports-ground-oval.js";
-import { PLACES, ROUND, nextDoor, ratesAt } from "./high-street-rules.js";
+import { FAR, PLACES, ROUND, isIn, nextDoor, ratesAt } from "./high-street-rules.js";
+import { BRIDGE, LINE, ROAD_COATS, ROAD_FACES, ROAD_FRONTS, ROAD_GOODS, ROAD_OUTSIDE, boards, gates, market, notices, office, rails, signalBox, station, train } from "./high-street-road.js";
 import { wideOf, write } from "./high-street-letters.js";
-export const WIDE = 640,
+export const WIDE = 1280,
   HIGH = 330;
 const LANE = 52,
   STEP = 67,
+  OVER = 692, // where Station Road starts
+  EACH = 8, // places along each side of each street
+
   BACK = 136,
   FRONT = 282;
 const ease = (a, b, v) => {
@@ -19,6 +23,7 @@ const ease = (a, b, v) => {
 /** People who aren't at The Sports Ground, and what everybody wears here. */
 export const FACES = {
   ...LOOKS,
+  ...ROAD_FACES,
   Tomas: { skin: 0.46, hair: 0.08, style: "curls", beard: 0.1 },
   Odile: { skin: 0.72, hair: 0.06, style: "scarf", hat: 0.92 },
   Ottoline: { skin: 0.8, hair: 0.94, style: "curls", glasses: true, frame: 0.05 },
@@ -29,6 +34,7 @@ export const FACES = {
   Abel: { skin: 0.4, hair: 0.6, style: "cap", hat: 0.08, beard: 0.6 },
 };
 const COATS = {
+  ...ROAD_COATS,
   Sid: [0.92, 0.3],
   Hal: [0.5, 0.8],
   Jack: [0.16, 0.5],
@@ -84,12 +90,18 @@ export function swatch(who, w = 44, h = 28) {
   return p;
 }
 
+export const LINED = EACH + 1; // the crossing
+const HALT = ROUND - LINED; // the station
 /** Where a place is: the middle of its front, and where somebody stands. */
 export function spot(at) {
   if (at === 0) return { x: 26, y: 236, box: [2, 92, 48, 150] };
-  if (at === 9) return { x: 614, y: 236, box: [590, 164, 48, 78] };
-  const back = at < 9;
-  const x = back ? LANE + STEP * (at - 1) + 33.5 : LANE + STEP * (17 - at) + 33.5;
+  if (at === FAR) return { x: WIDE - 26, y: 236, box: [WIDE - 50, 164, 48, 78] };
+  const back = at < FAR;
+  if (at === LINED) return { x: 611, y: 149, box: [589, 56, 102, 96] };
+  if (at === HALT) return { x: 676, y: 297, box: [589, 188, 102, 112] };
+  // How far along from the left, and which side of the line.
+  const along = (back ? at : ROUND - at) - 1;
+  const x = (along < EACH ? LANE + STEP * along : OVER + STEP * (along - LINED)) + 33.5;
   return { x, y: back ? 149 : 297, box: [x - 33, back ? 42 : 188, 66, back ? 110 : 112] };
 }
 export const placeAt = (x, y) =>
@@ -103,7 +115,7 @@ export function along(far) {
     t = far - Math.floor(far);
   const a = spot(from),
     b = spot((from + 1) % ROUND);
-  const corner = { 0: [26, 149], 8: [614, 149], 9: [614, 297], 17: [26, 297] }[from];
+  const corner = { 0: [26, 149], [FAR - 1]: [WIDE - 26, 149], [FAR]: [WIDE - 26, 297], [ROUND - 1]: [26, 297] }[from];
   if (!corner) return { x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), dir: Math.sign(b.x - a.x) };
   const one = Math.hypot(corner[0] - a.x, corner[1] - a.y),
     two = Math.hypot(b.x - corner[0], b.y - corner[1]),
@@ -115,6 +127,7 @@ export function along(far) {
 
 /** What's in the window, about 30 across and 17 up from the sill. */
 export const GOODS = {
+  ...ROAD_GOODS,
   barber: (p, x, y, n) => {
     p.rect(x + 3, y - 14, 9, 12, 0.7);
     p.rect(x + 4, y - 13, 7, 10, 0.3);
@@ -260,6 +273,7 @@ const box = (p, x, y, w, h, tone) => {
   p.rect(x - w / 2, y - h * 0.5, w, 1, tone * 0.5);
 };
 const OUTSIDE = {
+  ...ROAD_OUTSIDE,
   barber: (p, x, y) => {
     p.rect(x - 3, y - 27, 6, 23, (c, r) => ((c + r) % 6 < 3 ? 0.98 : 0.12));
     p.disc(x, y - 29, 3, 0.9);
@@ -389,6 +403,7 @@ const OUTSIDE = {
 };
 /** Each front: [wall, how it's built, how high, the roof, how high that is, which side the door is]. */
 export const FRONTS = {
+  ...ROAD_FRONTS,
   barber: [0.5, "brick", 82, "flat", 6, 1],
   honey: [0.68, "beam", 78, "gable", 15, -1],
   iron: [0.34, "brick", 84, "slate", 12, 1],
@@ -732,6 +747,18 @@ function shelter(p, x, base, dark, glow) {
       q.text(x - 3, base - 70, "4", 0.04, 2);
     });
 }
+/** Strung across the line, from the cheese shop's roof to the laundry's, for the morning the street opens. */
+export function drawBanner(p) {
+  const [words, s] = ["HIGH STREET", 4];
+  const [w, h] = [wideOf(words, s) + 20, 40];
+  const x = Math.round(LINE - w / 2);
+  const sag = (c) => Math.round(8 * Math.sin((Math.PI * (c - x)) / w));
+  for (const [from, to] of [[x, x - 26], [x + w - 1, x + w + 25]]) for (const y of [6, 6 + h - 2]) limb(p, from, y, to, y + (y > 20 ? 2 : -3), 1.4, 0.12);
+  const cloth = new Light(w, h);
+  cloth.rect(0, 0, w, h, (c, r) => (c < 1 || r < 1 || c >= w - 1 || r >= h - 1 ? 0.03 : c < 4 || r < 4 || c >= w - 4 || r >= h - 4 ? 0.94 : 0.06 + (Math.sin(c / 17) + 1) * 0.02));
+  write(cloth, 10, 6, words, 0.98, s);
+  for (let r = 0; r < h; r += 1) for (let c = 0; c < w; c += 1) p.set(x + c, 4 + r + sag(x + c), cloth.level[r * w + c]);
+}
 /** Everything that stands still, for one moment of the game. `day` runs 0 to 1 from nine till nine; `shut` says which shops have closed. */
 export function drawTown(g, day, sky = "clear", shut = () => false) {
   const p = new Light(WIDE, HIGH);
@@ -743,17 +770,17 @@ export function drawTown(g, day, sky = "clear", shut = () => false) {
     dawn = Math.exp(-((day / 0.12) ** 2));
   p.rect(0, 0, WIDE, 140, (x, y) => {
     const down = Math.min(1, y / 78);
-    return mix(mix(0.66, 0.97, down) - low, mix(0.03, 0.2, down), dark) + (sky === "clear" ? dusk * down ** 2 * 0.42 * (1 - Math.abs(x - 470) / 1100) + dawn * down * 0.05 : 0);
+    return mix(mix(0.66, 0.97, down) - low, mix(0.03, 0.2, down), dark) + (sky === "clear" ? dusk * down ** 2 * 0.42 * (1 - Math.abs(x - 640) / 1100) + dawn * down * 0.05 : 0);
   });
   if (sky === "clear") {
-    for (let i = 0; i < 130; i += 1) if (dark > 0.4) p.add(speck(i, 1) * WIDE, speck(i, 2) * 62, 0.85 * (dark - 0.3) * speck(i, 3) ** 2);
+    for (let i = 0; i < 260; i += 1) if (dark > 0.4) p.add(speck(i, 1) * WIDE, speck(i, 2) * 62, 0.85 * (dark - 0.3) * speck(i, 3) ** 2);
     if (dark > 0.6) {
       p.glow(196, 19, 36, 0.3 * dark);
       p.disc(196, 19, 9, 0.98);
       p.disc(192, 16, 2, 0.8);
       p.disc(199, 22, 2.4, 0.84);
     } else {
-      const sx = 90 + day * 640,
+      const sx = 90 + day * 1300,
         sy = 40 - Math.sin(day * 4.2) * 28;
       p.glow(sx, sy, 52, 0.34);
       p.disc(sx, sy, 7, 1);
@@ -763,6 +790,10 @@ export function drawTown(g, day, sky = "clear", shut = () => false) {
       [330, 13, 4],
       [468, 24, 6],
       [560, 12, 3],
+      [760, 20, 6],
+      [902, 11, 4],
+      [1066, 23, 5],
+      [1190, 14, 4],
     ])
       for (let k = 0; k < n; k += 1) {
         const r = 6 + speck(k, cx) * 7,
@@ -781,7 +812,7 @@ export function drawTown(g, day, sky = "clear", shut = () => false) {
       b = hill(x, 1) + 14;
     return y > b ? near * (y - b < 2 ? 1.25 : 1) + (speck(x >> 1, y >> 1) - 0.5) * 0.03 : y > a ? far + (y - a < 1.5 ? 0.06 : 0) - ((x + y * 2) % 23 < 1 ? 0.04 : 0) : p.level[y * WIDE + x];
   });
-  for (let i = 0; i < 74; i += 1) {
+  for (let i = 0; i < 150; i += 1) {
     const x = speck(i, 21) * WIDE,
       y = hill(x, 1) + 15 + speck(i, 22) * 3,
       t = 5 + speck(i, 23) * 8;
@@ -794,7 +825,7 @@ export function drawTown(g, day, sky = "clear", shut = () => false) {
       near * 0.72,
     );
   } // firs along the near hill
-  for (const x of [9, 598, 619, 634, 24]) {
+  for (const x of [9, 24, 604, 672, 1238, 1251, 1270]) {
     const y = hill(x, 1) + 22 + speck(x, 1) * 12;
     p.rect(x - 4, y - 5, 9, 6, mix(0.72, 0.1, dark));
     p.shape(
@@ -811,8 +842,8 @@ export function drawTown(g, day, sky = "clear", shut = () => false) {
         q.glow(x, y - 2, 7, 0.25);
       });
   }
-  const mast = 588,
-    foot = hill(588, 4) - 4;
+  const mast = 1216,
+    foot = hill(1216, 4) - 4;
   for (const s of [-1, 1]) limb(p, mast + s * 6, foot, mast, foot - 46, 1, 0.16);
   for (let i = 1; i < 6; i += 1) p.rect(mast - 6 + i, foot - i * 8, 12 - i * 2, 1, 0.16);
   glow.push((q) => {
@@ -830,23 +861,29 @@ export function drawTown(g, day, sky = "clear", shut = () => false) {
   for (let x = 20; x < WIDE; x += 74) p.rect(x, 317, 34, 2, 0.62);
   p.rect(LANE, 184, WIDE - LANE * 2, 98, (x, y) => (y < 187 ? 0.55 : 0.12));
   for (let x = LANE; x < WIDE - LANE; x += 9) p.disc(x + 4, 190, 6, 0.2 + speck(x, 3) * 0.08); // a hedge behind the near row
+  rails(p, HIGH);
+  for (const [from, to] of [[141, 187], [288, HIGH]]) boards(p, from, to);
   PLACES.forEach((place, i) => {
     const { x } = spot(i),
-      base = i < 9 ? BACK : FRONT;
+      base = i < FAR ? BACK : FRONT;
     if (place.shop) front(p, place.id, place.short, x, base, { ...g.shops[place.id], shut: shut(place.id) }, dark, glow);
   });
   yard(p, Math.round(spot(4).x - 32), BACK, dark, glow);
-  green(p, Math.round(spot(13).x - 32), FRONT, dark, glow);
+  green(p, Math.round(spot(GREEN).x - 32), FRONT, dark, glow);
+  for (const [id, put] of [["office", office], ["notice", notices], ["market", market]]) put(p, Math.round(spot(whereIs(id)).x - 32), whereIs(id) < FAR ? BACK : FRONT, dark, glow);
+  signalBox(p, BACK, dark, glow);
+  station(p, FRONT, dark, glow);
   tower(p, 26, 222, 9 + day * 12, dark, glow);
   board(p, 26, ratesAt(g), dark, glow);
-  shelter(p, 614, 222, dark, glow);
+  shelter(p, WIDE - 26, 222, dark, glow);
+  board(p, WIDE - 26, ratesAt(g), dark, glow);
   // Next door to each other: a string of lamps across the join.
   PLACES.forEach((place, i) => {
     const after = PLACES[i + 1];
     if (!place.shop || !after?.shop || !nextDoor(g, place.id) || g.shops[after.id].owner !== g.shops[place.id].owner || shut(place.id)) return;
     const a = spot(i),
       b = spot(i + 1),
-      y = (i < 9 ? BACK : FRONT) - 60;
+      y = (i < FAR ? BACK : FRONT) - 60;
     for (let k = 0; k <= 6; k += 1) {
       const x = mix(a.x, b.x, 0.22 + k * 0.0935),
         s = y + Math.sin((k / 6) * Math.PI) * 5;
@@ -858,7 +895,7 @@ export function drawTown(g, day, sky = "clear", shut = () => false) {
       });
     }
   });
-  for (const x of [118, 252, 386, 520]) {
+  for (const x of [118, 252, 386, 520, 758, 892, 1026, 1160]) {
     p.rect(x - 1, 134, 2, 31, 0.1);
     p.rect(x - 2, 160, 4, 5, 0.1);
     p.shape(
@@ -919,9 +956,11 @@ export function drawTown(g, day, sky = "clear", shut = () => false) {
   return p;
 }
 
+const whereIs = (id) => PLACES.findIndex((place) => place.id === id);
+const GREEN = whereIs("green");
 const WALKERS = ["Ottoline", "Finlay", "Bea", "Clement", "Dot"];
 /** Whoever's about, on top of a town already drawn. `people`: [{ seat, name, far, moving, turn, out }], `ways`: [{ at, label, on }]. */
-export function drawPeople(p, { people, ways = [], look = null, time = 0, sky = "clear", day = 0, bus = null, calm = false, smoke = [], tags = [], painter = null }) {
+export function drawPeople(p, { people, ways = [], look = null, time = 0, sky = "clear", day = 0, bus = null, calm = false, smoke = [], tags = [], painter = null, coming = null, down = false }) {
   const lit = mix(1, 0.62, ease(0.42, 0.95, day));
   const all = [];
   WALKERS.forEach((name, i) => {
@@ -947,7 +986,7 @@ export function drawPeople(p, { people, ways = [], look = null, time = 0, sky = 
   // Whoever's out sits the rest of it out on the green, with the flask.
   const gone = people.filter((who) => who.out);
   gone.forEach((who, i) => {
-    const x = spot(13).x - 24 + i * 15;
+    const x = spot(GREEN).x - 24 + i * 15;
     all.push({ y: FRONT + 3, draw: () => person(p, x, FRONT + 3, 31, who.name, i & 1 ? -1 : 1, 0, 0, Math.max(0.8, lit), "front") });
   });
   const here = {};
@@ -984,6 +1023,17 @@ export function drawPeople(p, { people, ways = [], look = null, time = 0, sky = 
     });
   });
   all.sort((a, b) => a.y - b.y).forEach((one) => one.draw());
+  // The train goes over the people who aren't waiting for it, and under the footbridge.
+  if (coming !== null) {
+    const [bx, by, bw, bh] = BRIDGE;
+    const keep = Array.from({ length: bh }, (_, r) => p.level.slice((by + r) * WIDE + bx, (by + r) * WIDE + bx + bw));
+    train(p, coming, ease(0.42, 0.95, day));
+    keep.forEach((row, r) => row.forEach((v, c) => {
+      const under = Math.abs(bx + c - LINE) < 40 && !(by + r > FRONT - 88 && by + r < FRONT - 55);
+      if (!under) p.level[(by + r) * WIDE + bx + c] = v;
+    }));
+  }
+  gates(p, down || coming !== null, ease(0.42, 0.95, day));
   cat(p, 318, 301, 1, { time, turn: Math.sin(time / 5) > 0 ? 1 : -1 });
   if (!calm)
     for (const { x, y } of smoke)
@@ -1073,5 +1123,55 @@ export const chimneys = (g) =>
     if (!place.shop || g.shops[place.id].level < 3) return [];
     const [, , high, roof, up, side] = FRONTS[place.id];
     if (roof === "flat" || roof === "round") return [];
-    return [{ x: spot(i).x - 32 + (side > 0 ? 13 : 50), y: (i < 9 ? BACK : FRONT) - high - up - 6 }];
+    return [{ x: spot(i).x - 32 + (side > 0 ? 13 : 50), y: (i < FAR ? BACK : FRONT) - high - up - 6 }];
   });
+
+/** The whole town at once, small: a square for every place, in the cloth of whoever has it, and everybody on it. */
+export const MAP = [380, 46];
+const CELL = 20;
+/** A sign for each place that isn't a shop, about a dozen across. */
+const SIGNS = {
+  yard: (p, x, y) => { for (const k of [-3, 3]) limb(p, x + k, y + 6, x + k, y - 6, 1.4, 0.98); for (let i = -4; i < 6; i += 3) p.rect(x - 3, y + i, 7, 1, 0.98); },
+  crossing: (p, x, y) => { limb(p, x - 5, y - 5, x + 5, y + 5, 2.4, 0.98); limb(p, x + 5, y - 5, x - 5, y + 5, 2.4, 0.98); },
+  office: (p, x, y) => { p.disc(x - 3, y, 3.4, 0.98); p.disc(x - 3, y, 1.2, 0.2); p.rect(x, y - 0.5, 7, 2, 0.98); p.rect(x + 4, y + 1, 2, 3, 0.98); },
+  notice: (p, x, y) => { p.rect(x - 4, y - 6, 9, 12, 0.98); for (let i = 0; i < 4; i += 1) p.rect(x - 2, y - 3 + i * 2, 5 - (i & 1) * 2, 1, 0.15); },
+  market: (p, x, y) => { p.rect(x - 6, y - 5, 13, 5, (c) => ((c - x + 60) % 4 < 2 ? 0.98 : 0.1)); p.rect(x - 6, y + 4, 13, 2, 0.98); for (const k of [-6, 6]) p.rect(x + k, y, 1, 5, 0.98); },
+  station: (p, x, y) => { p.rect(x - 4, y - 6, 9, 9, 0.98); p.rect(x - 3, y - 4, 7, 3, 0.1); for (const k of [-2, 2]) { p.set(x + k, y + 1, 0); limb(p, x + k, y + 3, x + k * 2.4, y + 6, 1, 0.98); } },
+  green: (p, x, y) => { p.disc(x, y - 2, 4.6, 0.98); p.rect(x - 1, y + 2, 2, 5, 0.98); },
+};
+export const mapBox = (at) => {
+  if (at === 0) return [1, 3, 18, 40];
+  if (at === FAR) return [361, 3, 18, 40];
+  return [(at < FAR ? at : ROUND - at) * CELL + 1, at < FAR ? 3 : 25, 18, 18];
+};
+export function drawMap(p, { g, far, ways = [], hot = null, turn, view, time = 0 }) {
+  p.rect(0, 0, ...MAP, 0.1);
+  p.rect(MAP[0] / 2 - 1, 0, 2, MAP[1], (c, r) => (r % 4 < 2 ? 0.7 : 0.2));
+  PLACES.forEach((place, at) => {
+    const [x, y, w, h] = mapBox(at);
+    const { owner, level } = g?.shops[place.id] ?? {};
+    if (!place.shop) {
+      p.rect(x, y, w, h, 0.42);
+      SIGNS[place.id]?.(p, x + 9, y + 9);
+    }
+    else if (owner === null || owner === undefined) { p.rect(x, y, w, h, 0.34); p.rect(x + 1, y + 1, w - 2, h - 2, 0.16); }
+    else {
+      p.rect(x, y, w, h, (c, r) => cloth(owner, c - x, r - y, 3) * 0.86);
+      for (let i = 0; i < level; i += 1) { p.rect(x + 1 + i * 6, y + h - 5, 5, 4, 0.02); p.rect(x + 2 + i * 6, y + h - 4, 3, 2, 1); }
+    }
+    if (place.id === "clock" || place.id === "bus") { p.disc(x + 9, y + 10, 6, 0.95); if (place.id === "clock") { p.rect(x + 9, y + 6, 1, 5, 0); p.rect(x + 9, y + 10, 4, 1, 0); } else p.text(x + 8, y + 8, "4", 0); }
+  });
+  for (const way of ways) {
+    const [x, y, w, h] = mapBox(way.to), on = hot === way.to;
+    for (const [a, b, c, d] of [[x - 1, y - 1, w + 2, 2], [x - 1, y + h - 1, w + 2, 2], [x - 1, y - 1, 2, h + 2], [x + w - 1, y - 1, 2, h + 2]]) p.rect(a, b, c, d, 1);
+    p.rect(x + 2, y + 3, w - 4, 12, on ? 1 : 0.02);
+    write(p, x + (w - wideOf(String(way.steps), 1)) / 2, y + 5, String(way.steps), on ? 0.02 : 1);
+  }
+  far.forEach((where, i) => {
+    if (!Number.isFinite(where) || !isIn(g.seats[i])) return;
+    const [x, y, w, h] = mapBox(Math.round(where) % ROUND);
+    const [a, b] = [x + w / 2 + (far.length > 1 ? (i % 2) * 8 - 4 : 0), y + h - 6 - (i >> 1) * 8 - (i === turn ? Math.abs(Math.sin(time * 3)) * 2 : 0)];
+    p.disc(a, b, i === turn ? 4.4 : 3.4, 0.01); p.disc(a, b, i === turn ? 3 : 2.2, i === turn ? 1 : 0.7);
+  });
+  if (view) for (const [a, w] of [[0, view[0] * MAP[0]], [(view[0] + view[1]) * MAP[0], MAP[0]]]) p.rect(a, 0, w, MAP[1], (c, r) => p.level[r * MAP[0] + c] * 0.62);
+}

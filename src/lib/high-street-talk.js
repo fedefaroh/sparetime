@@ -3,6 +3,7 @@ import {
   DAY,
   FLOOR,
   PLACES,
+  PITCH,
   STALL,
   TOP,
   canRefuse,
@@ -11,6 +12,7 @@ import {
   clockPays,
   isIn,
   isLast,
+  gives,
   jobs,
   moneyAfter,
   newsOf,
@@ -24,6 +26,7 @@ import {
   usual,
   wouldFall,
 } from "./high-street-rules.js";
+import { NOTICES } from "./high-street-notices.js";
 import { CLOSING, KEEPERS, NOTHING_TO_SHUT, OVER_THE_COUNTER, PLACE_WORDS, TO_AN_OFFER } from "./high-street-words.js";
 
 export const cap = (words) => words[0].toUpperCase() + words.slice(1);
@@ -68,40 +71,53 @@ export function standing(g) {
 export function ratesLine(g) {
   if (!isLast(g) || g.over) return "";
   const now = ratesAt(g);
-  if (!now) return `No rates today. From ${dayName(DAY)} morning the clock takes £${ratesAt(g, DAY)}, and more as it goes on.`;
+  if (!now) return `No rates today. From ${dayName(DAY)} morning each end of town takes £${ratesAt(g, DAY)}, and more as it goes on.`;
   let hour = g.hour;
   while (ratesAt(g, hour) === now) hour += 1;
-  return `The clock takes £${now} in rates. £${ratesAt(g, hour)} from ${hourName(hour)} o’clock${hour % DAY ? "" : ` on ${dayName(hour)}`}.`;
+  return `Each end of town takes £${now} in rates. £${ratesAt(g, hour)} from ${hourName(hour)} o’clock${hour % DAY ? "" : ` on ${dayName(hour)}`}.`;
 }
 /** What's said over the radio at the top of the hour, when the rates have just changed. */
 export function ratesNews(g) {
   const now = ratesAt(g);
   if (!now || now === ratesAt(g, g.hour - 1)) return "";
-  return g.hour === DAY ? `Rates are due from today: £${now} each time you pass the clock, and £${now} more every ${ratesEvery(g) === 2 ? "two" : "three"} hours.` : `The rates are £${now} now.`;
+  return g.hour === DAY ? `Rates are due from today: £${now} each time you pass either end of town, and £${now} more every ${ratesEvery(g) === 2 ? "two" : "three"} hours.` : `The rates are £${now} now.`;
 }
+/** Whoever's just missed a turn at the crossing. */
+export const waiting = (g, i) => `${does(g, i, "waits", "wait")} for the train to go by.`;
 const clockDoes = (g, i) => {
   const gives = clockGives(g, i);
   return gives < 0 ? `takes £${-gives}` : `pays £${gives}`;
 };
-export const clockLine = (g, i) => `clock ${clockDoes(g, i)}`;
+export const clockLine = (g, i) => `each end ${clockDoes(g, i)}`;
 /** What somebody's purse says under the money, when there's something they should know. */
 export function warning(g, i) {
-  const { money, low, out } = g.seats[i];
+  const { money, low, out, wait } = g.seats[i];
   if (out !== null) return `out, ${dayName(out)}`;
-  return low && money <= 0 ? "one turn left" : "";
+  if (low && money <= 0) return "one turn left";
+  return wait ? "at the crossing" : "";
 }
 
 /** What stopping at a place would mean for whoever's turn it is. */
 export function meaning(g, way) {
   return stopping(g, way) + (wouldFall(g, moneyAfter(g, way)) ? ` That would put ${isSolo(g) ? "you" : g.seats[g.turn].name} out.` : "");
 }
+const END = { clock: "The clock", bus: "The bus stop" };
 function stopping(g, { to, passes }) {
   const place = PLACES[to];
   const pays = clockGives(g, g.turn);
   const rates = ratesAt(g);
-  const clock = !passes ? "" : rates ? ` The clock ${clockDoes(g, g.turn)}.` : ` Passes the clock, £${pays}.`;
+  const clock = !passes ? "" : rates ? ` ${END[passes]} ${clockDoes(g, g.turn)}.` : ` Passes ${END[passes].toLowerCase()}, £${pays}.`;
   if (place.id === "clock") return rates ? `${cap(clockDoes(g, g.turn))}, with the rates.` : `Pays £${pays}.`;
-  if (!place.shop) return { yard: `Do up a shop for half price.${clock}`, bus: `Get off at any shop you like.${clock}`, green: `£${STALL} from the stall.${clock}` }[place.id];
+  if (!place.shop) return {
+    yard: `Do up a shop for half price.${clock}`,
+    bus: `Get off at any shop you like.${clock}`,
+    green: `£${STALL} from the stall.${clock}`,
+    crossing: `The gates are down. You’d miss your next turn.${clock}`,
+    office: `Open any shop that’s to let, wherever it is.${clock}`,
+    notice: `Read whatever’s pinned on top.${clock}`,
+    market: `£${PITCH} for every shop you have, so £${gives(g, g.turn, "market")}.${clock}`,
+    station: `Everybody off the train goes to your best shop: £${gives(g, g.turn, "station")}.${clock}`,
+  }[place.id];
   const { owner } = g.shops[place.id];
   if (owner === null) {
     const cost = priceOf(g, place.id);
@@ -121,7 +137,12 @@ export function about(g, at) {
     return {
       clock: g && ratesAt(g) ? `The town clock. It pays you what’s in your tills, and takes £${ratesAt(g)} in rates.` : "The town clock. Passing it pays you.",
       yard: "The builder’s yard. Doing up is half price here.",
-      bus: "The bus stop. Get off at any shop.",
+      bus: "The bus stop. Passing it pays you, and from here you can get off at any shop.",
+      crossing: "The crossing. Stop here and you miss your next turn, once.",
+      office: "The letting office. Open any shop that’s to let.",
+      notice: "The noticeboard. Something’s always pinned to it.",
+      market: "The market. £4 for every shop you have.",
+      station: "The station. Everybody off the train goes to your best shop.",
       green: "The green. The stall gives you £10.",
     }[place.id];
   const { owner } = g?.shops[place.id] ?? {};
@@ -134,19 +155,24 @@ export function arrival(g) {
   const i = g.turn;
   const seat = g.seats[i];
   const place = PLACES[seat.at];
-  const { passed, rates, paid, to, stall } = g.out;
+  const { passed, rates, paid, to, stall, notice, sum } = g.out;
   const what = [];
-  if (passed) what.push(isYou(g, i) ? `You pass the clock and collect £${passed}.` : `${Who(g, i)} passes the clock and collects £${passed}.`);
+  const sent = NOTICES[notice]?.to;
+  if (sent) what.push(`The notice sends ${who(g, i)} to ${nameOf(sent)}.`);
+  const end = seat.at < indexOf("bus") ? "the clock" : "the bus stop";
+  if (passed) what.push(isYou(g, i) ? `You pass ${end} and collect £${passed}.` : `${Who(g, i)} passes ${end} and collects £${passed}.`);
   if (rates) what.push(`£${rates} goes on the rates.`);
   if (paid) what.push(`${does(g, i, "pays", "pay")} ${who(g, to)} £${paid} at ${place.name}.`);
   if (paid && seat.money < 0) what.push(`£${-seat.money} is on the slate.`);
-  if (stall) what.push(`£${stall} from the stall.`);
+  if (stall) what.push({ green: `£${stall} from the stall.`, market: `£${stall} from the market, for ${stall / PITCH === 1 ? "one shop" : `${stall / PITCH} shops`}.`, station: `The train brings ${who(g, i)} £${stall}.` }[place.id]);
+  if (place.id === "crossing") what.push(`${does(g, i, "misses", "miss")} the next turn, and only that one.`);
+  if (sum) what.push(sum > 0 ? `That’s £${sum} to ${who(g, i)}.` : `That’s £${-sum} from ${who(g, i)}.`);
   const name = isYou(g, i) ? "you’re" : `${seat.name} is`;
   if (wouldFall(g, seat.money)) what.push(seat.money <= FLOOR ? `The slate only holds £${-FLOOR}.` : `${cap(name)} out of turns to clear it.`);
   else if (isLast(g) && seat.money <= 0 && !seat.low) what.push(`One more turn like that and ${name} out.`);
   if (!place.shop) {
     const [keeper, says] = PLACE_WORDS[place.id];
-    return { keeper, says, what: what.join(" ") };
+    return { keeper, says: (place.id === "notice" && NOTICES[notice]?.say) || says, what: what.join(" ") };
   }
   const { owner } = g.shops[place.id];
   const words = KEEPERS[place.keeper];
@@ -156,13 +182,18 @@ export function arrival(g) {
 const near = (g, at) => [at - 1, at + 1].filter((k) => PLACES[k]?.shop && g.shops[PLACES[k].id].owner === g.turn).length;
 /** The jobs that can be done now, as things to press. The ones that earn their money back soonest come first. */
 export function jobActs(g) {
-  const { open, canOpen, up } = jobs(g);
+  const { open, any, canOpen, up } = jobs(g);
   const acts = [];
   const { money } = g.seats[g.turn];
   const broke = (cost) => (isLast(g) && money - cost <= 0 ? " Leaves you with nothing." : "");
   if (canOpen) {
     const doors = near(g, indexOf(open));
     acts.push({ label: `Open ${nameOf(open)}, £${priceOf(g, open)}`, small: `Charges £${usual(g, open, 0, doors)}${doors ? ", next door to yours" : ""}.${broke(priceOf(g, open))}`, value: { open } });
+  }
+  // From the letting office, the dearest first: they're the ones that are hard to land on.
+  for (const id of [...any].reverse()) {
+    const doors = near(g, indexOf(id));
+    acts.push({ label: `Open ${nameOf(id)}, £${priceOf(g, id)}`, small: `Charges £${usual(g, id, 0, doors)}${doors ? ", next door to yours" : ""}.${broke(priceOf(g, id))}`, value: { open: id }, at: indexOf(id) });
   }
   const offer = offerHere(g);
   if (offer?.can) {
@@ -176,6 +207,21 @@ export function jobActs(g) {
     acts.push({ label: `Do up ${nameOf(id)}, £${cost}`, small: `Charges £${usual(g, id)} now, then £${then(id)}.${broke(cost)}`, value: { up: id }, at: indexOf(id) });
   return [...acts, { label: acts.length ? "Keep the money" : "Carry on", value: null }];
 }
+/** Asked before anything's paid for: { at, what, acts }. The first act is yes. */
+export function check(g, job) {
+  const { money, name } = g.seats[g.turn];
+  const id = job.open ?? job.up ?? job.offer;
+  const offer = job.offer && offerHere(g);
+  const cost = job.open ? priceOf(g, id) : job.up ? jobs(g).up.find((one) => one.id === id).cost : offer.price;
+  const has = isSolo(g) ? "You’ve" : `${name} has`;
+  const left = `${has} £${money}, and ${offer && canRefuse(g, offer.owner) ? "if it’s yes that leaves" : "that leaves"} £${money - cost}.`;
+  const then = job.open ? `It’ll charge £${usual(g, id, 0, near(g, indexOf(id)))}.` : job.up ? `It goes from £${usual(g, id)} to £${usual(g, id, g.shops[id].level + 1)}.` : `It charges £${usual(g, id)} now.`;
+  const ask = job.open ? `Open ${nameOf(id)} for £${cost}?` : job.up ? `Do up ${nameOf(id)} for £${cost}?` : `Offer ${who(g, offer.owner)} £${cost} for ${nameOf(id)}?`;
+  const risk = isLast(g) && money <= cost ? " End the turn with nothing and there’s one more to put it right." : "";
+  return { at: indexOf(id), ask, what: `${left} ${then}${risk}`, acts: [{ label: job.open ? "Yes, open it" : job.up ? "Yes, do it up" : "Yes, make the offer", value: true }, { label: "Go back", value: false }] };
+}
+/** What a place that isn't a shop does, in a couple of words, for the list. */
+export const BRIEFLY = { clock: "pays you", yard: "half price", crossing: "miss a turn", office: "any shop to let", bus: "any shop you like", notice: "could be anything", market: `£${PITCH} for each shop`, station: "a trainful", green: `£${STALL}` };
 /** Why the shop you're at can't be opened, or bought from whoever has it. */
 export function tooDear(g) {
   const { open, canOpen } = jobs(g);

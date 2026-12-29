@@ -22,7 +22,7 @@ const purseRow = (g) => (seat, i) => {
 };
 
 /** Everybody's money, with whoever's turn it is picked out. Once the street's shut, `table` is how it came out. */
-export default function Purses({ g, table, winners }) {
+export default function Purses({ g, table, winners, onBook }) {
   const rows = table ? table.map(tableRow(g, winners)) : g.seats.map(purseRow(g));
   const rates = ratesLine(g);
   return (
@@ -30,14 +30,16 @@ export default function Purses({ g, table, winners }) {
       <ol aria-label={table ? "How it came out" : "Everybody’s money"} className="st-street-purses">
         {rows.map(({ seat, on, small, big, under, out, warn }) => (
           <li key={seat} data-on={on || undefined} data-out={out || undefined} data-warn={warn ? true : undefined}>
-            <Cloth seat={seat} />
-            <b>{Who(g, seat)}</b>
-            <i>{small}</i>
-            <span>{big}<small>{under}</small></span>
+            <button type="button" title="See what’s come in and gone out" onClick={() => onBook(seat)} className="st-hand">
+              <Cloth seat={seat} />
+              <b>{Who(g, seat)}</b>
+              <i>{small}</i>
+              <span>{big}<small>{under}</small></span>
+            </button>
           </li>
         ))}
       </ol>
-      {rates ? <p className="st-street-rates">{rates}</p> : null}
+      <p className="st-street-rates">{rates ? `${rates} ` : ""}<span data-extra={rates ? true : undefined}>Press a purse to see where the money went.</span></p>
     </div>
   );
 }
