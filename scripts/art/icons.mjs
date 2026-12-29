@@ -38,6 +38,12 @@ export const ICONS = {
     for (const x of [7, 14]) { p.rect(x, 15, 3, 4, I); p.set(x + 1, 17, O); p.rect(x, 7, 3, 3, I); p.rect(x + 1, 4, 1, 14, I); }
     p.rect(7, 3, 10, 3, I); p.rect(8, 4, 8, 1, M); p.rect(6, 20, 12, 1, M);
   },
+  plot(p) {
+    // one block of the ground, with something coming up in it
+    poly(p, [[12, 8], [23, 13], [23, 14], [12, 19], [1, 14], [1, 13]], I); poly(p, [[12, 9.5], [21, 13.5], [12, 17.5], [3, 13.5]], L); poly(p, [[1, 14], [12, 19], [12, 24], [1, 19]], I); poly(p, [[23, 14], [12, 19], [12, 24], [23, 19]], I);
+    for (const [x, y] of [[3, 17], [6, 18], [8, 20], [4, 19], [10, 21]]) p.rect(x, y, 2, 1, M); for (const [x, y] of [[14, 20], [17, 19], [20, 17], [15, 22], [19, 19]]) p.set(x, y, L); for (const [x, y] of [[7, 13], [15, 12], [17, 14], [9, 15], [14, 16]]) p.set(x, y, M);
+    p.rect(11, 5, 2, 9, I); poly(p, [[11, 7], [8, 7], [4, 4], [4, 1], [8, 2], [11, 5]], I); poly(p, [[13, 6], [16, 6], [20, 3], [20, 0], [16, 1], [13, 4]], I); p.line(6, 3, 9, 5, L); p.line(18, 2, 15, 4, L);
+  },
   "sports-ground"(p) {
     // two floodlights over one pitch
     for (const x of [1, 14]) { p.rect(x, 1, 9, 6, I); for (const [i, j] of [[1, 1], [4, 1], [6, 1], [1, 4], [4, 4], [6, 4]]) p.rect(x + i, 1 + j, i === 4 ? 1 : 2, 1, O); p.rect(x + 4, 7, 1, 7, I); }

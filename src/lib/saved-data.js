@@ -13,6 +13,7 @@ import { forgetInternet, INTERNET_KEY } from "./internet-store.js";
 import { forgetNotes, NOTES_KEY } from "./notes-store.js";
 import { forgetPattern } from "./pattern-store.js";
 import { forgetDrawing } from "./pixel-draw-store.js";
+import { PLOT_ASIDE, PLOT_KEY } from "./plot-saved.js";
 import { forgetSports } from "./sports-ground-saved.js";
 
 // keys: exact storage keys. backups: prefixes of the copies kept when saved data
@@ -36,6 +37,7 @@ export const SAVED_DATA = {
   "night-drive": { keys: ["sparetime.night-drive", "sparetime.night-drive.ghosts", "sparetime.night-drive.match", "sparetime.night-drive.attempts", "sparetime.night-drive.garage", "sparetime.night-drive.bench", "sparetime.night-drive.roads", "sparetime.night-drive.table", "sparetime.night-drive.nights", "sparetime.night-drive.left", "sparetime.night-drive.shift", "sparetime.night-drive.photographs"] },
   "night-post": { keys: ["sparetime.night-post"] },
   "high-street": { keys: ["sparetime.high-street"] },
+  plot: { keys: [PLOT_KEY], backups: PLOT_ASIDE },
   blackout: { keys: [BLACKOUT_KEY], forget: forgetNight },
   "sports-ground": { keys: ["sparetime.sports-ground"], forget: forgetSports },
   chess: { keys: ["sparetime.chess", "sparetime.chess.records"] },
