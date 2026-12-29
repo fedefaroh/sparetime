@@ -1,4 +1,5 @@
 // Everything Blackout writes over the picture, read off the night as it goes. No React.
+import { HOURS, close, leftOf } from "./blackout-dead.js";
 import { DARK, GUNS, MAPS, fitted, gunOf, held, hourOf } from "./blackout-rules.js";
 
 /** What time it is, to the nearest five minutes gone. */
@@ -12,6 +13,13 @@ export const secondsLeft = (w) => Math.max(0, Math.ceil(DARK - w.time + w.offAt)
 /** What there is to do. */
 export function taskOf(w) {
   if (w.back) return "";
+  if (w.horde) {
+    const { phase, n } = w.hours;
+    const left = leftOf(w);
+    if (w.power) return "They can’t face the light. It won’t last.";
+    if (phase === "quiet") return n ? `Quiet until ${HOURS[n].toLowerCase()}. Fill your pockets.` : "They come out at midnight. Stay up until six.";
+    return left > 3 ? `${HOURS[n]}. Here they come.` : "Only a few left. The strip shows where.";
+  }
   if (w.job) {
     if (w.power) return "They’re all coming. Get back down the street.";
     if (!w.fuse.got) return "Find the fuse. It’s in a shop with a light on.";
@@ -26,6 +34,9 @@ export function taskOf(w) {
 export function nearOf(w, touching) {
   if (w.back || w.state === "down") return "";
   const [use, load] = touching ? ["Hold Use", "Reload"] : ["Hold E", "R"];
+  if (w.horde && close(w).length) return `${touching ? "Use" : "E"} to push them off`;
+  if (w.box) return `${touching ? "Use" : "E"} to fill your pockets`;
+  if (w.horde && w.atSwitch && !w.power) return w.hours.ready ? w.use > 0 ? "Every light there is…" : `${use} to put every light on` : "Too hot to throw again until it strikes";
   if (w.pulling) return "Somebody’s at the switch!";
   if (w.behind) return `${touching ? "Use" : "E"} to take them down quietly`;
   if (w.byFuse) return `${touching ? "Use" : "E"} to take the fuse`;
@@ -35,8 +46,9 @@ export function nearOf(w, touching) {
     return w.use > 0 ? "Putting it back on…" : `${use} to ${w.morning ? "put it back on" : w.job ? "put the fuse in" : "throw the switch"}`;
   }
   if (w.reload) return "Reloading";
-  const { kind, ammo } = held(w);
-  if (ammo <= gunOf(w).mag * 0.25) return touching ? `Press ${load}` : `${load} to reload`;
+  const { kind, ammo, spare } = held(w);
+  if (spare === 0 && !ammo) return w.guns[1 - w.slot].ammo + w.guns[1 - w.slot].spare ? `Nothing left in it. ${touching ? "Swap" : "Q"} for the other` : "Nothing left. Find a box";
+  if (ammo <= gunOf(w).mag * 0.25 && spare !== 0) return touching ? `Press ${load}` : `${load} to reload`;
   if (w.place.unlit && !w.torched && !w.near && (w.place.unlit === true ? w.shine < 0.06 : w.shine < w.place.unlit && w.time < 25)) return touching ? "Torch lights the way" : "F for your torch";
   return w.near ? `${touching ? "Use" : "E"} to swap your ${GUNS[kind].name.toLowerCase()} for the ${GUNS[w.near.kind].name.toLowerCase()}` : "";
 }
@@ -47,6 +59,7 @@ export const LIGHT = ["Hidden", "Half seen", "Seen"];
 /** Where you're going, for the compass: { x, z }, and more than one if you don't know which. */
 export function goalsOf(w) {
   if (w.back) return [];
+  if (w.horde) return w.hours.phase === "out" && !w.hours.due.length && leftOf(w) <= 3 ? w.crew.filter((e) => !e.dead) : w.hours.boxes.filter((b) => b.full);
   const { SWITCH } = w.place;
   if (w.morning) return [SWITCH];
   if (!w.job) return [SWITCH];
@@ -59,7 +72,7 @@ export const saidOf = (w) => w.says.filter((one) => w.time - one.at < 2.4).slice
 /** The gun in your hands and the one you aren't holding. */
 export function gunsOf(w) {
   const [have, other] = [held(w), w.guns[1 - w.slot]];
-  return { name: GUNS[have.kind].name, ammo: have.ammo, mag: fitted(have.kind, have.fit).mag, other: `${GUNS[other.kind].name}, ${other.ammo}`, rest: other.kind, bottles: w.job ? w.bottles : null };
+  return { name: GUNS[have.kind].name, ammo: have.ammo, mag: fitted(have.kind, have.fit).mag, other: `${GUNS[other.kind].name}, ${other.ammo}`, rest: other.kind, spare: have.spare ?? null, bottles: w.job || w.horde ? w.bottles : null };
 }
 
 /** One thing to learn at a time. Each goes once it's been done. */
@@ -73,8 +86,26 @@ export const LESSONS = [
   { keys: "C to get down behind something. Aim from there and you look over it.", thumbs: "Down gets you behind something. Aim from there and you look over it.", done: (w) => w.crouch },
 ];
 
+/** What there is to learn that's only so in Dead Hours. */
+export const DEAD_LESSONS = [
+  { keys: "Aim for the head. Rounds run out.", thumbs: "Aim for the head. Rounds run out.", done: (w) => w.downs > 1 },
+  { keys: "If they get close, E pushes them off", thumbs: "If they get close, Use pushes them off", done: (w, did) => did.has("shove") || w.hours.n > 0 },
+  { keys: "The strip points to boxes of rounds", thumbs: "The strip points to boxes of rounds", done: (w, did) => did.has("stock") || w.hours.n > 1 },
+  { keys: "G throws a bottle, and they go to the noise", thumbs: "Throw a bottle, and they go to the noise", done: (w, did) => did.has("throw") || w.hours.n > 2 },
+  { keys: "Too many? Get to the switch in the yard", thumbs: "Too many? Get to the switch in the yard", done: (w, did) => did.has("power") || w.hours.n > 3 },
+];
+export const lessonsOf = (w) => (w.horde ? DEAD_LESSONS : LESSONS);
+/** What time it is and how many are about, where the other nights say how well you're hidden. */
+export const aboutOf = (w) => (!w.horde ? "" : w.hours.phase === "out" ? `${HOURS[w.hours.n]}, ${leftOf(w)} about` : w.back ? "" : `Quiet until, ${HOURS[w.hours.n].toLowerCase()}`);
+
 /** What it says when it stops: { title, text }. */
 export function stoppedWords(w, shown) {
+  if (w.horde) {
+    const { n, ups } = w.hours;
+    if (shown === "down") return { title: "They got you", text: n ? `You were as far as ${HOURS[n].toLowerCase()}. You’ll start just before it strikes, with what you had then.` : "It’s only midnight. You’ll start just before it strikes." };
+    if (shown === "done") return { title: "It’s morning", text: ups ? `They got you ${times(ups)}, and you’re still here.` : "Six hours, and they never got you once." };
+    return { title: "Stopped", text: "They’ll stay where they are until you’re back." };
+  }
   const left = w.crew.filter((one) => !one.dead).length;
   if (shown === "down") return { title: "You’re down", text: `${left === 1 ? "One of them is" : `${left} of them are`} left. You’ll start from ${w.place.words.safe}.` };
   if (shown === "lost") return { title: "The lights stayed off", text: `They held the switch at ${clockOf(w)}, and the night went on without you.` };
@@ -101,6 +132,16 @@ export const WORTH = [
   "Aim beside a corner and you lean out. Get down behind something, aim, and you come up just far enough to see over.",
   "In the dark they lose you. Your torch and your shots tell them where you are.",
   "If you’re hit, get behind something for a few seconds and you’ll be all right.",
+];
+
+/** What's worth knowing in Dead Hours instead. */
+export const DEAD_WORTH = [
+  "They come out of the doorways each time the clock strikes, and more of them every hour. Get to six.",
+  "You only have the rounds you find. The strip points to the boxes, and an open one fills your pockets.",
+  "A shot to the head is worth two or three anywhere else. The biggest take a lot of both.",
+  "Use pushes off whoever’s in front of you, even with nothing left to shoot. A bottle sends them to the noise.",
+  "The switch in the yard puts every light on for a few seconds, and they can’t face it. It works once an hour.",
+  "Short ticks under the strip are the ones close by. If they get you, you start again from just before it last struck.",
 ];
 
 /** What each gun on the wall is for. */

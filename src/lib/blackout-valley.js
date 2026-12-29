@@ -18,13 +18,15 @@ export const PLACES = [
 ];
 /** The other thing to do from here: keep the lights on until six. It's the clock, at the end of the High Street. */
 export const MORNING = "morning";
-export const SPOTS = [...PLACES.map((one) => one.id), MORNING];
+/** And the churchyard: Dead Hours. */
+export const DEAD = "dead";
+export const SPOTS = [...PLACES.map((one) => one.id), MORNING, DEAD];
 /** The order the power goes in. */
-export const GOING = ["mast", "airfield", "hotel", "forest", "orchard", "street", MORNING];
+export const GOING = ["mast", "airfield", "hotel", "forest", "orchard", "street", DEAD, MORNING];
 
 /** Where each place stands, as parts of the picture across and down, and how big it is. */
-const WIDE_PLAN = { mast: [0.55, 0.375, 1], airfield: [0.215, 0.5, 1], hotel: [0.815, 0.51, 1], street: [0.425, 0.705, 1.24], morning: [0.66, 0.735, 1.18], orchard: [0.155, 0.83, 1.15], forest: [0.86, 0.85, 1.15], you: [0.5, 1, 1] };
-const TALL_PLAN = { mast: [0.74, 0.36, 0.8], airfield: [0.27, 0.45, 0.66], hotel: [0.7, 0.535, 0.62], street: [0.31, 0.655, 0.62], morning: [0.7, 0.71, 0.74], orchard: [0.245, 0.845, 0.7], forest: [0.78, 0.875, 0.72], you: [0.5, 1, 0.78] };
+const WIDE_PLAN = { mast: [0.55, 0.375, 1], airfield: [0.215, 0.5, 1], hotel: [0.815, 0.51, 1], street: [0.425, 0.705, 1.24], morning: [0.66, 0.735, 1.18], orchard: [0.155, 0.83, 1.15], forest: [0.865, 0.85, 1.15], dead: [0.655, 0.872, 1.1], you: [0.5, 1, 1] };
+const TALL_PLAN = { mast: [0.74, 0.36, 0.8], airfield: [0.27, 0.45, 0.66], hotel: [0.7, 0.535, 0.62], street: [0.31, 0.655, 0.62], morning: [0.7, 0.71, 0.74], orchard: [0.245, 0.88, 0.68], forest: [0.78, 0.885, 0.7], dead: [0.26, 0.742, 0.68], you: [0.5, 1, 0.78] };
 
 /** How many CSS pixels one of the picture's is. */
 export const scaleFor = (w, h) => (w >= 1500 && h >= 800 ? 3 : 2);
@@ -98,7 +100,7 @@ export function createValley(W, H) {
   const keep = (id, ...all) => { boxes[id] = [max(0, min(...all.map((b) => b[0]))), max(0, min(...all.map((b) => b[1]))), min(W, max(...all.map((b) => b[2]))), min(H, max(...all.map((b) => b[3])))]; };
 
   // Trees and hedges all over, further apart where there's something to see.
-  const clear = SPOTS.map((id) => { const [x, y, u] = at(id); return [x, y - 10 * u, (id === "street" ? 88 : id === "morning" ? 40 : 66) * u, (id === "street" ? 34 : 28) * u]; });
+  const clear = SPOTS.map((id) => { const [x, y, u] = at(id); return [x, y - 10 * u, (id === "street" ? 88 : id === "morning" || id === "dead" ? 40 : 66) * u, (id === "street" ? 34 : 28) * u]; });
   for (let i = 0; i < (tall ? 130 : 210); i += 1) { const y = hz + 6 + speck(i, 21) ** 1.5 * (H - hz) * 0.86, x = speck(i, 22) * W, d = deep(y); if (abs(x - riverAt(d) * W) < (6 + d * 26) * fit || abs(x - roadAt(d) * W) < (4 + d * 24) * fit || clear.some(([a, b, w, h]) => abs(x - a) < w && abs(y - b) < h)) continue; if (speck(i, 23) > 0.42) tree(x, y, (4 + d * 26) * fit * (0.7 + speck(i, 24) * 0.6), 0.045 + (1 - d) * 0.03); else bush(x, y, round((1.5 + d * 6) * fit)); }
 
   // The line from the mast to everywhere else, on poles.
@@ -157,6 +159,14 @@ export function createValley(W, H) {
     p.rect(round(l + w * 0.36), round(y - 9 * u), max(1, round(w * 0.3)), round(9 * u), 0.04); pane(MORNING, l + w * 0.42, y - 21 * u, 2.4 * u, 6 * u);
     const s = sign(MORNING, x + (tall ? 12 : 17) * u, y - (tall ? 11 : 15) * u, "UNTIL/MORNING", y); keep(MORNING, s, [l - 4 * u, y - h - 20 * u, l + w + 2 * u, y + 3 * u]);
     boxes.clock = [round(l + w / 2), round(y - h + 9 * u), max(3, round(6.2 * u))];
+  }
+  { // The churchyard: a chapel with a bell, stones that have started to lean, and one of the graves open.
+    const [x, y, u] = at(DEAD), l = x - (tall ? 33 : 41) * u, w = 21 * u, h = 11 * u;
+    box(l, y - h, w, h, 0.3); gable(l - 1.5 * u, y - h, w + 3 * u, 9 * u, 0.12); box(l - 8 * u, y - 19 * u, 8 * u, 19 * u, 0.36); gable(l - 9 * u, y - 19 * u, 10 * u, 12 * u, 0.13); p.rect(round(l - 4 * u), round(y - 36 * u), 1, round(6 * u), 0.55); p.rect(round(l - 5.4 * u), round(y - 34 * u), max(3, round(3.4 * u)), 1, 0.55); p.rect(round(l - 6 * u), round(y - 16.5 * u), max(2, round(3.6 * u)), round(4 * u), 0.04);
+    for (const k of [3, 8.6, 14.2]) pane(DEAD, l + k * u, y - 8 * u, 2.6 * u, 5.4 * u); p.rect(round(l - 6 * u), round(y - 6 * u), max(2, round(3.8 * u)), round(6 * u), 0.03);
+    for (let i = 0; i < 11; i += 1) { const a = x + (-38 + i * 6.6 + speck(i, 90) * 2) * u, b = y + (5 + (i % 3) * 3.4) * u, tall0 = (3.4 + speck(i, 91) * 2.4) * u, tip = (speck(i, 92) - 0.5) * 2 * u; if (i === 6) { p.rect(round(a - u), round(b - u), max(4, round(6 * u)), max(2, round(2 * u)), 0.01); p.rect(round(a - 2 * u), round(b - 2 * u), max(2, round(1.6 * u)), max(1, round(1.4 * u)), 0.3); continue; } for (let k = 0; k < tall0; k += 1) p.rect(round(a + (k / tall0) * tip), round(b - k), max(2, round(2.8 * u)), 1, k > tall0 - 1.5 ? 0.72 : 0.44 + speck(i, 93) * 0.1); }
+    lamps.push([DEAD, l - 4 * u, y - 8 * u, 9 * u]);
+    const s = sign(DEAD, x + (tall ? 13 : 12) * u, y + (tall ? 2 : 1) * u, "DEAD/HOURS", y + 2 * u); keep(DEAD, s, [l - 9 * u, y - 36 * u, x + 34 * u, y + 13 * u]);
   }
   { // The orchard: rows of bare trees behind a wall, the pump house, and a gate.
     const [x, y, u] = at("orchard");

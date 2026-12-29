@@ -1,0 +1,67 @@
+// The ones who come out in Dead Hours. They were the street's: a baker in an apron, somebody in their good coat, somebody in a
+// nightshirt. You can tell the four sorts by how they hold themselves. Everybody of a sort is made once and shared.
+import * as T from "three";
+import { body } from "./blackout-folk.js";
+import { Batch, CLOTH, grey } from "./blackout-make.js";
+const { abs, cos, max, min, PI, sin } = Math;
+const LOOKS = [{ coat: 0.62, legs: 0.2, skin: 0.6 }, { coat: 0.17, legs: 0.1, skin: 0.68 }, { coat: 0.8, legs: 0.55, skin: 0.55 }];
+const cube = new T.BoxGeometry(1, 1, 1);
+
+/** Makes them for one picture. `make(e)` is somebody, in the shape folk() gives, and `dispose()` gives back what they share. */
+export function deadFolk() {
+  const made = new Map(), shine = new T.MeshBasicMaterial({ color: grey(0.95) });
+  const part = (parent, key, draw) => { if (!made.has(key)) { const b = new Batch(); draw(b); made.set(key, b.mesh(body).geometry); } const m = new T.Mesh(made.get(key), body); m.castShadow = m.receiveShadow = true; parent.add(m); };
+  const make = (e) => {
+    const { kind, look: n } = e, { coat, legs: cloth, skin } = LOOKS[n], big = kind === "big", thin = kind === "runner", wide = big ? 1.28 : thin ? 0.86 : 1, id = `${kind} ${n}`, crawl = kind === "crawler";
+    const g = new T.Group(), trunk = new T.Group(), head = new T.Group(); g.add(trunk); trunk.add(head); head.position.set(0, 0.64, -0.03); if (big) g.scale.setScalar(1.17);
+    const legs = [0, 1].map((s) => {
+      const hip = new T.Group(), knee = new T.Group(); hip.position.set((s ? 1 : -1) * 0.115 * wide, 0.84, 0); knee.position.set(0, -0.4, 0); hip.add(knee); g.add(hip);
+      part(hip, `hip ${id}`, (b) => b.rod([0, 0.04, 0], [0, -0.42, 0], 0.1 * wide, cloth, { end: 0.8, pat: CLOTH }));
+      part(knee, `knee ${id} ${s}`, (b) => { b.rod([0, 0.02, 0], [0, s ? -0.22 : -0.36, 0], 0.085 * wide, cloth, { end: 1.12, pat: CLOTH }); if (s) b.rod([0, -0.2, 0], [0, -0.38, 0], 0.045, skin, { end: 0.85 }); b.box(-0.055, 0.055, -0.44, -0.36, -0.19, 0.07, s ? skin * 0.9 : 0.08); }); // one shoe's gone
+      return { hip, knee };
+    });
+    part(trunk, `trunk ${id}`, (b) => {
+      const r = (y0, y1, r0, r1, t = coat) => b.rod([0, y0, 0], [0, y1, 0], r0 * wide, t, { end: r1 / r0, seg: 10, flat: 0.68, pat: CLOTH });
+      r(0, 0.38, 0.185, 0.215); r(0.38, 0.6, 0.215, 0.13);
+      if (n === 0) { b.box(-0.13 * wide, 0.13 * wide, -0.34, 0.42, -0.17 * wide, -0.145 * wide, 0.95, CLOTH); b.box(-0.09, 0.09, 0.4, 0.56, -0.15 * wide, -0.12 * wide, 0.95); b.box(0.04, 0.13 * wide, -0.36, -0.2, -0.175 * wide, -0.14 * wide, 0.1); b.rod([0, 0.08, 0], [0, 0.11, 0], 0.2 * wide, 0.9, { seg: 10, flat: 0.7 }); } // the apron, with a corner off it
+      if (n === 1) { b.rod([0, 0.1, 0], [0, -0.3, 0.02], 0.19 * wide, coat, { end: 1.35, seg: 9, flat: 0.72, pat: CLOTH }); for (const s of [-1, 1]) b.mid(s * 0.08 * wide, 0.5, -0.1 * wide, 0.05, 0.2, 0.06, coat * 1.7, 0, 0, 0, s * 0.35); b.box(-0.045, 0.045, 0.3, 0.57, -0.155 * wide, -0.12, 0.85); b.mid(0.03, 0.4, -0.165 * wide, 0.035, 0.24, 0.02, 0.12, 0, 0, 0, 0.3); } // a good coat, and the tie's come round
+      if (n === 2) { b.rod([0, 0.12, 0], [0, -0.52, 0.02], 0.19 * wide, coat, { end: 1.4, seg: 9, flat: 0.8, pat: CLOTH }); for (const [x, y] of [[-0.12, -0.2], [0.1, -0.35], [0.05, 0.2]]) b.box(x - 0.035, x + 0.035, y, y + 0.09, -0.24, -0.12, 0.2); } // a nightshirt, in holes
+      b.mid(-0.16 * wide, 0.47, -0.07, 0.09, 0.05, 0.09, skin * 0.8, 0, 0, 0, 0.5); // where the shoulder's torn
+    });
+    const arms = [0, 1].map((s) => { const a = new T.Group(); a.position.set((s ? 1 : -1) * 0.205 * wide, 0.53, 0); trunk.add(a);
+      part(a, `arm ${id} ${s}`, (b) => { b.rod([0, 0.02, 0], [0, -0.27, 0], 0.066 * wide, coat, { end: 0.9, pat: CLOTH }); b.rod([0, -0.27, 0], [0, s ? -0.4 : -0.5, -0.02], 0.056 * wide, coat, { end: s ? 1.25 : 0.95, pat: CLOTH }); b.rod([0, -0.38, -0.01], [0, -0.54, -0.02], 0.036 * wide, skin, { end: 0.9 }); b.mid(0, -0.585, -0.03, 0.075 * wide, 0.09, 0.05, skin); for (let k = 0; k < 3; k++) b.mid((k - 1) * 0.027 * wide, -0.655, -0.05, 0.018, 0.09, 0.022, skin * 1.1, 0, 0.5); });
+      return a; });
+    part(head, `head ${id}`, (b) => {
+      b.rod([0, -0.08, 0.01], [0, 0.03, 0], 0.05 * (big ? 1.5 : 1), skin * 0.8, { seg: 7 });
+      b.rod([0, 0.045, -0.01], [0, 0.1, 0], 0.086, skin, { end: 1.22, seg: 8, flat: 1.1 }); b.rod([0, 0.1, 0], [0, 0.235, 0.012], 0.105, skin, { end: 0.86, seg: 8, flat: 1.1 });
+      b.mid(0.008, -0.004, -0.045, 0.1, 0.045, 0.1, skin * 0.85, 0, 0.3); b.box(-0.045, 0.05, 0.02, 0.058, -0.105, -0.03, 0.01); // the jaw, hanging
+      for (const s of [-1, 1]) b.box(s * 0.043 - 0.027, s * 0.043 + 0.027, 0.115, 0.163, -0.119, -0.07, 0.01); b.mid(0, 0.095, -0.118, 0.026, 0.04, 0.03, skin * 0.7);
+      if (n === 0) { b.rod([0.01, 0.2, 0.01], [0.03, 0.25, 0.01], 0.115, 0.95, { seg: 10 }); b.rod([0.03, 0.25, 0.01], [0.07, 0.36, 0.02], 0.13, 0.9, { seg: 10, end: 1.1, pat: CLOTH }); } // the baker's hat
+      else for (let k = 0; k < 7; k++) { const a = 0.6 + k * 0.72; b.mid(sin(a) * 0.09, 0.2 - (k % 3) * 0.03, 0.02 + cos(a) * 0.08, 0.06, 0.1 + (k % 2) * 0.05, 0.05, n === 1 ? 0.12 : 0.72, CLOTH, 0, a, 0.15); } // what's left of their hair
+    });
+    const eyes = [-1, 1].map((s) => { const m = new T.Mesh(cube, shine); m.position.set(s * 0.043, 0.139, -0.121); m.scale.set(0.02, 0.016, 0.01); head.add(m); return m; });
+    const lean = n - 1; // each lists their own way
+    return {
+      g, shared: true, seen: 1e9,
+      pose(one, w, dt, i) {
+        const t = one.stride * PI, going = min(1, one.moving / (thin ? 4 : 1.8)), grab = min(1, one.grab * 3.2), blind = one.cover ?? 0, dead = min(1, one.dead), drop = dead * dead, hurt = one.hurt, sway = sin(w.time * 1.3 + i * 1.7);
+        const sink = one.dead ? max(0, (one.gone ?? 0) - 5.4) * 0.22 : (1 - one.up) ** 2 * (crawl ? 0.5 : 1.5);
+        g.position.set(one.x, -sink, one.z); g.rotation.set(0, one.yaw, 0); g.visible = !w.back;
+        for (const m of eyes) m.visible = !one.dead;
+        if (crawl) { // along on their front, by the arms
+          const back = 0.66; trunk.position.set(0, 0.2 + abs(sin(t)) * 0.03, back); trunk.rotation.set(-1.32 + hurt * 0.2, sin(t) * 0.12, sin(t) * 0.1); head.rotation.set(dead ? 0 : 1.05 + grab * 0.25, sin(t) * 0.15, lean * 0.3);
+          legs.forEach(({ hip, knee }, k) => { hip.position.set((k ? 1 : -1) * 0.12, 0.13, back + 0.02); hip.rotation.set(1.5, (k ? 1 : -1) * 0.14 + sin(t) * 0.08, 0); knee.rotation.x = k ? 0.05 : -0.25; });
+          arms.forEach((a, k) => { const reach = sin(t + (k ? PI : 0)); a.rotation.set(2.5 + reach * 0.5 * (going || 0.2) + grab * 0.5, 0, (k ? 1 : -1) * 0.35); });
+          if (dead) { trunk.position.y = 0.16; arms.forEach((a, k) => { a.rotation.z = (k ? 1 : -1) * (0.35 + drop * 0.6); }); }
+          return;
+        }
+        legs.forEach(({ hip, knee }, k) => { const s = sin(t + (k ? PI : 0)), stiff = !thin && !k ? 0.45 : 1; hip.rotation.x = s * (thin ? 0.95 : 0.5) * going * stiff; hip.rotation.z = (k ? 1 : -1) * 0.05; knee.rotation.x = -(0.1 + max(0, cos(t + (k ? PI : 0))) * (thin ? 1.3 : 0.75) * going * stiff); });
+        trunk.position.set(0, 0.84 + abs(sin(t)) * 0.03 * going, 0); trunk.rotation.set(-(thin ? 0.5 * going + 0.1 : big ? 0.2 : 0.14) - grab * 0.22 + hurt * 0.4, sin(t) * 0.12 * going, lean * 0.09 + sin(t) * 0.09 * going + sway * 0.02);
+        head.rotation.set((thin ? 0.35 * going : 0.05) + hurt * 0.3 - blind * 0.3, sway * 0.1, lean * 0.34 + (n === 1 ? 0.3 : 0));
+        arms.forEach((a, k) => { const hang = thin ? 0.4 + sin(t + (k ? 0 : PI)) * 0.9 * going : (k === n % 2 || big ? 1.15 : 0.35) + sin(t + k * 2) * 0.1, up = hang + (1.62 - hang) * grab; a.rotation.set(up + (2.35 - up) * blind, 0, (k ? 1 : -1) * (0.1 - 0.16 * grab) - (k ? 1 : -1) * 0.55 * blind); });
+        if (one.dead) { const a = Math.atan2(one.fall[0], one.fall[1]) - one.yaw; g.rotateOnAxis(new T.Vector3(cos(a), 0, -sin(a)), drop * 1.5); g.position.y = drop * 0.13 - sink; legs[0].hip.rotation.x = drop * 0.4; legs[0].knee.rotation.x = -drop * 0.8; arms.forEach((m, k) => m.rotation.set(0.4 + drop * 0.5, 0, (k ? 1 : -1) * (0.2 + drop * 0.7))); }
+      },
+    };
+  };
+  return { make, dispose: () => { for (const one of made.values()) one.dispose(); shine.dispose(); } };
+}

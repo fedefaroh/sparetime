@@ -2,7 +2,7 @@ import Cabinet from "@/components/sparetime/blackout/Cabinet";
 import { Fuse, FuseRow, Unkept } from "@/components/sparetime/blackout/FuseBoard";
 import { useFreshKeys } from "@/components/sparetime/game/useFreshKeys";
 import { AIM_BY, AIM_SPEEDS, SPEEDS } from "@/lib/blackout-saved";
-import { BOARD, NO_MOUSE, THUMBS, WORTH } from "@/lib/blackout-words";
+import { BOARD, DEAD_WORTH, NO_MOUSE, THUMBS, WORTH } from "@/lib/blackout-words";
 
 /** How quick something is, from half to twice as you'd hear it: even steps to the hand. */
 function Dial({ label, value, limits, onChange }) {
@@ -15,11 +15,12 @@ function Dial({ label, value, limits, onChange }) {
   );
 }
 
-/** The inside of the lid: every key where it is, the mouse beside it, how you like them, and what's worth knowing. `over` is laid over a stopped night. */
-export default function Controls({ all, over = false, onSet, onBack }) {
+/** The inside of the lid: every key where it is, the mouse beside it, how you like them, and what's worth knowing. `dead` is for Dead Hours, and `over` is laid over a stopped night. */
+export default function Controls({ all, dead = false, over = false, onSet, onBack }) {
   const { mainRef, keyProps } = useFreshKeys("controls");
   const touching = window.matchMedia("(pointer: coarse)").matches;
-  const tips = touching ? WORTH : [...WORTH, `Without a mouse: ${NO_MOUSE.map(([key, does]) => `${key} to ${does}`).join(", ")}.`];
+  const worth = dead ? DEAD_WORTH : WORTH;
+  const tips = touching ? worth : [...worth, `Without a mouse: ${NO_MOUSE.map(([key, does]) => `${key} to ${does}`).join(", ")}.`];
   return (
     <section aria-label="How to Play" {...keyProps} className={`st-lid ${over ? "st-lid-over" : ""}`}>
       <div className="st-lid-scroll">
@@ -51,7 +52,7 @@ export default function Controls({ all, over = false, onSet, onBack }) {
       </div>
       <Cabinet className="st-dark-bar st-lid-bar">
         <div className="st-dark-bar-ways"><Fuse label="Back" mainRef={mainRef} onClick={onBack} /></div>
-        <div className="st-well st-dark-line"><p>Find the way to the switch, keep out of the light, and put the power back on.</p><Unkept /></div>
+        <div className="st-well st-dark-line"><p>{dead ? "Find rounds, keep them off you, and last until six." : "Find the way to the switch, keep out of the light, and put the power back on."}</p><Unkept /></div>
       </Cabinet>
     </section>
   );

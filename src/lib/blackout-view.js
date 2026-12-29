@@ -6,9 +6,10 @@ import { buildHotel } from "./blackout-rooms.js";
 import { buildForest } from "./blackout-wood.js";
 import { buildHill } from "./blackout-hill.js";
 import { buildTown } from "./blackout-town.js";
+import { deadFolk } from "./blackout-dead-folk.js";
 import { folk } from "./blackout-folk.js";
 import { MADE, fittings } from "./blackout-guns.js";
-import { Batch, surfaced } from "./blackout-make.js";
+import { Batch, PLANK, surfaced } from "./blackout-make.js";
 import { GUNS, HOUR, PULL, eyes, fovOf, held, spread, tallOf } from "./blackout-rules.js";
 const { cos, exp, hypot, max, min, PI, sin } = Math;
 const grey = (v) => new T.Color(v, v, v), mat = (v, more) => new T.MeshLambertMaterial({ color: grey(v), ...more });
@@ -20,7 +21,7 @@ const BUILD = { street: buildTown, orchard: buildOrchard, hotel: buildHotel, air
 /** A picture taller than it is wide sees more up and down, so it can still see enough to the sides. */
 const tallFov = (fov, aspect) => (aspect >= 1 ? fov : max(fov, (Math.atan2(Math.tan((fov * 0.8 * PI) / 360), aspect) * 360) / PI));
 export function createView(canvas, w0) {
-  const { id, LAMPS } = w0.place, rise = w0.job?.rise ?? w0.place.rise, face = rise.face ?? PI;
+  const { id, LAMPS } = w0.place, rise = w0.horde ? w0.place.dead.rise : w0.job?.rise ?? w0.place.rise, face = rise.face ?? PI;
   const gl = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
   gl.outputColorSpace = T.LinearSRGBColorSpace; gl.shadowMap.enabled = true; gl.shadowMap.type = T.BasicShadowMap; gl.autoClear = false;
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(74, 16 / 9, 0.05, 140), own = new T.Scene(), ownCam = new T.PerspectiveCamera(56, 16 / 9, 0.01, 10);
@@ -59,7 +60,7 @@ export function createView(canvas, w0) {
   scene.add(burn, cell);
   // A low light behind anybody at a window, so they can be made out.
   const lookouts = (w0.job?.more ?? []).filter((e) => e.y).map((at) => { const m = new T.Mesh(new T.PlaneGeometry(1.06, 1.26), new T.MeshBasicMaterial({ color: grey(0.2) })); m.position.set(Math.sign(at.x) * 7.955, 4.2, at.z); m.rotation.y = at.x > 0 ? -PI / 2 : PI / 2; scene.add(m); return { m, at }; });
-  const person = (e) => { const p = folk(e); scene.add(p.g); return p; };
+  const dead = w0.horde ? deadFolk() : null, person = (e) => { const p = dead ? dead.make(e) : folk(e); scene.add(p.g); return p; };
   let people = new Map(); const folkOf = (e) => { if (!people.has(e)) people.set(e, person(e)); return people.get(e); }; w0.crew.forEach(folkOf);
   // Your guns. They're drawn afterwards, so they never go into a wall. Each is: { g, clip, slide, left, tip, sight, near }.
   const gun = new T.Group(); own.add(gun);
@@ -68,6 +69,15 @@ export function createView(canvas, w0) {
   const blast = new T.Group(); gun.add(blast); for (const [x, y, s] of [[0, 0, 0.07], [0.045, 0.02, 0.035], [-0.04, 0.03, 0.03], [0.01, -0.045, 0.03]]) { const b = new T.Mesh(cube, new T.MeshBasicMaterial({ color: grey(1) })); b.position.set(x, y, 0); b.scale.setScalar(s); blast.add(b); }
   // The ones lying about, each with a small light over it so it can be found.
   const lying = w0.loose.map((l) => { const g = new T.Group(); g.position.set(l.x, l.y, l.z); g.scale.setScalar(1.35); g.rotation.set(0, 0.5, PI / 2); scene.add(g); const kinds = Object.fromEntries(Object.entries(MADE).map(([kind, make]) => { const one = new T.Group(); make(one, false); g.add(one); return [kind, one]; })); const mark = new T.Mesh(cube, new T.MeshBasicMaterial({ color: grey(1) })); mark.scale.setScalar(0.06); scene.add(mark); return { kinds, mark, l }; });
+  // Boxes of rounds, open while there's something in them.
+  const crates = (w0.hours?.boxes ?? []).map((at) => {
+    const g = new T.Group(), lid = new T.Group(), b = new Batch(), l = new Batch(), full = new T.Group(), r = new Batch(); g.position.set(at.x, at.y, at.z); g.rotation.y = 0.3 + at.z;
+    b.box(-0.27, 0.27, 0, 0.03, -0.17, 0.17, 0.45, PLANK); for (const s of [-1, 1]) { b.box(-0.27, 0.27, 0, 0.22, s * 0.17 - 0.012, s * 0.17 + 0.012, 0.62, PLANK); b.box(s * 0.27 - 0.012, s * 0.27 + 0.012, 0, 0.22, -0.17, 0.17, 0.5, PLANK); b.box(s * 0.2 - 0.02, s * 0.2 + 0.02, 0, 0.225, -0.186, 0.186, 0.2); }
+    l.box(-0.28, 0.28, 0, 0.025, 0, 0.36, 0.6, PLANK); l.box(-0.1, 0.1, 0.025, 0.03, 0.12, 0.2, 0.95); lid.position.set(0, 0.22, -0.18);
+    for (let i = 0; i < 9; i++) for (let j = 0; j < 4; j++) r.rod([-0.22 + i * 0.055, 0.06, -0.12 + j * 0.08], [-0.22 + i * 0.055, 0.2, -0.12 + j * 0.08], 0.02, 0.95, { seg: 5, end: 0.55 });
+    const mark = new T.Mesh(cube, new T.MeshBasicMaterial({ color: grey(1) })); mark.scale.setScalar(0.07); mark.position.y = 0.62; full.add(r.mesh(surfaced(), { cast: false }), mark); lid.add(l.mesh(surfaced())); g.add(b.mesh(surfaced()), lid, full); scene.add(g);
+    return { lid, full, mark };
+  });
   // What shots leave behind.
   const bits = [], spare = [], holes = [], lines = [];
   const bitOf = (v) => { const m = spare.pop() ?? new T.Mesh(cube, new T.MeshBasicMaterial()); m.material.color.copy(grey(v)); scene.add(m); return m; };
@@ -102,7 +112,7 @@ export function createView(canvas, w0) {
     gl.setPixelRatio(1); gl.setSize(W, H, false); target.setSize(across, h); hands.setSize(across, h); mirror.setSize(across >> 1, h >> 1); wet.shape.value.set(across, h); post.uniforms.size.value.set(across, h);
     cam.aspect = ownCam.aspect = W / H; ownCam.fov = tallFov(56, W / H); ownCam.updateProjectionMatrix();
   };
-  const lose = (p) => { scene.remove(p.g); p.g.traverse((m) => m.geometry && m.geometry.type !== "BoxGeometry" && m.geometry.dispose()); };
+  const lose = (p) => { scene.remove(p.g); if (p.shared) return; p.g.traverse((m) => m.geometry && m.geometry.type !== "BoxGeometry" && m.geometry.dispose()); };
   return {
     gl, scene, cam,
     reset(w) { for (const p of people.values()) lose(p); people = new Map(); w.crew.forEach(folkOf); lying.forEach((one, i) => { one.l = w.loose[i]; }); },
@@ -148,7 +158,7 @@ export function createView(canvas, w0) {
         const p = folkOf(e); p.pose(e, w, dt, i);
         if (e.dead || e.state === "gone") return;
         if (e.kind === "lamp" && (!holding || holding.includes(e))) { const S = sin(e.yaw), C = cos(e.yaw), n = lit++ % beams.length, beam = beams[n]; beam.intensity = beam.power0; beam.position.set(e.x - S * 0.5 - C * 0.26, tallOf(e) - 0.4, e.z - C * 0.5 + S * 0.26); beam.target.position.set(e.x - S * 10, e.state === "fight" ? 1.1 : 0.2, e.z - C * 10); if (shafts[n]) { shafts[n].visible = true; shafts[n].position.copy(beam.position); shafts[n].lookAt(beam.target.position); } }
-        p.seen -= dt * (e.moving > 2 ? 1.6 : 1); if (p.seen < 0) { p.seen = 2.6 + (i % 4) * 0.3; if (hypot(e.x - ex, e.z - ez) < 26) p.puffs = 5; }
+        p.seen -= dt * (e.moving > 2 ? 1.6 : 1); if (p.seen < 0) { p.seen = 2.6 + (i % 4) * 0.3; if (p.mouth && hypot(e.x - ex, e.z - ez) < 26) p.puffs = 5; }
         if (p.puffs > 0 && (p.gap = (p.gap ?? 0) - dt) <= 0) { p.puffs--; p.gap = 0.07; breath(p.mouth(e), [-sin(e.yaw) + (Math.random() - 0.5) * 0.3, -cos(e.yaw) + (Math.random() - 0.5) * 0.3], 1); }
       });
       for (const { m, at } of lookouts) m.visible = !w.back && !w.power && w.crew.some((e) => e.y && !e.dead && e.z === at.z);
@@ -156,13 +166,14 @@ export function createView(canvas, w0) {
         air.forEach((m, i) => { const t = mineUp[i]; m.visible = Boolean(t); if (t) { m.position.set(t.x, t.y, t.z); m.rotation.set(w.time * 11, 0.4, w.time * 5); } });
         glows.forEach((m, i) => { const t = hot[i]; m.visible = Boolean(t); if (t) { m.position.set(t.x, t.y + 0.05, t.z); m.scale.setScalar(0.1 + (calm ? 0 : sin(w.time * 31 + i) * 0.025)); } });
         const t = hot[0]; burn.intensity = t && !w.back ? (calm ? 9 : 9 + sin(w.time * 23) * 1.2) * (t.until ? min(1, (t.until - w.time) * 1.2) : 0.5) : 0; if (t) burn.position.set(t.x, t.y + 0.55, t.z); }
+      crates.forEach(({ lid, full, mark }, i) => { const on = w.hours.boxes[i].full; full.visible = on; mark.visible = !w.back; mark.rotation.y = calm ? 0 : w.time * 1.5; lid.rotation.x = on ? -1.9 : 0; });
       for (const [e, p] of people) if (!w.crew.includes(e)) { lose(p); people.delete(e); }
       for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i]; b.life -= dt; if (b.soft) { b.m.scale.setScalar(0.03 + (0.9 - b.life) * 0.07); b.v[0] *= 0.97; b.v[2] *= 0.97; } else b.v[1] -= 9 * dt; b.m.position.x += b.v[0] * dt; b.m.position.y = max(0.02, b.m.position.y + b.v[1] * dt); b.m.position.z += b.v[2] * dt; if (b.life <= 0) { scene.remove(b.m); spare.push(b.m); bits.splice(i, 1); } }
       for (let i = lines.length - 1; i >= 0; i--) { const l = lines[i]; l.t += dt * 160; l.m.visible = true; if (l.t > l.d) { scene.remove(l.m); spare.push(l.m); l.m.rotation.set(0, 0, 0); lines.splice(i, 1); } else l.m.position.lerpVectors(l.a, l.b, min(1, (l.t + l.long / 2) / l.d)); }
-      const since = w.morning || w.job ? w.power : w.back, back = since ? w.time - since : 0, dawn = w.morning ? min(1, max(0, (w.time / HOUR - 4.5) / 1.6)) ** 1.5 : 0;
-      const when = w.morning ? w.time / HOUR : 20.87 + (back > 1 ? (back - 1) * 0.02 : 0); town.day.material.opacity = dawn; town.day.visible = dawn > 0; town.moonFace.visible = dawn < 0.35; scene.fog.color.setScalar(max(haze, dawn * 0.3)); town.wake({ back, when, calm }); town.tick?.(w, dt, calm); // ten to nine, when it all went off
+      const hours = w.hours?.shown ?? w.time / HOUR, long = w.morning || w.horde, since = long || w.job ? w.power : w.back, back = since ? w.time - since + (w.horde && !w.back ? 2.4 : 0) : 0, dawn = long ? min(1, max(0, (hours - 4.5) / 1.6)) ** 1.5 : 0; // the big switch, thrown for a moment, brings it all on at once
+      const when = long ? hours : 20.87 + (back > 1 ? (back - 1) * 0.02 : 0); town.day.material.opacity = dawn; town.day.visible = dawn > 0; town.moonFace.visible = dawn < 0.35; scene.fog.color.setScalar(max(haze, dawn * 0.3)); town.wake({ back, when, calm }); town.tick?.(w, dt, calm); // ten to nine, when it all went off
       { const p = w.pulling ? w.pulling.pull / PULL : 0; town.lever.rotation.x = 0.35 - (since ? 1 - p * p : w.use * w.use) * 2.5; }
-      home.intensity = min(w.morning ? 0.5 : 0.9, max(0, back - 0.6) * 0.28) * (town.home ?? 1) + dawn * 0.9; home.position.set(-6, 20 - dawn * 9, 14 + dawn * 22); night.intensity = (town.dim ?? 0.12) + min(w.morning ? 0.2 : 0.3, max(0, back - 0.6) * 0.1) * (town.home ?? 1) + dawn * 0.45;
+      home.intensity = min(long ? 0.5 : 0.9, max(0, back - 0.6) * 0.28) * (town.home ?? 1) + dawn * 0.9; home.position.set(-6, 20 - dawn * 9, 14 + dawn * 22); night.intensity = (town.dim ?? 0.12) + min(long ? 0.2 : 0.3, max(0, back - 0.6) * 0.1) * (town.home ?? 1) + dawn * 0.45;
       // The gun: out to one side, up to your eye, down when you run, and off to the side to load.
       const quick = 1 - exp(-dt * 12);
       handX += (max(-1, min(1, (lastYaw - w.yaw) * 14)) - handX) * quick; handY += (max(-1, min(1, (w.pitch - lastPitch) * 14)) - handY) * quick; lastYaw = w.yaw; lastPitch = w.pitch;
@@ -199,6 +210,7 @@ export function createView(canvas, w0) {
         if (one.isLight) one.dispose?.();
       });
       for (const m of spare) m.material.dispose();
+      dead?.dispose();
       for (const t of [mirror, target, hands]) { t.depthTexture?.dispose(); t.dispose(); }
       gl.dispose(); gl.forceContextLoss();
     },

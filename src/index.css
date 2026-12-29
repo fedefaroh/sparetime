@@ -1954,6 +1954,9 @@ input.st-night-name { filter: url("#st-cut"); }
 .st-blackout-light i:nth-child(3) { height: 14px; }
 .st-blackout-light i:first-child, .st-blackout-light[data-light="1"] i:nth-child(2), .st-blackout-light[data-light="2"] i { background: #fff; }
 .st-blackout-light span { margin-left: 5px; }
+.st-blackout-about { flex-direction: column; align-items: flex-start; bottom: 40px; }
+.st-blackout-about b { font-weight: inherit; }
+.st-dark-wide .st-blackout-about { flex-direction: row; gap: 10px; bottom: 16px; }
 .st-blackout-gun { position: absolute; right: 18px; bottom: 14px; display: grid; justify-items: end; gap: 6px; }
 .st-blackout-name { opacity: 0; font-size: 15px; transition: opacity 0.3s; }
 .st-blackout-name[data-on] { opacity: 1; }
@@ -1966,6 +1969,7 @@ input.st-night-name { filter: url("#st-cut"); }
 .st-blackout-rounds span::after { width: calc(var(--left) * var(--each)); }
 .st-blackout-rounds b { min-width: 1.3em; font-family: var(--font-display); font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 0.85; text-align: right; }
 .st-blackout-rounds[data-low] b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.st-blackout-rounds small { min-width: 1.6em; margin-left: -1px; padding-left: 8px; border-left: 1px solid #8a8a8a; font-size: 14px; font-variant-numeric: tabular-nums; line-height: 1; text-align: right; }
 .st-blackout-carried { display: flex; align-items: flex-end; gap: 14px; }
 .st-gun-mark { fill: #8f8f8f; }
 .st-gun-mark[data-on] { fill: #fff; }
