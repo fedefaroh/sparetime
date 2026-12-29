@@ -255,6 +255,38 @@ export const COVERS = {
     p.disc(53, 66, 7, 13); p.disc(53, 66, 6, 122); p.rect(46, 58, 15, 7, 13); poly(p, [[47, 63], [48, 59], [51, 57], [56, 57], [59, 59], [60, 63]], 52); p.rect(47, 62, 13, 2, 163); p.disc(53, 56, 2, 163);
     p.rect(45, 71, 17, 5, 13); p.rect(46, 72, 15, 3, 232); p.rect(47, 75, 5, 17, 13); p.rect(48, 75, 3, 15, 232); for (const y of [79, 85]) p.rect(48, y, 3, 1, 84); p.rect(48, 91, 1, 2, 204); p.rect(50, 91, 1, 2, 204);
   },
+  plot(p) {
+    // one corner of the field at the end of the day, with its side cut away so you can see what's still in the ground
+    const r = seeded(29), light = new Light(W, H), N = 12, HW = 6, HH = 3, UP = 6, OX = 80, OY = 41;
+    light.rect(0, 0, W, H, (x, y) => 0.16 + (y / 70) * 0.42); for (let i = 0; i < 26; i++) light.set(r() * W, r() * 22, 0.55 + r() * 0.4);
+    for (const [y, a, b] of [[17, 6, 52], [20, 20, 70], [27, 104, 158], [30, 92, 134]]) light.rect(a, y, b - a, 2, 0.5);
+    for (let x = 0; x < W; x++) { light.rect(x, 47 - Math.sin(x * 0.03 + 0.4) * 8 - Math.sin(x * 0.11) * 1.5, 1, 90, 0.3); light.rect(x, 57 - Math.sin(x * 0.05 + 2) * 4, 1, 90, 0.2); }
+    const at = (x, y, z) => [OX + (x - z) * HW, OY + (x + z) * HH - y * UP];
+    const cube = (x, y, z, top, left, right, h = 1) => {
+      const [cx, cy] = at(x, y + h, z), d = h * UP; light.shape([[cx, cy], [cx + HW, cy + HH], [cx, cy + HH * 2], [cx - HW, cy + HH]], top);
+      light.shape([[cx - HW, cy + HH], [cx, cy + HH * 2], [cx, cy + HH * 2 + d], [cx - HW, cy + HH + d]], left); light.shape([[cx + HW, cy + HH], [cx, cy + HH * 2], [cx, cy + HH * 2 + d], [cx + HW, cy + HH + d]], right);
+    };
+    const hill = (x, z) => (x + z < 5 ? 2 : x + z < 8 ? 1 : 0), pond = (x, z) => Math.hypot(x - 2.4, z - 8.2) < 2, wall = (x, z) => x > 5 && x < 11 && z > 2 && z < 8 && (x === 6 || x === 10 || z === 3 || z === 7);
+    for (let s = 0; s < N * 2 - 1; s++) for (let x = Math.max(0, s - N + 1); x <= Math.min(N - 1, s); x++) {
+      const z = s - x, g = wall(x, z) ? 0 : hill(x, z), t = 0.5 + r() * 0.13;
+      if (pond(x, z)) { cube(x, -1.5, z, 0.2, 0.1, 0.08); const [cx, cy] = at(x, -0.5, z); light.line(cx - 3, cy + 3, cx + 1 + r() * 4, cy + 3, 0.72); } else for (let y = 0; y <= g; y++) cube(x, y - 1, z, y === g ? t : 0.4, 0.34, 0.2);
+      if (wall(x, z)) { const tall = x === 10 && z === 5 ? 0 : z === 3 ? 4 : x === 6 ? 4 : z === 7 && x === 10 ? 4 : z === 7 ? 3 : 3; for (let y = 0; y < tall; y++) { const pane = z === 7 && x === 8 && y === 1; cube(x, y, z, 0.86, pane ? 1 : 0.7 - (y % 2) * 0.07, pane ? 1 : 0.4 - (y % 2) * 0.05); } }
+      if (x === 9 && z === 9) { cube(x, 0, z, 1, 1, 1, 0.6); const [cx, cy] = at(x, 0.6, z); light.glow(cx, cy, 24, 0.4); }
+      if (s === 7 && z === 0) for (const [tx, tz, tall] of [[4, 0, 3], [0, 4, 3], [2, 2, 4]]) { // the wood, behind the cottage
+        const up = hill(tx, tz); for (let y = 0; y < 3; y++) cube(tx, up + y, tz, 0.3, 0.24, 0.12);
+        for (let y = 0; y < tall; y++) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (Math.abs(a) + Math.abs(b) < (y === tall - 1 ? 1 : 2)) cube(tx + a, up + 3 + y, tz + b, 0.5 + r() * 0.1, 0.3, 0.13);
+      }
+    }
+    // the two sides of the ground: turf, earth, then stone
+    const side = (x, y) => { const d = Math.abs(x - OX), edge = OY + N * HH * 2 - (d * HH) / HW; return y - edge; };
+    for (let x = OX - N * HW; x < OX + N * HW; x++) for (let y = 60; y < H; y++) { const d = side(x + 0.5, y); if (d < 0) continue; const left = x < OX, row = Math.floor(d / UP), col = Math.floor(Math.abs(x - OX) / HW), n = ((col * 7 + row * 13 + (left ? 0 : 5)) % 5) * 0.018, seam = d % UP < 1 || Math.abs(x - OX) % HW < 1; light.set(x, y, ((row < 1 ? 0.42 : row < 4 ? 0.29 : 0.21) + n) * (left ? 1 : 0.62) * (seam ? 0.74 : 1)); }
+    for (let y = 0; y < H; y++) for (const x of [OX - N * HW - 1, OX + N * HW]) if (y > OY + N * HH) light.set(x, y, 0.06);
+    p.wash(0, 0, W, H, (x, y) => light.level[y * W + x]); mast(p, 141, 42, 26, 13);
+    const put = (x, y, rows, g = 232) => rows.forEach((row, j) => [...row].forEach((c, i) => c === "#" && p.set(x + i, y + j, g)));
+    put(33, 97, [".###......", "#...#.....", "#...######", "#...#..#.#", ".###...#.#"]); put(58, 105, ["..##..", ".####.", ".####.", ".####.", "######", "..##.."], 204); put(103, 101, ["..#..", ".###.", "#...#", "#.#.#", "#.###", "#...#", ".###."]); put(126, 92, [".####...", "#.##.##.", "########", ".#....#."], 163);
+    // the robin, who knows where all of it is
+    const x = 73, y = 88; poly(p, [[x - 9, y + 9], [x - 1, y + 1], [x + 1, y - 3], [x + 7, y - 4], [x + 11, y], [x + 13, y + 3], [x + 10, y + 11], [x + 7, y + 15], [x, y + 15], [x - 4, y + 12]], 163); p.rect(x + 2, y + 9, 1, 4, 13); p.rect(x + 5, y + 9, 1, 4, 13); poly(p, [[x, y + 4], [x + 2, y], [x + 6, y - 1], [x + 9, y + 2], [x + 9, y + 7], [x + 6, y + 10], [x + 2, y + 10]], 13); poly(p, [[x - 6, y + 9], [x + 1, y + 4], [x + 4, y + 9], [x - 4, y + 11]], 52); p.disc(x + 6, y + 5, 3, 247); p.rect(x + 6, y + 1, 1, 1, 247); p.rect(x + 9, y + 2, 2, 1, 163); p.rect(x + 1, y + 13, 7, 1, 52);
+  },
   "sports-ground"(p) {
     // from behind the one who's about to hit it: the wall of light, the whole valley along the rail, and a keeper who already knows
     const r = seeded(53), light = new Light(W, H), T = 62;

@@ -1776,6 +1776,98 @@ button.st-score-row:hover { background: var(--st-hover); }
   .st-blackout-touch:not(.st-blackout-stopped) > .st-blackout-stage { grid-area: 1 / 2 / span 2; max-width: calc((100dvh - 9.75rem) * 16 / 9); margin: 0 auto; }
   .st-blackout-touch:not(.st-blackout-stopped) > .st-blackout-pads { grid-area: 1 / 3 / span 2; align-content: start; }
 }
+/* Plot: the picture, what's written on it, and everything you can press round it. */
+.st-plot { container-type: inline-size; width: 100%; max-width: 76rem; margin-inline: auto; }
+.st-plot-game { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.st-plot-line { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.625rem; }
+.st-plot-stage { position: relative; width: 100%; max-width: max(18rem, calc((100dvh - 14rem) * 16 / 9)); margin-inline: auto; }
+.st-plot-field { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border-radius: var(--st-radius-lg); background: #0d0d0d; color: #f7f7f7; outline: none; touch-action: none; }
+.st-plot-field:focus-visible { box-shadow: 0 0 0 2px var(--st-surface), 0 0 0 4px var(--st-ink); }
+.st-plot-picture { position: absolute; inset: 0; }
+.st-plot-picture canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.st-plot-hud { position: absolute; inset: 0; pointer-events: none; font-size: 16px; font-weight: 600; line-height: 1.3; }
+.st-plot-hud p { position: absolute; text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000; }
+.st-plot-lesson { top: 1rem; left: 1.25rem; right: 9.5rem; }
+.st-plot-clock { top: 1rem; right: 1.25rem; font-variant-numeric: tabular-nums; }
+.st-plot-near { top: 58%; left: 10%; width: 80%; text-align: center; }
+.st-plot-hand { bottom: 5.25rem; left: 0; width: 100%; font-size: 15px; text-align: center; }
+.st-plot-cross { position: absolute; top: 50%; left: 50%; width: 14px; height: 14px; margin: -7px; mix-blend-mode: difference; }
+.st-plot-cross::before, .st-plot-cross::after { content: ""; position: absolute; inset: 0; margin: auto; background: #fff; }
+.st-plot-cross::before { width: 2px; }
+.st-plot-cross::after { height: 2px; }
+.st-plot-wait { position: absolute; inset: 0; display: grid; place-content: center; font-size: 17px; }
+.st-plot-row { display: flex; justify-content: center; gap: 0.25rem; }
+.st-plot-hud .st-plot-row { position: absolute; bottom: 0.875rem; left: 50%; translate: -50% 0; pointer-events: auto; }
+.st-plot-row button { position: relative; width: 3.375rem; height: 3.625rem; border: 1px solid #4a4a4a; border-radius: var(--st-radius); background: #161616; color: #f7f7f7; }
+.st-plot-row button[aria-pressed="true"] { border-color: #fff; background: #383838; box-shadow: inset 0 0 0 1px #fff; }
+.st-plot-row canvas, .st-plot-things canvas { display: block; width: 2.125rem; height: 2.125rem; margin: 0 auto; image-rendering: pixelated; }
+.st-plot-row i { position: absolute; top: 2px; left: 5px; font-size: 11px; font-style: normal; line-height: 1.1; color: #cfcfcf; }
+.st-plot-row b { position: absolute; right: 4px; bottom: 1px; font-size: 13px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.st-plot-panel { margin-top: 0.5rem; }
+.st-plot-panel > div { padding: 1.125rem; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); background: var(--st-surface); line-height: 1.4; }
+.st-plot-things { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: 0.375rem; margin-top: 0.375rem; }
+.st-plot-things button { padding: 0.375rem 0.25rem; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius); font-size: 13px; line-height: 1.25; text-align: center; }
+.st-plot-things button:hover, .st-plot-makes button:not([aria-disabled="true"]):hover { background: var(--st-hover); }
+.st-plot-things button[aria-pressed="true"] { border-color: var(--st-ink); background: var(--st-selected); }
+.st-plot-things canvas { margin-bottom: 0.125rem; border-radius: 4px; background: #161616; }
+.st-plot-makes { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.75rem, 1fr)); gap: 0.375rem; margin-top: 0.375rem; }
+.st-plot-makes button { padding: 0.4375rem 0.625rem; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius); text-align: left; }
+.st-plot-makes b, .st-plot-makes span { display: block; font-size: 15px; font-weight: 600; line-height: 1.3; }
+.st-plot-makes span { font-size: 13px; font-weight: 400; color: var(--st-ink-soft); }
+.st-plot-makes button[aria-disabled="true"] { border-color: var(--st-line); cursor: default; }
+.st-plot-makes button[aria-disabled="true"] b { font-weight: 400; color: var(--st-ink-soft); }
+.st-plot-keys { display: grid; gap: 1.5rem 3rem; margin-top: 1.75rem; font-size: 15px; line-height: 1.4; }
+.st-plot-keys dl > div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 0.75rem; padding-block: 0.4375rem; border-top: 1px solid var(--st-line); }
+.st-plot-keys dt { font-weight: 600; }
+.st-plot-keys li { padding-block: 0.4375rem; border-top: 1px solid var(--st-line); }
+.st-plot-stick { position: relative; flex: 1; max-width: 15rem; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); background: var(--st-surface); touch-action: none; }
+.st-plot-stick i { position: absolute; top: 50%; left: 50%; width: 3.5rem; height: 3.5rem; margin: -1.75rem; border-radius: 50%; background: var(--st-ink); pointer-events: none; }
+.st-plot-pads { display: grid; flex: 1.15; max-width: 17rem; grid-template-columns: 1fr 1fr; gap: 0.375rem; }
+.st-plot-pads button { min-height: 2.875rem; padding-inline: 0.25rem; touch-action: none; }
+.st-plot-pads button:nth-child(-n + 2) { min-height: 4rem; }
+.st-plot-touch:not(.st-plot-stopped) { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.75rem; }
+.st-plot-touch > .st-plot-line, .st-plot-touch > .st-plot-stage, .st-plot-touch > .st-plot-row { width: 100%; }
+.st-plot-touch .st-plot-stage { margin-bottom: 0.5rem; }
+.st-plot-touch > .st-plot-row { gap: 3px; margin-bottom: 0.5rem; }
+.st-plot-touch > .st-plot-row button { flex: 1; min-width: 0; max-width: 3.375rem; height: 2.875rem; }
+.st-plot-touch > .st-plot-row canvas { width: 1.75rem; height: 1.75rem; }
+.st-plot-touch > .st-plot-row i { display: none; }
+.st-plot-touch .st-plot-hand { bottom: 0.5rem; }
+.st-plot-game:fullscreen { display: grid; place-content: center; background: #0d0d0d; }
+.st-plot-game:fullscreen .st-plot-stage { width: 100vw; max-width: calc(100vh * 16 / 9); }
+.st-plot-game:fullscreen .st-plot-line { display: none; }
+@container (min-width: 46rem) {
+  .st-plot-panel { position: absolute; inset: 0; display: flex; overflow: auto; margin: 0; padding: 0.75rem 1.25rem; pointer-events: none; }
+  .st-plot-panel > div { width: 24rem; margin: auto; pointer-events: auto; }
+  .st-plot-panel.st-plot-front > div { width: 20rem; margin: auto auto auto 0; } /* clear of the cottage in the picture behind it */
+  .st-plot-panel.st-plot-wide > div { width: 46rem; }
+  .st-plot-keys { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 45.99rem) {
+  .st-plot-hud { font-size: 14px; }
+  .st-plot-lesson { top: 0.5rem; left: 0.75rem; right: 8rem; }
+  .st-plot-clock { top: 0.5rem; right: 0.75rem; }
+  .st-plot-hand { bottom: 3.375rem; font-size: 13px; }
+  .st-plot-hud .st-plot-row { bottom: 0.375rem; width: calc(100% - 0.75rem); gap: 2px; }
+  .st-plot-hud .st-plot-row button { flex: 1; min-width: 0; max-width: 2.75rem; height: 2.75rem; }
+  .st-plot-hud .st-plot-row canvas { width: 1.625rem; height: 1.625rem; }
+  .st-plot-hud .st-plot-row i { display: none; }
+}
+@media (max-width: 39.99rem) and (min-height: 46rem) { .st-plot-touch .st-plot-field { aspect-ratio: 4 / 3; } } /* a tall phone has room for more of the field */
+/* A phone held sideways: a thumb on each side of the picture, and the row under it. */
+@media (min-width: 40rem) and (max-height: 30rem) {
+  .st-plot-stage { max-width: none; }
+  .st-plot-stopped .st-plot-stage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 0.75rem; }
+  .st-plot-panel { position: static; display: block; margin: 0; padding: 0; pointer-events: auto; }
+  .st-plot-panel > div, .st-plot-panel.st-plot-front > div, .st-plot-panel.st-plot-wide > div { width: auto; }
+  .st-plot-touch:not(.st-plot-stopped) { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) 9rem; gap: 0.375rem 0.75rem; margin-block: -0.875rem; }
+  .st-plot-touch:not(.st-plot-stopped) > .st-plot-line { width: auto; grid-area: 1 / 1; margin: 0; }
+  .st-plot-touch:not(.st-plot-stopped) > .st-plot-line > p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .st-plot-touch:not(.st-plot-stopped) > .st-plot-stick { grid-area: 2 / 1 / span 2; min-height: 9rem; }
+  .st-plot-touch:not(.st-plot-stopped) > .st-plot-stage { grid-area: 1 / 2 / span 2; max-width: calc((100dvh - 12.5rem) * 16 / 9); margin: 0 auto; }
+  .st-plot-touch:not(.st-plot-stopped) > .st-plot-row { grid-area: 3 / 2; margin: 0; }
+  .st-plot-touch:not(.st-plot-stopped) > .st-plot-pads { grid-area: 1 / 3 / span 3; align-content: start; }
+}
 /* High Street: the whole town in one picture, with what's happening under it and everybody's money beside that. */
 .st-street { container-type: inline-size; width: 100%; max-width: 68rem; margin-inline: auto; outline: none; }
 .st-street-hour { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 1rem; margin-bottom: 0.5rem; }

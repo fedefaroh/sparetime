@@ -37,6 +37,7 @@ import { NIGHTS } from "./mothlight-nights.js";
 import { NOTES_KEY, isActive, parseNotebook } from "./notes-store.js";
 import { parsePattern } from "./pattern-store.js";
 import { isDrawing } from "./pixel-draw-store.js";
+import { PLOT_KEY, parsePlot } from "./plot-saved.js";
 import { ROUNDHOUSE_KEY, parseRecords as parseFights } from "./roundhouse-records.js";
 import { SAVED_DATA } from "./saved-data.js";
 import { CASE, SOLVED } from "./signal-case.js";
@@ -152,6 +153,10 @@ const LINES = {
   blackout(read) {
     const { lit, mornings } = parseBlackout(read(BLACKOUT_KEY));
     return both(lit.length > 0 && `${some(lit.length, "place", "places")} with the lights back on`, mornings > 0 && `${some(mornings, "morning", "mornings")} seen`);
+  },
+  plot(read) {
+    const { plot, broken } = parsePlot(read(PLOT_KEY));
+    return broken ? UNREADABLE : plot ? "Your plot, as you left it" : "";
   },
   "sports-ground"(read) {
     const matches = matchesPlayed(parseSports(read(SPORTS_GROUND_KEY)));

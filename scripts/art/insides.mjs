@@ -149,6 +149,16 @@ export const INSIDES = {
     poly(p, [[74, 84], [70, 66], [75, 63], [82, 66], [96, 84]], INK); poly(p, [[77, 84], [73, 67], [76, 66], [80, 68], [91, 84]], DIM); poly(p, [[84, 84], [82, 74], [88, 72], [100, 84]], SOFT); p.rect(73, 60, 2, 6, INK);
     lines(p, 5, 6, [34, 22], PAPER, 4); text(p, 104, 74, "20", PAPER);
   },
+  plot(p) {
+    // through your own eyes: the gable, the pond, a block just dug, and what you've got to hand
+    p.wash(0, 0, W, 34, (x, y) => 0.72 + y / 160); for (const [x, y, w] of [[10, 7, 26], [18, 10, 30], [84, 5, 22]]) p.rect(x, y, w, 3, PAPER);
+    for (let x = 0; x < W; x += 6) p.rect(x, 25 - ((x * 7) % 5), 6, 12, x % 4 ? MID : DIM); p.wash(0, 33, W, 51, (x, y) => 0.36 + ((((x - 61) / (y - 24)) * 5 + 40) & 1) * 0.05 + ((Math.floor(190 / (y - 28)) & 1) * 0.05));
+    for (let y = 9; y < 44; y += 5) for (let x = 64; x < 106; x += 7) if (y > 13 || (x > 70 && x < 99)) { p.rect(x, y, 7, 5, SOFT); p.rect(x, y + 4, 7, 1, MID); p.rect(x + 6, y, 1, 5, MID); } p.rect(78, 24, 8, 10, INK); p.rect(79, 25, 6, 8, PAPER); p.rect(81, 25, 1, 8, INK); p.rect(94, 29, 8, 15, INK); p.rect(95, 30, 6, 14, DIM);
+    poly(p, [[0, 44], [34, 41], [44, 47], [30, 54], [0, 56]], SOFT); for (const [x, y, w] of [[4, 47, 12], [18, 50, 14], [22, 45, 9]]) p.rect(x, y, w, 1, PAPER);
+    poly(p, [[52, 47], [68, 47], [71, 55], [49, 55]], INK); poly(p, [[53, 49], [67, 49], [69, 54], [51, 54]], DIM); p.rect(60, 39, 1, 5, PAPER); p.rect(58, 41, 5, 1, PAPER);
+    lines(p, 5, 5, [40], INK, 4); for (let i = 0; i < 9; i++) { p.rect(10 + i * 11, 70, 10, 11, i === 3 ? PAPER : INK); p.rect(11 + i * 11, 71, 8, 9, i === 3 ? DIM : 52); if (i < 7) p.rect(13 + i * 11, 73, 4, 4, [SOFT, PALE, MID, PAPER, PAPER, MID, SOFT][i]); }
+    poly(p, [[96, 84], [98, 60], [110, 56], [121, 62], [122, 84]], INK); poly(p, [[98, 84], [100, 62], [109, 66], [109, 84]], SOFT); poly(p, [[100, 61], [110, 58], [119, 62], [109, 65]], PALE); poly(p, [[111, 66], [120, 63], [121, 84], [111, 84]], MID);
+  },
   "sports-ground"(p) {
     p.wash(0, 0, W, H, (x, y) => (y < 26 ? 0.08 + y / 260 : 0.32 + ((x >> 4) % 2) * 0.07));
     for (let x = 2; x < W; x += 5) { p.rect(x, 20 + (x % 3), 4, 6, x % 2 ? DIM : 52); p.set(x + 1, 18 + (x % 3), PALE); } p.rect(0, 25, W, 3, MID);

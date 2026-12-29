@@ -171,6 +171,21 @@ const ENTRIES = [
     ],
   },
   {
+    id: "plot",
+    name: "Plot",
+    icon: "/icons/plot.svg",
+    category: "play",
+    blurb: "A walled field of your own, to dig, plant and build in.",
+    note: "Free",
+    details: [
+      "Eighty paces by eighty, with a wall round it, a wood, a pond, some sheep over the hedge, and a cottage nobody’s finished. It’s made of blocks, and all of it is yours: dig it up, cut it down, put it back somewhere else.",
+      "Whatever you dig you keep, and whatever you keep you can lay. Most things come in halves, steps, slopes, posts and thin walls as well as whole, so a roof can look like a roof. In your pockets you can turn logs into boards, clay into bricks and sand into glass, and make lamps, ladders, doors and thatch.",
+      "The day goes round. The sun comes up over the hedge, rain comes across from the mast and rings on the pond, and after dark the only light is what you’ve put there. Acorns, cones, barley and bulbs grow while you’re busy with something else, and quicker in the wet.",
+      "Things were left in the ground before you came. There’s no list of them, but there’s a robin, and it knows where they are.",
+      "Nothing here can hurt you, nothing runs out, and there’s nothing you’re supposed to build. Play it with a mouse and keys, with keys alone, or with two thumbs. It’s always as you left it.",
+    ],
+  },
+  {
     id: "sports-ground",
     name: "The Sports Ground",
     icon: "/icons/sports-ground.svg",
@@ -394,7 +409,7 @@ export const SHELVES = [
   { id: "five", name: "Five minutes", line: "Quick to start, easy to leave.", apps: ["falcon", "dice", "mothlight", "last-kick", "night-drive", "sports-ground"] },
   { id: "friend", name: "With a friend", line: "Pull up a chair. They’re good alone, too.", apps: ["high-street", "chess", "tic-tac-toe", "roundhouse", "hangman"] },
   { id: "settle", name: "Settle in", line: "Something to stay with.", apps: ["cards", "blackout", "lamplight", "night-post", "windowsill", "signal-room", "exchange", "internet", "radio", "video"] },
-  { id: "make", name: "Make something", line: "Small things, made by you.", apps: ["pixel-draw", "music-box", "pattern-maker", "photo-booth", "camera"] },
+  { id: "make", name: "Make something", line: "Small things, made by you.", apps: ["plot", "pixel-draw", "music-box", "pattern-maker", "photo-booth", "camera"] },
   { id: "everyday", name: "Everyday", line: "For keeping track of things.", apps: ["notes", "calendar", "clock", "calculator"] },
   { id: "together", name: "Together", line: "Other people, at an easy pace.", apps: ["bulletin"] },
 ];

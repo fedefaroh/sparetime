@@ -40,8 +40,8 @@ test("the App Store and Settings are always public: every closed program leads t
   for (const id of ["more-programs", "settings"]) assert.equal(getProgramAvailability(id).state, AVAILABILITY.PUBLIC);
 });
 
-test("every App Store app is public but Video, which is put away, and Bulletin, The Sports Ground, High Street and Blackout, which like the internal test window are not on the live site", () => {
-  const building = ["bulletin", "sports-ground", "high-street", "blackout"];
+test("every App Store app is public but Video, which is put away, and Bulletin, The Sports Ground, High Street, Blackout and Plot, which like the internal test window are not on the live site", () => {
+  const building = ["bulletin", "sports-ground", "high-street", "blackout", "plot"];
   for (const id of building) assert.ok(!isProgramFound(id) && !isProgramListed(id) && !isProgramLaunchable(id), id);
   for (const { id } of APP_STORE_PROGRAMS.filter((program) => !building.includes(program.id) && program.id !== "video")) {
     assert.ok(isProgramListed(id) && isProgramLaunchable(id), id);
