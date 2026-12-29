@@ -7,7 +7,7 @@ import ViewButton from "@/components/sparetime/nightdrive/View";
 import { carOf } from "@/lib/night-drive";
 import { LONGEST_NIGHT_NAME, MOST_NIGHTS, changeNight, elsewhere, keepNight, leftWords, sameNight, tidyNightName } from "@/lib/night-drive-nights";
 import { findRoad, milesRound, nameAt } from "@/lib/night-drive-roads";
-import { skyName } from "@/lib/night-drive-sky";
+import { TRAFFIC, WEATHERS, skyName } from "@/lib/night-drive-sky";
 import { sameOwn, wayId } from "@/lib/night-drive-table";
 
 const FIRST = 6; // kept nights shown before you ask for the rest
@@ -46,7 +46,6 @@ export default function JustDrive({ drives, nights, left, garage, roads, working
   const [open, setOpen] = useState(tray);
   const [cars, setCars] = useState(mine ? "yours" : "six");
   const [ways, setWays] = useState(own ? "yours" : "six");
-  const [more, setMore] = useState("nights");
   const [all, setAll] = useState(false);
   const [gone, setGone] = useState(null); // the night that was just let go
   const way = findRoad(wayId(drives));
@@ -65,7 +64,13 @@ export default function JustDrive({ drives, nights, left, garage, roads, working
     setCars(typeof taken === "string" ? "six" : "yours");
     setWays(each.own ? "yours" : "six");
   };
-  const cells = [["car", "Car", car.name], ["road", "Road", way.name], ["sky", "Sky", skyName(time, weather)], ["more", "More", "Nights, traffic"]];
+  const cells = [
+    ["car", "Car", car.name, car.kind],
+    ["road", "Road", way.name, still ? `${milesRound(way)} miles round` : "As it was the night you kept it"],
+    ["sky", "Sky", skyName(time, weather), WEATHERS.find(({ id }) => id === weather).about],
+    ["rules", "The road tonight", TRAFFIC.find(([id]) => id === rules.traffic)[1], "Other cars, grip and gravity"],
+    ["nights", "Nights you kept", night ? night.name : nights.length ? `${nights.length} kept` : "None yet", night ? "Tonight is one of them" : "Each comes back just as it was"],
+  ];
 
   const carTray = () => (
     <>
@@ -90,20 +95,15 @@ export default function JustDrive({ drives, nights, left, garage, roads, working
       </div>
     </>
   );
-  const moreTray = () => {
-    const halves = [["nights", "Nights you kept"], ["rules", "How it drives"]];
-    if (more === "rules") return (
+  const rulesTray = () => (
+    <div className="flex flex-wrap gap-x-8 gap-y-3">
+      <RuleChoices rules={rules} onChange={(part) => change({ rules: { ...rules, ...part } })} />
+      <ShownChoice shown={drives.shown} onChange={onChange} />
+    </div>
+  );
+  const nightsTray = () => (
       <>
-        <TrayTop halves={halves} value={more} onChange={setMore} />
-        <div className="flex flex-wrap gap-x-8 gap-y-3">
-          <RuleChoices rules={rules} onChange={(part) => change({ rules: { ...rules, ...part } })} />
-          <ShownChoice shown={drives.shown} onChange={onChange} />
-        </div>
-      </>
-    );
-    return (
-      <>
-        <TrayTop halves={halves} value={more} onChange={setMore} says={gone ? `You let ${inside(gone.name)} go.` : nights.length ? "" : "Keep a night and it comes back just as it was: car, road, sky and all."}>
+        <TrayTop says={gone ? `You let ${inside(gone.name)} go.` : nights.length ? "" : "Keep a night and it comes back just as it was: car, road, sky and all."}>
           {gone ? <button type="button" onClick={() => { onNights((now) => [gone, ...now]); setGone(null); }} className="st-hand st-button">Undo</button> : null}
           <button type="button" onClick={() => { change(elsewhere(drives)); setWays("six"); }} className="st-hand st-button">Somewhere else</button>
           <Keeping
@@ -126,8 +126,7 @@ export default function JustDrive({ drives, nights, left, garage, roads, working
         ) : null}
         {!all && nights.length > FIRST ? <button type="button" onClick={() => setAll(true)} className="st-hand st-button">Show all {nights.length}</button> : null}
       </>
-    );
-  };
+  );
   return (
     <Ready
       title="Just Drive"
@@ -136,16 +135,16 @@ export default function JustDrive({ drives, nights, left, garage, roads, working
       open={open}
       onOpen={setOpen}
       news={news}
-      right={left ? (
-        <>
-          <p className="st-night-aside text-right text-[15px] text-[var(--st-ink-soft)]">{leftWords(left, true)}</p>
+      last={left ? (
+        <div className="st-night-left">
+          <p className="min-w-0 flex-1 text-[15px]">{leftWords(left, true)}</p>
           <button type="button" aria-label={`Carry on. ${leftWords(left)}`} onClick={onCarryOn} className="st-hand st-button">Carry on</button>
-        </>
+        </div>
       ) : null}
       onBack={onBack}
       onDrive={onDrive}
     >
-      {open === "car" ? carTray() : open === "road" ? roadTray() : open === "sky" ? <SkyChoices time={time} weather={weather} onChange={change} /> : open === "more" ? moreTray() : null}
+      {open === "car" ? carTray() : open === "road" ? roadTray() : open === "sky" ? <SkyChoices time={time} weather={weather} onChange={change} /> : open === "rules" ? rulesTray() : open === "nights" ? nightsTray() : null}
     </Ready>
   );
 }

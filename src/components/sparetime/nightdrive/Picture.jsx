@@ -15,16 +15,17 @@ const EVERY = 2; // sixtieths of a second between one picture and the next, whic
 
 /**
  * What you've chosen, as it'll be: the car (one of the six by its id, or one from the Garage) under the lamp, or with `road` on that road, `at` metres
- * round or at its best view, under the sky you picked. `className` says how much room it takes.
+ * round or at its best view, under the sky you picked. `still` is for one that never moves. `className` says how much room it takes.
  */
-export default function Picture({ car, road = null, at = null, time, weather, className = "st-night-parked" }) {
-  const { reduceMotion } = useSparetime();
+export default function Picture({ car, road = null, at = null, time, weather, still = false, className = "st-night-parked" }) {
+  const { reduceMotion: calm } = useSparetime();
+  const reduceMotion = calm || still; // a photograph keeps still for everybody
   const boxRef = useRef(null);
   const canvasRef = useRef(null);
   const tick = useRef(0);
   const drawn = useRef(0);
   const size = useSize(boxRef);
-  const scale = size ? size.width > 800 ? Math.max(2, Math.round(size.width / WIDEST)) : Math.max(1, Math.round(size.width / ACROSS), Math.round(size.height / 150)) : 1;
+  const scale = size ? size.width > 800 ? Math.max(2, Math.round(size.width / WIDEST)) : Math.max(1, Math.min(Math.max(Math.round(size.width / ACROSS), Math.round(size.height / 150)), Math.max(2, Math.round(Math.sqrt(size.width * size.height) / ACROSS)))) : 1;
   const [width, height] = size ? [Math.max(120, Math.ceil(size.width / scale)), Math.max(70, Math.ceil(size.height / scale))] : [320, 130];
   const picture = useMemo(() => new Light(width, height), [width, height]);
   const air = useMemo(() => airOf(time, weather), [time, weather]);

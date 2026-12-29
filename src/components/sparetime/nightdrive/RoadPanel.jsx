@@ -38,7 +38,7 @@ function Add({ count, onAdd }) {
   return (
     <div role="group" aria-label="Add a piece" className="space-y-2">
       <p className="text-[15px] text-[var(--st-ink-soft)]">{full ? `${MOST_PIECES} pieces is as many as there can be.` : "It goes on after the piece that’s picked, with the same things beside it."}</p>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2">
         {ADD.map(([id, name]) => <button key={id} type="button" disabled={full} onClick={() => onAdd(id)} className="st-hand st-button">{name}</button>)}
       </div>
     </div>
@@ -49,7 +49,7 @@ function Shape({ piece, first, last, only, full, onShape, onRest, onMove, onCopy
   const steep = Math.round((MOST_LONG * 0.2) / 1.5);
   return (
     <>
-      <div className="grid gap-x-6 gap-y-1 sm:grid-cols-3">
+      <div className="grid gap-y-1">
         <Slide label="How long" value={Math.round(piece.long)} words={`${Math.round(piece.long)} metres`} low={LEAST_LONG} high={MOST_LONG} step={5} onSlide={(long) => onShape({ long }, "long")} onRest={onRest} />
         <Slide label="Which way" value={Math.round(piece.turn)} words={turnText(piece.turn)} low={-MOST_TURN} high={MOST_TURN} step={5} onSlide={(turn) => onShape({ turn }, "turn")} onRest={onRest} />
         <Slide label="Up or down" value={Math.round(piece.climb)} words={climbText(piece.climb)} low={-steep} high={steep} onSlide={(climb) => onShape({ climb }, "climb")} onRest={onRest} />
@@ -114,7 +114,7 @@ function Things({ piece, all, picked, onPick, onPut, onThings, onRest }) {
       ) : null}
       {one ? (
         <div className="space-y-3 border-y border-[var(--st-line)] py-3">
-          <div className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
+          <div className="grid gap-y-1">
             <Slide label="How far along" value={Math.round(one.at)} words={`${Math.round(one.at)} metres`} low={0} high={Math.floor(piece.long)} step={2} onSlide={(at) => change({ at }, "at")} onRest={onRest} />
             {about.far > about.near ? <Slide label="How far back" value={Math.abs(one.out)} words={`${Math.round(Math.abs(one.out))} metres`} low={about.near} high={about.far} step={0.5} onSlide={(out) => change({ out: Math.sign(one.out) * out }, "out")} onRest={onRest} /> : null}
           </div>
@@ -124,7 +124,7 @@ function Things({ piece, all, picked, onPick, onPut, onThings, onRest }) {
         </div>
       ) : null}
       <Choice label="Put something here" options={THING_GROUPS.map((each) => [each, each])} value={group} onChange={setGroup} />
-      <div role="group" aria-label={group} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div role="group" aria-label={group} className="grid grid-cols-2 gap-2">
         {THINGS.filter((thing) => thing.group === group).map((thing) => {
           const fits = fitsHere(thing, piece, 0) || fitsHere(thing, piece, 1);
           return <button key={thing.kind} type="button" disabled={full || here || !fits || (thing.one && all.some(({ kind }) => kind === thing.kind))} onClick={() => onPut(thing.kind)} className="st-hand st-button">{thing.name}</button>;

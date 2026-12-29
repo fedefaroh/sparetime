@@ -1,50 +1,71 @@
 import { useEffect, useRef } from "react";
 import Picture from "@/components/sparetime/nightdrive/Picture";
+import Spread, { Turned } from "@/components/sparetime/nightdrive/Spread";
 
 /**
- * Getting ready to drive, whichever way: a picture of what you'll get, what there is to choose under it, and Drive.
- * `cells` are [id, label, what it's set to]. Pressing one opens its tray, which is `children`; `open` is the one that's
- * open, or null, and only one ever is. `picture` is what Picture takes, and `right` sits across from Back.
+ * Getting ready to drive, whichever way: a picture of what you'll get, a sheet saying what tonight is, and Drive.
+ * `cells` are the lines on the sheet, [id, label, what it's set to, a little more]. Pressing one turns the sheet to its
+ * choices, which are `children`; `open` is the one it's turned to, or null. The picture never gives up any room.
+ * `picture` is what Picture takes, and `last` goes after the lines.
  */
-export default function Ready({ title, picture, cells, open, onOpen, right = null, news = null, blocked = false, onBack, onDrive, children }) {
+export default function Ready({ title, picture, cells, open, onOpen, last = null, news = null, blocked = false, onBack, onDrive, children }) {
   const rootRef = useRef(null);
+  const sheetRef = useRef(null);
   const driveRef = useRef(null);
-  const cell = (id) => rootRef.current?.querySelector(`#night-cell-${id}`);
-  // Drive is all there is to press; back from making something, you're where you went from.
-  const first = useRef(open);
+  const before = useRef(undefined);
+  // Drive is all there is to press; back from making something, you're where you went from. After that the focus goes
+  // over with the sheet, and back to the line it came from.
   useEffect(() => {
-    const id = first.current;
-    (id ? rootRef.current?.querySelector(`#night-cell-${id}`) : driveRef.current)?.focus({ preventScroll: true });
-  }, []);
-  // Escape puts the tray away first. After that it closes the window, as it does everywhere.
+    const was = before.current;
+    before.current = open;
+    if (was === open) return;
+    if (sheetRef.current) sheetRef.current.scrollTop = 0;
+    const target = open ? sheetRef.current?.querySelector(".st-night-turned") : was ? sheetRef.current?.querySelector(`#night-cell-${was}`) : driveRef.current;
+    target?.focus({ preventScroll: true });
+  }, [open]);
+  // Escape turns the sheet back first. After that it closes the window, as it does everywhere.
   const onKeyDown = (event) => {
     if (event.key !== "Escape" || !open || event.defaultPrevented) return;
     event.preventDefault();
-    cell(open)?.focus({ preventScroll: true });
     onOpen(null);
   };
   return (
-    <section ref={rootRef} aria-label={title} onKeyDown={onKeyDown} className="st-night-ready mx-auto w-full max-w-[68rem]">
-      <div className="st-night-ready-in">
-        <div className="st-night-ready-top">
-          <button type="button" onClick={onBack} className="st-hand st-button justify-self-start">Back</button>
-          <h2 className="min-w-0 text-center text-[15px] font-semibold">{title}</h2>
-          <div className="flex min-w-0 items-center justify-end gap-2.5">{right}</div>
-        </div>
-        <Picture {...picture} className="st-night-ready-picture" />
-        <div className="st-night-cells">
-          {cells.map(([id, label, now]) => (
-            <button key={id} type="button" id={`night-cell-${id}`} aria-expanded={open === id} aria-controls={open === id ? "night-tray" : undefined} onClick={() => onOpen(open === id ? null : id)} className={`st-hand min-h-[3.5rem] min-w-0 rounded-[var(--st-radius)] border px-3.5 py-1.5 text-left ${open === id ? "st-on" : "border-[var(--st-border-strong)] bg-[var(--st-surface)] hover:bg-[var(--st-hover)]"}`}>
-              <span className="block text-sm font-normal text-[var(--st-ink-soft)]">{label}</span>
-              <span className="block truncate text-base font-semibold">{now}</span>
-            </button>
-          ))}
-          <button ref={driveRef} type="button" disabled={blocked} onKeyDown={(event) => event.repeat && event.preventDefault()} onClick={onDrive} className="st-hand st-button st-button-primary st-night-go text-[17px]">Drive</button>
-        </div>
-        {news}
-        {open ? <div id="night-tray" role="region" aria-labelledby={`night-cell-${open}`} className="space-y-3 border-t border-[var(--st-line)] pt-3.5">{children}</div> : null}
-      </div>
-    </section>
+    <Spread
+      label={title}
+      rootRef={rootRef}
+      sheetRef={sheetRef}
+      onKeyDown={onKeyDown}
+      view={<Picture {...picture} className="st-night-view" />}
+      foot={(
+        <>
+          <button type="button" onClick={onBack} className="st-hand st-button">Back</button>
+          <button ref={driveRef} type="button" disabled={blocked} onKeyDown={(event) => event.repeat && event.preventDefault()} onClick={onDrive} className="st-hand st-button st-button-primary st-night-go">Drive</button>
+        </>
+      )}
+    >
+      {news}
+      {open ? (
+        <>
+          <Turned onClick={() => onOpen(null)}>Tonight</Turned>
+          <h2 className="font-display text-[1.375rem] leading-tight">{cells.find(([id]) => id === open)[1]}</h2>
+          <div className="mt-3 space-y-3.5">{children}</div>
+        </>
+      ) : (
+        <>
+          <h2 className="font-display text-[1.375rem] leading-tight">Tonight</h2>
+          <ul className="st-night-plan">
+            {cells.map(([id, label, now, more]) => (
+              <li key={id}>
+                <button type="button" id={`night-cell-${id}`} onClick={() => onOpen(id)} className="st-hand">
+                  <span>{label}</span><b>{now}</b>{more ? <i>{more}</i> : null}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {last}
+        </>
+      )}
+    </Spread>
   );
 }
 
