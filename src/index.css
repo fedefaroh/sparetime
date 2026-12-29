@@ -722,11 +722,13 @@ button.st-score-row:hover { background: var(--st-hover); }
   .st-machine[data-layout="pocket"] .st-machine-work { padding: var(--st-workspace-pad); }
 }
 
-/* Home: the window, and under it every program on a shelf against the same dark wall. */
+/* Home: the window, and under it a cabinet with every program on its shelves. The wood and the things
+   are drawn by scripts/art/cabinet.mjs, and the top of the cabinet by home-cabinet.js. The same in Light and Dark. */
 .st-shelf {
   --st-glyph-size: 48px;
-  --st-shelf-row: 106px;
+  --st-shelf-row: 108px;
   --st-focus: var(--st-display-text);
+  position: relative;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -734,26 +736,44 @@ button.st-score-row:hover { background: var(--st-hover); }
   background-color: var(--st-view);
   color: var(--st-display-text);
 }
-/* One ledge to a row, drawn as pixels, moving with the rows when they scroll. */
+.st-shelf::before, .st-shelf::after { content: ""; position: absolute; z-index: 1; inset-block: 0; width: 12px; background: #343434; pointer-events: none; }
+.st-shelf::before { left: 0; border-right: 2px solid #0d0d0d; }
+.st-shelf::after { right: 0; border-left: 2px solid #0d0d0d; }
+/* One shelf to a row, moving with the rows when they scroll. A program's name is on the shelf's front edge. */
 .st-shelf-row {
   display: flex;
   min-height: 0;
   flex: 1 1 auto;
   flex-wrap: wrap;
-  justify-content: center;
   align-content: flex-start;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='106' preserveAspectRatio='none'%3E%3Cpath fill='%23a3a3a3' d='M0 60h8v2H0z'/%3E%3Cpath fill='%23545454' d='M0 62h8v3H0z'/%3E%3C/svg%3E") 0 0 / 8px var(--st-shelf-row) repeat local;
+  padding: 0 12px;
+  background: url("/home/shelf.png") 0 0 / auto var(--st-shelf-row) repeat local;
+  image-rendering: pixelated;
 }
-.st-shelf-row li { width: min(33.33%, 8rem); height: var(--st-shelf-row); }
+.st-shelf-row li { width: 33.33%; height: var(--st-shelf-row); }
 .st-shelf .st-nav-item { color: inherit; }
-.st-shelf-row .st-nav-item { height: 100%; flex-direction: column; justify-content: flex-start; gap: 9px; padding: 12px 4px 0; font-size: 14px; text-align: center; }
-.st-shelf-row .st-nav-label { max-width: 100%; white-space: normal; }
+.st-shelf-row .st-nav-item { width: 100%; height: 100%; flex-direction: column; justify-content: flex-start; gap: 2px; padding: 32px 2px 0; font-size: 14px; text-align: center; }
+.st-shelf-row .st-nav-label { max-width: 100%; line-height: 24px; }
+@media (max-width: 599px) { .st-shelf-row .st-nav-item { padding-inline: 0; font-size: 13px; } }
+.st-shelf-row .st-glyph { transition: transform 0.16s ease-out; }
+.st-shelf-row .st-nav-item:is(:hover, :focus-visible) .st-glyph { transform: translateY(-5px); }
+[data-reduce-motion="true"] .st-shelf-row .st-glyph { transform: none !important; transition: none; }
 .st-shelf .st-nav-item:hover, .st-shelf .st-nav-item:active { background-color: transparent; }
 .st-shelf .st-nav-item:hover .st-nav-label { text-decoration: underline; text-underline-offset: 3px; }
-.st-shelf-empty { padding: 26px var(--st-space-4); font-size: 15px; }
-.st-shelf-foot { flex: none; padding: var(--st-space-2) var(--st-space-3) var(--st-space-3); }
+.st-shelf-row .st-shelf-things { display: flex; width: auto; min-width: 0; flex: 1 1 0; flex-wrap: wrap; justify-content: space-evenly; overflow: hidden; }
+.st-shelf-things i { width: var(--wide); height: var(--st-shelf-row); background: url("/home/things.png") calc(var(--from) * -1) 0 no-repeat; image-rendering: pixelated; }
+.st-shelf-things [data-thing="nothing"] { --wide: 0; --from: 0px; }
+.st-shelf-things [data-thing="books"] { --wide: 92px; --from: 0px; }
+.st-shelf-things [data-thing="cat"] { --wide: 80px; --from: 92px; }
+.st-shelf-things [data-thing="jar"] { --wide: 32px; --from: 172px; }
+.st-shelf-things [data-thing="pile"] { --wide: 72px; --from: 204px; }
+.st-shelf-things [data-thing="picture"] { --wide: 56px; --from: 276px; }
+.st-shelf-things [data-thing="lantern"] { --wide: 32px; --from: 332px; }
+.st-shelf-things [data-thing="more-books"] { --wide: 68px; --from: 364px; }
+.st-shelf-empty { min-height: var(--st-shelf-row); padding: 28px var(--st-space-6); font-size: 15px; }
+.st-shelf-foot { flex: none; padding: var(--st-space-2) var(--st-space-5, 20px) var(--st-space-3); background: url("/home/base.png") 0 0 / auto repeat-x #1e1e1e; image-rendering: pixelated; }
 .st-shelf-tabs { display: flex; gap: var(--st-space-2); overflow-x: auto; padding: 4px; }
 .st-shelf-tabs .st-button { flex: none; }
 .st-shelf-tabs [aria-pressed="true"], .st-shelf-tabs [aria-pressed="true"]:hover { border-color: var(--st-display-text); background-color: var(--st-display-text); color: var(--st-view); }
@@ -793,8 +813,8 @@ button.st-score-row:hover { background: var(--st-hover); }
     grid-template-areas: "head" "work" "lib" "bar";
   }
   /* A little over two rows, so a third shows itself. */
-  .st-shelf-row { max-height: calc(var(--st-shelf-row) * 2.34); padding: 0 var(--st-space-6); }
-  .st-shelf-row li { width: 112px; }
+  .st-shelf-row { max-height: calc(var(--st-shelf-row) * 2.34); padding: 0 var(--st-space-5, 20px); }
+  .st-shelf-row li { width: 136px; }
   .st-shelf-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--st-space-6); padding: var(--st-space-2) var(--st-space-6) var(--st-space-3); }
   .st-shelf-system { display: flex; padding: 0; }
   .st-shelf-system .st-nav-item { width: auto; }
@@ -1246,15 +1266,10 @@ button.st-score-row:hover { background: var(--st-hover); }
 }
 .st-home-view { position: absolute; inset: 0; overflow: hidden; }
 .st-home-view canvas { display: block; max-width: none; image-rendering: pixelated; }
-.st-home-words {
-  position: absolute;
-  inset: auto 18px 14px;
-}
-.st-home-wordmark { font-size: min(10.6cqi, 3.5rem); white-space: nowrap; }
-/* The radio on the sill, and its controls: a panel standing beside it, or a row over the wordmark. */
+/* The radio on the sill, and its controls: a panel standing beside it, or a row over the name. */
 .st-sill-radio { position: absolute; border-radius: var(--st-radius); }
 @media (hover: hover) { .st-sill-radio:hover { outline: 2px solid var(--st-display-text); } }
-.st-home-radio { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.st-home-radio { position: absolute; inset-inline: 24px; display: flex; align-items: center; gap: 12px; }
 .st-home-radio-words { min-width: 0; flex: 1; text-align: left; }
 .st-home-radio-words:hover .st-home-radio-name { text-decoration: underline; text-underline-offset: 3px; }
 .st-home-radio-name { display: block; font-size: 16px; font-weight: 600; line-height: 1.3; }
@@ -1265,7 +1280,7 @@ button.st-score-row:hover { background: var(--st-hover); }
 .st-home-radio-key.is-main { min-width: 74px; border-color: var(--st-display-text); background: var(--st-display-text); color: var(--st-view); }
 .st-home-radio-key.is-main:hover { background: #d9d9d9; }
 .st-home-radio-volume { display: none; }
-.st-home-radio.is-panel { position: absolute; display: block; width: 236px; margin: 0; padding: 10px 14px 12px; border: 1px solid #545454; border-bottom: 0; border-radius: var(--st-radius) var(--st-radius) 0 0; background: var(--st-view); }
+.st-home-radio.is-panel { inset-inline: auto; display: block; width: 236px; margin: 0; padding: 10px 14px 12px; border: 1px solid #545454; border-bottom: 0; border-radius: var(--st-radius) var(--st-radius) 0 0; background: var(--st-view); }
 .is-panel .st-home-radio-words { display: block; width: 100%; }
 .is-panel .st-home-radio-name { font-size: 17px; }
 .is-panel .st-home-radio-keys { margin-top: 8px; }
@@ -1274,11 +1289,12 @@ button.st-score-row:hover { background: var(--st-hover); }
   .st-home-radio-volume { display: flex; min-width: 0; flex: 1; align-items: center; gap: 8px; margin-left: 6px; font-size: 14px; }
   .st-home-radio-volume input { width: 100%; min-width: 0; height: 44px; accent-color: var(--st-display-text); }
 }
-.st-home-line { margin-top: 6px; color: #c4c4c4; font-size: 15px; line-height: 1.45; }
+/* A note left for you: propped under the name on a phone, pinned to the boards beside it where there's room. */
+.st-home-line { position: absolute; inset: auto 24px 6px; border-bottom: 3px solid #8b8b8b; background: #d9d9d9; padding: 7px 12px 6px; color: #171717; font-size: 15px; line-height: 1.4; --st-focus: #171717; }
 .st-home-link {
   min-height: 32px;
   margin-block: -4px;
-  color: var(--st-display-text);
+  font-weight: 600;
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 4px;
@@ -1286,17 +1302,11 @@ button.st-score-row:hover { background: var(--st-hover); }
 .st-home-link:hover { text-decoration-thickness: 2px; }
 @media (pointer: coarse) { .st-home-link { min-height: 44px; margin-block: -11px; padding-inline: 4px; } }
 @container (min-width: 560px) {
-  .st-home-words {
-    inset: auto 32px 26px;
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 28px;
-  }
-  .st-home-wordmark { font-size: clamp(3rem, 8.1cqi, 8rem); }
-  .st-home-line { max-width: 20rem; margin: 0; font-size: 17px; }
-  .st-home-greeting { display: block; color: var(--st-display-text); font-weight: 600; }
+  .st-home-line { inset: auto 34px calc(var(--over) + 12px) auto; max-width: min(20rem, var(--room)); padding: 14px 16px 10px; font-size: 16px; }
+  .st-home-line::before { content: ""; position: absolute; top: 5px; left: calc(50% - 3px); width: 6px; height: 6px; background: #171717; }
+  .st-home-greeting { font-weight: 600; }
 }
+@container (min-width: 880px) { .st-home-greeting { display: block; } }
 
 /* Shared frame resizing (kept from A02; not used by the current frame). */
 [data-window-resize] { display: none; }

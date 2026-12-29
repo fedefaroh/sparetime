@@ -4,7 +4,9 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DAY_PARTS, GREETINGS, dayPart } from "../src/lib/day-part.js";
-import { createHome, drawHome, sceneSize } from "../src/lib/home-scene.js";
+import { THINGS, drawThings } from "../scripts/art/cabinet.mjs";
+import { NAME } from "../src/lib/home-cabinet.js";
+import { createHome, drawHome, nameIn, sceneSize } from "../src/lib/home-scene.js";
 import { whatIsWaiting } from "../src/lib/home-waiting.js";
 import { libraryPrograms } from "../src/lib/machine.js";
 import { DEFAULT_FOLDED, groupPrograms, inGroups, parseFolded } from "../src/lib/program-groups.js";
@@ -73,6 +75,31 @@ test("home: every gray in the view is neutral", () => {
   const frame = new Uint32Array(home.width * home.height);
   home.frame(frame, 5);
   assert.ok(frame.every((v) => (v & 255) === ((v >>> 8) & 255) && (v & 255) === ((v >>> 16) & 255) && v >>> 24 === 255));
+});
+
+test("home: the name stands on its shelf in every size of window, clear of the sill, with only the p below", () => {
+  for (const { wide, base, rows } of Object.values(NAME)) {
+    assert.ok(rows.flat().every(([from, long]) => from >= 0 && from + long <= wide));
+    assert.ok(rows.slice(base).every((runs) => runs.length === 1));
+  }
+  for (const [w, h] of SIZES) {
+    for (const row of [false, true]) {
+      const size = sceneSize(w, h, row);
+      const { picture } = drawHome(size, "night");
+      const white = (y) => picture.pixels.subarray(y * size.width, (y + 1) * size.width).filter((tone) => tone === 247).length;
+      assert.ok(white(size.ledge - 2) > 60, `${w}x${h}: letters on the shelf`);
+      assert.ok(white(size.ledge) < 12, `${w}x${h}: only the p hangs over it`);
+      if (!size.small) assert.ok(nameIn(size).room >= 180, `${w}x${h}: room for the note beside it`);
+      if (h > 260) assert.ok(size.ledge - 26 > size.sill || (size.small && size.ledge - 16 > size.sill), `${w}x${h}: clear of the sill`);
+    }
+  }
+});
+
+test("home: each thing on the shelves is shown whole, and hidden from screen readers", () => {
+  const css = read("src/index.css");
+  const { from } = drawThings();
+  for (const [id, [wide]] of Object.entries(THINGS)) assert.ok(css.includes(`[data-thing="${id}"] { --wide: ${wide * 2}px; --from: ${from[id] * 2}px; }`), id);
+  assert.match(read("src/components/sparetime/HomeShelf.jsx"), /<li aria-hidden="true" className="st-shelf-things">/);
 });
 
 // ---------- The one quiet line ----------

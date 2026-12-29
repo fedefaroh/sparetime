@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useMinute } from "@/hooks/useMinute";
 import { dayPart } from "@/lib/day-part";
-import { FRAME_MS, createHome, radioAt, sceneSize } from "@/lib/home-scene";
+import { FRAME_MS, createHome, nameIn, radioAt, sceneSize } from "@/lib/home-scene";
 import { radioLevel, useRadio } from "@/lib/playback";
 import { STATIONS, stationIndex } from "@/lib/radio-stations";
 
@@ -43,7 +43,7 @@ export default function HomeView({ moving, row = false, onFit }) {
     const fit = () => {
       if (!box.clientWidth || !box.clientHeight) return;
       const size = sceneSize(box.clientWidth, box.clientHeight, row);
-      onFit?.({ small: size.small, scale: size.scale, sill: size.sill * size.scale, radio: radioAt(size) * size.scale, middle: box.clientWidth / 2 });
+      onFit?.({ small: size.small, scale: size.scale, sill: size.sill * size.scale, radio: radioAt(size) * size.scale, middle: box.clientWidth / 2, over: size.lip * size.scale, room: nameIn(size).room });
       const home = homeFor(size, part);
       canvas.width = home.width;
       canvas.height = home.height;

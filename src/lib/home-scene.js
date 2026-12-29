@@ -1,23 +1,25 @@
-// The view at home: Sparetime's own four-pane mark as a real window, with the sill
-// below it. Artwork, so it keeps its own grays in Light and Dark. No React.
+// The view at home: Sparetime's own four-pane mark as a real window, with its sill, and
+// under it the top of the cabinet where the name stands. Artwork, so it keeps its own grays in Light and Dark. No React.
+import { NAME, drawBoards, drawName, drawPlank } from "./home-cabinet.js";
 import { PixelBuffer, seeded } from "./pixel-buffer.js";
 import { LIGHT, drawValley } from "./valley-view.js";
 
 export const FRAME_MS = 110;
-const WALL = 22;
+const NOTE = 35; // drawn pixels kept under the name's shelf in a small space, for the note
 
 /**
  * How the view fits a space, in CSS pixels: how large one drawn pixel is, the
- * small arrangement for narrow spaces, and where the sill sits so the words
- * below it always have room. With `row`, a small space also keeps room under the
+ * small arrangement for narrow spaces, and where the sill sits so the name and the note
+ * below it always have room. The name stands at `ledge`, on a shelf `lip` deep. With `row`, a small space also keeps room under the
  * sill for the radio's controls.
  */
 export function sceneSize(width, height, row = false) {
   const small = width < 560;
   const scale = width < 760 || height < 520 ? 2 : width >= 1600 ? 4 : 3;
-  const words = small ? (row ? 194 : 136) : Math.max(150, Math.min(230, height * 0.28));
+  const words = small ? (row ? 194 : 140) : Math.max(150, Math.min(230, height * 0.28));
   const h = Math.max(1, Math.ceil(height / scale));
-  return { small, scale, width: Math.max(1, Math.ceil(width / scale)), height: h, sill: Math.max(Math.round(h * 0.3), Math.round((height - words) / scale)) };
+  const lip = small ? 6 : 11;
+  return { small, scale, width: Math.max(1, Math.ceil(width / scale)), height: h, lip, ledge: h - lip - (small ? NOTE : 0), sill: Math.max(Math.round(h * 0.3), Math.round((height - words) / scale)) };
 }
 
 export function drawMug(p, x, sill, gray) {
@@ -87,13 +89,35 @@ function drawFrame(p, w, sill, small, part) {
   }
 }
 
+/** Which letters the name is in, where it starts, and how much room (in CSS pixels) it leaves beside it for the note. */
+export function nameIn({ width, sill, ledge, scale }) {
+  // The largest that stand clear of the sill, with room for the note.
+  const name = [NAME.huge, NAME.large].find(({ wide, base }) => width - wide >= 390 / scale && ledge - sill - base >= 12) ?? NAME.small;
+  const x = Math.round(12 / scale) + Math.round(16 / scale);
+  return { name, x, room: (width - x - name.wide) * scale - 54 };
+}
+
+/** Below the sill: the boards, the shelf the name stands on, and the cabinet's sides. */
+function drawCabinet(p, w, h, sill, ledge, lip, scale) {
+  drawBoards(p, 0, sill, w, ledge - sill, Math.round(78 / scale), 12);
+  if (h > ledge + lip) drawBoards(p, 0, ledge + lip, w, h - ledge - lip, Math.round(78 / scale));
+  drawPlank(p, 0, ledge, w, lip);
+  const side = Math.round(12 / scale);
+  for (const x of [0, w - side]) {
+    p.rect(x, sill, side, h - sill, 52);
+    p.rect(x ? x : side - 1, sill, 1, h - sill, 13);
+  }
+  const { name, x: from } = nameIn({ width: w, sill, ledge, scale });
+  drawName(p, from, ledge, name, name === NAME.small ? 2 : 3);
+}
+
 /** Draws the whole still picture: { picture, beacon, steam }. */
-export function drawHome({ width, height, sill, small }, part) {
+export function drawHome({ width, height, sill, small, ledge, lip, scale }, part) {
   const p = new PixelBuffer(width, height);
   const night = part === "night";
   const beacon = drawValley(p, width, sill, part);
   drawFrame(p, width, sill, small, part);
-  p.rect(0, sill, width, height - sill, WALL);
+  drawCabinet(p, width, height, sill, ledge, lip, scale);
   p.rect(0, sill, width, 1, 163);
   p.rect(0, sill + 1, width, small ? 2 : 3, 84);
   p.outdoors(0, sill, width, height - sill, false);

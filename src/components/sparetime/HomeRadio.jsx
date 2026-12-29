@@ -20,7 +20,7 @@ export default function HomeRadio({ fit, onOpen }) {
   };
   const line = radio.error ?? radio.notice ?? (radio.interrupted ? "Paused while something else plays." : radio.playing ? radio.moment ?? radio.station.about : "Paused.");
   const left = fit.radio + 56 * fit.scale;
-  const place = fit.small ? undefined : { left, bottom: `calc(100% - ${fit.sill}px)`, "--to-middle": `${Math.round(fit.middle - 2.5 * fit.scale - 6 - left)}px` };
+  const place = fit.small ? { top: fit.sill + 12 } : { left, bottom: `calc(100% - ${fit.sill}px)`, "--to-middle": `${Math.round(fit.middle - 2.5 * fit.scale - 6 - left)}px` };
   return (
     <section aria-label="Radio" className={`st-home-radio ${fit.small ? "" : "is-panel"}`} style={place}>
       <button type="button" onClick={onOpen} className="st-hand st-home-radio-words">

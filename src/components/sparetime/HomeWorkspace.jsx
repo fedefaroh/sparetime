@@ -12,10 +12,10 @@ import { useRadio } from "@/lib/playback";
 import { readStoredString } from "@/lib/storage";
 
 /**
- * Home: the window in the light of the hour, the wordmark, and one quiet line: a
- * greeting, by name if there is one, and one thing of yours that is waiting, with a way back to it. With
+ * Home: the window in the light of the hour, Sparetime's name standing on the shelf under it, and
+ * one quiet line on a note: a greeting, by name if there is one, and one thing of yours that is waiting, with a way back to it. With
  * nothing waiting it says what Sparetime is. The radio on the sill works, and once it has been
- * used its controls stand beside it, or in a row over the wordmark where the window is small.
+ * used its controls stand beside it, or in a row over the name where the window is small.
  */
 export default function HomeWorkspace({ programs, lastId, rainFalling, onOpen }) {
   const { name } = usePreferences();
@@ -40,21 +40,19 @@ export default function HomeWorkspace({ programs, lastId, rainFalling, onOpen })
       <HomeView moving={rainFalling} row={controls} onFit={setFit} />
       {hasRadio && fit ? <RadioOnSill fit={fit} /> : null}
       {controls && fit && !fit.small ? <HomeRadio fit={fit} onOpen={radio && (() => onOpen(radio))} /> : null}
-      <div className="st-home-words">
-        {controls && fit?.small ? <HomeRadio fit={fit} onOpen={radio && (() => onOpen(radio))} /> : null}
-        <h1 className="st-display-xl st-home-wordmark">Sparetime</h1>
-        {part ? (
-          <p className="st-home-line">
-            <span className="st-home-greeting">{greeting(part, name)}</span>{" "}
-            {waiting ? waiting.line : "A quiet little computer for spare moments."}{" "}
-            {waiting ? (
-              <button type="button" onClick={() => onOpen(waiting.program)} aria-label={`${waiting.action}: ${waiting.program.name}`} className="st-hand st-home-link">
-                {waiting.action}
-              </button>
-            ) : null}
-          </p>
-        ) : null}
-      </div>
+      {controls && fit?.small ? <HomeRadio fit={fit} onOpen={radio && (() => onOpen(radio))} /> : null}
+      <h1 className="sr-only">Sparetime</h1>
+      {part && fit ? (
+        <p className="st-home-line" style={{ "--over": `${fit.over}px`, "--room": `${fit.room}px` }}>
+          <span className="st-home-greeting">{greeting(part, name)}</span>{" "}
+          {waiting ? waiting.line : "A quiet little computer for spare moments."}{" "}
+          {waiting ? (
+            <button type="button" onClick={() => onOpen(waiting.program)} aria-label={`${waiting.action}: ${waiting.program.name}`} className="st-hand st-home-link">
+              {waiting.action}
+            </button>
+          ) : null}
+        </p>
+      ) : null}
     </div>
   );
 }
