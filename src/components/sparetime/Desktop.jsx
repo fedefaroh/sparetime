@@ -53,10 +53,10 @@ export default function Desktop({ activeId = null, children }) {
   const [activate] = useState(createActivationGuard);
   const layout = layoutFor(activeId);
 
-  // A program that opened successfully is remembered for the quiet line at home.
+  // A program that opened successfully is remembered for the door at home. Settings and the App Store are only passed through.
   const activeResolved = activeId && resolve(activeId).status === "resolved";
   useEffect(() => {
-    if (activeResolved && programs.some((p) => p.id === activeId)) rememberLast(activeId);
+    if (activeResolved && programs.some((p) => p.id === activeId && p.category !== "system")) rememberLast(activeId);
   }, [activeResolved, activeId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Home: restore focus to the tile that opened the program (or the environment, after a fresh entry).

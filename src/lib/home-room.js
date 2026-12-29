@@ -209,18 +209,21 @@ export function createRoom(plan, part, { lamp: lampOn, date, drawing = null, not
   out.rect(0, 0, win.w, 1, shine); out.rect(0, 0, 1, win.h, shine);
   for (let y = 0; y < win.h; y += 1) for (let x = 0; x < win.w; x += 1) { const [from, to] = [y * win.w + x, (win.y + y) * w + win.x + x]; p.pixels[to] = out.pixels[from]; p.open[to] = out.open[from]; }
 
-  // Your own picture, in a mount and a frame.
+  // Your own picture, in a mount and a frame. A narrow wall has the clock instead, under the calendar.
   const wall = sill - HEAD;
-  const cell = small ? 2 : (drawing ? [4, 2] : [4, 3, 2]).find((n) => n * 16 + 12 + win.y + 3 <= sill - 57) ?? 2;
-  const mount = small ? 1 : 4;
+  const cell = (drawing ? [4, 2] : [4, 3, 2]).find((n) => n * 16 + 12 + win.y + 3 <= sill - 57) ?? 2;
+  const mount = 4;
   const pic = 16 * cell + mount * 2 + 4;
   const big = !small && wall >= 168;
-  const page = small ? { w: 40, h: 44 } : big ? { w: 72, h: 80 } : { w: 62, h: 62 };
-  const clock = !small && wall >= 134 ? { x: rx, y: win.y + 17, r: 16 } : null;
+  const low = small && wall < 100; // a short phone: a shorter leaf, without the day of the week, so the clock has room
+  const page = small ? { w: 40, h: low ? 33 : 44 } : big ? { w: 72, h: 80 } : { w: 62, h: 62 };
+  const pinned = low ? HEAD + 5 : win.y;
+  const under = small ? [22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12].find((r) => r * 2 + 3 <= right.w && pinned + page.h + 5 + r * 2 < sill - 2) : 0; // how large a clock fits there
+  const clock = small ? (under ? { x: rx, y: pinned + page.h + (low ? 5 : 6) + under, r: under } : null) : wall >= 134 ? { x: rx, y: win.y + 17, r: 16 } : null;
   page.x = Math.round(rx - page.w / 2);
-  page.y = small ? (win.y + page.h + 6 + pic < sill - 3 ? win.y : Math.round((win.y + sill - page.h) / 2)) : clock ? clock.y + (big ? 30 : 25) : win.y + 4;
-  const hung = small ? { x: Math.round(rx - pic / 2), y: page.y + page.h + 6 } : { x: Math.round(lx - pic / 2), y: win.y };
-  if (hung.y + pic < sill - 3) {
+  page.y = small ? pinned : clock ? clock.y + (big ? 30 : 25) : win.y + 4;
+  const hung = { x: Math.round(lx - pic / 2), y: win.y };
+  if (!small && hung.y + pic < sill - 3) {
     shade(hung.x + 2, hung.y + 2, pic + 1, pic + 1);
     p.rect(hung.x, hung.y, pic, pic, 13); p.rect(hung.x + 1, hung.y + 1, pic - 2, pic - 2, 104); p.rect(hung.x + 1, hung.y + 1, pic - 2, 1, 190); p.rect(hung.x + 2, hung.y + 2, pic - 4, pic - 4, hour.paper);
     p.rect(hung.x + 2, hung.y + 2, pic - 4, 1, 150); p.rect(hung.x + 2, hung.y + 2, 1, pic - 4, 150);
@@ -230,9 +233,10 @@ export function createRoom(plan, part, { lamp: lampOn, date, drawing = null, not
   }
   if (clock) {
     for (let y = -clock.r; y <= clock.r; y += 1) { const half = Math.round(Math.sqrt(clock.r ** 2 - y * y)); shade(clock.x - half + 3, clock.y + y + 3, half * 2 + 1, 1); }
-    p.disc(clock.x, clock.y, 16, 13); p.disc(clock.x, clock.y, 15, 104); p.disc(clock.x, clock.y, 13, 13); p.disc(clock.x, clock.y, 12, hour.paper);
-    for (let i = 0; i < 12; i += 1) { const a = (i * Math.PI) / 6; const s = i % 3 ? 1 : 2; p.rect(Math.round(clock.x + Math.sin(a) * 10 - (s - 1) / 2), Math.round(clock.y - Math.cos(a) * 10 - (s - 1) / 2), s, s, 30); }
-    spots.clock = [clock.x - 17, clock.y - 17, 35, 35];
+    p.disc(clock.x, clock.y, clock.r, 13); p.disc(clock.x, clock.y, clock.r - 1, 104); p.disc(clock.x, clock.y, clock.r - 3, 13); p.disc(clock.x, clock.y, clock.r - 4, hour.paper);
+    // Lines for the hours, longer at the quarters. The smallest face has only those four.
+    for (let i = 0; i < 12; i += 1) { const a = (i * Math.PI) / 6; const long = (i % 3 ? 2 : 4) - (clock.r < 14 ? 2 : 0); for (let d = clock.r - 5; d > clock.r - 5 - long; d -= 0.5) p.set(Math.round(clock.x + Math.sin(a) * d), Math.round(clock.y - Math.cos(a) * d), i % 3 ? 84 : 13); }
+    spots.clock = [clock.x - clock.r - 1, clock.y - clock.r - 1, clock.r * 2 + 3, clock.r * 2 + 3];
   }
   // The calendar: a leaf for today.
   shade(page.x + 2, page.y + 2, page.w + 1, page.h + 1);
@@ -243,8 +247,8 @@ export function createRoom(plan, part, { lamp: lampOn, date, drawing = null, not
   const [month, week] = [MONTHS[date.getMonth()], WEEK[date.getDay()]];
   const middle = page.x + page.w / 2;
   capitals(p, middle, page.y + (small ? 5 : 7), small ? month.slice(0, 3) : month, 232);
-  figures(p, middle, page.y + band + (small ? 5 : big ? 11 : 10), date.getDate(), 18, big ? 2 : 1);
-  capitals(p, middle, page.y + page.h - (small ? 9 : big ? 13 : 13), small ? week.slice(0, 3) : week, 74);
+  figures(p, middle, page.y + band + (low ? 2 : small ? 5 : big ? 11 : 10), date.getDate(), 18, big ? 2 : 1);
+  if (!low) capitals(p, middle, page.y + page.h - (small ? 9 : big ? 13 : 13), small ? week.slice(0, 3) : week, 74);
   if (noted) for (const [x, y, a, b] of [[-5, 0, 4, 1], [-6, 1, 6, 3], [-5, 4, 4, 1]]) p.rect(page.x + page.w + x - 2, page.y + page.h + y - 9, a, b, 30); // something is written there
   spots.calendar = [page.x, page.y - 3, page.w, page.h + 5];
 
@@ -368,9 +372,21 @@ export function createRoom(plan, part, { lamp: lampOn, date, drawing = null, not
       for (let y = blindAt.y + box; y < end; y += 1) put(cord, y, y % 2 ? 232 - soft : 60);
       for (let y = 0; y < 5; y += 1) for (let x = -1; x < 2; x += 1) put(cord + x, end + y, y === 4 || x === 1 ? 40 : 240);
       if (clock) {
-        const hand = (turn, long, thick) => { for (let d = 0; d <= long; d += 0.5) { const [x, y] = [Math.round(clock.x + Math.sin(turn) * d), Math.round(clock.y - Math.cos(turn) * d)]; put(x, y, 13); if (thick) { put(x + 1, y, 13); put(x, y + 1, 13); } } };
+        const face = clock.r - 4;
+        // A hand from `back` behind the middle to `long` in front of it, `half` as thick as it is.
+        const hand = (turn, back, long, half, value) => {
+          const [dx, dy] = [Math.sin(turn), -Math.cos(turn)];
+          for (let y = -face; y <= face; y += 1) for (let x = -face; x <= face; x += 1) {
+            const along = Math.max(-back, Math.min(long, x * dx + y * dy));
+            if (Math.hypot(x - dx * along, y - dy * along) <= half) put(clock.x + x, clock.y + y, value);
+          }
+        };
         const minutes = now.getHours() * 60 + now.getMinutes();
-        hand((minutes / 720) * Math.PI * 2, 5, true); hand((minutes / 60) * Math.PI * 2, 9, false); put(clock.x, clock.y, 140);
+        hand((minutes / 720) * Math.PI * 2, 0, face * 0.48, 1.1, 13);
+        hand((minutes / 60) * Math.PI * 2, 0, face * 0.78, 0.75, 13);
+        // The second hand jumps, goes a hair too far, and settles. With reduced motion the clock has only the other two.
+        if (!calm) hand(((now.getSeconds() + (now.getMilliseconds() < 130 ? 0.5 : 0)) / 30) * Math.PI, face * 0.25, face - 2, 0.55, 112);
+        put(clock.x, clock.y, 190);
       }
       // The radio: its dial, the needle at the station, and the sound of it moving in the speaker.
       const on = Boolean(set?.on);

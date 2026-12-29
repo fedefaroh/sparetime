@@ -162,6 +162,28 @@ test("room: what is theirs shows: a drawing in the frame, a note for today, the 
   assert.notEqual(at(7, { still: true, blind: 1 }), off);
 });
 
+test("room: the clock has hands, keeps the time and ticks; on a phone it hangs under the calendar", () => {
+  for (const [w, h] of [[638, 866], [390, 844], [390, 664], [320, 640], [1280, 800]]) {
+    const room = roomAt(w, h);
+    const [x, y, wide, high] = room.spots.clock;
+    if (w < 700) {
+      assert.ok(y >= room.spots.calendar[1] + room.spots.calendar[3], `${w}x${h}`);
+      assert.equal(room.spots.picture, undefined);
+    }
+    const face = (now, still = false) => {
+      const target = new Uint32Array(room.width * room.height);
+      room.frame(target, 7, { now, still });
+      return Array.from({ length: high }, (_, j) => target.subarray((y + j) * room.width + x, (y + j) * room.width + x + wide).join()).join();
+    };
+    const at = (hour, minute, second) => new Date(2026, 11, 29, hour, minute, second, 500);
+    const every = new Set(Array.from({ length: 60 }, (_, second) => face(at(10, 8, second))));
+    assert.ok(every.size >= 40, `${w}x${h}: ${every.size} places for the second hand`);
+    assert.notEqual(face(at(10, 8, 0)), face(at(10, 38, 0)));
+    assert.notEqual(face(at(10, 0, 0)), face(at(4, 0, 0)));
+    assert.equal(face(at(10, 8, 3), true), face(at(10, 8, 40), true), "with reduced motion it doesn't tick");
+  }
+});
+
 test("room: the wood is wood: many grays, and no board of a shelf the same as the next", () => {
   for (const part of DAY_PARTS) {
     const { width, pixels } = drawRows(384, 6, part);
@@ -187,6 +209,10 @@ test("room: each thing left on the shelves is shown whole, and hidden from scree
   const { from } = drawThings();
   for (const [id, [wide]] of Object.entries(THINGS)) assert.ok(css.includes(`[data-thing="${id}"] { --wide: ${wide * 2}px; --from: ${from[id] * 2}px; }`), id);
   assert.match(read("src/components/sparetime/home/HomeShelf.jsx"), /aria-hidden="true" className="st-left"/);
+});
+
+test("home: Settings and the App Store never take the place of where you were", () => {
+  assert.match(read("src/components/sparetime/Desktop.jsx"), /p\.id === activeId && p\.category !== "system"\)\) rememberLast\(activeId\)/);
 });
 
 test("room: what's on the wall only opens programs that are on this computer", () => {
