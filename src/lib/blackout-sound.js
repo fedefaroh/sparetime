@@ -74,7 +74,7 @@ export function blackoutSound(e, w) {
   };
 
   if (e.type === "shot") {
-    const [long, bright, low, level] = { rifle: [0.2, 5200, 170, 0.85], pistol: [0.13, 6200, 210, 0.62], shotgun: [0.34, 3300, 120, 1.1], smg: [0.1, 5600, 190, 0.55] }[e.gun];
+    const [long, bright, low, level] = { rifle: [0.2, 5200, 170, 0.85], pistol: [0.13, 6200, 210, 0.62], shotgun: [0.34, 3300, 120, 1.1], smg: [0.1, 5600, 190, 0.55], long: [0.32, 4600, 140, 1.05], revolver: [0.19, 5400, 170, 0.8], stub: [0.3, 3600, 125, 1.1] }[e.gun].map((one, i) => (e.quiet ? one * [0.7, 0.3, 0.8, 0.4][i] : one));
     noise(now, long, bright, level);
     noise(now + 0.012, long * 2.4, 1100, level * 0.3); // and back off the shopfronts
     tone(now, long * 0.55, low, 44, level * 0.95);
@@ -113,6 +113,19 @@ export function blackoutSound(e, w) {
     click(now, 0.2 * level, 900, pan);
     if (e.loud) tone(now, 0.12, 120, 60, 0.6 * level, pan);
     else tone(now + 0.03, 0.22, 310, 240, 0.035 * level, pan, "triangle");
+  } else if (e.type === "throw") noise(now, 0.16, 900, 0.09, e.x === undefined ? 0 : side(e.x, e.z), "bandpass");
+  else if (e.type === "smash") {
+    const pan = side(e.at[0], e.at[2]);
+    const level = 1 / (1 + Math.hypot(e.at[0] - w.x, e.at[2] - w.z) * 0.06);
+    noise(now, 0.14, 5200, 0.3 * level, pan, "bandpass");
+    for (let i = 0; i < 4; i += 1) tone(now + i * 0.035, 0.13, 2300 + i * 640, 1900 + i * 500, 0.07 * level, pan);
+  } else if (e.type === "hush") {
+    noise(now, 0.09, 520, 0.2);
+    tone(now + 0.22, 0.12, 90, 50, 0.22);
+  } else if (e.type === "flare") noise(now, 1.4, 2600, 0.1, side(e.x, e.z), "bandpass");
+  else if (e.type === "fuse") {
+    click(now, 0.3, 1900);
+    click(now + 0.12, 0.24, 2500);
   } else if (e.type === "hit") click(now + 0.02, 0.4, 1500);
   else if (e.type === "down") {
     click(now + 0.02, 0.5, 1900);

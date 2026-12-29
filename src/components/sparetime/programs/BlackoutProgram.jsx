@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import Dark from "@/components/sparetime/blackout/Dark";
 import Front from "@/components/sparetime/blackout/Front";
 import Night, { newNight } from "@/components/sparetime/blackout/Night";
-import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { BLACKOUT_KEY, blackoutText, forgetNight, keptNight, parseBlackout, withLights, withMorning } from "@/lib/blackout-saved";
 import { readStoredString, writeStoredString } from "@/lib/storage";
@@ -14,7 +14,7 @@ export default function BlackoutProgram() {
     const kept = keptNight();
     return kept && { ...kept, stopped: true };
   });
-  const [page, setPage] = useState("front");
+  const [from, setFrom] = useState(undefined); // where you've come back from: nothing if you haven't been, and null if it's done with
   const [unkept, setUnkept] = useState(false); // the browser wouldn't save the last thing
   const latest = useRef(all);
   const save = (next) => {
@@ -29,26 +29,26 @@ export default function BlackoutProgram() {
   useEffect(() => {
     import("@/lib/blackout-view").catch(() => {}); // fetched while you're choosing; if it can't be, the night says so
   }, []);
+  const set = (some) => save({ ...latest.current, ...some });
   return (
-    <ProgramWindow title="Blackout" onClose={closeProgram}>
-      {unkept ? <p role="status" className="mb-3 text-[15px]">This browser isn’t letting Sparetime save, so the lights you put on won’t be here next time.</p> : null}
+    <Dark unkept={unkept}>
       {night ? (
         <Night
           first={night.w}
           mode={night.mode}
           stopped={night.stopped}
-          hard={all.hard}
-          speed={all.speed}
-          onSpeed={(speed) => save({ ...latest.current, speed })}
+          all={all}
+          onSet={set}
           onDone={(mode, place) => save(mode === "morning" ? withMorning(latest.current) : withLights(latest.current, place))}
-          onFront={(to) => {
-            setPage(to);
+          onFront={(done) => {
+            setFrom(done ? null : night.mode === "morning" ? "morning" : night.w.place.id);
             setNight(null);
           }}
+          onLeave={closeProgram}
         />
       ) : (
-        <Front key={page} from={page} all={all} onHard={(hard) => save({ ...latest.current, hard })} onStart={(mode, place) => setNight({ w: newNight(mode, latest.current.hard, place, latest.current.lit), mode, stopped: false })} />
+        <Front from={from} opening={from === undefined} all={all} onSet={set} onStart={(mode, place) => setNight({ w: newNight(mode, latest.current, place, latest.current.lit), mode, stopped: false })} onLeave={closeProgram} />
       )}
-    </ProgramWindow>
+    </Dark>
   );
 }

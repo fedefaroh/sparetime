@@ -7,9 +7,9 @@ import { buildForest } from "./blackout-wood.js";
 import { buildHill } from "./blackout-hill.js";
 import { buildTown } from "./blackout-town.js";
 import { folk } from "./blackout-folk.js";
-import { MADE } from "./blackout-guns.js";
+import { MADE, fittings } from "./blackout-guns.js";
 import { Batch, surfaced } from "./blackout-make.js";
-import { HOUR, PULL, eyes, held, spread, tallOf } from "./blackout-rules.js";
+import { GUNS, HOUR, PULL, eyes, fovOf, held, spread, tallOf } from "./blackout-rules.js";
 const { cos, exp, hypot, max, min, PI, sin } = Math;
 const grey = (v) => new T.Color(v, v, v), mat = (v, more) => new T.MeshLambertMaterial({ color: grey(v), ...more });
 const cube = new T.BoxGeometry(1, 1, 1);
@@ -17,8 +17,10 @@ const block = (parent, m, x, y, z, w, h, d) => { const b = new T.Mesh(cube, m); 
 
 const BUILD = { street: buildTown, orchard: buildOrchard, hotel: buildHotel, airfield: buildAirfield, forest: buildForest, mast: buildHill };
 
+/** A picture taller than it is wide sees more up and down, so it can still see enough to the sides. */
+const tallFov = (fov, aspect) => (aspect >= 1 ? fov : max(fov, (Math.atan2(Math.tan((fov * 0.8 * PI) / 360), aspect) * 360) / PI));
 export function createView(canvas, w0) {
-  const { id, LAMPS, rise } = w0.place;
+  const { id, LAMPS } = w0.place, rise = w0.job?.rise ?? w0.place.rise, face = rise.face ?? PI;
   const gl = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
   gl.outputColorSpace = T.LinearSRGBColorSpace; gl.shadowMap.enabled = true; gl.shadowMap.type = T.BasicShadowMap; gl.autoClear = false;
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(74, 16 / 9, 0.05, 140), own = new T.Scene(), ownCam = new T.PerspectiveCamera(56, 16 / 9, 0.01, 10);
@@ -50,12 +52,19 @@ export function createView(canvas, w0) {
     fragmentShader: "varying float far; varying vec3 n; varying vec3 v; void main() { float soft = abs(dot(normalize(n), normalize(v))); gl_FragColor = vec4(vec3(.5 * soft * soft * pow(1. - far, 1.3) * smoothstep(.6, 3., length(v))), 1.); }" })); scene.add(m); return m; });
   const flash = new T.PointLight(0xffffff, 0, 12, 1.4), theirs = new T.PointLight(0xffffff, 0, 11, 1.4), home = new T.DirectionalLight(0xffffff, 0); home.position.set(-6, 20, 14);
   scene.add(flash, theirs, home);
+  // What's thrown: a bottle, and a light that burns where it lands.
+  const burn = new T.PointLight(0xffffff, 0, 13, 1.1), glass = new Batch(); glass.rod([0, -0.1, 0], [0, 0.05, 0], 0.045, 0.75, { seg: 7 }); glass.rod([0, 0.05, 0], [0, 0.15, 0], 0.02, 0.9, { seg: 6 });
+  const air = Array.from({ length: 5 }, () => { const m = glass.mesh(surfaced()); m.visible = false; scene.add(m); return m; }), glows = Array.from({ length: 3 }, () => { const m = new T.Mesh(cube, new T.MeshBasicMaterial({ color: grey(1) })); m.visible = false; scene.add(m); return m; });
+  const cell = new T.Group(); if (w0.fuse) { const b = new Batch(); b.rod([-0.16, 0.07, 0], [0.16, 0.07, 0], 0.055, 0.9, { seg: 9 }); for (const s of [-1, 1]) b.rod([s * 0.16, 0.07, 0], [s * 0.23, 0.07, 0], 0.07, 0.4, { seg: 9 }); const mark = new T.Mesh(cube, new T.MeshBasicMaterial({ color: grey(1) })); mark.scale.setScalar(0.07); mark.position.y = 0.5; cell.add(b.mesh(surfaced()), mark); cell.position.set(w0.fuse.x, w0.fuse.y, w0.fuse.z); cell.rotation.y = 1.1; }
+  scene.add(burn, cell);
+  // A low light behind anybody at a window, so they can be made out.
+  const lookouts = (w0.job?.more ?? []).filter((e) => e.y).map((at) => { const m = new T.Mesh(new T.PlaneGeometry(1.06, 1.26), new T.MeshBasicMaterial({ color: grey(0.2) })); m.position.set(Math.sign(at.x) * 7.955, 4.2, at.z); m.rotation.y = at.x > 0 ? -PI / 2 : PI / 2; scene.add(m); return { m, at }; });
   const person = (e) => { const p = folk(e); scene.add(p.g); return p; };
   let people = new Map(); const folkOf = (e) => { if (!people.has(e)) people.set(e, person(e)); return people.get(e); }; w0.crew.forEach(folkOf);
   // Your guns. They're drawn afterwards, so they never go into a wall. Each is: { g, clip, slide, left, tip, sight, near }.
   const gun = new T.Group(); own.add(gun);
   const ownNight = new T.AmbientLight(0xffffff, 0.5), ownLight = new T.DirectionalLight(0xffffff, 1), ownFlash = new T.PointLight(0xffffff, 0, 3, 1); ownLight.position.set(-0.6, 1.4, 0.7); own.add(ownNight, ownLight); gun.add(ownFlash);
-  const mine = Object.fromEntries(Object.entries(MADE).map(([kind, make]) => { const g = new T.Group(); gun.add(g); const m = { g, ...make(g, true) }; for (const k of ["clip", "slide", "left"]) m[`${k}0`] = m[k].position.clone(); return [kind, m]; }));
+  const mine = Object.fromEntries(Object.entries(MADE).map(([kind, make]) => { const g = new T.Group(); gun.add(g); const m = { g, ...make(g, true) }; for (const k of ["clip", "slide", "left"]) m[`${k}0`] = m[k].position.clone(); m.fit = fittings(g, m); return [kind, m]; }));
   const blast = new T.Group(); gun.add(blast); for (const [x, y, s] of [[0, 0, 0.07], [0.045, 0.02, 0.035], [-0.04, 0.03, 0.03], [0.01, -0.045, 0.03]]) { const b = new T.Mesh(cube, new T.MeshBasicMaterial({ color: grey(1) })); b.position.set(x, y, 0); b.scale.setScalar(s); blast.add(b); }
   // The ones lying about, each with a small light over it so it can be found.
   const lying = w0.loose.map((l) => { const g = new T.Group(); g.position.set(l.x, l.y, l.z); g.scale.setScalar(1.35); g.rotation.set(0, 0.5, PI / 2); scene.add(g); const kinds = Object.fromEntries(Object.entries(MADE).map(([kind, make]) => { const one = new T.Group(); make(one, false); g.add(one); return [kind, one]; })); const mark = new T.Mesh(cube, new T.MeshBasicMaterial({ color: grey(1) })); mark.scale.setScalar(0.06); scene.add(mark); return { kinds, mark, l }; });
@@ -89,9 +98,9 @@ export function createView(canvas, w0) {
   const size = () => {
     const r = canvas.getBoundingClientRect(), W = max(2, Math.round(r.width * devicePixelRatio)), H = max(2, Math.round(r.height * devicePixelRatio)), key = W * 1e5 + H;
     if (key === wide) return; wide = key;
-    const h = 330, across = max(200, Math.round((h * W) / H));
+    const h = W < H ? Math.round((230 * H) / W) : 330, across = Math.round((h * W) / H);
     gl.setPixelRatio(1); gl.setSize(W, H, false); target.setSize(across, h); hands.setSize(across, h); mirror.setSize(across >> 1, h >> 1); wet.shape.value.set(across, h); post.uniforms.size.value.set(across, h);
-    cam.aspect = ownCam.aspect = W / H; ownCam.updateProjectionMatrix();
+    cam.aspect = ownCam.aspect = W / H; ownCam.fov = tallFov(56, W / H); ownCam.updateProjectionMatrix();
   };
   const lose = (p) => { scene.remove(p.g); p.g.traverse((m) => m.geometry && m.geometry.type !== "BoxGeometry" && m.geometry.dispose()); };
   return {
@@ -105,6 +114,7 @@ export function createView(canvas, w0) {
       }
       if (event.type === "land" && !calm) dipT = max(dipT, event.hard);
       if (event.type === "theirs") { streak(event.from, event.at, 1); if (event.normal) { puff(event.at, event.normal, 6, 0.65); hole(event.at, event.normal); } theirs.position.set(...event.from); theirGlow = 1; }
+      if (event.type === "smash") puff(event.at, event.n, 16, 0.95, 2.8);
       if (event.type === "lamp") puff(event.at, [0, 0.4, 0], 22, 1, 3.4);
       if (event.type === "hurt" && !calm) shake = 1;
     },
@@ -115,14 +125,14 @@ export function createView(canvas, w0) {
       cam.position.set(ex, ey + Math.abs(sin(step)) * 0.035 * sway * (w.ground ? 1 : 0) - dipT * 0.13 - min(fell * 1.1, w.tall - 0.4), ez);
       cam.rotation.set(w.pitch + w.kick + (calm ? 0 : (Math.random() - 0.5) * shake * 0.012), w.yaw + w.twist, -w.lean * 0.11 + sin(step) * 0.004 * sway + (calm ? 0 : fell * 0.6));
       if (w.back) { // up over the yard, to see it all wake
-        const t = min(1, max(0, (w.time - w.back - 0.7) / 3.6)), up = calm ? (t > 0.1 ? 1 : 0) : t * t * (3 - 2 * t); cam.position.set(ex * (1 - up), ey + (rise.y - ey) * (rise.late ? up ** 3 : up), ez + (rise.z - ez) * up); cam.rotation.set(w.pitch * (1 - up) - (rise.look ?? 0.02) * up, calm && up ? PI : w.yaw, 0);
+        const t = min(1, max(0, (w.time - w.back - 0.7) / 3.6)), up = calm ? (t > 0.1 ? 1 : 0) : t * t * (3 - 2 * t); cam.position.set(ex * (1 - up), ey + (rise.y - ey) * (rise.late ? up ** 3 : up), ez + (rise.z - ez) * up); cam.rotation.set(w.pitch * (1 - up) - (rise.look ?? 0.02) * up, calm && up ? face : w.yaw, 0);
       }
       let fade = 1;
       if (w.back && rise.cut) { // too far in to go up and look, so it's seen from outside
         const t = w.time - w.back; fade = t < rise.cut ? min(1, (rise.cut - t) / 0.3) : min(1, (t - rise.cut) / 0.5);
         cam.position.set(ex, ey, ez); cam.rotation.set(w.pitch, w.yaw, 0); if (t >= rise.cut) { cam.position.set(rise.x, rise.y, rise.z); cam.rotation.set(0.1, rise.yaw, 0); }
       }
-      cam.fov = 74 - 24 * w.aim * w.aim * (3 - 2 * w.aim) + (calm ? 0 : w.run * 5); cam.updateProjectionMatrix();
+      cam.fov = tallFov(fovOf(w), cam.aspect) + (calm ? 0 : w.run * 5); cam.updateProjectionMatrix();
       // Lamps. One of them has its shadows done again each time, so people cross the light.
       turnOf = (turnOf + 1) % max(1, lamps.length);
       const close = lamps.map((_, i) => i).sort((a, b) => hypot(LAMPS[a].x - ex, LAMPS[a].z - ez) - hypot(LAMPS[b].x - ex, LAMPS[b].z - ez));
@@ -141,28 +151,33 @@ export function createView(canvas, w0) {
         p.seen -= dt * (e.moving > 2 ? 1.6 : 1); if (p.seen < 0) { p.seen = 2.6 + (i % 4) * 0.3; if (hypot(e.x - ex, e.z - ez) < 26) p.puffs = 5; }
         if (p.puffs > 0 && (p.gap = (p.gap ?? 0) - dt) <= 0) { p.puffs--; p.gap = 0.07; breath(p.mouth(e), [-sin(e.yaw) + (Math.random() - 0.5) * 0.3, -cos(e.yaw) + (Math.random() - 0.5) * 0.3], 1); }
       });
+      for (const { m, at } of lookouts) m.visible = !w.back && !w.power && w.crew.some((e) => e.y && !e.dead && e.z === at.z);
+      { const mineUp = w.thrown.filter((t) => !t.light), hot = [...w.thrown.filter((t) => t.light), ...w.flares]; cell.visible = Boolean(w.fuse && !w.fuse.got) && !w.back; if (w.fuse) cell.position.set(w.fuse.x, w.fuse.y, w.fuse.z);
+        air.forEach((m, i) => { const t = mineUp[i]; m.visible = Boolean(t); if (t) { m.position.set(t.x, t.y, t.z); m.rotation.set(w.time * 11, 0.4, w.time * 5); } });
+        glows.forEach((m, i) => { const t = hot[i]; m.visible = Boolean(t); if (t) { m.position.set(t.x, t.y + 0.05, t.z); m.scale.setScalar(0.1 + (calm ? 0 : sin(w.time * 31 + i) * 0.025)); } });
+        const t = hot[0]; burn.intensity = t && !w.back ? (calm ? 9 : 9 + sin(w.time * 23) * 1.2) * (t.until ? min(1, (t.until - w.time) * 1.2) : 0.5) : 0; if (t) burn.position.set(t.x, t.y + 0.55, t.z); }
       for (const [e, p] of people) if (!w.crew.includes(e)) { lose(p); people.delete(e); }
       for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i]; b.life -= dt; if (b.soft) { b.m.scale.setScalar(0.03 + (0.9 - b.life) * 0.07); b.v[0] *= 0.97; b.v[2] *= 0.97; } else b.v[1] -= 9 * dt; b.m.position.x += b.v[0] * dt; b.m.position.y = max(0.02, b.m.position.y + b.v[1] * dt); b.m.position.z += b.v[2] * dt; if (b.life <= 0) { scene.remove(b.m); spare.push(b.m); bits.splice(i, 1); } }
       for (let i = lines.length - 1; i >= 0; i--) { const l = lines[i]; l.t += dt * 160; l.m.visible = true; if (l.t > l.d) { scene.remove(l.m); spare.push(l.m); l.m.rotation.set(0, 0, 0); lines.splice(i, 1); } else l.m.position.lerpVectors(l.a, l.b, min(1, (l.t + l.long / 2) / l.d)); }
-      const since = w.morning ? w.power : w.back, back = since ? w.time - since : 0, dawn = w.morning ? min(1, max(0, (w.time / HOUR - 4.5) / 1.6)) ** 1.5 : 0;
+      const since = w.morning || w.job ? w.power : w.back, back = since ? w.time - since : 0, dawn = w.morning ? min(1, max(0, (w.time / HOUR - 4.5) / 1.6)) ** 1.5 : 0;
       const when = w.morning ? w.time / HOUR : 20.87 + (back > 1 ? (back - 1) * 0.02 : 0); town.day.material.opacity = dawn; town.day.visible = dawn > 0; town.moonFace.visible = dawn < 0.35; scene.fog.color.setScalar(max(haze, dawn * 0.3)); town.wake({ back, when, calm }); town.tick?.(w, dt, calm); // ten to nine, when it all went off
       { const p = w.pulling ? w.pulling.pull / PULL : 0; town.lever.rotation.x = 0.35 - (since ? 1 - p * p : w.use * w.use) * 2.5; }
       home.intensity = min(w.morning ? 0.5 : 0.9, max(0, back - 0.6) * 0.28) * (town.home ?? 1) + dawn * 0.9; home.position.set(-6, 20 - dawn * 9, 14 + dawn * 22); night.intensity = (town.dim ?? 0.12) + min(w.morning ? 0.2 : 0.3, max(0, back - 0.6) * 0.1) * (town.home ?? 1) + dawn * 0.45;
       // The gun: out to one side, up to your eye, down when you run, and off to the side to load.
       const quick = 1 - exp(-dt * 12);
       handX += (max(-1, min(1, (lastYaw - w.yaw) * 14)) - handX) * quick; handY += (max(-1, min(1, (w.pitch - lastPitch) * 14)) - handY) * quick; lastYaw = w.yaw; lastPitch = w.pitch;
-      const a = w.aim * w.aim * (3 - 2 * w.aim), hip = 1 - a, load = w.reload ? 1 - w.reload / w.long : 0, dip = w.reload ? (held(w).kind === "shotgun" ? 0.6 : min(1, load * 6, (1 - load) * 6)) : 0, k = calm ? 0.4 : 1;
+      const a = w.aim * w.aim * (3 - 2 * w.aim), hip = 1 - a, load = w.reload ? 1 - w.reload / w.long : 0, dip = w.reload ? (GUNS[held(w).kind].shell ? 0.6 : min(1, load * 6, (1 - load) * 6)) : 0, k = calm ? 0.4 : 1;
       gun.visible = w.state !== "down" && !w.back;
-      const kind = held(w).kind, m = mine[kind], swap = w.swap ? (w.swap > 0.24 ? (0.42 - w.swap) / 0.18 : w.swap / 0.24) : 0, shells = kind === "shotgun" && w.reload > 0, kicked = kind === "shotgun" ? 2.4 : kind === "pistol" ? 1.3 : 1;
+      const kind = held(w).kind, m = mine[kind], swap = w.swap ? (w.swap > 0.24 ? (0.42 - w.swap) / 0.18 : w.swap / 0.24) : 0, shells = Boolean(GUNS[kind].shell) && w.reload > 0, kicked = { shotgun: 2.4, stub: 2.8, long: 2, revolver: 1.8, pistol: 1.3 }[kind] ?? 1; m.fit(held(w).fit);
       for (const [name, one] of Object.entries(mine)) one.g.visible = name === kind;
-      gun.position.set(0.2 * hip + handX * 0.02 * k * (hip + 0.15) + sin(step) * 0.009 * sway, -0.2 * hip - m.sight * a - w.run * 0.07 - dip * 0.02 - swap * 0.3 + (w.ground ? 0 : 0.012) - dipT * 0.03 + handY * 0.014 * k * hip + Math.abs(cos(step)) * 0.008 * sway, -0.5 * hip - m.near * a + w.flash * 0.032 * kicked * (1 - a * 0.35) + dip * 0.05);
+      gun.position.set(0.2 * hip + handX * 0.02 * k * (hip + 0.15) + sin(step) * 0.009 * sway, -0.2 * hip - m.sight * a - w.run * 0.07 - dip * 0.02 - swap * 0.3 + (w.ground ? 0 : 0.012) - dipT * 0.03 + handY * 0.014 * k * hip + Math.abs(cos(step)) * 0.008 * sway, -0.5 * hip - m.near * a + w.flash * 0.032 * kicked * (1 - a * 0.35) + dip * 0.05 - sin(min(1, w.hush) * PI) * 0.16);
       gun.rotation.set(w.flash * 0.05 * kicked * hip + dip * 0.24 - w.run * 0.3 - swap * 0.5, w.run * 0.75 + handX * 0.05 * hip * k + dip * 0.28, -dip * 0.55 - w.lean * 0.05);
       const outT = w.reload && !shells ? min(1, max(0, (load - 0.14) * 6)) - min(1, max(0, (load - 0.5) * 5)) : 0;
       m.clip.position.copy(m.clip0); m.clip.position.y -= outT * 0.36; m.clip.visible = outT < 0.97; m.left.position.copy(m.left0);
       if (shells) { const t = sin(load * PI); m.left.position.y -= 0.16 * (1 - t); m.left.position.z += 0.24; } else { m.left.position.y -= outT * 0.36; m.left.position.z += outT ? 0.2 * min(1, outT * 3) : 0; }
       boltT = max(0, boltT - dt * (m.pump ? 1.9 : 12)); const pulled = m.pump ? sin(min(1, max(0, (0.72 - boltT) / 0.55)) * PI) * (boltT > 0 ? 1 : 0) : boltT;
       m.slide.position.copy(m.slide0); m.slide.position.z += pulled * m.back + (w.reload && !shells && load > 0.8 ? sin(min(1, (load - 0.8) * 6) * PI) * 0.06 : 0);
-      blast.position.set(...m.tip); ownFlash.position.set(m.tip[0], 0.05, m.tip[2]); blast.visible = w.flash > 0.62 && !calm; blast.rotation.z = w.fired * 1.9; blast.scale.setScalar((0.8 + (w.fired % 3) * 0.25) * (kind === "shotgun" ? 1.8 : 1));
+      blast.position.set(...m.tip); ownFlash.position.set(m.tip[0], 0.05, m.tip[2]); blast.visible = w.flash > 0.62 && !calm; blast.rotation.z = w.fired * 1.9; blast.scale.setScalar((0.8 + (w.fired % 3) * 0.25) * (held(w).fit === "quiet" ? 0.45 : GUNS[kind].shots ? 1.8 : 1));
       for (const one of lying) { for (const [name, g] of Object.entries(one.kinds)) g.visible = name === one.l.kind; one.mark.position.set(one.l.x, one.l.y + 0.42, one.l.z); one.mark.rotation.y = calm ? 0 : w.time * 1.5; one.mark.visible = !w.back; }
       const on = w.shine ?? 0.05; ownNight.intensity = 0.24 + min(0.5, on * 0.4); ownLight.intensity = 0.55 + min(1, on) * 1.6; ownFlash.intensity = calm ? 0 : glow * 0.55;
       ownCam.fov = 56 - 14 * a; ownCam.updateProjectionMatrix();

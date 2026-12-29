@@ -1766,101 +1766,244 @@ input.st-night-name { filter: url("#st-cut"); }
 .st-dash-key:focus-visible { outline: 3px solid #f3f3f3; outline-offset: 1px; }
 .st-with-thumbs { display: none; }
 @media (pointer: coarse) { .st-with-thumbs { display: inline; } .st-with-keys { display: none; } }
-/* Blackout: the street through your own eyes. What's written over it is always light with a dark edge, whatever is behind it. */
-.st-blackout { container-type: inline-size; width: 100%; max-width: 76rem; margin-inline: auto; }
-.st-blackout-game { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.st-blackout-line { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.625rem; }
-.st-blackout-stage, .st-blackout-front { position: relative; width: 100%; max-width: max(18rem, calc((100dvh - 14rem) * 16 / 9)); margin-inline: auto; }
-.st-blackout-field { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border-radius: var(--st-radius-lg); background: #0d0d0d; color: #f7f7f7; outline: none; touch-action: none; }
-.st-blackout-field:focus-visible { box-shadow: 0 0 0 2px var(--st-surface), 0 0 0 4px var(--st-ink); }
-.st-blackout-field canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
-.st-blackout-front > canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: var(--st-radius-lg); background: #0d0d0d; image-rendering: pixelated; }
-.st-blackout-on { cursor: none; }
+/* Blackout: the whole screen. The valley from the hill or the night through your own eyes, and a fuse board for everything there is to press. */
+.st-dark { width: 100%; height: 100%; overflow: hidden; background: #0a0a0a; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); color: #f3f3f3; color-scheme: dark; font-size: 16px; line-height: 1.4; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.st-dark-stage { position: relative; display: flex; width: 100%; height: 100%; flex-direction: column; overflow: hidden; }
+.st-dark-picture { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.st-dark canvas { max-width: none; image-rendering: pixelated; }
+.st-dark-picture > canvas { position: absolute; left: 0; top: 0; }
+.st-dark-place { position: absolute; }
+.st-dark button:focus-visible, .st-dark input:focus-visible { outline: 3px solid #f7f7f7; outline-offset: 2px; }
+/* Painted steel, with the switches and windows on it drawn wherever they are: see blackout-cabinet.js. */
+.st-cabinet { position: relative; overflow: hidden; isolation: isolate; background: #1f1f1f; }
+.st-cabinet > canvas { position: absolute; z-index: -1; left: 0; top: 0; pointer-events: none; }
+.st-well { min-width: 0; padding: 9px 14px 10px; }
+.st-fuse { display: flex; min-width: 0; min-height: 46px; align-items: center; justify-content: flex-start; padding: 4px 12px 5px 34px; font-family: var(--font-display); font-size: 16px; font-weight: 700; line-height: 1.1; text-align: left; white-space: nowrap; }
+.st-fuse:active span { translate: 0 1px; }
+.st-fuse:disabled { color: #9a9a9a; }
+.st-fuse-main { min-height: 54px; padding: 4px 20px 6px 40px; color: #0a0a0a; font-size: 19px; }
+.st-fuse-row > p { margin-bottom: 7px; color: #e2e2e2; font-size: 15px; line-height: 1.2; }
+.st-fuse-row > div { display: flex; gap: 6px; }
+.st-fuse-row .st-fuse { min-height: 44px; flex: 1 1 auto; padding-right: 10px; font-size: 15px; }
+/* One row of it along the bottom: ways out on the left, what you're looking at in the window, and the way on at the right. */
+.st-dark-bar { display: flex; flex: none; align-items: center; gap: 16px; padding: 30px 22px 18px; }
+.st-dark-bar-ways { display: flex; gap: 8px; }
+.st-dark-line { display: flex; flex: 1; min-height: 66px; flex-direction: column; justify-content: center; font-size: 16px; line-height: 1.3; }
+.st-dark-line p { color: #dcdcdc; text-wrap: pretty; }
+.st-dark-line b { margin-right: 12px; color: #fff; font-family: var(--font-display); font-size: 21px; font-weight: 750; line-height: 1.15; }
+.st-dark-line i { font-size: 15px; font-style: normal; white-space: nowrap; }
+/* What's stopped the night, over the foot of it. */
+.st-fuseboard { display: grid; gap: 16px 30px; padding: 32px 20px 20px; }
+.st-fuseboard-over { position: absolute; right: 0; bottom: 0; left: 0; max-height: 100%; overflow-y: auto; }
+.st-fuseboard h2 { font-family: var(--font-display); font-size: 25px; font-weight: 750; line-height: 1.1; }
+.st-fuseboard-words { padding: 14px 16px 15px; }
+.st-fuseboard-words > p { margin-top: 5px; max-width: 36em; color: #d8d8d8; text-wrap: pretty; }
+.st-fuseboard-words > p.st-blackout-job { color: #f7f7f7; font-weight: 650; }
+.st-fuseboard-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-self: center; }
+.st-fuseboard-keys .st-fuse { white-space: normal; }
+.st-fuseboard-keys .st-fuse-main { grid-column: 1 / -1; }
+.st-fuseboard-keys > .st-fuse:last-child:nth-child(even):not(:nth-child(2)) { grid-column: 1 / -1; }
+.st-fuseboard-keys:has(> :nth-child(2):last-child) { grid-template-columns: 1.6fr 1fr; }
+.st-fuseboard-keys > .st-fuse-main:nth-last-child(2) { grid-column: auto; }
+.st-dark-wide [data-many="5"] .st-fuseboard-keys, .st-dark-wide [data-many="6"] .st-fuseboard-keys { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.st-dark-wide [data-many="5"] .st-fuse-main { grid-column: span 2; }
+.st-dark-wide [data-many="4"] .st-fuse-main, .st-dark-wide [data-many="6"] .st-fuse-main { grid-column: auto; }
+.st-dark-wide .st-fuseboard .st-fuseboard-keys > .st-fuse:last-child { grid-column: auto; }
+.st-dark-wide .st-fuseboard { grid-template-columns: minmax(0, 1fr) minmax(330px, 560px); padding-inline: max(22px, calc(50% - 580px)); }
+/* The shed: guns on their pegs, the two you've taken on the bench, and a slate with what the one you're looking at does. */
+.st-shed { display: flex; min-height: 0; flex: 1; flex-direction: column; background: #0a0a0a; }
+.st-shed-room { position: relative; display: grid; min-height: 0; flex: 1; grid-template: minmax(0, 3fr) minmax(0, 5fr) / 4fr 3fr; }
+.st-shed-room > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.st-shed-wall { position: relative; display: flex; min-height: 0; flex-direction: column; padding: 12px 20px 0; }
+.st-shed h2 { font-family: var(--font-display); font-size: 17px; font-weight: 750; line-height: 1.2; text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000; }
+.st-shed-wall > div { display: grid; min-height: 0; flex: 1; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; }
+.st-shed-room button { position: relative; min-width: 0; min-height: 44px; }
+.st-shed-room button span { position: absolute; right: 0; bottom: 2px; left: 0; width: fit-content; max-width: 100%; margin-inline: auto; padding: 1px 7px 2px; background: #0c0c0c; color: #d9d9d9; font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center; }
+.st-shed-room button:hover span { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.st-shed-room button[aria-pressed="true"] span { background: #ededed; color: #0a0a0a; text-decoration: none; }
+.st-shed-bench { position: relative; display: grid; min-height: 0; grid-column: 1 / -1; grid-template: "main slate" minmax(0, 1.25fr) "main other" minmax(0, 1fr) / minmax(0, 1.9fr) minmax(300px, 1fr); gap: 10px 36px; padding: 14px 28px 48px; }
+.st-shed-main { grid-area: main; }
+.st-shed-slate { grid-area: slate; align-self: center; border: 5px solid #5d5d5d; border-top-color: #858585; border-right-color: #6e6e6e; outline: 2px solid #050505; background: #121212; padding: 9px 15px 11px; }
+.st-shed-slate h3 { font-family: var(--font-display); font-size: 21px; font-weight: 750; line-height: 1.15; }
+.st-shed-slate > p { margin-top: 3px; color: #dadada; font-size: 15px; line-height: 1.3; text-wrap: pretty; }
+.st-shed-slate dl { display: grid; margin-top: 8px; grid-template-columns: repeat(3, auto); gap: 5px 16px; }
+.st-shed-slate dt { color: #c4c4c4; font-size: 14px; line-height: 1.2; }
+.st-shed-slate dd { font-family: var(--font-display); font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.st-shed-slate [data-changed] dd { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.st-shed-bench > button { grid-area: other; margin-bottom: -34px; }
+.st-shed-fits { min-width: 0; }
+.st-shed-bar .st-dark-line { max-width: 300px; margin-left: auto; }
+.st-shed-bar > .st-fuse-main:nth-child(3) { margin-left: auto; }
+/* How to Play is the inside of the lid. */
+.st-lid { display: flex; min-height: 0; flex: 1; flex-direction: column; }
+.st-lid-over { position: absolute; inset: 0; }
+.st-lid-scroll { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; background: #1f1f1f; scrollbar-color: #8f8f8f transparent; scrollbar-width: thin; }
+.st-lid-in { display: grid; min-height: 100%; align-content: center; gap: 20px 34px; padding: 20px max(24px, calc(50% - 600px)); }
+.st-lid-in h2 { grid-column: 1 / -1; font-family: var(--font-display); font-size: 30px; font-weight: 750; line-height: 1.1; }
+.st-desk { display: grid; gap: 18px; }
+.st-keyboard { display: grid; gap: 7px; }
+.st-keyboard > div { display: flex; gap: 7px; }
+.st-keyboard > div:nth-child(2) { padding-left: 3%; }
+.st-keyboard > div:nth-child(3) { padding-left: 5%; }
+.st-keyboard > div:nth-child(5) { padding-inline: 20% 12%; }
+.st-key { display: flex; min-width: 0; min-height: 54px; flex: 1 1 0; flex-direction: column; justify-content: center; padding: 4px 3px 9px; color: #8d8d8d; text-align: center; }
+.st-key[data-does] { color: #f7f7f7; }
+.st-key kbd { font-family: var(--font-display); font-size: 18px; font-weight: 750; line-height: 1.15; }
+.st-key span { overflow-wrap: anywhere; font-size: 14px; line-height: 1.1; }
+.st-mouse { display: grid; width: 216px; grid-template-columns: 1fr 62px 1fr; grid-template-rows: 1fr 1.2fr; gap: 7px; justify-self: center; }
+.st-mouse .st-key { min-height: 74px; }
+.st-mouse .st-key:last-child { grid-column: 1 / -1; }
+.st-mouse kbd { font-size: 16px; }
+.st-worth li { break-inside: avoid; }
+.st-worth li + li { padding-top: 10px; }
+.st-dials { display: grid; align-content: start; gap: 14px; }
+.st-dial { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; font-size: 16px; }
+.st-dial b { font-variant-numeric: tabular-nums; }
+.st-dial input { grid-column: 1 / -1; width: 100%; height: 40px; appearance: none; background: linear-gradient(#0a0a0a, #0a0a0a) center / 100% 10px no-repeat; }
+.st-dial input::-webkit-slider-thumb { width: 18px; height: 34px; appearance: none; border: 2px solid #050505; background: #ededed; box-shadow: inset 0 -4px 0 #9d9d9d; }
+.st-dial input::-moz-range-thumb { width: 14px; height: 30px; border: 2px solid #050505; border-radius: 0; background: #ededed; box-shadow: inset 0 -4px 0 #9d9d9d; }
+.st-worth { columns: 300px; column-gap: 32px; padding: 14px 18px 16px; color: #e0e0e0; font-size: 16px; }
+.st-thumb-keys { display: grid; align-content: center; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 9px 28px; padding: 14px 18px; }
+.st-thumb-keys > div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 10px; }
+.st-thumb-keys dt { font-weight: 700; }
+.st-dark-wide .st-lid-in { grid-template-columns: minmax(0, 2.2fr) minmax(260px, 1fr); }
+.st-dark-wide .st-desk { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 26px; }
+.st-dark-wide .st-worth { grid-column: 1 / -1; }
+.st-dark-wide .st-dials { align-content: center; }
+/* Narrower than all that wants: the window goes across the top of the bar. */
+@media (max-width: 1099px) { .st-dark-wide .st-dark-bar:has(> .st-fuse-row) { flex-wrap: wrap; } .st-dark-wide .st-dark-bar:has(> .st-fuse-row) .st-dark-line { flex: 1 0 100%; order: -1; } .st-dark-wide .st-dark-bar > .st-fuse-main { flex: 1; } .st-dark-wide .st-shed-bar .st-dark-line { display: none; } }
+/* A tall window: everything one above another, and the way on where your thumb is. */
+.st-dark-tall .st-dark-bar { display: grid; gap: 10px; padding: 26px 16px 16px; }
+.st-dark-tall .st-dark-bar-ways { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; order: 5; }
+.st-dark-tall .st-dark-line { min-height: 92px; }
+.st-dark-tall .st-shed-bar { grid-template-columns: auto minmax(0, 1fr); }
+.st-dark-tall .st-shed-bar .st-dark-bar-ways { order: 0; }
+.st-dark-tall .st-shed-fits { order: -1; grid-column: 1 / -1; }
+.st-dark-tall .st-shed-fits .st-fuse-row > div { display: grid; grid-template-columns: 1fr 1fr; }
+.st-dark-tall .st-shed-bar .st-dark-bar-ways .st-fuse { min-height: 54px; }
+.st-dark-tall .st-lid-bar .st-dark-line { min-height: 0; }
+.st-dark-tall .st-shed-room { grid-template: minmax(0, 1.75fr) minmax(0, 1fr) minmax(0, 3.1fr) / minmax(0, 1fr); }
+.st-dark-tall .st-shed-wall { padding: 8px 12px 0; }
+.st-dark-tall .st-shed-wall:nth-of-type(1) > div { grid-auto-flow: row; grid-auto-rows: minmax(0, 1fr); grid-template-columns: 1fr 1fr; }
+.st-dark-tall .st-shed-bench { grid-template: "main other" minmax(0, 1fr) "slate slate" auto / minmax(0, 2fr) minmax(0, 1fr); gap: 40px 12px; padding: 12px 14px 12px; }
+@media (max-height: 860px) { .st-dark-tall .st-shed-slate > p { display: none; } }
+@media (max-height: 700px) {
+  .st-dark-tall .st-dark-bar { gap: 8px; padding: 22px 12px 10px; }
+  .st-dark-tall .st-dark-line { min-height: 0; padding-block: 6px 7px; font-size: 15px; line-height: 1.25; }
+  .st-dark-tall .st-shed-fits .st-fuse-row > p { display: none; }
+  .st-dark-tall .st-shed-slate { padding: 5px 11px 7px; }
+  .st-dark-tall .st-shed-slate dl { margin-top: 3px; gap: 2px 14px; }
+  .st-dark-tall .st-shed h2 { font-size: 15px; }
+  .st-dark-tall .st-shed-bench { gap: 32px 12px; padding-block: 6px 8px; }
+  .st-dark-tall .st-fuseboard { gap: 12px; padding: 26px 14px 14px; }
+}
+/* A phone on its side. */
+.st-dark-short .st-dark-bar { gap: 10px; padding: 22px 12px 10px; flex-wrap: nowrap !important; }
+.st-dark-short .st-dark-line { flex: 1 !important; order: 0 !important; min-height: 44px; padding: 4px 10px; font-size: 14px; line-height: 1.2; }
+.st-dark-short .st-dark-line p:nth-child(2) { display: none; }
+.st-dark-short .st-lid-bar .st-dark-line, .st-dark-short .st-dark-line b { font-size: 16px; }
+.st-dark-short .st-fuse { min-height: 44px; padding: 3px 9px 4px 29px; font-size: 14.5px; }
+.st-dark-short .st-fuse-main { flex: 0 1 auto !important; padding-left: 34px; font-size: 16px; }
+.st-dark-short .st-shed-room { grid-template-rows: minmax(0, 1fr) minmax(0, 1.25fr); }
+.st-dark-short .st-shed-wall { padding: 5px 12px 0; }
+.st-dark-short .st-shed h2 { font-size: 15px; }
+.st-dark-short .st-shed-room button span { font-size: 13.5px; white-space: nowrap; }
+.st-dark-short .st-shed-bench { grid-template: "main other slate" minmax(0, 1fr) / minmax(0, 1.7fr) minmax(0, 1fr) minmax(250px, 1.1fr); gap: 14px; padding: 6px 14px 34px; }
+.st-dark-short .st-shed-slate > p { display: none; }
+.st-dark-short .st-shed-slate { margin-bottom: -26px; padding: 5px 10px 7px; }
+.st-dark-short .st-shed-slate h3 { font-size: 17px; }
+.st-dark-short .st-shed-slate dl { margin-top: 3px; gap: 2px 12px; }
+.st-dark-short .st-shed-slate dd { font-size: 15px; }
+.st-dark-short .st-fuseboard { gap: 10px 18px; padding-block: 24px 10px; font-size: 15px; line-height: 1.3; }
+.st-dark-short .st-fuseboard h2 { font-size: 20px; }
+@media (max-width: 374px) { .st-fuse { padding: 4px 6px 5px 28px; font-size: 15px; } .st-fuse-main { padding-left: 38px; font-size: 18px; } .st-fuse-row .st-fuse { font-size: 14.5px; } .st-shed-room button span { padding-inline: 4px; font-size: 13.5px; white-space: nowrap; } }
+/* The night. Only what you need, at the edges, and gone again when you don't. */
+.st-blackout-game { position: absolute; inset: 0; display: flex; flex-direction: column; background: #0a0a0a; }
+.st-blackout-field { position: relative; flex: 1; min-height: 0; overflow: hidden; outline: none; touch-action: none; }
 .st-blackout-picture { position: absolute; inset: 0; }
-.st-blackout-hud { position: absolute; inset: 0; pointer-events: none; font-size: 16px; font-weight: 600; line-height: 1.25; }
-.st-blackout-hud p { position: absolute; text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000; }
-.st-blackout-hud p[data-now="true"] { font-size: 1.5rem; }
-.st-blackout-task { top: 1rem; left: 1.25rem; max-width: calc(100% - 2.5rem); }
-.st-blackout-task[data-now="true"] + .st-blackout-lesson { top: 3rem; }
-.st-blackout-lesson { top: 2.5rem; left: 1.25rem; max-width: calc(100% - 2.5rem); font-size: 18px; }
-.st-blackout-said { bottom: 17%; left: 10%; width: 80%; font-size: 18px; text-align: center; }
-.st-blackout-near { top: 60%; left: 10%; width: 80%; text-align: center; }
-.st-blackout-light { bottom: 1rem; left: 1.25rem; font-size: 15px; }
-.st-blackout-gun { right: 1.25rem; bottom: 0.875rem; font-size: 14px; text-align: right; }
-.st-blackout-gun span { display: block; }
-.st-blackout-gun b { display: inline-block; min-width: 1.2em; margin-inline: 0.25rem; font-family: var(--font-display); font-size: 1.875rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
-.st-blackout-cross i { position: absolute; top: 50%; left: 50%; width: 3px; height: 12px; margin: -6px -1.5px; background: #fff; box-shadow: 0 0 0 1px #000; }
+.st-blackout-picture canvas { display: block; width: 100%; height: 100%; }
+.st-blackout-on { cursor: none; }
+.st-blackout-wait { position: absolute; inset: 0; display: grid; place-content: center; }
+.st-blackout-wall { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.st-blackout-hud { position: absolute; inset: 0; pointer-events: none; font-size: 16px; font-weight: 600; line-height: 1.25; text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000; }
+.st-blackout-compass { position: absolute; top: 10px; left: 50%; width: 340px; height: 50px; margin-left: -170px; }
+.st-blackout-compass[data-over] { display: none; }
+.st-blackout-task { position: absolute; top: 68px; right: 16px; left: 16px; opacity: 0; font-size: 17px; text-align: center; transition: opacity 0.35s; }
+.st-blackout-task[data-on] { opacity: 1; }
+.st-blackout-low { position: absolute; top: calc(50% + 122px); right: 12%; left: 12%; display: grid; gap: 6px; text-align: center; }
+.st-blackout-low .st-blackout-grip { font-size: 15px; }
+.st-blackout-cross i { position: absolute; top: 50%; left: 50%; width: 3px; height: 12px; margin: -6px -1.5px; background: #fff; box-shadow: 0 0 0 1.5px #000; }
+.st-blackout-cross::after { content: ""; position: absolute; top: 50%; left: 50%; width: 3px; height: 3px; margin: -1.5px; background: #fff; box-shadow: 0 0 0 1.5px #000; }
 .st-blackout-cross i:nth-child(1) { translate: 0 calc(-1 * var(--gap)); }
 .st-blackout-cross i:nth-child(2) { translate: 0 var(--gap); }
 .st-blackout-cross i:nth-child(n + 3) { width: 12px; height: 3px; margin: -1.5px -6px; }
 .st-blackout-cross i:nth-child(3) { translate: calc(-1 * var(--gap)) 0; }
 .st-blackout-cross i:nth-child(4) { translate: var(--gap) 0; }
-/* Four short strokes round the middle, when a shot of yours lands. */
-.st-blackout-mark { position: absolute; top: 50%; left: 50%; width: 2.5rem; height: 2.5rem; margin: -1.25rem; opacity: 0; rotate: 45deg; }
+.st-blackout-mark { position: absolute; top: 50%; left: 50%; width: 34px; height: 34px; margin: -17px; opacity: 0; rotate: 45deg; }
 .st-blackout-mark::before, .st-blackout-mark::after { content: ""; position: absolute; inset: 0; margin: auto; }
-.st-blackout-mark::before { width: 3px; border-block: 11px solid #fff; }
-.st-blackout-mark::after { height: 3px; border-inline: 11px solid #fff; }
+.st-blackout-mark::before { width: 3px; border-block: 10px solid #fff; }
+.st-blackout-mark::after { height: 3px; border-inline: 10px solid #fff; }
 .st-blackout-mark[data-down="true"] { scale: 1.45; }
-.st-blackout-from b { position: absolute; top: 50%; left: 50%; width: 3.375rem; height: 0.5rem; margin: -0.25rem -1.6875rem; border: 1px solid #000; background: #fff; opacity: 0; }
-.st-blackout-wait { position: absolute; inset: 0; display: grid; place-content: center; font-size: 17px; }
-.st-blackout-panel { margin-top: 0.5rem; }
-.st-blackout-panel > div { padding: 1.125rem; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); background: var(--st-surface); line-height: 1.4; }
-.st-blackout-way { display: block; width: 100%; height: auto; margin-top: 0.625rem; padding: 0.6875rem 0.875rem; text-align: left; white-space: normal; }
-.st-blackout-way b { display: block; font-family: var(--font-display); font-size: 1.125rem; font-weight: 600; }
-.st-blackout-way span { font-size: 15px; font-weight: 400; }
-.st-blackout-places { margin-top: 0.5rem; }
-.st-blackout-places button { display: flex; width: 100%; min-height: 2.25rem; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.25rem 0.625rem; border-radius: var(--st-radius); text-align: left; }
-.st-blackout-places button:hover { background: var(--st-hover); }
-.st-blackout-places button[aria-pressed="true"] { background: var(--st-selected); }
-.st-blackout-places b { font-weight: 600; }
-.st-blackout-places span { font-size: 14px; color: var(--st-ink-soft); }
-.st-blackout-keys { display: grid; gap: 1.5rem 3rem; margin-top: 1.75rem; font-size: 15px; line-height: 1.4; }
-.st-blackout-keys dl > div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 0.75rem; padding-block: 0.4375rem; border-top: 1px solid var(--st-line); }
-.st-blackout-keys dt { font-weight: 600; }
-.st-blackout-keys li { padding-block: 0.4375rem; border-top: 1px solid var(--st-line); }
-.st-blackout-stick { position: relative; flex: 1; max-width: 15rem; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); background: var(--st-surface); touch-action: none; }
-.st-blackout-stick i { position: absolute; top: 50%; left: 50%; width: 3.5rem; height: 3.5rem; margin: -1.75rem; border-radius: 50%; background: var(--st-ink); pointer-events: none; }
-.st-blackout-pads { display: grid; flex: 1.15; max-width: 17rem; grid-template-columns: 1fr 1fr; gap: 0.375rem; }
-.st-blackout-pads button { min-height: 2.875rem; padding-inline: 0.25rem; touch-action: none; }
-.st-blackout-pads button:nth-child(-n + 2) { min-height: 4rem; }
-.st-blackout-touch:not(.st-blackout-stopped) { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.75rem; }
-.st-blackout-touch > .st-blackout-line, .st-blackout-touch > .st-blackout-stage { width: 100%; }
-.st-blackout-touch .st-blackout-stage { margin-bottom: 0.625rem; }
-.st-blackout-game:fullscreen { display: grid; place-content: center; background: #0d0d0d; }
-.st-blackout-game:fullscreen .st-blackout-stage { width: 100vw; max-width: calc(100vh * 16 / 9); }
-.st-blackout-game:fullscreen .st-blackout-line { display: none; }
-@container (min-width: 44rem) {
-  .st-blackout-panel { position: absolute; inset: 0; display: flex; overflow: auto; margin: 0; padding: 0.75rem 1.25rem; pointer-events: none; }
-  .st-blackout-front .st-blackout-panel { padding-inline: 0.75rem; }
-  .st-blackout-panel > div { width: clamp(18rem, 34%, 23rem); margin: auto auto auto 0; pointer-events: auto; } /* clear of the High Street, in the picture behind it */
-  .st-blackout-stage .st-blackout-panel > div { width: 23rem; margin: auto; }
-  .st-blackout-keys { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@container (max-width: 43.99rem) {
-  .st-blackout-hud { font-size: 14px; }
-  .st-blackout-task { top: 0.5rem; left: 0.75rem; }
-  .st-blackout-lesson { top: 1.75rem; left: 0.75rem; font-size: 15px; }
-  .st-blackout-hud p[data-now="true"] { font-size: 1.125rem; }
-  .st-blackout-task[data-now="true"] + .st-blackout-lesson { top: 2.25rem; }
-  .st-blackout-said { font-size: 15px; }
-  .st-blackout-light { bottom: 0.5rem; left: 0.75rem; font-size: 13px; }
-  .st-blackout-gun { right: 0.75rem; bottom: 0.5rem; font-size: 13px; }
-  .st-blackout-gun b { font-size: 1.375rem; }
-}
-@media (max-width: 39.99rem) and (min-height: 46rem) { .st-blackout-touch .st-blackout-field { aspect-ratio: 4 / 3; } } /* a tall phone has room for more of the street */
-/* A phone held sideways: a thumb on each side of the picture, and nothing under it. */
-@media (min-width: 40rem) and (max-height: 30rem) {
-  .st-blackout-stage, .st-blackout-front { max-width: none; }
-  .st-blackout-front, .st-blackout-stopped .st-blackout-stage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 0.75rem; }
-  .st-blackout-panel { position: static; display: block; margin: 0; padding: 0; pointer-events: auto; }
-  .st-blackout-panel > div { width: auto; }
-  .st-blackout-touch:not(.st-blackout-stopped) { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) 9rem; gap: 0.5rem 0.75rem; margin-block: -0.875rem; }
-  .st-blackout-touch:not(.st-blackout-stopped) > .st-blackout-line { width: auto; grid-area: 1 / 1; margin: 0; }
-  .st-blackout-touch:not(.st-blackout-stopped) > .st-blackout-line > p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .st-blackout-touch:not(.st-blackout-stopped) > .st-blackout-stick { grid-area: 2 / 1; min-height: 9rem; }
-  .st-blackout-touch:not(.st-blackout-stopped) > .st-blackout-stage { grid-area: 1 / 2 / span 2; max-width: calc((100dvh - 9.75rem) * 16 / 9); margin: 0 auto; }
-  .st-blackout-touch:not(.st-blackout-stopped) > .st-blackout-pads { grid-area: 1 / 3 / span 2; align-content: start; }
-}
+.st-blackout-from { position: absolute; top: 50%; left: 50%; width: 300px; height: 300px; margin: -150px; overflow: visible; }
+.st-blackout-from g { opacity: 0; }
+.st-blackout-from path { fill: #fff; }
+.st-blackout-from path:first-child { stroke: #000; stroke-width: 1.6; stroke-linejoin: round; }
+.st-blackout-light { position: absolute; bottom: 16px; left: 18px; display: flex; align-items: flex-end; gap: 3px; font-size: 14px; line-height: 1; }
+.st-blackout-light i { width: 5px; height: 6px; background: #2c2c2c; box-shadow: 0 0 0 1px #000, 0 0 0 2px #8a8a8a; margin-right: 2px; }
+.st-blackout-light i:nth-child(2) { height: 10px; }
+.st-blackout-light i:nth-child(3) { height: 14px; }
+.st-blackout-light i:first-child, .st-blackout-light[data-light="1"] i:nth-child(2), .st-blackout-light[data-light="2"] i { background: #fff; }
+.st-blackout-light span { margin-left: 5px; }
+.st-blackout-gun { position: absolute; right: 18px; bottom: 14px; display: grid; justify-items: end; gap: 6px; }
+.st-blackout-name { opacity: 0; font-size: 15px; transition: opacity 0.3s; }
+.st-blackout-name[data-on] { opacity: 1; }
+/* A round for each one in it, and a gap where one was. */
+.st-blackout-rounds { display: flex; align-items: flex-end; gap: 9px; }
+.st-blackout-rounds span { --each: 6px; position: relative; width: calc(var(--all) * var(--each)); height: 14px; }
+.st-blackout-rounds span[data-many] { --each: 4px; }
+.st-blackout-rounds span::before, .st-blackout-rounds span::after { content: ""; position: absolute; right: 0; bottom: 0; height: 14px; background: repeating-linear-gradient(to left, #000 0 1px, #f4f4f4 1px calc(var(--each) - 1px), #000 calc(var(--each) - 1px) var(--each)); }
+.st-blackout-rounds span::before { width: 100%; height: 5px; opacity: 0.45; }
+.st-blackout-rounds span::after { width: calc(var(--left) * var(--each)); }
+.st-blackout-rounds b { min-width: 1.3em; font-family: var(--font-display); font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 0.85; text-align: right; }
+.st-blackout-rounds[data-low] b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.st-blackout-carried { display: flex; align-items: flex-end; gap: 14px; }
+.st-gun-mark { fill: #8f8f8f; }
+.st-gun-mark[data-on] { fill: #fff; }
+.st-blackout-bottles { display: flex; gap: 6px; }
+.st-blackout-bottles i { position: relative; width: 6px; height: 11px; background: #e4e4e4; box-shadow: 0 0 0 1px #000; }
+.st-blackout-bottles i::before { content: ""; position: absolute; top: -5px; left: 2px; width: 2px; height: 5px; background: #e4e4e4; box-shadow: 0 0 0 1px #000; }
+.st-blackout-stop { position: absolute; top: 8px; right: 8px; display: flex; width: 44px; height: 44px; align-items: center; justify-content: center; gap: 5px; }
+.st-blackout-stop i { width: 5px; height: 17px; background: #fff; box-shadow: 0 0 0 1px #000; }
+.st-blackout-tell { position: absolute; top: 4px; left: 20%; width: 60%; height: 56px; }
+.st-dark-tall .st-blackout-compass { width: 255px; height: 37.5px; margin-left: -127.5px; }
+.st-dark-tall .st-blackout-task { top: 58px; font-size: 16px; }
+.st-dark-tall .st-blackout-low { top: calc(50% + 100px); right: 14px; left: 14px; }
+.st-dark-tall .st-blackout-from { width: 250px; height: 250px; margin: -125px; }
+.st-dark-short .st-blackout-low { top: calc(50% + 78px); right: 26%; left: 26%; font-size: 15px; }
+.st-dark-short .st-blackout-compass { width: 255px; height: 37.5px; margin-left: -127.5px; top: 6px; }
+.st-dark-short .st-blackout-task { top: 46px; font-size: 15px; }
+.st-dark-short .st-blackout-from { width: 210px; height: 210px; margin: -105px; }
+/* Two thumbs: under the picture on a phone held upright, and over the corners of it any other way. */
+.st-blackout-thumbs { display: flex; align-items: stretch; justify-content: space-between; gap: 12px; }
+.st-blackout-left { display: flex; flex: 1; flex-direction: column; gap: 6px; }
+.st-blackout-stick { position: relative; min-height: 118px; flex: 1; border: 2px solid #6d6d6d; border-radius: 14px; touch-action: none; }
+.st-blackout-stick i { position: absolute; top: 50%; left: 50%; width: 52px; height: 52px; margin: -26px; border: 2px solid #000; border-radius: 50%; background: #d8d8d8; pointer-events: none; }
+.st-blackout-pads { display: grid; grid-template-columns: repeat(3, 60px); gap: 6px; }
+.st-pad { min-height: 48px; padding: 0 2px; border: 2px solid #6d6d6d; border-radius: 10px; background: #171717; color: #f3f3f3; font-family: var(--font-display); font-size: 14.5px; font-stretch: 90%; font-weight: 700; touch-action: none; }
+.st-pad:active, .st-pad[data-on] { background: #dcdcdc; color: #0a0a0a; }
+.st-pad[data-pad="aim"] { grid-column: span 1; }
+.st-pad[data-pad="shoot"] { grid-column: span 2; min-height: 60px; background: #ececec; color: #0a0a0a; font-size: 18px; }
+.st-pad[data-pad="shoot"]:active { background: #b5b5b5; }
+.st-dark-tall .st-blackout-thumbs { padding: 26px 12px 14px; }
+.st-dark-tall .st-blackout-left .st-blackout-stick { background: #111; }
+.st-dark-wide .st-blackout-thumbs { position: absolute; right: 14px; bottom: 14px; left: 14px; align-items: flex-end; pointer-events: none; }
+.st-dark-wide .st-blackout-thumbs > * { pointer-events: auto; }
+.st-dark-wide .st-blackout-left { max-width: 156px; }
+.st-dark-wide .st-blackout-stick { min-height: 150px; }
+.st-dark-wide [data-touch] .st-blackout-gun { right: 226px; }
+.st-dark-wide [data-touch] .st-blackout-light { left: 188px; }
+@media (max-width: 374px) { .st-blackout-pads { grid-template-columns: repeat(3, 54px); } .st-pad { font-size: 14px; } }
+[data-reduce-motion="true"] .st-blackout-task, [data-reduce-motion="true"] .st-blackout-name { transition: none; }
 /* Plot: the picture, what's written on it, and everything you can press round it. */
 .st-plot { container-type: inline-size; width: 100%; max-width: 76rem; margin-inline: auto; }
 .st-plot-game { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }

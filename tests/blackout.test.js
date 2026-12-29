@@ -2,12 +2,13 @@ import { boxes as wood, rideAt } from "../src/lib/blackout-forest.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { DARK, GUNS, HARD, MAPS, NIGHT, again, cast, createMorning, createNight, held, lightAt, path, step, visit } from "../src/lib/blackout-rules.js";
-import { LEVELS, READY, SPEEDS, blackoutText, parseBlackout, withLights, withMorning } from "../src/lib/blackout-saved.js";
+import { DARK, GUNS, arm, fitted, fovOf, gunOf, HARD, MAPS, NIGHT, again, cast, createMorning, createNight, held, lightAt, path, step, visit } from "../src/lib/blackout-rules.js";
+import { LEVELS, READY, SPEEDS, WALL, blackoutText, fitsFor, parseBlackout, withLights, withMorning } from "../src/lib/blackout-saved.js";
 import { blackoutSound, quietBlackout } from "../src/lib/blackout-sound.js";
 import { LAMPS, SWITCH } from "../src/lib/blackout-street.js";
-import { HIGH, PLACES, WIDE, drawValley, placeAt } from "../src/lib/blackout-valley.js";
-import { LESSONS, clockOf, gunsOf, nearOf, stoppedWords, taskOf } from "../src/lib/blackout-words.js";
+import { drawCabinet } from "../src/lib/blackout-cabinet.js";
+import { MORNING, PLACES, SPOTS, createValley, scaleFor } from "../src/lib/blackout-valley.js";
+import { GUN_WORDS, LESSONS, clockOf, goalsOf, gunFacts, gunsOf, nearOf, stoppedWords, taskOf } from "../src/lib/blackout-words.js";
 import { SAVED_DATA } from "../src/lib/saved-data.js";
 
 const STILL = { mx: 0, my: 0, dyaw: 0, dpitch: 0, fire: 0, aim: false, run: 0, use: 0 };
@@ -68,12 +69,24 @@ test("a lamp makes you easy to see, until it's shot out", () => {
   assert.ok(lightAt(w, ...at) < lit * 0.5);
 });
 
-test("The Night: holding the switch puts the power back, and being knocked down doesn't start it over", () => {
+test("The High Street: the switch wants its fuse, and once it's on you have to get back down", () => {
   const w = atSwitch(alone(createNight({ random: seeded(4) })));
+  run(w, 2, { use: 1 });
+  assert.equal(nearOf(w, false), "There’s no fuse in it");
+  assert.equal(w.power, 0);
+  Object.assign(w, { x: w.fuse.x + (w.fuse.x < 0 ? 1 : -1), z: w.fuse.z });
   run(w, 0.1);
-  assert.equal(nearOf(w, false), "Hold E to throw the switch");
-  assert.equal(nearOf(w, true), "Hold Use to throw the switch");
+  assert.equal(nearOf(w, true), "Use to take the fuse");
+  assert.ok(run(w, 0.1, {}, { take: true }).some(({ type }) => type === "fuse"));
+  atSwitch(w);
+  run(w, 0.1);
+  assert.equal(nearOf(w, false), "Hold E to put the fuse in");
   assert.ok(run(w, 4, { use: 1 }).some(({ type }) => type === "power"));
+  assert.equal(w.state, "play");
+  assert.ok(w.crew.length > 0, "they come to see who did it");
+  alone(w).wave = [];
+  Object.assign(w, { x: 0, z: -7, yaw: Math.PI });
+  assert.ok(run(w, 1, { my: 1 }).some(({ type }) => type === "dawn"));
   assert.equal(w.state, "done");
   assert.equal(taskOf(w), "");
 
@@ -82,6 +95,25 @@ test("The Night: holding the switch puts the power back, and being knocked down 
   Object.assign(down, { hp: 0, state: "down" });
   again(down);
   assert.deepEqual([down.state, down.hp, down.crew[0].dead], ["play", 100, true]);
+});
+
+test("The High Street: down low and from behind nobody hears you, and a bottle sends them to look", () => {
+  const w = createNight({ random: seeded(8), hard: "hard" });
+  const guard = w.crew.find((e) => e.face !== undefined && e.x < -8);
+  w.crew = [guard];
+  Object.assign(w, { x: guard.x - 3, z: guard.z, yaw: -Math.PI / 2, crouch: true });
+  const heard = run(w, 0.9, { my: 1 });
+  assert.equal(guard.state, "calm");
+  assert.equal(w.behind, guard);
+  assert.ok(![...heard, ...run(w, 0.1, {}, { take: true })].some(({ type }) => type === "shot"));
+  assert.ok(guard.dead);
+
+  const far = createNight({ random: seeded(9) });
+  const two = far.crew.filter((e) => e.part === 0 && e.x > -8);
+  assert.ok(run(far, 3, {}, { throw: true }).some(({ type }) => type === "smash"));
+  assert.ok(two.some((e) => e.state === "look"), "somebody goes to see");
+  assert.ok(two.every((e) => e.state !== "fight"), "nobody knows it was you");
+  assert.equal(far.bottles, 2);
 });
 
 test("Until Morning: with nobody at the switch it's lost, and left alone it's six in the end", () => {
@@ -101,10 +133,11 @@ test("Until Morning: with nobody at the switch it's lost, and left alone it's si
 });
 
 test("what's saved survives, and damage never does harm", () => {
-  const fresh = { hard: "fair", speed: 1, lit: [], mornings: 0 };
-  for (const raw of [null, "", "{", "7", "null", "[]", '{"version":2,"mornings":9}', '{"version":1,"hard":"toString","speed":"x","lit":"street","mornings":-1}', '{"version":1,"lit":["moon","nowhere"],"mornings":1.5}']) assert.deepEqual(parseBlackout(raw), fresh, raw);
+  const plain = (...kinds) => kinds.map((kind) => ({ kind, fit: "plain" }));
+  const fresh = { hard: "fair", speed: 1, aim: 1, by: "both", kit: plain("rifle", "pistol"), knows: false, lit: [], mornings: 0 };
+  for (const raw of [null, "", "{", "7", "null", "[]", '{"version":2,"mornings":9}', '{"version":1,"hard":"toString","speed":"x","lit":"street","mornings":-1}', '{"version":1,"lit":["moon","nowhere"],"mornings":1.5}', '{"version":1,"by":"feet","aim":null,"knows":1,"kit":[{"kind":"pistol"},{"kind":"toString"}]}']) assert.deepEqual(parseBlackout(raw), fresh, raw);
   const mine = withMorning(withLights({ ...fresh, hard: "hard", speed: 1.5 }, "street"));
-  assert.deepEqual(parseBlackout(blackoutText(mine)), { hard: "hard", speed: 1.5, lit: ["street"], mornings: 1 });
+  assert.deepEqual(parseBlackout(blackoutText(mine)), { ...fresh, hard: "hard", speed: 1.5, lit: ["street"], mornings: 1 });
   assert.deepEqual(withLights(mine, "street").lit, ["street"]);
   assert.equal(parseBlackout('{"version":1,"speed":99}').speed, SPEEDS.most);
   assert.deepEqual(SAVED_DATA.blackout.keys, ["sparetime.blackout"]);
@@ -114,16 +147,33 @@ test("the places and how hard it is are the same everywhere", () => {
   assert.deepEqual(PLACES.filter((place) => place.ready).map((place) => place.id), READY);
   assert.deepEqual(LEVELS.map(([id]) => id), Object.keys(HARD));
   assert.equal(PLACES.length, 6);
-  for (const { id, at } of PLACES) assert.equal(placeAt(at[0], at[1])?.id, id);
 });
 
-test("the valley draws inside its picture, in greys", () => {
-  const tones = new Set();
-  const pen = { set fillStyle(tone) { tones.add(tone); }, fillRect(...box) { assert.ok(box.every(Number.isFinite)); } };
-  drawValley(pen, { lit: new Set(READY), at: "mast", time: 3, calm: true });
-  assert.ok(tones.size > 10);
-  for (const tone of tones) assert.match(tone, /^rgb\((\d+),\1,\1\)$/);
-  assert.ok(WIDE / HIGH > 1.7);
+test("a place lights up when its power's back or your torch is on it", () => {
+  const view = createValley(320, 200);
+  const light = (on, looking) => {
+    view.draw(on, looking, 3);
+    return SPOTS.map((id) => {
+      const [l, t, r, b] = view.boxes[id].map(Math.round);
+      let all = 0;
+      for (let y = t; y < b; y += 1) for (let x = l; x < r; x += 1) all += view.p.level[y * 320 + x] ?? 0;
+      return all;
+    });
+  };
+  const dark = light({}, {});
+  assert.ok(dark.every(Number.isFinite));
+  for (const id of SPOTS) {
+    const i = SPOTS.indexOf(id);
+    assert.ok(light({ [id]: 1 }, {})[i] > dark[i] * 1.1, `${id} lit`);
+    assert.ok(light({}, { [id]: 1 })[i] > dark[i] * 1.1, `${id} looked at`);
+  }
+  assert.deepEqual(light({}, {}), dark, "and dark again after");
+});
+
+test("the fuse board draws whatever's put on it, inside itself", () => {
+  const p = drawCabinet(200, 60, { wells: [{ x: 60, y: 14, w: 80, h: 34 }], keys: [{ x: 4, y: 40, w: 20, h: 18, on: true }], fuses: [{ x: 6, y: 16, w: 46, h: 22, on: true }, { x: 150, y: 16, w: 60, h: 30, main: true, down: true }, { x: 10, y: 50, w: 40, h: 22, off: true }] });
+  assert.ok([...p.level].every(Number.isFinite));
+  assert.ok(p.level[30 * 200 + 190] > 0.7 && p.level[30 * 200 + 100] < 0.1);
 });
 
 test("what's written says how to do it with keys and with thumbs", () => {
@@ -290,4 +340,49 @@ test("the mast: it ends one way with somewhere still dark, and another with nowh
   assert.match(title([]), /mast/);
   assert.match(title(others.slice(1)), /mast/);
   assert.match(title(others), /valley/);
+});
+
+test("the guns on the wall are the ones you take, with what's fitted to them", () => {
+  assert.deepEqual(WALL.flat().sort(), Object.keys(GUNS).sort());
+  for (const [side, kinds] of WALL.entries()) for (const kind of kinds) {
+    assert.ok(GUN_WORDS[kind]);
+    for (const [fit] of fitsFor(kind)) {
+      const kit = [{ kind: "rifle", fit: "plain" }, { kind: "pistol", fit: "plain" }];
+      kit[side] = { kind, fit };
+      assert.deepEqual(parseBlackout(JSON.stringify({ version: 1, kit })).kit, kit);
+      const w = createNight({ random: seeded(3), kit });
+      assert.equal(w.guns[side].ammo, fitted(kind, fit).mag);
+      const changed = gunFacts(fitted(kind, fit), GUNS[kind]).some(([, , is]) => is);
+      assert.equal(changed, fit === "quiet" || fit === "more", `${kind} ${fit}`);
+    }
+  }
+  assert.equal(parseBlackout('{"version":1,"kit":[{"kind":"rifle"},{"kind":"stub","fit":"more"}]}').kit[1].fit, "plain");
+  assert.ok(fitted("rifle", "quiet").loud < GUNS.rifle.loud && fitted("rifle", "quiet").damage < GUNS.rifle.damage);
+  const w = arm(createNight({ random: seeded(3) }), [{ kind: "long", fit: "plain" }, { kind: "stub", fit: "plain" }]);
+  assert.equal(gunOf(w).name, "Long rifle");
+  assert.ok(fovOf({ ...w, aim: 1 }) < fovOf({ ...w, aim: 0 }));
+});
+
+test("the compass points at what's left to find", () => {
+  const w = createNight({ random: seeded(4) });
+  assert.equal(goalsOf(w).length, 2);
+  w.looked = [w.job.fuses.find((at) => at.z !== w.fuse.z).z];
+  assert.deepEqual(goalsOf(w).map((at) => at.z), [w.fuse.z]);
+  w.fuse.got = true;
+  assert.deepEqual(goalsOf(w), [w.place.SWITCH]);
+  w.back = 1;
+  assert.deepEqual(goalsOf(w), []);
+});
+
+test("the valley fits any screen, with every place in it", () => {
+  for (const [w, h] of [[320, 320], [364, 500], [390, 600], [844, 290], [1280, 540], [1920, 960], [2560, 1180]]) {
+    const scale = scaleFor(w, h);
+    const [W, H] = [Math.ceil(w / scale), Math.ceil(h / scale)];
+    const { boxes } = createValley(W, H);
+    for (const id of [...PLACES.map((one) => one.id), MORNING]) {
+      const [l, t, r, b] = boxes[id];
+      assert.ok(l >= 0 && t >= 0 && r <= W && b <= H && b > t, `${id} at ${w} by ${h}: ${[l, t, r, b].map(Math.round)} in ${W} by ${H}`);
+      assert.ok((r - l) * scale >= 44, `${id} at ${w} by ${h}`);
+    }
+  }
 });
