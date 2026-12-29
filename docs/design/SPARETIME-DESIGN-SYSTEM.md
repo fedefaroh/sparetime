@@ -85,21 +85,30 @@ Color is allowed only where it carries meaning: user content (drawings, patterns
 
 One environment (`Machine.jsx`, driven by `Desktop.jsx`) for `/desktop` and every `/program/{id}`:
 
-1. **System Header**: Sparetime (returns home through the existing close action when a program is open), date and time; on small screens the Programs button.
-2. **The shelf** (`HomeShelf.jsx`, home only): every program stands on the shelves of a wooden cabinet under the window, the same in Light and Dark, with its name on the shelf's front edge. The room left after the last one holds a few belongings (`scripts/art/cabinet.mjs`): only to look at, darker than the programs, and never labeled. Buttons below choose all of them or one group; the choice is kept in this browser. The App Store and Settings are always at hand. Two rows on a computer (one on a short screen), with the next one showing if there is more, then it scrolls. Three across on a phone.
+1. **System Header** (with a program open): Sparetime (returns home through the existing close action), date and time; on small screens the Programs button.
+2. **Home** (`home/HomeRoom.jsx`, below): one room that holds everything, so it has no header, library or status bar of its own.
    **Program Library** (with a program open): icon + name rows in six groups (Everyday, Make, Play, Listen, Together, System). A person's own order (`useLibraryPrograms`) arranges programs inside their group. Groups fold under their heading, which shows how many are inside; the open program's row always stays. Play starts folded. System (App Store, Settings) stays at the bottom and never folds. The open program is the selected row (`aria-current="page"`); selecting it does nothing. No empty slots, no category colors.
-3. **Workspace**: the one `main` landmark. Home shows the window (below), Sparetime's name in solid letters standing on the cabinet's top shelf (`home-cabinet.js`, the wordmark's own lettering as pixels), and one quiet line on a note. With a program open it shows the program window: neutral 44px title bar, Menu / Settings / Close, a body that scrolls inside itself.
-4. **Status Bar**: Radio while in use, except at home; the program under the pointer or, at rest, whether this browser keeps your work.
+3. **Workspace**: the one `main` landmark. With a program open it shows the program window: neutral 44px title bar, Menu / Settings / Close, a body that scrolls inside itself.
+4. **Status Bar**: (with a program open) Radio while in use; the program under the pointer or, at rest, whether this browser keeps your work.
 
-**The window** (`home-scene.js`, `valley-view.js`, `HomeView.jsx`): Sparetime's four-pane mark as a real window over a valley with the Alder Street mast. It is drawn in code from a fixed seed, so it is always the same place, in the light of the hour: morning, day, evening or night. It is artwork: pure grays, the same in Light and Dark. Rain falls in hard steps, outdoors only. With reduced motion everything in it stands still. The radio on the sill is Radio itself (`HomeRadio.jsx`): press it to play or pause. Its dial lights and its speaker moves with the sound. Once used, its controls stand on the sill beside it, from the radio to the middle of the window, or in a row over the wordmark where the window is small.
+**Home is a room** (`home-room.js` draws it, `home/` puts it to work): one picture at one size of pixel, in the light of the hour, the same in Light and Dark. `planOf` decides where everything is, `createRoom` draws it, and the page lays its buttons and words exactly on those places. Nothing is ever laid on top of the picture as a panel, card or badge: if a thing has to be there, it is drawn as part of the furniture. Three columns on a computer, one on a phone.
 
-**The quiet line** (`home-waiting.js`): a greeting and at most one thing of the person's that is really saved and unfinished, with a way back to it. Never a count of days, a score, a streak, news or a suggestion. With nothing waiting it says what Sparetime is.
+- **The beam**: Sparetime's name (`home-lettering.js`), cut into the wood, and the date and time in a small dark display.
+- **The wall and the sill**: the window; the picture (their own Pixel Draw drawing, if there is one), the clock, the calendar (a small mark means a note for today) and the plant open Pixel Draw, Clock, Calendar and Windowsill when those are on this computer; the lamp and the blind work, for the visit only. The radio is Radio itself: press it to play or pause. Once used, its other half stands beside it with the station and its keys (`home/HomeRadio.jsx`).
+- **The door** (`home/HomeDoor.jsx`, `home-waiting.js`): the program last opened, its whole picture behind an opening in the wood, a few true words read from what is saved, and a wooden key to go on. Never a count of days away, a streak, news or a suggestion in place of something real. With nothing to go back to it offers somewhere to begin. Pictures are never cropped or zoomed (`whole-picture.js`).
+- **The shelves** (`home/HomeShelf.jsx`): every program, or one group at a time, with its name cut into the front edge. The choice is kept in this browser. The places left over hold a few belongings (`scripts/art/cabinet.mjs`), only to look at and never labeled.
+- **The drawers**: the App Store and Settings.
+- **The bottom rail**: the thing under the pointer, a running timer, or whether this browser keeps your work.
+
+**Wood** (`wood.js`) is grown, not patterned: the rings of a trunk cut lengthwise and bent round its knots, with fibre and pores along the grain, and no two boards alike. **Words on wood** are cut into it (`.st-cut`): the grain shows through a dark floor, with shade under the upper edge and light on the lower lip. A long name takes a narrower cut of the same letters, never a smaller size.
+
+**The window** (`valley-view.js`): Sparetime's four-pane mark as a real window over a valley with the Alder Street mast, drawn from a fixed seed, so it is always the same place. Rain falls in hard steps, outdoors only. With reduced motion everything in it stands still. Behind a small program it is seen close to (`home-scene.js`, `HomeView.jsx`).
 
 **The entrance** (`Entrance.jsx`, `entrance-scene.js`, `misted-glass.js`): the same window from outside, misted over, with the name written in the mist. The mouse, or a finger, clears a trail with a pressed-in edge; the valley shows through, now and then a drop runs down, and in about ten seconds it mists over again. Close to the name the mist stays, so it can always be read. If nobody touches it, a line draws itself under the name once. One button on the wall goes in. That is the whole page: nothing is listed or promised below it. With reduced motion nothing moves by itself and what is wiped stays clear. It makes no sound. Mist belongs here only, not over anything a person is using.
 
 **The mouse** (`cursors.js`, drawn in `scripts/art/cursors.mjs`): an arrow, a hand in a knitted cuff, a paper plane, a pencil and a feather, or the device's own. The arrow, with a short trail behind it, is what everyone starts with; Settings changes either. Each has one clear tip and a dark edge, so it can be found on any background.
 
-**Coming in** (`entrance-transition.js`, `PaneReveal.jsx`): the entrance goes dark and the four panes of the window clear one at a time, faster for someone returning. Any press finishes it. The ring shows only when the desktop is slow to load.
+**Coming in** (`useComingIn.js`, `left-glass.js`): the misted window, just as it was left, draws back to its place on the wall while the room grows out from around it, with four soft notes; quicker for someone returning. Any press finishes it, and with reduced motion it doesn't happen. The ring shows only when the desktop is slow to load.
 
 **Sound** (`system-sounds.js`, `sound-settings.js`): four soft notes on arriving, a quiet pair on opening or closing a program, and the small sounds of games and apps. What is heard is chosen once, in Settings: everything, then Sparetime, Games, Apps, and Alarms and timers, with one volume. No program shows a sound button of its own, except Radio and Signal Room, where listening is the program. A new sound takes its tools from `soundTools(kind)`.
 
@@ -171,7 +180,7 @@ One program at a time. No hardware casing, cartridges or console imagery.
 
 Defined per program in `src/lib/machine.js`:
 
-- **Home**: the window, with persistent navigation.
+- **Home**: the room.
 - **Pocket** (Calendar, Clock, Calculator, Tic-Tac-Toe, Radio, Settings): a surface up to 520px wide (Settings, Calendar and Clock 720px; Calendar and Clock take a phone's full height) with a fine border, floating over the window from home at every size.
 - **Page** (Notes, Internet, Signal Room, App Store): spacious content up to 60rem.
 - **Stage** (Camera, Photo Booth, Pixel Draw, Pattern Maker, Mothlight, High Street, Blackout, Plot, The Sports Ground, Video): the largest workspace; from 900 to 1279px wide the library becomes icon-only with every group open (names kept as accessible names and tooltips).

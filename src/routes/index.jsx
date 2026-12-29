@@ -4,6 +4,7 @@ import Entrance from "@/components/sparetime/Entrance";
 import { usePreferences } from "@/components/sparetime/PreferencesProvider";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { createEntranceTransition } from "@/lib/entrance-transition";
+import { keepGlass } from "@/lib/left-glass";
 import { wakeSound } from "@/lib/system-sounds";
 
 export const Route = createFileRoute("/")({
@@ -28,11 +29,13 @@ function EntranceRoute() {
   const [phase, setPhase] = useState("idle");
   const [head, setHead] = useState(0);
   const transitionRef = useRef(null);
+  const glassRef = useRef(null);
 
   useEffect(() => () => transitionRef.current?.cancel(), []);
 
   const handleEnter = () => {
     if (transitionRef.current) return;
+    keepGlass(glassRef.current);
     wakeSound(); // this press is what lets the browser play the notes
     transitionRef.current = createEntranceTransition({
       reduceMotion,
@@ -48,5 +51,5 @@ function EntranceRoute() {
     transitionRef.current.start();
   };
 
-  return <Entrance onEnter={handleEnter} phase={phase} head={head} reduceMotion={reduceMotion} returning={returning} name={name} />;
+  return <Entrance onEnter={handleEnter} phase={phase} head={head} reduceMotion={reduceMotion} returning={returning} name={name} glassRef={glassRef} />;
 }

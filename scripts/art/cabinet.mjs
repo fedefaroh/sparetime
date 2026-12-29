@@ -1,24 +1,9 @@
-// The shelves of the cabinet at home, and what's been left on them. Two screen pixels to one drawn pixel.
-import { drawBoards, drawPlank } from "../../src/lib/home-cabinet.js";
+// What's been left on the shelves at home. Two screen pixels to one drawn pixel. The shelves themselves are drawn by src/lib/home-room.js.
 import { PixelBuffer } from "./kit.mjs";
 
 export const CLEAR = 1; // a gray that nothing here uses stands for see-through
 const ROW = 54; // a shelf and the space over it
 const STAND = 40; // where things stand
-
-/** One row: the boards, and the shelf with room on its front for a name. */
-export function drawShelf() {
-  const p = new PixelBuffer(156, ROW);
-  drawBoards(p, 0, 0, 156, STAND - 1, 39, 9);
-  drawPlank(p, 0, STAND - 1, 156, ROW - STAND + 1);
-  return p;
-}
-/** The bottom of the cabinet, behind the buttons. */
-export function drawBase() {
-  const p = new PixelBuffer(156, 60);
-  p.wash(0, 0, 156, 60, (x, y) => (y < 3 ? 0.02 : 0.125 + (Math.sin(y * 1.9 + Math.sin(x / 78 * Math.PI) * 1.4) > 0.86 ? -0.06 : 0)));
-  return p;
-}
 
 const book = (p, x, wide, high, tone, band) => {
   p.rect(x, STAND - high, wide, high, tone);

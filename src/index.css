@@ -623,8 +623,8 @@ button.st-score-row:hover { background: var(--st-hover); }
   background-color: var(--st-nav);
   color: var(--st-ink);
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 46%) minmax(0, 1fr) auto;
-  grid-template-areas: "head" "work" "lib" "bar";
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "head" "work" "bar";
 }
 .st-machine:not([data-layout="home"]) {
   grid-template-rows: auto minmax(0, 1fr) auto;
@@ -722,107 +722,116 @@ button.st-score-row:hover { background: var(--st-hover); }
   .st-machine[data-layout="pocket"] .st-machine-work { padding: var(--st-workspace-pad); }
 }
 
-/* Home: the window, and under it a cabinet with every program on its shelves. The wood and the things
-   are drawn by scripts/art/cabinet.mjs, and the top of the cabinet by home-cabinet.js. The same in Light and Dark. */
-.st-shelf {
-  --st-glyph-size: 48px;
-  --st-shelf-row: 108px;
-  --st-focus: var(--st-display-text);
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 0;
-  background-color: var(--st-view);
-  color: var(--st-display-text);
-}
-.st-shelf::before, .st-shelf::after { content: ""; position: absolute; z-index: 1; inset-block: 0; width: 12px; background: #343434; pointer-events: none; }
-.st-shelf::before { left: 0; border-right: 2px solid #0d0d0d; }
-.st-shelf::after { right: 0; border-left: 2px solid #0d0d0d; }
-/* One shelf to a row, moving with the rows when they scroll. A program's name is on the shelf's front edge. */
-.st-shelf-row {
-  display: flex;
-  min-height: 0;
-  flex: 1 1 auto;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0 12px;
-  background: url("/home/shelf.png") 0 0 / auto var(--st-shelf-row) repeat local;
-  image-rendering: pixelated;
-}
-.st-shelf-row li { width: 33.33%; height: var(--st-shelf-row); }
-.st-shelf .st-nav-item { color: inherit; }
-.st-shelf-row .st-nav-item { width: 100%; height: 100%; flex-direction: column; justify-content: flex-start; gap: 2px; padding: 32px 2px 0; font-size: 14px; text-align: center; }
-.st-shelf-row .st-nav-label { max-width: 100%; line-height: 24px; }
-@media (max-width: 599px) { .st-shelf-row .st-nav-item { padding-inline: 0; font-size: 13px; } }
-.st-shelf-row .st-glyph { transition: transform 0.16s ease-out; }
-.st-shelf-row .st-nav-item:is(:hover, :focus-visible) .st-glyph { transform: translateY(-5px); }
-[data-reduce-motion="true"] .st-shelf-row .st-glyph { transform: none !important; transition: none; }
-.st-shelf .st-nav-item:hover, .st-shelf .st-nav-item:active { background-color: transparent; }
-.st-shelf .st-nav-item:hover .st-nav-label { text-decoration: underline; text-underline-offset: 3px; }
-.st-shelf-row .st-shelf-things { display: flex; width: auto; min-width: 0; flex: 1 1 0; flex-wrap: wrap; justify-content: space-evenly; overflow: hidden; }
-.st-shelf-things i { width: var(--wide); height: var(--st-shelf-row); background: url("/home/things.png") calc(var(--from) * -1) 0 no-repeat; image-rendering: pixelated; }
-.st-shelf-things [data-thing="nothing"] { --wide: 0; --from: 0px; }
-.st-shelf-things [data-thing="books"] { --wide: 92px; --from: 0px; }
-.st-shelf-things [data-thing="cat"] { --wide: 80px; --from: 92px; }
-.st-shelf-things [data-thing="jar"] { --wide: 32px; --from: 172px; }
-.st-shelf-things [data-thing="pile"] { --wide: 72px; --from: 204px; }
-.st-shelf-things [data-thing="picture"] { --wide: 56px; --from: 276px; }
-.st-shelf-things [data-thing="lantern"] { --wide: 32px; --from: 332px; }
-.st-shelf-things [data-thing="more-books"] { --wide: 68px; --from: 364px; }
-.st-shelf-empty { min-height: var(--st-shelf-row); padding: 28px var(--st-space-6); font-size: 15px; }
-.st-shelf-foot { flex: none; padding: var(--st-space-2) var(--st-space-5, 20px) var(--st-space-3); background: url("/home/base.png") 0 0 / auto repeat-x #1e1e1e; image-rendering: pixelated; }
-.st-shelf-tabs { display: flex; gap: var(--st-space-2); overflow-x: auto; padding: 4px; }
-.st-shelf-tabs .st-button { flex: none; }
-.st-shelf-tabs [aria-pressed="true"], .st-shelf-tabs [aria-pressed="true"]:hover { border-color: var(--st-display-text); background-color: var(--st-display-text); color: var(--st-view); }
-.st-shelf-system { --st-glyph-size: 24px; display: grid; grid-template-columns: 1fr 1fr; padding-top: 4px; }
-.st-shelf-system .st-nav-item { min-height: var(--st-touch); justify-content: center; }
+/* Home: one room, drawn by home-room.js, with its buttons and words lying exactly on it. The same in Light and Dark.
+   --u is half a drawn pixel. Names are Anybody and sentences Atkinson, and both are cut into the wood. */
+.st-machine[data-layout="home"] { padding: 0; grid-template: minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: "work"; background-color: var(--st-view); }
+.st-room-stage { position: relative; width: 100%; height: 100%; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; background-color: var(--st-view); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.st-room-stage[data-arriving] { overflow: hidden; }
+.st-home-room { position: relative; overflow: hidden; color: #0f0f0f; transform-origin: 0 0; }
+.st-home-room:not([data-kind]) { opacity: 0; }
+.st-home-room > canvas { position: absolute; left: 0; top: 0; max-width: none; image-rendering: pixelated; }
+.st-room-stage[data-arriving] .st-home-room { overflow: visible; }
+.st-room-glass { position: absolute; inset: 0; z-index: 2; overflow: hidden; background-color: var(--st-view); transform-origin: 0 0; }
+.st-room-glass canvas { position: absolute; left: 0; max-width: none; image-rendering: pixelated; }
+.st-room-layer { position: absolute; inset: 0; pointer-events: none; }
+.st-room-layer button { pointer-events: auto; }
+.st-home-room :focus-visible { outline: calc(var(--u) * 2px) solid #0f0f0f; outline-offset: calc(var(--u) * 2px); box-shadow: 0 0 0 calc(var(--u) * 2px) #f7f7f7; }
+.st-cut { display: inline-block; color: #000; filter: url("#st-cut"); white-space: nowrap; }
+.st-room-now { display: flex; align-items: center; justify-content: space-between; padding: calc(var(--u) * 2px) calc(var(--u) * 12px) 0; color: #d0d0d0; font-size: calc(var(--u) * 14px); line-height: 1; white-space: nowrap; }
+.st-room-now b { color: #f7f7f7; font-weight: 600; font-variant-numeric: tabular-nums; }
+.st-room-says { display: flex; align-items: center; justify-content: flex-end; overflow: hidden; color: #c8c8c8; font-size: calc(var(--u) * 14px); line-height: 1; white-space: nowrap; }
+.st-room-says > span { overflow: hidden; line-height: 1.4; text-overflow: ellipsis; }
+.st-room-says[data-quiet] { clip-path: inset(50%); pointer-events: none; }
+.st-room-says .st-button { min-height: 0; height: 100%; border: 0; background: transparent; color: #f7f7f7; font-size: inherit; }
+.st-room-says .st-button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.st-room-says .st-button:focus-visible { outline-offset: -2px; outline-color: #f7f7f7; box-shadow: none; }
+
+/* The door. */
+.st-door-look { display: flex; align-items: center; justify-content: center; background: #171717; color: #e8e8e8; }
+.st-door-look canvas { width: 100%; height: 100%; image-rendering: pixelated; }
+.st-door-look::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 calc(var(--u) * 4px) 0 #000000a6, inset calc(var(--u) * 4px) 0 0 #0000005e, inset 0 calc(var(--u) * 8px) 0 #0000003b; }
+.st-door-name, .st-door-key, .st-rail button, .st-place-name, .st-drawer-name { font-family: var(--font-display); font-stretch: 100%; font-weight: 750; letter-spacing: 0; }
+.st-door-name { font-size: calc(var(--u) * 22px); font-weight: 800; line-height: calc(var(--u) * 28px); }
+.st-door-line { font-size: calc(var(--u) * 15px); font-weight: 650; line-height: calc(var(--u) * 20px); }
+.st-door-key { font-size: calc(var(--u) * 18px); }
+.st-door-key > i { position: absolute; inset: 0; background-size: 100% 100%; image-rendering: pixelated; }
+.st-door-key > .st-cut { position: relative; top: calc(var(--u) * -3px); }
+.st-door-key:hover > i { filter: brightness(1.07); }
+.st-door-key:active { overflow: hidden; }
+.st-door-key:active > :is(i, .st-cut) { transform: translateY(calc(var(--u) * 4px)); }
+
+/* The names of the shelves, along the rail over them. The chosen one is a pocket cut deeper into the same wood. */
+.st-rail { display: flex; align-items: center; justify-content: space-between; pointer-events: auto; }
+.st-rail-tabs { display: flex; min-width: 0; height: 100%; align-items: center; overflow-x: auto; scrollbar-width: none; }
+.st-rail button { height: 100%; flex: none; padding: 0 calc(var(--u) * 10px); font-size: calc(var(--u) * 16px); white-space: nowrap; }
+.st-rail [aria-pressed="true"] { position: relative; min-width: 44px; }
+.st-rail [aria-pressed="true"]::before { content: ""; position: absolute; inset: calc(var(--u) * 6px) calc(var(--u) * 2px); background: #0a0a0ab8; box-shadow: inset 0 calc(var(--u) * 4px) 0 #000000b0, inset calc(var(--u) * 2px) 0 0 #00000080, 0 calc(var(--u) * 2px) 0 #ffffff80, 0 calc(var(--u) * -2px) 0 #00000059; }
+.st-rail [aria-pressed="true"] .st-cut { position: relative; color: #f4f4f4; filter: none; text-shadow: 0 calc(var(--u) * -1px) 0 #000, 0 calc(var(--u) * 1px) 0 #8a8a8a; }
+.st-rail button:not([aria-pressed="true"]):hover .st-cut, .st-drawer-front:hover .st-drawer-name .st-cut { text-decoration: underline; text-decoration-thickness: calc(var(--u) * 2px); text-underline-offset: calc(var(--u) * 4px); }
+.st-rail button:focus-visible { outline-offset: calc(var(--u) * -4px); box-shadow: none; }
+.st-home-room[data-tiny] .st-rail button { padding: 0 7px; font-size: 14px; }
+.st-rail-more i { display: inline-block; width: calc(var(--u) * 10px); height: calc(var(--u) * 6px); margin-left: calc(var(--u) * 7px); vertical-align: middle; background: #0f0f0f; clip-path: polygon(0 0, 100% 0, 100% 33%, 80% 33%, 80% 66%, 60% 66%, 60% 100%, 40% 100%, 40% 66%, 20% 66%, 20% 33%, 0 33%); }
+.st-rail-more[data-end] i { transform: scaleY(-1); }
+
+/* The shelves. A program's name is cut into the front edge of its own. */
+.st-boards { overflow: hidden auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; background-attachment: local; image-rendering: pixelated; scrollbar-width: none; pointer-events: auto; --st-glyph-size: calc(var(--u) * 48px); }
+.st-boards ul { display: flex; flex-wrap: wrap; }
+.st-boards li { width: var(--col); height: var(--row); scroll-snap-align: start; }
+.st-boards-clear { padding: calc(var(--u) * 36px) calc(var(--u) * 14px); font-size: calc(var(--u) * 17px); font-weight: 650; }
+.st-place { position: relative; display: flex; width: 100%; height: 100%; flex-direction: column; align-items: center; justify-content: flex-end; }
+.st-place::before { content: ""; position: absolute; bottom: var(--lip); width: calc(var(--u) * 44px); height: calc(var(--u) * 4px); background: #0d0d0d59; }
+.st-place .st-glyph { position: relative; flex: none; transition: transform 0.14s ease-out; }
+.st-place:is(:hover, :focus-visible) .st-glyph { transform: translateY(calc(var(--u) * -6px)); }
+.st-place:active .st-glyph, .st-home-room[data-reduce-motion] .st-place .st-glyph { transform: none; transition: none; }
+.st-place-name { height: var(--lip); font-size: calc(var(--u) * 13.5px); line-height: calc(var(--lip) - var(--u) * 1px); letter-spacing: -0.005em; white-space: nowrap; }
+.st-place:focus-visible { outline-offset: calc(var(--u) * -6px); box-shadow: inset 0 0 0 calc(var(--u) * 4px) #f7f7f7; }
+.st-left { display: flex; align-items: flex-start; justify-content: center; }
+.st-left i { width: var(--wide); height: 108px; background: url("/home/things.png") calc(var(--from) * -1) 0 no-repeat; zoom: var(--u); image-rendering: pixelated; }
+.st-left [data-thing="books"] { --wide: 92px; --from: 0px; }
+.st-left [data-thing="cat"] { --wide: 80px; --from: 92px; }
+.st-left [data-thing="jar"] { --wide: 32px; --from: 172px; }
+.st-left [data-thing="pile"] { --wide: 72px; --from: 204px; }
+.st-left [data-thing="picture"] { --wide: 56px; --from: 276px; }
+.st-left [data-thing="lantern"] { --wide: 32px; --from: 332px; }
+.st-left [data-thing="more-books"] { --wide: 68px; --from: 364px; }
+
+/* The two drawers: the App Store and Settings. */
+.st-drawer-front { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; gap: calc(var(--u) * 8px); padding-top: calc(var(--u) * 7px); --st-glyph-size: calc(var(--u) * 24px); }
+.st-drawer-name { font-size: calc(var(--u) * 18px); }
+.st-drawer-note { display: none; font-size: calc(var(--u) * 14px); font-weight: 650; line-height: 1; }
+.st-home-room[data-kind="wide"] .st-drawer-front { flex-direction: column; gap: calc(var(--u) * 6px); padding-top: calc(var(--u) * 6px); --st-glyph-size: calc(var(--u) * 48px); }
+.st-home-room[data-kind="wide"]:not([data-short]) .st-drawer-note { display: block; }
+
+/* The radio's other half, on the sill. */
+.st-tuner { display: flex; align-items: center; gap: calc(var(--u) * 4px); padding: calc(var(--u) * 6px) calc(var(--u) * 8px); color: #e4e4e4; }
+.st-tuner-words { display: flex; min-width: 0; height: 100%; flex: 1; flex-direction: column; justify-content: center; background: #151515; margin-right: calc(var(--u) * 4px); padding: 0 calc(var(--u) * 10px); text-align: left; line-height: 1.2; box-shadow: inset 0 calc(var(--u) * 4px) 0 #000, 0 calc(var(--u) * 2px) 0 #a3a3a3; }
+.st-tuner-words > span:not(.sr-only) { overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; }
+.st-tuner-name { font-size: calc(var(--u) * 14px); font-weight: 600; }
+.st-tuner-line { color: #b4b4b4; font-size: 13px; }
+.st-tuner-words:hover .st-tuner-name { text-decoration: underline; text-underline-offset: 2px; }
+/* Keys of the same casing: a dark gap round each, light along the top, and a side that goes down when pressed. */
+.st-tuner-key { position: relative; display: flex; min-width: calc(var(--u) * 38px); height: 100%; flex: none; align-items: center; justify-content: center; border: calc(var(--u) * 2px) solid #0d0d0d; background: #a3a3a3; padding: 0 calc(var(--u) * 6px) calc(var(--u) * 3px); color: #0d0d0d; box-shadow: inset 0 calc(var(--u) * 2px) 0 #d8d8d8, inset 0 calc(var(--u) * -4px) 0 #5c5c5c; font-size: calc(var(--u) * 14px); font-weight: 700; line-height: 1; }
+.st-tuner-key span { text-shadow: 0 calc(var(--u) * 1px) 0 #d8d8d8; }
+.st-tuner-key::after { content: ""; position: absolute; inset: calc(var(--u) * -9px) calc(var(--u) * -4px) calc(var(--u) * -9px); }
+.st-tuner-key.is-main { min-width: calc(var(--u) * 58px); }
+.st-tuner-key i { width: calc(var(--u) * 10px); height: calc(var(--u) * 12px); background: #0d0d0d; clip-path: polygon(0 0, 20% 0, 20% 17%, 40% 17%, 40% 33%, 70% 33%, 70% 42%, 100% 42%, 100% 58%, 70% 58%, 70% 67%, 40% 67%, 40% 83%, 20% 83%, 20% 100%, 0 100%); }
+.st-tuner-key i.is-before { transform: scaleX(-1); }
+.st-tuner-key:hover { background: #b8b8b8; }
+.st-tuner-key:active { background: #8a8a8a; box-shadow: inset 0 calc(var(--u) * 4px) 0 #5c5c5c; padding-bottom: 0; }
+.st-tuner:not(:has(.st-tuner-words)) .st-tuner-key { flex: 1; min-width: 0; padding-inline: 0; }
+.st-tuner-volume { width: calc(var(--u) * 84px); min-width: 0; height: 100%; margin-left: calc(var(--u) * 4px); appearance: none; background: transparent; }
+.st-tuner-volume::-webkit-slider-runnable-track { height: calc(var(--u) * 6px); background: #0d0d0d; }
+.st-tuner-volume::-moz-range-track { height: calc(var(--u) * 6px); background: #0d0d0d; }
+.st-tuner-volume::-webkit-slider-thumb { box-sizing: border-box; margin-top: calc(var(--u) * -10px); width: calc(var(--u) * 14px); height: calc(var(--u) * 26px); appearance: none; border: calc(var(--u) * 2px) solid #0d0d0d; border-radius: 0; background: #a3a3a3; box-shadow: inset 0 calc(var(--u) * 2px) 0 #d8d8d8, inset 0 calc(var(--u) * -4px) 0 #5c5c5c; }
+.st-tuner-volume::-moz-range-thumb { box-sizing: border-box; width: calc(var(--u) * 14px); height: calc(var(--u) * 26px); border: calc(var(--u) * 2px) solid #0d0d0d; border-radius: 0; background: #a3a3a3; box-shadow: inset 0 calc(var(--u) * 2px) 0 #d8d8d8, inset 0 calc(var(--u) * -4px) 0 #5c5c5c; }
 
 .st-radio-dock { display: flex; min-width: 0; align-items: center; gap: 10px; }
 .st-radio-dock-key { min-width: 58px; min-height: 26px; flex: none; border-radius: var(--st-radius); background: var(--st-ink); padding: 0 8px; color: var(--st-nav); font-weight: 600; }
 .st-radio-dock-key:hover { background: var(--st-ink-soft); }
 @media (pointer: coarse) { .st-radio-dock-key { min-width: 72px; min-height: 44px; } }
 
-@media (max-width: 599px) {
-  /* The radio's row needs a little more room under the window. */
-  .st-machine[data-layout="home"]:has(.st-home-radio) { grid-template-rows: auto minmax(0, 53%) minmax(0, 1fr) auto; }
-  /* While Radio is in the bar, there's no room to say that all is well. */
-  .st-machine-bar:has(.st-radio-dock) .st-bar-rest { display: none; }
-}
-@media (max-width: 899px) {
-  /* Nothing is hovered on a phone, so at home the bar appears only for a timer. */
-  .st-machine[data-layout="home"] .st-machine-bar:not(:has(button)) { display: none; }
-}
-@media (min-width: 600px) and (max-width: 899px) and (min-height: 501px) {
-  .st-machine[data-layout="home"] { grid-template-rows: auto minmax(0, 52%) minmax(0, 1fr) auto; }
-}
-@media (max-width: 899px) and (max-height: 500px) and (orientation: landscape) {
-  .st-machine[data-layout="home"] {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    grid-template-areas: "head head" "work lib" "bar bar";
-  }
-}
-
-@media (min-width: 900px) {
-  .st-machine[data-layout="home"] {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto auto;
-    grid-template-areas: "head" "work" "lib" "bar";
-  }
-  /* A little over two rows, so a third shows itself. */
-  .st-shelf-row { max-height: calc(var(--st-shelf-row) * 2.34); padding: 0 var(--st-space-5, 20px); }
-  .st-shelf-row li { width: 136px; }
-  .st-shelf-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--st-space-6); padding: var(--st-space-2) var(--st-space-6) var(--st-space-3); }
-  .st-shelf-system { display: flex; padding: 0; }
-  .st-shelf-system .st-nav-item { width: auto; }
-}
-/* A short screen keeps room for the window: one shelf, and the next one showing. */
-@media (min-width: 900px) and (max-height: 759px) {
-  .st-shelf-row { max-height: calc(var(--st-shelf-row) * 1.34); }
-}
+/* While Radio is in the bar on a phone, there's no room to say that all is well. */
+@media (max-width: 599px) { .st-machine-bar:has(.st-radio-dock) .st-bar-rest { display: none; } }
 
 /* Stage on constrained desktop widths: an icon-only library, names kept
    as accessible names and tooltips. */
@@ -1240,74 +1249,13 @@ button.st-score-row:hover { background: var(--st-hover); }
 }
 /* A phone on its side: the words and the button share one low line. */
 @media (max-height: 480px) and (min-width: 560px) { .st-entrance-wall { flex-direction: row; align-items: center; padding-block: 12px; } }
-/* The dark window that clears a pane at a time on the way in. */
-.st-panes {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: grid;
-  grid-template: 1fr 1fr / 1fr 1fr;
-}
-.st-panes > span { background-color: var(--st-display); }
-.st-panes > i { position: absolute; background-color: #0d0d0d; }
-.st-panes-upright { top: 0; bottom: 0; left: calc(50% - 6px); width: 12px; }
-.st-panes-bar { left: 0; right: 0; top: calc(50% - 6px); height: 12px; }
+/* Pressed: the words go, and the window stays for home to carry on from. */
+.st-entrance[data-leaving] { position: relative; }
+.st-entrance[data-leaving] .st-entrance-wall { visibility: hidden; }
 
-/* Home: the window, and the words on the wall below its sill. The view is artwork
-   with its own grays, so these are the same in Light and Dark. */
-.st-home {
-  position: relative;
-  height: 100%;
-  overflow: hidden;
-  background-color: var(--st-view);
-  color: var(--st-display-text);
-  --st-focus: var(--st-display-text);
-  container-type: inline-size;
-}
+/* Home's window seen close to, behind a small program. Artwork with its own grays, the same in Light and Dark. */
 .st-home-view { position: absolute; inset: 0; overflow: hidden; }
 .st-home-view canvas { display: block; max-width: none; image-rendering: pixelated; }
-/* The radio on the sill, and its controls: a panel standing beside it, or a row over the name. */
-.st-sill-radio { position: absolute; border-radius: var(--st-radius); }
-@media (hover: hover) { .st-sill-radio:hover { outline: 2px solid var(--st-display-text); } }
-.st-home-radio { position: absolute; inset-inline: 24px; display: flex; align-items: center; gap: 12px; }
-.st-home-radio-words { min-width: 0; flex: 1; text-align: left; }
-.st-home-radio-words:hover .st-home-radio-name { text-decoration: underline; text-underline-offset: 3px; }
-.st-home-radio-name { display: block; font-size: 16px; font-weight: 600; line-height: 1.3; }
-.st-home-radio-line { display: block; overflow: hidden; color: #c4c4c4; font-size: 14px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
-.st-home-radio-keys { display: flex; align-items: center; gap: 8px; }
-.st-home-radio-key { min-width: 44px; min-height: 44px; padding: 0 10px; border: 1px solid #6b6b6b; border-radius: var(--st-radius); color: var(--st-display-text); font-size: 15px; font-weight: 600; }
-.st-home-radio-key:hover { background: #2b2b2b; }
-.st-home-radio-key.is-main { min-width: 74px; border-color: var(--st-display-text); background: var(--st-display-text); color: var(--st-view); }
-.st-home-radio-key.is-main:hover { background: #d9d9d9; }
-.st-home-radio-volume { display: none; }
-.st-home-radio.is-panel { inset-inline: auto; display: block; width: 236px; margin: 0; padding: 10px 14px 12px; border: 1px solid #545454; border-bottom: 0; border-radius: var(--st-radius) var(--st-radius) 0 0; background: var(--st-view); }
-.is-panel .st-home-radio-words { display: block; width: 100%; }
-.is-panel .st-home-radio-name { font-size: 17px; }
-.is-panel .st-home-radio-keys { margin-top: 8px; }
-@container (min-width: 880px) {
-  .st-home-radio.is-panel { width: clamp(372px, var(--to-middle), 460px); }
-  .st-home-radio-volume { display: flex; min-width: 0; flex: 1; align-items: center; gap: 8px; margin-left: 6px; font-size: 14px; }
-  .st-home-radio-volume input { width: 100%; min-width: 0; height: 44px; accent-color: var(--st-display-text); }
-}
-/* A note left for you: propped under the name on a phone, pinned to the boards beside it where there's room. */
-.st-home-line { position: absolute; inset: auto 24px 6px; border-bottom: 3px solid #8b8b8b; background: #d9d9d9; padding: 7px 12px 6px; color: #171717; font-size: 15px; line-height: 1.4; --st-focus: #171717; }
-.st-home-link {
-  min-height: 32px;
-  margin-block: -4px;
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-}
-.st-home-link:hover { text-decoration-thickness: 2px; }
-@media (pointer: coarse) { .st-home-link { min-height: 44px; margin-block: -11px; padding-inline: 4px; } }
-@container (min-width: 560px) {
-  .st-home-line { inset: auto 34px calc(var(--over) + 12px) auto; max-width: min(20rem, var(--room)); padding: 14px 16px 10px; font-size: 16px; }
-  .st-home-line::before { content: ""; position: absolute; top: 5px; left: calc(50% - 3px); width: 6px; height: 6px; background: #171717; }
-  .st-home-greeting { font-weight: 600; }
-}
-@container (min-width: 880px) { .st-home-greeting { display: block; } }
-
 /* Shared frame resizing (kept from A02; not used by the current frame). */
 [data-window-resize] { display: none; }
 @media (min-width: 640px) and (any-pointer: fine) {
