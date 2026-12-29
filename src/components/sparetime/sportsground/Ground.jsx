@@ -36,7 +36,7 @@ export default function Ground({ sports, cup, onChoose }) {
         width={WIDE}
         height={HIGH}
         role="img"
-        aria-label="The sports ground in the evening, from the hill above it. There’s soccer on the pitch, with the running track round it, basketball on the court in front, football on the field beside it, and golf up behind the clubhouse. The clubhouse has its windows lit, and The Cup is in there."
+        aria-label="The sports ground in the evening, from the hill above it. There’s soccer on the pitch, with the running track round it, basketball on the court in front, baseball beside it on a field cut out of the hay, football on the field beside it, and golf up behind the clubhouse. The clubhouse has its windows lit, and The Cup is in there."
         onPointerMove={(event) => event.pointerType === "mouse" && setOver(under(event))}
         onPointerLeave={leave}
         onClick={(event) => {

@@ -252,6 +252,31 @@ export function trackSound(moment) {
   }
 }
 
+/** The one thing to hear in this step of the baseball, or null. Nothing at all while a pitch is on its way in, or a ball's in the air. */
+export function diamondMoment(heard) {
+  const happened = (what) => heard.some((one) => one.what === what);
+  if (happened("homer")) return "homer";
+  const hit = heard.find(({ what }) => what === "hit");
+  if (hit) return hit.good < 0.25 ? "tick" : "crack";
+  if (heard.some(({ what, homer }) => what === "run" && !homer)) return "run"; // they've cheered a home run already
+  return [["foul", "tick"], ["caught", "mitt"], ["force", "mitt"], ["tag", "mitt"], ["looking", "mitt"], ["ball", "mitt"], ["miss", "mitt"], ["field", "scoop"], ["throw", "throw"], ["change", "mug"], ["over", "mug"]].find(([what]) => happened(what))?.[1] ?? null;
+}
+/** Baseball at the Sports Ground: a wooden bat, old leather, and whoever's on the bales. */
+export function diamondSound(moment) {
+  if (moment === "crack" || moment === "tick") { // all of the bat, or only the edge of it
+    const whole = moment === "crack";
+    rustle({ length: whole ? 0.05 : 0.03, pitch: whole ? 1150 : 1800, sharp: 2.2, level: whole ? 0.26 : 0.1, fade: 6 });
+    note(whole ? 392 : 740, { length: whole ? 0.09 : 0.04, level: whole ? 0.045 : 0.014 });
+  } else if (moment === "mitt") {
+    rustle({ length: 0.05, pitch: 520, sharp: 1.3, level: 0.2, fade: 6 });
+    note(147, { length: 0.07, level: 0.03 });
+  } else if (moment === "scoop") rustle({ length: 0.05, pitch: 300, sharp: 1.1, level: 0.12, fade: 5 });
+  else if (moment === "throw") stroke({ length: 0.09, pitch: 700, to: 1200, level: 0.035, soft: true });
+  else if (moment === "run") stroke({ length: 0.9, pitch: 620, to: 860, back: true, level: 0.05, soft: true });
+  else if (moment === "homer") stroke({ length: 1.5, pitch: 620, to: 900, back: true, level: 0.09, soft: true });
+  else if (moment === "mug") [1190, 2870].forEach((pitch, over) => note(pitch, { length: over ? 0.12 : 0.3, level: over ? 0.005 : 0.014 })); // tea, while they change round
+}
+
 /** High Street. Each goes with something moving in the picture, and lasts as long as it does. */
 export function highStreetSound(what) {
   if (what === "dice") [0, 0.07].forEach((after, i) => { // two of them, coming to rest

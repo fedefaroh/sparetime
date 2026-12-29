@@ -1,16 +1,16 @@
 const Key = ({ wide = false, children }) => <kbd className={`st-sport-key ${wide ? "st-sport-key-wide" : ""}`}>{children}</kbd>;
 const ARROWS = ["←", "↑", "↓", "→"];
 
-/** Everything you can do, on one card. `rows` is [[key, what it does], …]. */
+/** Everything you can do, on one card. `rows` is [[key, what it does], …], and one with no key is a heading. */
 export function Manual({ touching, rows }) {
   return (
     <dl className="st-sport-manual">
-      {rows.map(([key, does]) => (
-        <div key={key} className="contents">
+      {rows.map(([key, does]) => (key === null ? <div key={does} className="contents"><dt className="st-sport-part">{does}</dt></div> : (
+        <div key={`${key}${does}`} className="contents">
           <dt className="font-semibold">{touching ? key : <Key>{key}</Key>}</dt>
           <dd>{does}</dd>
         </div>
-      ))}
+      )))}
     </dl>
   );
 }

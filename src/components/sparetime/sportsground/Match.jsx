@@ -77,6 +77,16 @@ export default function Match({ sport, sports, cup = null, onLevel, onResult, on
     return () => keepGame(keep, game);
   }, [keep, game]);
 
+  const hands = useHands({ playing, onPause: () => pause() });
+  const { read, letGo, touching } = hands;
+
+  // While everybody's having their picture taken, so there's no wait at the first pitch.
+  useEffect(() => {
+    if (!art.prepare) return undefined;
+    const soon = setTimeout(() => art.prepare(game.evening), 250);
+    return () => clearTimeout(soon);
+  }, [art, game.evening]);
+
   const draw = useCallback(() => {
     const context = canvasRef.current?.getContext("2d");
     if (!context) return;
@@ -85,19 +95,17 @@ export default function Match({ sport, sports, cup = null, onLevel, onResult, on
     else {
       const now = shownIn(game);
       camera.current = art.look(now, width, camera.current, { still: reduceMotion });
-      art.match(picture, now, camera.current, game.scene, { still: reduceMotion });
+      art.match(picture, now, camera.current, game.scene, { still: reduceMotion, touching });
       if (game.replay) art.again(picture);
-      if (!game.practice) art.board(picture, game.match);
+      if (!game.practice) art.board?.(picture, game.match);
     }
     picture.show(context);
-  }, [art, foe, game, picture, photo, reduceMotion, width]);
+  }, [art, foe, game, picture, photo, reduceMotion, touching, width]);
   useEffect(() => {
     camera.current = null;
     draw();
   }, [draw]);
 
-  const hands = useHands({ playing, onPause: () => pause() });
-  const { read, letGo } = hands;
   const stop = (next) => {
     letGo();
     setShown(next);
@@ -178,7 +186,7 @@ export default function Match({ sport, sports, cup = null, onLevel, onResult, on
   const card = playing ? (hands.touching ? words.saysPhone : words.says) : "";
 
   return (
-    <div ref={boxRef} className="st-sport" onPointerDownCapture={hands.onTouch}>
+    <div ref={boxRef} data-sport={sport} className="st-sport" onPointerDownCapture={hands.onTouch}>
       <div className={`st-sport-game ${hands.touching ? "st-sport-touch" : ""} ${playing ? "" : "st-sport-stopped"}`}>
         <div className="st-sport-line">
           <button type="button" onClick={leave} className="st-hand st-button">{cup ? "The clubhouse" : "The ground"}</button>

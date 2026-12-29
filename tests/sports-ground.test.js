@@ -531,14 +531,14 @@ test("a match you leave is kept in each sport, and one that's finished, unstarte
 
 test("results are saved for each sport and level, and damage is put right", () => {
   let sports = parseSports(null);
-  assert.deepEqual(sports.levels, { soccer: "gentle", basketball: "gentle", football: "gentle", golf: "gentle", track: "gentle" });
+  assert.deepEqual(sports.levels, { soccer: "gentle", basketball: "gentle", football: "gentle", golf: "gentle", track: "gentle", baseball: "gentle" });
   assert.equal(resultLine(sports, "soccer", "gentle"), "");
   sports = addMatch(addMatch(addMatch(sports, "soccer", "gentle", [2, 1]), "soccer", "gentle", [0, 0]), "soccer", "hard", [0, 3]);
   sports = setLevel(addMatch(sports, "basketball", "fair", [31, 28]), "basketball", "hard");
   assert.equal(resultLine(sports, "soccer", "gentle"), "Won 1, drawn 1.");
   assert.equal(resultLine(sports, "soccer", "hard"), "Lost 1.");
   assert.equal(resultLine(sports, "basketball", "fair"), "Won 1.");
-  assert.deepEqual(sports.levels, { soccer: "gentle", basketball: "hard", football: "gentle", golf: "gentle", track: "gentle" });
+  assert.deepEqual(sports.levels, { soccer: "gentle", basketball: "hard", football: "gentle", golf: "gentle", track: "gentle", baseball: "gentle" });
   assert.equal(matchesPlayed(sports), 4);
   assert.deepEqual(parseSports(sportsText(sports)), sports);
   // What soccer saved before there was basketball.
@@ -549,15 +549,15 @@ test("results are saved for each sport and level, and damage is put right", () =
   assert.deepEqual(SAVED_DATA["sports-ground"].keys, [SPORTS_GROUND_KEY, PENALTIES_KEY]);
 });
 
-test("the picture is the menu: the pitch, its goal, the court, the field, the golf course, the track and the clubhouse can be pressed, and nothing else can", () => {
+test("the picture is the menu: the pitch, its goal, the court, the field, the golf course, the track, the baseball field and the clubhouse can be pressed, and nothing else can", () => {
   const found = {};
   for (let y = 0; y < MAP_HIGH; y += 2) for (let x = 0; x < MAP_WIDE; x += 2) {
     const id = sportAt(x, y);
     found[id] = (found[id] ?? 0) + 1;
   }
-  assert.deepEqual(Object.keys(found).sort(), ["basketball", "cup", "football", "golf", "null", "penalties", "soccer", "track"]);
-  for (const id of ["penalties", "basketball", "football", "golf", "track", "cup"]) assert.ok(found[id] > 60, "big enough to press");
-  const shots = ["soccer", "penalties", null, "basketball", "football", "golf", "track", "cup"].map((chosen) => {
+  assert.deepEqual(Object.keys(found).sort(), ["baseball", "basketball", "cup", "football", "golf", "null", "penalties", "soccer", "track"]);
+  for (const id of ["baseball", "penalties", "basketball", "football", "golf", "track", "cup"]) assert.ok(found[id] > 60, "big enough to press");
+  const shots = ["soccer", "penalties", null, "basketball", "football", "golf", "track", "cup", "baseball"].map((chosen) => {
     const p = new Light(MAP_WIDE, MAP_HIGH);
     drawGround(p, chosen, 60);
     assert.ok(p.level.every(Number.isFinite));
@@ -570,6 +570,7 @@ test("the picture is the menu: the pitch, its goal, the court, the field, the go
   assert.notDeepEqual(shots[5], shots[2]);
   assert.notDeepEqual(shots[6], shots[2]);
   assert.notDeepEqual(shots[7], shots[2]);
+  assert.notDeepEqual(shots[8], shots[2]);
 });
 
 test("the match draws on every evening, wide and narrow, with the time on the board", () => {

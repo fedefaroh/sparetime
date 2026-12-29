@@ -1,10 +1,13 @@
 // A match as the window plays it, whichever sport it is: the match itself, what the radio says about it, goals shown
 // once more, and the six lessons. No React and no drawing, so it can be played in a test.
+import * as baseball from "./sports-ground-baseball.js";
 import * as basketball from "./sports-ground-basketball.js";
 import * as coursePractice from "./sports-ground-course-practice.js";
 import { createRadio as courseRadio } from "./sports-ground-course-radio.js";
 import * as courtPractice from "./sports-ground-court-practice.js";
 import { createRadio as courtRadio } from "./sports-ground-court-radio.js";
+import * as diamondPractice from "./sports-ground-diamond-practice.js";
+import { createRadio as diamondRadio } from "./sports-ground-diamond-radio.js";
 import * as fieldPractice from "./sports-ground-field-practice.js";
 import { createRadio as fieldRadio } from "./sports-ground-field-radio.js";
 import * as football from "./sports-ground-football.js";
@@ -20,7 +23,22 @@ const FILM = 190; // sixtieths of a second kept, for showing a goal again
 const CUT = 22; // and how many come off its end, once everybody's celebrating
 const PAUSE = 105; // sixtieths between one lesson and the next
 const NOTHING = { x: 0, z: 0, pass: false, shoot: false, fast: false };
-/** What's different about each sport. `again` shows every goal once more; the others are straight on with it. `choose` is for picking a play, `sorry` is what's said before a lesson is set out again, and `rest` how long there is to read that. */
+/** Baseball waits between one side batting and the other: it’s chalked on the slate, and nothing starts until you say so. */
+function innings(match, input) {
+  if (!match.turning) {
+    const news = baseball.step(match, input);
+    if (news === "change") {
+      match.turning = true;
+      match.says = [baseball.yours(match) ? "Harbour to bat" : "Farms to bat", match.inning > baseball.INNINGS ? "Somebody starts on second" : ""];
+    }
+    return news;
+  }
+  match.tick += 1; // the lamps, the cows and the neighbours carry on
+  if (input.shoot && !match.pressed.shoot) Object.assign(match, { turning: false, says: null, wait: 20 });
+  match.pressed = { shoot: input.shoot };
+  return null;
+}
+/** What's different about each sport. `again` shows every goal once more; the others are straight on with it. `choose` is for picking a play, `sorry` is what's said before a lesson is set out again, `rest` how long there is to read that, and `why` what’s said first when a lesson’s set out again straight away. */
 const RULES = {
   soccer: {
     ...soccer, ...pitchPractice, createRadio: pitchRadio, again: true,
@@ -52,10 +70,15 @@ const RULES = {
     end: "That’s everybody home. I’ll leave the lamp on.",
     praise: trackPractice.PRAISE, sorry: trackPractice.AGAIN, rest: 150,
   },
+  baseball: {
+    ...baseball, ...diamondPractice, step: innings, createRadio: diamondRadio, again: false,
+    end: "And that’s that. The cows would like their field back.",
+    praise: diamondPractice.PRAISE, why: diamondPractice.WHY, rest: 170,
+  },
 };
 const HINTS = { short: "Not hard enough. Let go just past the white mark.", wide: "The wind took it. Aim a little the other way.", soon: "A little too soon. Let go at the very top.", late: "A little too late. Let go at the very top." };
 /** What ends a step worth telling the window about. */
-const NEWS = ["goal", "basket", "score", "against", "golden", "won", "lost", "halved", "hole", "go", "race", "line", "half", "over"];
+const NEWS = ["goal", "basket", "score", "against", "golden", "won", "lost", "halved", "hole", "change", "go", "race", "line", "half", "over"];
 
 export const createGame = ({ sport = "soccer", level, evening, random = Math.random }) => ({
   sport, practice: false, level, evening, match: RULES[sport].createMatch({ level, random }), radio: RULES[sport].createRadio(random), said: "", heard: [], seconds: 0, film: [], replay: null, scene: null,
@@ -73,10 +96,11 @@ function frame(match) {
 export const shownIn = ({ match, replay }) => replay?.film[Math.floor(replay.at)] ?? match;
 /** Whether the two buttons mean what they do with the ball. */
 export const hasBall = ({ match: { ball, me } }) => Boolean(ball) && (ball.owner?.team === 0 || (!ball.owner && me?.wants > 0));
-export const lessonNow = ({ sport, match, praise, hint }) => {
+export const lessonNow = ({ sport, match, praise, hint, why }) => {
   const lessons = lessonsOf(sport);
   const { keys, says, phone } = lessons[match.lesson];
-  return { keys, says: hint ?? says, phone: hint ?? phone, number: match.lesson + 1, of: lessons.length, praise };
+  const say = (words) => hint ?? (why ? `${why} ${words}` : words);
+  return { keys, says: say(says), phone: say(phone), number: match.lesson + 1, of: lessons.length, praise };
 };
 
 /** Moves on, and adds the moment a ball is struck, which nothing else says. */
@@ -84,12 +108,12 @@ function listen(game, move) {
   const owner = game.match.ball?.owner;
   const news = move();
   const { ball } = game.match;
-  if (owner && !ball.owner && Math.hypot(ball.vx, ball.vz) > 5) game.heard = [...game.heard, { what: "kick" }];
+  if (owner && ball && !ball.owner && Math.hypot(ball.vx, ball.vz) > 5) game.heard = [...game.heard, { what: "kick" }];
   return news;
 }
 
 function teach(game, input) {
-  const { LESSONS, lesson, practise, praise, sorry, rest = PAUSE } = RULES[game.sport];
+  const { LESSONS, lesson, practise, praise, sorry, why, rest = PAUSE } = RULES[game.sport];
   if (game.waiting) {
     game.waiting -= 1;
     practise(game.match, NOTHING);
@@ -100,6 +124,7 @@ function teach(game, input) {
     game.redo = false;
     game.praise = null;
     game.hint = null;
+    game.why = null;
     return "lesson";
   }
   const how = listen(game, () => {
@@ -113,6 +138,11 @@ function teach(game, input) {
     game.match.ring = null;
   }
   if (HINTS[how]) game.hint = HINTS[how];
+  if (why?.[how]) {
+    game.match = lesson(game.match.lesson);
+    game.why = why[how];
+    return "again";
+  }
   if (how === "again" && sorry) { // say why, and then once more
     game.praise = sorry[game.match.lesson];
     game.waiting = PAUSE;
@@ -127,8 +157,8 @@ function teach(game, input) {
 
 /**
  * Moves the game on by a sixtieth of a second. `game.heard` is what happened, for the sounds. Returns "goal", "basket", "score", "against",
- * "golden" (the next one wins), "won", "lost" or "halved" (a hole), "hole" (the next one), "go", "race" (one's been run), "line" (everybody's at the next), "half" or "over" as they happen, "cut" when the picture jumps to or from a goal shown again, "lesson" when another
- * lesson is set out, "learnt" after the last, or null.
+ * "golden" (the next one wins), "won", "lost" or "halved" (a hole), "hole" (the next one), "change" (the other side bats), "go", "race" (one's been run), "line" (everybody's at the next), "half" or "over" as they happen, "cut" when the picture jumps to or from a goal shown again, "lesson" when another
+ * lesson is set out, "again" when it’s the same one, "learnt" after the last, or null.
  */
 export function play(game, input, { calm = false } = {}) {
   game.heard = [];
