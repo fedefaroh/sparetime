@@ -271,9 +271,59 @@ test("the hotel: its switch puts its own lights back, and the torch is mentioned
   run(w, 0.2, {}, { torch: true });
   assert.ok(!/torch/i.test(nearOf(w, false) ?? ""));
   const { SWITCH: there } = MAPS.hotel;
+  Object.assign(w.search, { got: true, open: true });
   Object.assign(w, { x: there.x, z: there.z + 1.1 });
   assert.ok(run(w, 4, { use: 1 }).some(({ type }) => type === "power"));
   assert.match(stoppedWords(w, "done").title, /hotel/);
+});
+
+test("the hotel: the book gives three rooms, the key's in one of them, and it opens the boiler room", () => {
+  const homes = new Set();
+  for (let seed = 1; seed < 60; seed += 1) {
+    const { search, job } = createNight({ random: seeded(seed), place: "hotel" });
+    homes.add(search.room);
+    assert.equal(new Set(search.maybe).size, 3);
+    assert.ok(search.maybe.includes(search.room));
+    assert.equal(new Set(search.maybe.map((n) => Math.sign(job.rooms.find(({ number }) => number === n).x))).size, 2, "some along each corridor");
+  }
+  assert.equal(homes.size, 8);
+  const w = alone(createNight({ random: seeded(6), place: "hotel" }));
+  const { rooms, book, lock } = w.job;
+  const put = ({ x, z }) => Object.assign(w, { x, z, vx: 0, vz: 0, yaw: 0 });
+  // The door won't give without it.
+  put({ x: lock.x, z: lock.z + 1 });
+  run(w, 1.5, { my: 1, use: 1 });
+  assert.ok(w.z > lock.z);
+  assert.match(nearOf(w, false), /^Locked/);
+  assert.deepEqual(goalsOf(w), [book]);
+  put(book);
+  run(w, 0.1, {}, { take: true });
+  assert.equal(goalsOf(w).length, 3);
+  const wrong = w.search.maybe.find((n) => n !== w.search.room);
+  for (const number of [wrong, w.search.room]) {
+    put(rooms.find((r) => r.number === number));
+    run(w, 1.4, { use: 1 });
+  }
+  assert.deepEqual(goalsOf(w).map(({ number }) => number), [w.search.room], "and the strip points to it");
+  assert.match(nearOf(w, false), /take the key/);
+  run(w, 0.1, {}, { take: true });
+  assert.ok(w.search.got && w.wave.length);
+  for (let i = 0; i < 26; i += 1) {
+    w.hp = 100;
+    run(w, 0.5);
+  }
+  assert.ok(w.crew.length >= 4, "somebody comes to see");
+  w.crew = [];
+  put({ x: lock.x, z: lock.z + 1 });
+  run(w, 2, { use: 1 });
+  assert.ok(w.search.open);
+  w.crew = [];
+  run(w, 1.5, { my: 1 });
+  assert.ok(w.z < lock.z);
+  // Getting up again leaves you with it.
+  Object.assign(w, { state: "down", hp: 0 });
+  again(w);
+  assert.ok(w.search.got && w.search.open && w.search.read);
 });
 
 test("the airfield: you can climb the tower, and its switch only works from the top", () => {

@@ -27,6 +27,14 @@ export function buildHotel(scene) {
   flat(-10.6, 10.6, -52, -30, 0.58, PLANK); flat(-10.6, 10.6, -66.6, -52, 0.8, TILE); flat(-6.6, 6.6, BACK, -66.6, 0.36, SLAB);
   const ground = g.mesh(surfaced(), { cast: false }); ground.frustumCulled = false; scene.add(ground);
   const leaves = doors.map((d) => leaf(scene, d)), panes = windows(scene), sign = board(scene);
+  // The wardrobes, each with two doors; the key, on a hook in one of them; and a small light over the book until it's been read.
+  const wardrobes = ROOMS.map(({ s, z, number }) => ({ number, leaves: [-1, 1].map((side) => {
+    const g = new T.Group(), l = new Batch(), wide = 0.66, u = (a, c, y0, y1, d0, d1, tone, pat) => l.box(min(s * d0, s * d1), max(s * d0, s * d1), y0, y1, min(-side * a, -side * c), max(-side * a, -side * c), tone, pat);
+    u(0.01, wide, 0.1, 2.02, 0, 0.03, 0.42, PLANK); u(0.09, wide - 0.08, 0.24, 1, 0.03, 0.045, 0.56); u(0.09, wide - 0.08, 1.14, 1.88, 0.03, 0.045, 0.56); l.rod([s * 0.03, 1.06, -side * (wide - 0.05)], [s * 0.075, 1.06, -side * (wide - 0.05)], 0.028, 1.2, { seg: 6 });
+    g.position.set(s * 14.1, 0, z - 6.7 + side * 0.68); g.add(l.mesh(surfaced())); scene.add(g); return { g, turn: -s * side * 1.9 };
+  }) }));
+  const mark = () => { const m = new T.Mesh(new T.BoxGeometry(0.07, 0.07, 0.07), new T.MeshBasicMaterial({ color: grey(1) })); m.visible = false; scene.add(m); return m; }, bookMark = mark(), keyMark = mark(); bookMark.position.set(-7.4, 1.52, -25.75);
+  const key = new T.Group(); { const k = new Batch(); k.rod([0, 0, 0], [0, 0.012, 0], 0.05, 1.2, { seg: 10 }); k.box(-0.012, 0.012, -0.2, 0, -0.012, 0.012, 1.2); k.box(-0.012, 0.012, -0.2, -0.17, 0, 0.06, 1.2); k.box(-0.012, 0.012, -0.14, -0.11, 0, 0.05, 1.2); k.box(-0.015, 0.015, -0.34, -0.2, -0.05, 0.05, 0.95, PLANK); key.add(k.mesh(surfaced())); key.scale.setScalar(1.35); key.visible = false; scene.add(key); }
   // The lever, and one bulb over it that comes on first.
   const lever = new T.Group(); lever.position.set(SWITCH.x + 0.22, 1.28, SWITCH.z + 0.03); lever.add(new Batch().rod([0, 0, 0], [0, 0.34, 0.06], 0.022, 0.4).rod([0, 0.3, 0.05], [0, 0.44, 0.075], 0.04, 1.3).mesh(surfaced())); scene.add(lever);
   const bulbs = new Batch(); for (const s of [-1, 1]) for (let i = 0; i < 8; i++) bulbs.rod([s * 13.02, 1.95, -32 - i * 4], [s * 13.02, 2.12, -32 - i * 4], 0.07, 1, { seg: 7, end: 1.3 }); bulbs.rod([SWITCH.x, 2.55, -76.8], [SWITCH.x, 2.7, -76.8], 0.06, 1, { seg: 7 }); for (const x of [-1.75, 1.75]) bulbs.rod([x, 2.1, FRONT + 0.5], [x, 2.4, FRONT + 0.5], 0.13, 1, { seg: 7, end: 1.3 });
@@ -35,7 +43,15 @@ export function buildHotel(scene) {
     ...sky(scene), lever,
     moon: { from: [22, 46, 14], at: [0, 0, -34], reach: 54, far: 150 }, fog: [0.006, 30, 122], dim: 0.19,
     /** The doors, as they're pushed. */
-    tick(w, dt, calm) { leaves.forEach((parts, i) => { const { open, way } = w.doors[i]; for (const one of parts) { const to = open ? one.side * way * 1.62 : 0; one.g.rotation.y = calm ? to : one.g.rotation.y + (to - one.g.rotation.y) * (1 - exp(-dt * 11)); } }); },
+    tick(w, dt, calm) {
+      const s = w.search;
+      if (s) {
+        for (const { number, leaves: two } of wardrobes) for (const { g, turn } of two) { const to = s.seen.includes(number) ? turn : 0; g.rotation.y = calm ? to : g.rotation.y + (to - g.rotation.y) * (1 - exp(-dt * 6)); }
+        const at = ROOMS.find(({ number }) => number === s.room), out = s.seen.includes(s.room) && !s.got && !w.back; key.visible = keyMark.visible = out; key.position.set(at.s * 13.95, 1.5, at.z - 6.7); keyMark.position.set(at.s * 13.95, 1.82, at.z - 6.7);
+        bookMark.visible = !s.read && !s.got && !w.back; bookMark.rotation.y = keyMark.rotation.y = calm ? 0 : w.time * 1.5;
+      }
+      leaves.forEach((parts, i) => { const { open, way } = w.doors[i]; for (const one of parts) { const to = open ? one.side * way * 1.62 : 0; one.g.rotation.y = calm ? to : one.g.rotation.y + (to - one.g.rotation.y) * (1 - exp(-dt * 11)); } });
+    },
     /** The power coming back: the sign first, then a floor at a time. */
     wake({ back, calm }) {
       const on = (wait) => { const t = back - wait; return t <= 0 ? 0 : t < 0.07 || (t > 0.14 && t < 0.19 && !calm) ? 0.5 : 1; };
@@ -89,7 +105,8 @@ function sofa(b, q) { const z = q.z0; b.box(q.x0, q.x1, 0.12, 0.45, q.z0, q.z1, 
 function lobby(b) {
   for (const q of boxes) { if (q.kind === "pillar") column(b, q); if (q.kind === "sofa") sofa(b, q);
     if (q.kind === "desk") { b.box(q.x0, q.x1, 0, 1.02, q.z0, q.z1, 0.36, PLANK); b.box(q.x0 - 0.08, q.x1 + 0.08, 1.02, 1.1, q.z0 - 0.08, q.z1 + 0.08, 0.78); } }
-  for (let x = -9.4; x < -4.8; x += 0.9) b.box(x, x + 0.7, 0.18, 0.88, -25.4, -25.37, 0.5); b.rod([-6, 1.1, -25.7], [-6, 1.17, -25.7], 0.08, 1.2, { seg: 10, end: 0.4 }); b.mid(-7.4, 1.13, -25.75, 0.6, 0.05, 0.4, 0.95, 0, 0, 0.1); // the bell, and the book everybody signs
+  for (let x = -9.4; x < -4.8; x += 0.9) b.box(x, x + 0.7, 0.18, 0.88, -25.4, -25.37, 0.5); b.rod([-6, 1.1, -25.7], [-6, 1.17, -25.7], 0.08, 1.2, { seg: 10, end: 0.4 }); b.mid(-7.4, 1.13, -25.75, 0.62, 0.04, 0.42, 0.3, 0, 0, 0.1); // the bell, and the book everybody signs, open at tonight
+  for (const s of [-1, 1]) { b.mid(-7.4 + s * 0.145, 1.16, -25.75 - s * 0.015, 0.28, 0.03, 0.38, 1.25, 0, 0, 0.1); for (let i = 0; i < 6; i++) b.mid(-7.4 + s * 0.145 - (i % 3) * 0.012, 1.178, -25.9 + i * 0.055 - s * 0.015, 0.2 - (i % 3) * 0.04, 0.004, 0.014, 0.2, 0, 0, 0.1); }
   // Keys, all forty hooks, and hardly one of them empty.
   b.box(-9.2, -4.8, 1.25, 2.55, -29.88, -29.8, 0.3, PLANK); for (let r = 0; r < 4; r++) for (let i = 0; i < 10; i++) { const x = -8.9 + i * 0.43, y = 1.42 + r * 0.29; b.box(x, x + 0.34, y - 0.07, y - 0.05, -29.8, -29.7, 0.6, PLANK); if (speck(i, r) > 0.12) { b.box(x + 0.13, x + 0.2, y, y + 0.12, -29.8, -29.77, 1.1); b.box(x + 0.155, x + 0.175, y - 0.045, y, -29.8, -29.775, 0.9); } }
   b.box(-8.4, -5.6, 2.62, 2.95, -29.88, -29.82, 0.75, PLANK); // a clock, stopped with the rest
@@ -117,11 +134,17 @@ function breakfast(b) {
   b.box(17.6, 19.6, 0, 0.95, -29.4, -28.7, 0.4, PLANK); b.box(17.55, 19.65, 0.95, 1, -29.45, -28.65, 0.75); for (let i = 0; i < 5; i++) b.rod([17.9 + i * 0.36, 1, -29.05], [17.9 + i * 0.36, 1.16, -29.05], 0.11, 0.95, { seg: 9, end: 0.8 });
   chair(b, 14.2, -26, PI / 2); chair(b, 15.8, -26.2, -PI / 2); chair(b, 16.6, -21.4, 1.1, true); chair(b, 14.6, -19, 2.6, true); chair(b, 18.8, -17.2, 0.3); plant(b, 19.4, -15); }
 function bedrooms(b) {
-  for (const { s, z } of ROOMS) {
+  for (const { s, z, number } of ROOMS) {
     const X = (d) => s * (13.3 + d), q = (d0, d1, y0, y1, z0, z1, t, p) => b.box(min(X(d0), X(d1)), max(X(d0), X(d1)), y0, y1, z - z0, z - z1, t, p); // d is in from the corridor, z back from the near wall
     q(4.3, 6.4, 0.18, 0.36, 3, 1.4, 0.4, PLANK); q(4.35, 6.35, 0.36, 0.58, 2.95, 1.45, 0.85, CLOTH); q(4.3, 5.7, 0.56, 0.63, 3.02, 1.38, 0.38, CARPET); q(5.85, 6.3, 0.58, 0.72, 2.75, 2.25, 1, CLOTH); q(5.85, 6.3, 0.58, 0.72, 2.12, 1.65, 1, CLOTH); q(6.4, 6.47, 0, 1.25, 3.05, 1.35, 0.35, PLANK);
     q(5.9, 6.4, 0, 0.55, 3.75, 3.25, 0.4, PLANK); b.rod([X(6.15), 0.55, z - 3.5], [X(6.15), 0.75, z - 3.5], 0.04, 0.7); b.rod([X(6.15), 0.75, z - 3.5], [X(6.15), 0.98, z - 3.5], 0.17, 0.75, { seg: 9, end: 0.6, pat: CLOTH });
-    q(0.2, 0.8, 0, 2.1, 7.4, 6, 0.34, PLANK); q(0.8, 0.83, 0.1, 2, 6.68, 6.04, 0.5); q(0.8, 0.83, 0.1, 2, 7.36, 6.72, 0.5); q(0.15, 0.86, 2.1, 2.18, 7.46, 5.94, 0.55);
+    q(0.2, 0.24, 0, 2.1, 7.4, 6, 0.045); q(0.2, 0.8, 0, 2.1, 7.4, 7.35, 0.34, PLANK); q(0.2, 0.8, 0, 2.1, 6.05, 6, 0.34, PLANK); q(0.2, 0.8, 0, 0.12, 7.4, 6, 0.3, PLANK); q(0.2, 0.8, 2.04, 2.1, 7.4, 6, 0.3, PLANK); q(0.15, 0.86, 2.1, 2.18, 7.46, 5.94, 0.55);
+    b.rod([X(0.5), 1.84, z - 7.35], [X(0.5), 1.84, z - 6.05], 0.018, 0.9, { seg: 5 }); // the rail, with coats left on it or only what they hung from
+    for (let i = 0; i < 6; i++) {
+      const at = z - 6.16 - i * 0.21; if (i === 3) continue;
+      if (number % 2) b.rod([X(0.5), 0.75 + speck(i, z) * 0.35, at], [X(0.5), 1.72, at], 0.13, 0.1 + ((i * 2) % 5) * 0.085, { end: 0.55, seg: 6, flat: 0.5, pat: CLOTH });
+      else for (const [d0, y0, d1, y1] of [[0.32, 1.66, 0.5, 1.78], [0.68, 1.66, 0.5, 1.78], [0.32, 1.66, 0.68, 1.66]]) b.rod([X(d0), y0, at], [X(d1), y1, at], 0.012, 0.95, { seg: 4 });
+    }
     q(6.44, 6.5, 0.9, 2.4, 5.7, 4.5, 0.05); q(6.36, 6.5, 0.8, 0.9, 5.85, 4.35, 0.8); for (const [a, c] of [[4.2, 4.6], [5.6, 6]]) q(6.3, 6.42, 0.3, 2.6, c, a, 0.5, SLAT); q(6.3, 6.42, 2.55, 2.68, 6.1, 4.1, 0.4); // the window, with nothing in it but night
     b.box(min(X(2), X(4)), max(X(2), X(4)), 0.004, 0.016, z - 4.4, z - 2.6, 0.62, CARPET); q(2.4, 3.1, 1.3, 2, 0.13, 0.1, 0.8); q(2.48, 3.02, 1.38, 1.92, 0.15, 0.13, 0.25 + speck(z, s) * 0.3);
   }

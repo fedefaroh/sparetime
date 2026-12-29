@@ -166,6 +166,14 @@ export function blackoutSound(e, w) {
     click(now, 0.4, 900);
     for (let i = 0; i < 4; i += 1) click(now + 0.12 + i * 0.09, 0.14, 1500 - i * 60);
     if (e.type === "ready") tone(now + 0.2, 1.2, 392, 390, 0.12);
+  } else if (e.type === "page") for (const [when, pitch] of [[0, 3200], [0.16, 2600]]) noise(now + when, 0.12, pitch, 0.1, 0, "bandpass");
+  else if (e.type === "wardrobe") { // the catch, and then the hinges
+    click(now, 0.2, 1300);
+    tone(now + 0.06, 0.34, 270, 210, 0.05, 0, "triangle");
+  } else if (e.type === "key") for (let i = 0; i < 3; i += 1) tone(now + i * 0.07, 0.16, 2500 + i * 420, 2300 + i * 400, 0.07);
+  else if (e.type === "unlock") {
+    click(now, 0.26, 1500);
+    click(now + 0.16, 0.44, 800);
   } else if (e.type === "stall") {
     click(now, 0.4, 700);
     for (const [when, level] of [[0.1, 0.4], [0.5, 0.28], [1.05, 0.18]]) tone(now + when, 0.2, 70, 38, level, side(e.x, e.z));

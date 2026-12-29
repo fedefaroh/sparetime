@@ -34,6 +34,14 @@ export function taskOf(w) {
     if (started) return ["Keep them off the pump.", "The first rows are lit. Keep them off the pump.", "Half the orchard’s lit. Keep them off the pump.", "Nearly there. Keep them off the pump."][stage];
     return w.z < w.place.words.nearAt ? w.place.words.near : w.place.words.go;
   }
+  if (w.search) {
+    const { got, open, read, seen, room } = w.search, left = roomsLeft(w);
+    if (open) return "It’s unlocked. The switch is on the back wall.";
+    if (got) return "You’ve got the key. Get to the boiler room.";
+    if (seen.includes(room)) return `There it is, in room ${room}. Take the key.`;
+    if (!read) return "The boiler room’s locked. The book on the front desk says where the key is.";
+    return left.length > 1 ? `The key’s in a wardrobe in room ${left.slice(0, -1).join(", ")} or ${left.at(-1)}.` : `It has to be room ${left[0]}.`;
+  }
   if (w.job) {
     if (w.power) return "They’re all coming. Get back down the street.";
     if (!w.fuse.got) return "Find the fuse. It’s in a shop with a light on.";
@@ -43,6 +51,9 @@ export function taskOf(w) {
   if (w.state === "down") return "You’re down. Getting up…";
   return w.power ? `${clockOf(w)}. Keep the lights on until six.` : `The power’s off. ${secondsLeft(w)} seconds to put it back.`;
 }
+
+/** The rooms in the book that you haven't looked in. Once you've found it, only that one. */
+const roomsLeft = ({ search: { maybe, seen, room } }) => (seen.includes(room) ? [room] : maybe.filter((n) => !seen.includes(n)));
 
 /** What brings that line back in Last One Up: somebody going down, or there being only one of them left. */
 export const freshOf = (w) => `${w.tells}${othersLeft(w) === 1 && !w.news.length ? " one" : ""}`;
@@ -57,9 +68,18 @@ export function nearOf(w, touching) {
   if (w.pulling) return w.pump ? "Somebody’s at the pump!" : "Somebody’s at the switch!";
   if (w.behind) return `${touching ? "Use" : "E"} to take them down quietly`;
   if (w.byFuse) return `${touching ? "Use" : "E"} to take the fuse`;
+  if (w.search) {
+    const { byBook, byRoom, byKey, byLock, got, open, bare, bareAt } = w.search;
+    if (byBook) return `${touching ? "Use" : "E"} to read the book`;
+    if (byKey) return `${touching ? "Use" : "E"} to take the key`;
+    if (byRoom) return w.use > 0 ? "Looking…" : `${use} to look in the wardrobe`;
+    if (byLock) return !got ? "Locked. The key’s in one of the rooms" : w.use > 0 ? "Unlocking it…" : `${use} to unlock it`;
+    if (w.time - bareAt < 2.2) return bare % 2 ? "Nothing but coats" : "Nothing but hangers";
+    if (open && w.atSwitch) return w.busy ? "Not while they’re after you" : w.use > 0 ? "Putting it back on…" : `${use} to throw the switch`;
+  }
   if (w.atPump) return w.use > 0 ? "Turning it over…" : !w.pump.started && w.busy ? "Not while they’re after you" : `${use} to start the pump`;
   if (w.pump && w.atSwitch) return w.pump.full < 1 ? "Nothing in it until there’s pressure" : w.use > 0 ? "Putting it back on…" : `${use} to throw the switch`;
-  if (w.atSwitch && !w.power) {
+  if (w.atSwitch && !w.power && !w.search) {
     if (w.job && !w.fuse.got) return "There’s no fuse in it";
     if (!w.morning && w.busy) return "Not while they’re after you";
     return w.use > 0 ? "Putting it back on…" : `${use} to ${w.morning ? "put it back on" : w.job ? "put the fuse in" : "throw the switch"}`;
@@ -83,6 +103,11 @@ export function goalsOf(w) {
   if (w.hours) return w.hours.phase === "out" && !w.hours.due.length && leftOf(w) <= 3 ? w.crew.filter((e) => !e.dead) : w.hours.boxes.filter((b) => b.full);
   const { SWITCH } = w.place;
   if (w.morning) return [SWITCH];
+  if (w.search) {
+    const { got, open, read } = w.search;
+    if (got) return [open ? SWITCH : w.job.lock];
+    return read || w.search.seen.includes(w.search.room) ? w.job.rooms.filter(({ number }) => roomsLeft(w).includes(number)) : [w.job.book];
+  }
   if (w.pump) return [w.pump.full < 1 ? w.pump.at : SWITCH];
   if (!w.job) return [SWITCH];
   if (w.power) return [{ x: 0, z: w.job.home + 2 }];
