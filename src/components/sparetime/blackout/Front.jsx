@@ -7,7 +7,7 @@ import Valley from "@/components/sparetime/blackout/Valley";
 import { useEscape } from "@/components/sparetime/sportsground/useYard";
 import { DARK } from "@/lib/blackout-rules";
 import { LEVELS } from "@/lib/blackout-saved";
-import { MORNING, PLACES } from "@/lib/blackout-valley";
+import { DEAD, MORNING, PLACES } from "@/lib/blackout-valley";
 
 /**
  * The way in: the valley from the hill, with everywhere there is to go in it and one row of switches underneath. You look at a place, take your guns off
@@ -23,13 +23,16 @@ export default function Front({ all, from = null, opening, onSet, onStart, onLea
   };
   const back = page === "valley" ? onLeave : () => to("valley");
   useEscape(back);
-  const morning = at === MORNING;
   const place = PLACES.find((one) => one.id === at);
-  const seen = all.mornings ? ` You’ve seen ${all.mornings === 1 ? "one" : all.mornings} from here.` : "";
-  const [name, line] = morning ? ["Until Morning", `Keep the High Street’s lights on from midnight until six. If they pull the switch, you have ${DARK} seconds to put it back.${seen}`] : [place.name, place.what];
-  const names = useMemo(() => ({ ...Object.fromEntries(PLACES.map((one) => [one.id, `${one.name}, ${all.lit.includes(one.id) ? "lights on" : "dark"}`])), [MORNING]: "Until Morning" }), [all.lit]);
-  if (page === "guns") return <GunWall kit={all.kit} place={name} go="Go out" onKit={(kit) => onSet({ kit })} onGo={() => onStart(morning ? "morning" : "night", morning ? "street" : at)} onBack={back} />;
-  if (page === "controls") return <Controls all={all} onSet={onSet} onBack={back} />;
+  const seen = (n) => (n ? ` You’ve seen ${n === 1 ? "one" : n} from here.` : "");
+  const other = { // what isn't a place to light
+    [DEAD]: ["Dead Hours", `Zombies, out of every doorway on the High Street, and more each time the clock strikes. Find rounds, and last until morning.${seen(all.dead)}`],
+    [MORNING]: ["Until Morning", `Keep the High Street’s lights on from midnight until six. If they pull the switch, you have ${DARK} seconds to put it back.${seen(all.mornings)}`],
+  }[at];
+  const [name, line] = other ?? [place.name, place.what];
+  const names = useMemo(() => ({ ...Object.fromEntries(PLACES.map((one) => [one.id, `${one.name}, ${all.lit.includes(one.id) ? "lights on" : "dark"}`])), [MORNING]: "Until Morning", [DEAD]: "Dead Hours" }), [all.lit]);
+  if (page === "guns") return <GunWall kit={all.kit} place={name} go="Go out" onKit={(kit) => onSet({ kit })} onGo={() => onStart(other ? at : "night", other ? "street" : at)} onBack={back} />;
+  if (page === "controls") return <Controls all={all} dead={at === DEAD} onSet={onSet} onBack={back} />;
   return (
     <>
       <Valley lit={all.lit} at={at} names={names} opening={begun} onLook={setAt} onGo={(id) => { setAt(id); to("guns"); }} />
@@ -39,7 +42,7 @@ export default function Front({ all, from = null, opening, onSet, onStart, onLea
           <Fuse label="How to Play" onClick={() => to("controls")} />
         </div>
         <div className="st-well st-dark-line" role="status">
-          <p><b>{name}</b>{morning ? null : <i>{all.lit.includes(at) ? "Lights on" : "Dark"}</i>}</p>
+          <p><b>{name}</b>{other ? null : <i>{all.lit.includes(at) ? "Lights on" : "Dark"}</i>}</p>
           <p>{line}</p>
           <Unkept />
         </div>

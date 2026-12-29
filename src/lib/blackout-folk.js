@@ -11,7 +11,7 @@ const LOOKS = {
   round: { coat: 0.13, legs: 0.09, skin: 0.7, wide: 0.88 },
 };
 // A thin edge of light round each of them, so they can be told from whatever's behind.
-const body = surfaced({ inside: true, tail: `{ float rim = 1. - abs(dot(normalize(vViewPosition), normalize(vNormal))); float lum = dot(diffuseColor.rgb, vec3(.333)); outgoingLight = outgoingLight * mix(1.25, .8, step(lum, .3)) + smoothstep(.5, .9, rim) * (.05 + outgoingLight * .9); }` });
+export const body = surfaced({ inside: true, tail: `{ float rim = 1. - abs(dot(normalize(vViewPosition), normalize(vNormal))); float lum = dot(diffuseColor.rgb, vec3(.333)); outgoingLight = outgoingLight * mix(1.25, .8, step(lum, .3)) + smoothstep(.5, .9, rim) * (.05 + outgoingLight * .9); }` });
 const part = (parent, make) => { const b = new Batch(); make(b); const m = b.mesh(body); parent.add(m); return m; };
 const bulb = (parent, x, y, z, w, h, d) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshBasicMaterial({ color: grey(1) })); m.position.set(x, y, z); parent.add(m); return m; };
 

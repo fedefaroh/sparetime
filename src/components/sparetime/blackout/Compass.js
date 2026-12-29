@@ -33,6 +33,15 @@ export function drawCompass(g, wide, w, goals) {
   }
   px(0, 9, wide, 3, 0.03);
   px(1, 10, wide - 2, 1, 0.8);
+  // Whoever's close in Dead Hours, as ticks underneath, longer the nearer they are.
+  if (w.horde) for (const e of w.crew) {
+    const far = Math.hypot(e.x - w.x, e.z - w.z);
+    if (e.dead || far > 11) continue;
+    const x = Math.max(3, Math.min(wide - 4, mid + wayTo(w, e) * per));
+    const long = far < 4 ? 5 : far < 7 ? 3 : 2;
+    px(x - 1, 12, 4, long + 1, 0.03);
+    px(x, 12, 2, long, 0.9);
+  }
   // Whoever hit you, thick and bright, and against the end if they're behind.
   for (const hit of w.hits) {
     const left = 1 - (w.time - hit.at) / 2.4;

@@ -135,7 +135,22 @@ export function blackoutSound(e, w) {
     tone(now, 0.2, 110, 40, 0.9);
     noise(now, 0.12, 700, 0.5);
   } else if (e.type === "torch") click(now, 0.24, 2900);
-  else if (e.type === "lamp") for (let i = 0; i < 5; i += 1) tone(now + i * 0.03, 0.12, 2600 + Math.random() * 2400, 1900, 0.07);
+  else if (e.type === "groan") { // one breath, from wherever they are
+    const [pitch, long] = { walker: [84, 0.95], crawler: [104, 0.6], runner: [168, 0.42], big: [50, 1.3] }[e.kind];
+    const near = 1 / (1 + Math.hypot(e.x - w.x, e.z - w.z) / 5);
+    const at = pitch * (0.92 + Math.random() * 0.16);
+    tone(now, long, at, at * 0.7, 0.34 * near, side(e.x, e.z), "sawtooth");
+    tone(now + 0.03, long, at * 1.02, at * 0.66, 0.22 * near, side(e.x, e.z), "sawtooth");
+    noise(now, long, at * 7, 0.2 * near, side(e.x, e.z), "bandpass");
+  } else if (e.type === "swipe") noise(now, 0.16, 900, 0.3, side(e.x, e.z), "bandpass");
+  else if (e.type === "shove") {
+    noise(now, 0.1, 600, 0.5);
+    tone(now, 0.12, 130, 60, 0.6);
+  } else if (e.type === "stock") [[0, 0.34, 1100], [0.13, 0.26, 2300], [0.21, 0.26, 2500], [0.29, 0.26, 2200], [0.4, 0.3, 1500]].forEach(([when, level, pitch]) => click(now + when, level, pitch));
+  else if (e.type === "strike") for (let i = 0; i < e.n; i += 1) { // the clock at the end of the street
+    tone(now + i * 0.95, 1.7, 294, 292, 0.26);
+    tone(now + i * 0.95, 0.9, 706, 700, 0.09);
+  } else if (e.type === "lamp") for (let i = 0; i < 5; i += 1) tone(now + i * 0.03, 0.12, 2600 + Math.random() * 2400, 1900, 0.07);
   else if (e.type === "cut") { // everything goes off at once
     click(now, 0.5, 700);
     tone(now, 1.1, 100, 34, 0.5, 0, "triangle");

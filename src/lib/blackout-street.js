@@ -106,6 +106,13 @@ const JOB = {
   lastHard: [[4, "rush", 1], [10, "round", 1], [12, "steady", 3], [18, "rush", 2]],
   rise: { y: 3.4, z: -7, face: 0 },
 };
+/** For Dead Hours: where you begin, the doorways and dark corners they come out of, and where there can be a box of rounds. */
+const DEAD = {
+  start: { x: -0.8, z: -35.5, yaw: 0 },
+  doors: [[-8.6, -10.5], [-8.6, -34.5], [-8.6, -42.5], [-8.6, -58.5], [8.6, -9.1], [8.6, -17.1], [8.6, -25.1], [8.6, -49.1], [8.6, -57.1], [-14.6, -49], [14.6, -41], [-13, -76.9], [13, -76.9], [-13, -63.4], [13, -63.4], [-5, -1.6], [5, -1.6]],
+  rise: { cut: 1.2, x: 0, y: 3.4, z: -7, yaw: 0 }, // where the morning's seen from
+  boxes: [[-11.3, 1.05, -18.8], [-11.3, 1.05, -50.8], [11.3, 1.05, -34.8], [0, 1.15, -70.7], [0.95, 1.15, -38.7]],
+};
 /** Guns lying about, on the counters of the open shops. */
 export const LOOSE = [{ kind: "shotgun", x: -11.3, y: 1.1, z: -26.6 }, { kind: "smg", x: 11.3, y: 1.1, z: -42.6 }];
 /** Doorways to start again from, once you've got that far. */
@@ -116,7 +123,7 @@ export const STREET = {
   parts: [99, -21, -50], // how far up you have to be before each part of the crew minds you
   grid: { x: -17, z: -79.5, wide: 34, deep: 80 }, inside: (x, z) => Math.abs(x) <= 15.9 && z <= -0.3 && z >= -78, most: 7000, sky: 0.05,
   flank: { x: 7, z: -3 }, see: "There! By the shops!",
-  rise: { y: 3.1, z: -62.6 }, job: JOB,
+  rise: { y: 3.1, z: -62.6 }, job: JOB, dead: DEAD,
   words: {
     go: "Go up the street and put the power back on.", near: "The switch is in the yard, against the far wall.", nearAt: -60,
     safe: "the last doorway that’s safe", waits: "The street waits for you.", title: "The High Street has its lights back", text: "Everybody’s at the window to see who did it.",

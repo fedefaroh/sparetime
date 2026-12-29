@@ -21,9 +21,10 @@ const kitOf = (raw) => KIT.map((usual, i) => {
   if (!WALL[i].includes(one?.kind)) return usual;
   return { kind: one.kind, fit: fitsFor(one.kind).some(([id]) => id === one.fit) ? one.fit : "plain" };
 });
+const count = (value) => (Number.isSafeInteger(value) && value > 0 ? value : 0);
 const between = (value, { least, most }) => (Number.isFinite(value) ? Math.max(least, Math.min(most, value)) : 1);
 
-/** What was saved, with anything missing or damaged put right: { hard, speed, aim, by, kit, knows, lit, mornings }. `knows` is whether you've been shown how. */
+/** What was saved, with anything missing or damaged put right: { hard, speed, aim, by, kit, knows, lit, mornings, dead }. `dead` is how many Dead Hours you've seen through. `knows` is whether you've been shown how. */
 export function parseBlackout(raw) {
   let saved = null;
   try {
@@ -40,11 +41,13 @@ export function parseBlackout(raw) {
     kit: kitOf(from.kit),
     knows: from.knows === true,
     lit: Array.isArray(from.lit) ? READY.filter((id) => from.lit.includes(id)) : [],
-    mornings: Number.isSafeInteger(from.mornings) && from.mornings > 0 ? from.mornings : 0,
+    mornings: count(from.mornings),
+    dead: count(from.dead),
   };
 }
-export const blackoutText = ({ hard, speed, aim, by, kit, knows, lit, mornings }) => JSON.stringify({ version: 1, hard, speed, aim, by, kit, knows, lit, mornings });
+export const blackoutText = ({ hard, speed, aim, by, kit, knows, lit, mornings, dead }) => JSON.stringify({ version: 1, hard, speed, aim, by, kit, knows, lit, mornings, dead });
 export const withLights = (all, id) => ({ ...all, lit: READY.filter((one) => one === id || all.lit.includes(one)) });
+export const withDead = (all) => ({ ...all, dead: all.dead + 1 });
 export const withMorning = (all) => ({ ...all, mornings: all.mornings + 1 });
 
 // A night that isn't over, while Blackout's window is shut. It goes when the page does.
