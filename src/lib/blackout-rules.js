@@ -35,7 +35,7 @@ const loaded = ({ kind, fit = "plain" }) => ({ kind, fit, ammo: fitted(kind, fit
 /** The gun in your hands, and what it's like. */
 export const held = (w) => w.guns[w.slot];
 /** Puts these two guns in your hands, full. */
-export const arm = (w, kit) => { Object.assign(w, { guns: kit.map(loaded), slot: 0, to: 0, swap: 0, reload: 0 }); w.horde?.carry(w); return w; };
+export const arm = (w, kit) => { Object.assign(w, { guns: kit.map(loaded), slot: 0, to: 0, swap: 0, reload: 0 }); w.game?.carry?.(w); return w; };
 export const gunOf = (w) => fitted(held(w).kind, held(w).fit);
 /** How much of the night you can see, in degrees up and down. Aiming brings it closer. */
 export const fovOf = (w) => 74 - (gunOf(w).zoom ?? 24) * w.aim * w.aim * (3 - 2 * w.aim);
@@ -183,7 +183,11 @@ function straight([x0, z0], [x1, z1]) {
   for (let t = 0; t <= d; t += 0.25) if (!free[cell(x0 + ((x1 - x0) * t) / d, z0 + ((z1 - z0) * t) / d)]) return false;
   return true;
 }
-const person = (from) => ({ ...from, home: [from.x, from.z], yaw: from.face ?? (from.y ? (from.x > 0 ? PI / 2 : -PI / 2) : from.kind === "round" ? -PI / 2 : PI), hp: 100, state: "calm", know: 0, way: [], wait: 0, up: true, tall: 1, stride: 0, aim: 0, shots: 0, gap: 0, dead: 0, hurt: 0, flash: 0, last: null, lost: 0, seen: false, said: -9, mag: 18 });
+/** Somewhere you could stand, as near as can be to there. */
+export const beside = (x, z) => { const c = near(x, z); return [cx(c), cz(c)]; };
+/** Every spot with something to get behind. */
+export const covers = () => COVER;
+export const person = (from) => ({ ...from, home: [from.x, from.z], yaw: from.face ?? (from.y ? (from.x > 0 ? PI / 2 : -PI / 2) : from.kind === "round" ? -PI / 2 : PI), hp: 100, state: "calm", know: 0, way: [], wait: 0, up: true, tall: 1, stride: 0, aim: 0, shots: 0, gap: 0, dead: 0, hurt: 0, flash: 0, last: null, lost: 0, seen: false, said: -9, mag: 18 });
 /** How hard it is: how much a hit takes, and how long they need to aim. */
 export const HARD = { easy: { hit: 0.6, aim: 1.4, many: 0.7 }, fair: { hit: 1, aim: 1, many: 1 }, hard: { hit: 1.35, aim: 0.78, many: 1.3 } };
 /** What the crew know how to do, where there's more to a place than its switch. `flare` is how long between lights thrown at you, `push` is coming in after you once it's lit, `turn` is how long one waits for another, `mend` is how long before you're all right again, `wary` is how quickly they're sure of somebody keeping low. */
@@ -239,7 +243,7 @@ export function lightAt(w, x, y, z) {
   return sum;
 }
 const say = (w, who, what, every = 2.2) => {
-  if (w.horde) return; // they don't talk
+  if (w.game) return; // they don't talk, or not to each other
   if (w.time - (w.saidAt ?? -9) < every) return;
   w.saidAt = w.time;
   const all = what === "see" ? [w.place.see, ...SAYS.see] : SAYS[what], lines = all.filter((line) => all.length === 1 || line !== w.saidLast);
@@ -252,7 +256,7 @@ const say = (w, who, what, every = 2.2) => {
 const minding = (w, e) => w.z > w.place.parts[e.part] && !w.woken[e.part];
 /** Lets everybody near enough know where you were. */
 function hear(w, x, z, far, sure) {
-  if (w.horde) { w.horde.hear(w, x, z, far); return; }
+  if (w.game) { w.game.hear(w, x, z, far); return; }
   for (const e of w.crew) {
     if (e.dead || minding(w, e)) continue;
     const d = hypot(e.x - x, e.z - z);
@@ -267,7 +271,7 @@ function hear(w, x, z, far, sure) {
 
 /** Something that isn't you: whoever hears it goes to see what it was. */
 function lure(w, x, z, far) {
-  if (w.horde) { w.horde.lure(w, x, z, far); return; }
+  if (w.game) { w.game.lure(w, x, z, far); return; }
   let first = null;
   for (const e of w.crew) {
     if (e.dead || e.state === "fight" || e.state === "gone" || hypot(e.x - x, e.z - z) > far) continue;
@@ -277,17 +281,17 @@ function lure(w, x, z, far) {
   if (first) say(w, first, "what", 0.4);
 }
 /** Whoever you could take from behind without a sound, if there's anybody. */
-function reach(w) {
-  if (!w.job || w.y > 0.5) return null;
+export function reach(w) {
+  if (!(w.job || w.game?.behind) || w.y > 0.5) return null;
   return w.crew.find((e) => {
     if (e.dead || e.y || e.state === "gone" || e.state === "fight") return false;
     const [dx, dz] = [w.x - e.x, w.z - e.z];
     return hypot(dx, dz) < 1.75 && abs(turn(atan2(-dx, -dz) - e.yaw)) > 1.3 && abs(turn(atan2(dx, dz) - w.yaw)) < 0.8 && clear(w.x, 1.3, w.z, e.x, 1.3, e.z);
   }) ?? null;
 }
-function hush(w, e) {
+export function hush(w, e) {
   e.dead = 1e-6; e.fall = [-sin(w.yaw), -cos(w.yaw)]; w.downs++; w.hushed = (w.hushed ?? 0) + 1; w.hush = 1; w.gap = max(w.gap, 0.45);
-  w.events.push({ type: "hush", e });
+  w.events.push({ type: "hush", e }); w.game?.struck?.(w, e);
 }
 const FALLS = 12;
 /** A bottle from your hand, or a light from one of theirs, until it lands. */
@@ -413,6 +417,7 @@ function shoot(w) {
       w.events.push({ type: "down", e, head: hit.head });
       const pal = w.crew.find((one) => !one.dead && hypot(one.x - e.x, one.z - e.z) < 18); if (pal) say(w, pal, "down", 1);
     } else w.events.push({ type: "hit", e });
+    w.game?.struck?.(w, e);
   }
   // The kick: up, a little to one side, and more of it the longer you hold on.
   const firm = 1 - 0.42 * w.aim - (w.crouch ? 0.14 : 0);
@@ -500,19 +505,19 @@ export function step(w, i, dt) {
   const go = w.want > 0 || (i.fire && (!g.slow || w.gap < g.gap - g.slow));
   if (go && w.gap <= 0 && w.run < 0.3 && !w.reload && !w.swap && mine.ammo > 0) { w.want = 0; shoot(w); }
   if (w.job) { tricks(w, i, dt); if (w.state !== "play") return; }
-  if (w.horde) { w.horde.step(w, i, dt); if (w.state !== "play") return; }
+  if (w.game) { w.game.step(w, i, dt); if (w.state !== "play") return; }
   // Something better on a counter.
   w.near = w.loose.find((l) => hypot(l.x - w.x, l.z - w.z) < 2) ?? null;
   if (i.take && w.near && !w.swap) { const l = w.near, had = { ...mine }; Object.assign(mine, { kind: l.kind, fit: l.fit, ammo: l.ammo, spare: l.spare }); Object.assign(l, had); w.reload = 0; w.swap = 0.24; w.gap = 0; w.events.push({ type: "take" }); }
   // You.
-  if (w.time - w.hurtAt > (w.wits?.mend ?? w.horde?.mend ?? 3.6)) w.hp = min(100, w.hp + dt * 34);
+  if (w.time - w.hurtAt > (w.wits?.mend ?? w.game?.mend ?? 3.6)) w.hp = min(100, w.hp + dt * 34);
   w.hits = w.hits.filter((h) => w.time - h.at < 2.4);
   const [ex, ey, ez] = eyeOf(w);
   w.shine = lightAt(w, w.x, w.eye - 0.4, w.z);
   const beam = w.crew.some((e) => e.kind === "lamp" && !e.dead && (e.seen && hypot(e.x - w.x, e.z - w.z) < 24 || caught(w, e, ex, ey, ez)));
   const lit = clamp(w.shine + (w.torch ? 0.45 : 0) + (beam ? 0.5 : 0) + w.bloom * 0.9);
   w.lit += (lit - w.lit) * (1 - exp(-dt * 7));
-  if (w.horde) return;
+  if (w.game) return;
   w.turnTaken -= dt;
   for (const e of w.crew) crew(w, e, dt, ex, ey, ez);
   // Getting on: doorways, and the switch.
@@ -544,7 +549,7 @@ export function hurt(w, e, much) {
 export const stand = (w, at) => Object.assign(w, { x: at.x, z: at.z, y: 0, vy: 0, ground: true, tall: EYE.stand, eye: EYE.stand, lean: 0, yaw: at.yaw, pitch: 0, vx: 0, vz: 0, hp: 100, state: "play", reload: 0, swap: 0, to: w.slot, want: 0, crouch: false, kick: 0, twist: 0, bloom: 0, flash: 0, torch: false, hits: [], use: 0 });
 /** Up again in the last doorway that's safe. Whoever's down stays down, and the rest go back to what they were doing. */
 export function again(w) {
-  if (w.horde) { w.horde.again(w); return; }
+  if (w.game) { w.game.again(w); return; }
   const { STARTS } = w.place;
   w.crew = w.crew.map((e) => (e.dead ? e : person({ kind: e.kind, x: e.home[0], z: e.home[1], to: e.to, part: e.part, face: e.face, y: e.y })));
   const leaving = Boolean(w.job && w.power), doors = leaving ? w.job.back : STARTS;
@@ -561,7 +566,7 @@ const across = (w, e) => {
   return !e.y && w.crew.some((o) => { if (o === e || o.dead || o.y) return false; const t = ((o.x - e.x) * dx + (o.z - e.z) * dz) / d; return t > 0.2 && t < d && abs((o.x - e.x) * dz - (o.z - e.z) * dx) / d < 0.5; });
 };
 
-function walk(w, e, pace, dt, face = true) {
+export function walk(w, e, pace, dt, face = true) {
   const to = e.way[0];
   if (!to) return false;
   const [dx, dz] = [to[0] - e.x, to[1] - e.z], d = hypot(dx, dz);
@@ -574,10 +579,10 @@ function walk(w, e, pace, dt, face = true) {
   if (face) look(e, dx, dz, dt, 9);
   return true;
 }
-const look = (e, dx, dz, dt, quick) => { const want = atan2(-dx, -dz), off = turn(want - e.yaw); e.yaw += clamp(off, -quick * dt, quick * dt); return abs(off); };
+export const look = (e, dx, dz, dt, quick) => { const want = atan2(-dx, -dz), off = turn(want - e.yaw); e.yaw += clamp(off, -quick * dt, quick * dt); return abs(off); };
 /** Somewhere to stand that you can't shoot, with somewhere to shoot from by standing up or stepping out. */
-function hide(w, e) {
-  const k = KINDS[e.kind], [px, pz] = e.last;
+export function hide(w, e) {
+  const k = e.k ?? KINDS[e.kind], [px, pz] = e.last;
   let best = null, top = -1e9, tried = 0;
   const spots = COVER.map((c) => [c, hypot(c[0] - e.x, c[1] - e.z), hypot(c[0] - px, c[1] - pz)]).filter(([, d, far]) => d < 17 && far > k.near && far < k.far + 4);
   for (let t = 0; t < 46 && spots.length; t++) {
@@ -684,7 +689,7 @@ function crew(w, e, dt, px, py, pz) {
   }
 }
 /** Ground you could see them cross, worth going round. */
-function open([px, pz]) {
+export function open([px, pz]) {
   const known = new Map();
   return (x, z) => {
     const at = Math.round(x) * 1000 + Math.round(z);

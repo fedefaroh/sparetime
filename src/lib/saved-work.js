@@ -151,8 +151,8 @@ const LINES = {
     return both(isStreetUnderWay(game) && "a street in progress", finished > 0 && `${some(finished, "street", "streets")} finished`);
   },
   blackout(read) {
-    const { lit, mornings, dead } = parseBlackout(read(BLACKOUT_KEY));
-    return both(lit.length > 0 && `${some(lit.length, "place", "places")} with the lights back on`, mornings + dead > 0 && `${some(mornings + dead, "morning", "mornings")} seen`);
+    const { lit, mornings, dead, last } = parseBlackout(read(BLACKOUT_KEY));
+    return both(lit.length > 0 && `${some(lit.length, "place", "places")} with the lights back on`, mornings + dead > 0 && `${some(mornings + dead, "morning", "mornings")} seen`, last > 0 && `the last one up ${some(last, "time", "times")}`);
   },
   plot(read) {
     const { plot, broken } = parsePlot(read(PLOT_KEY));

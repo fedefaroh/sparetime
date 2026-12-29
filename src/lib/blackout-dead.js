@@ -168,7 +168,7 @@ export function createDead({ random = Math.random, hard = "fair", kit, place = "
   visit(w.place);
   Object.assign(w, {
     job: null, wits: null, fuse: null, hard: HARD[hard], crew: [], quick: QUICK[hard], crowd: CROWD[hard],
-    horde: { step, hear, lure, again, carry, mend: 4.5 },
+    game: { step, hear, lure, again, carry, mend: 4.5 },
     hours: { n: 0, shown: 0, phase: "quiet", until: 0, due: [], all: 0, ready: true, ups: 0, boxes: dead.boxes.map(([x, y, z]) => ({ x, y, z, full: false })) },
     loose: w.loose.map((l) => ({ ...l, spare: round((ROUNDS[l.kind] * 2) / 3) })),
   });

@@ -3,7 +3,7 @@ import Dark from "@/components/sparetime/blackout/Dark";
 import Front from "@/components/sparetime/blackout/Front";
 import Night, { newNight } from "@/components/sparetime/blackout/Night";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
-import { BLACKOUT_KEY, blackoutText, forgetNight, keptNight, parseBlackout, withDead, withLights, withMorning } from "@/lib/blackout-saved";
+import { BLACKOUT_KEY, blackoutText, forgetNight, keptNight, parseBlackout, withDead, withLast, withLights, withMorning } from "@/lib/blackout-saved";
 import { readStoredString, writeStoredString } from "@/lib/storage";
 
 /** Blackout: one winter night with the valley's power off, and somebody with a torch going out to put it back on. */
@@ -39,7 +39,7 @@ export default function BlackoutProgram() {
           stopped={night.stopped}
           all={all}
           onSet={set}
-          onDone={(mode, place) => save(mode === "dead" ? withDead(latest.current) : mode === "morning" ? withMorning(latest.current) : withLights(latest.current, place))}
+          onDone={(mode, place) => save(mode === "everybody" ? withLast(latest.current) : mode === "dead" ? withDead(latest.current) : mode === "morning" ? withMorning(latest.current) : withLights(latest.current, place))}
           onFront={(done) => {
             setFrom(done ? null : night.mode === "night" ? night.w.place.id : night.mode);
             setNight(null);

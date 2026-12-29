@@ -1955,6 +1955,7 @@ input.st-night-name { filter: url("#st-cut"); }
 .st-blackout-light i:first-child, .st-blackout-light[data-light="1"] i:nth-child(2), .st-blackout-light[data-light="2"] i { background: #fff; }
 .st-blackout-light span { margin-left: 5px; }
 .st-blackout-about { flex-direction: column; align-items: flex-start; bottom: 40px; }
+.st-blackout-light.st-blackout-about.st-blackout-others { bottom: 40px; }
 .st-blackout-about b { font-weight: inherit; }
 .st-dark-wide .st-blackout-about { flex-direction: row; gap: 10px; bottom: 16px; }
 .st-blackout-gun { position: absolute; right: 18px; bottom: 14px; display: grid; justify-items: end; gap: 6px; }

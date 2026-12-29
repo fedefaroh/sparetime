@@ -21,7 +21,7 @@ const BUILD = { street: buildTown, orchard: buildOrchard, hotel: buildHotel, air
 /** A picture taller than it is wide sees more up and down, so it can still see enough to the sides. */
 const tallFov = (fov, aspect) => (aspect >= 1 ? fov : max(fov, (Math.atan2(Math.tan((fov * 0.8 * PI) / 360), aspect) * 360) / PI));
 export function createView(canvas, w0) {
-  const { id, LAMPS } = w0.place, rise = w0.horde ? w0.place.dead.rise : w0.job?.rise ?? w0.place.rise, face = rise.face ?? PI;
+  const { id, LAMPS } = w0.place, rise = w0.game ? w0.place.dead.rise : w0.job?.rise ?? w0.place.rise, face = rise.face ?? PI;
   const gl = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
   gl.outputColorSpace = T.LinearSRGBColorSpace; gl.shadowMap.enabled = true; gl.shadowMap.type = T.BasicShadowMap; gl.autoClear = false;
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(74, 16 / 9, 0.05, 140), own = new T.Scene(), ownCam = new T.PerspectiveCamera(56, 16 / 9, 0.01, 10);
@@ -60,7 +60,7 @@ export function createView(canvas, w0) {
   scene.add(burn, cell);
   // A low light behind anybody at a window, so they can be made out.
   const lookouts = (w0.job?.more ?? []).filter((e) => e.y).map((at) => { const m = new T.Mesh(new T.PlaneGeometry(1.06, 1.26), new T.MeshBasicMaterial({ color: grey(0.2) })); m.position.set(Math.sign(at.x) * 7.955, 4.2, at.z); m.rotation.y = at.x > 0 ? -PI / 2 : PI / 2; scene.add(m); return { m, at }; });
-  const dead = w0.horde ? deadFolk() : null, person = (e) => { const p = dead ? dead.make(e) : folk(e); scene.add(p.g); return p; };
+  const dead = w0.hours ? deadFolk() : null, person = (e) => { const p = dead ? dead.make(e) : folk(e); scene.add(p.g); return p; };
   let people = new Map(); const folkOf = (e) => { if (!people.has(e)) people.set(e, person(e)); return people.get(e); }; w0.crew.forEach(folkOf);
   // Your guns. They're drawn afterwards, so they never go into a wall. Each is: { g, clip, slide, left, tip, sight, near }.
   const gun = new T.Group(); own.add(gun);
@@ -170,7 +170,7 @@ export function createView(canvas, w0) {
       for (const [e, p] of people) if (!w.crew.includes(e)) { lose(p); people.delete(e); }
       for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i]; b.life -= dt; if (b.soft) { b.m.scale.setScalar(0.03 + (0.9 - b.life) * 0.07); b.v[0] *= 0.97; b.v[2] *= 0.97; } else b.v[1] -= 9 * dt; b.m.position.x += b.v[0] * dt; b.m.position.y = max(0.02, b.m.position.y + b.v[1] * dt); b.m.position.z += b.v[2] * dt; if (b.life <= 0) { scene.remove(b.m); spare.push(b.m); bits.splice(i, 1); } }
       for (let i = lines.length - 1; i >= 0; i--) { const l = lines[i]; l.t += dt * 160; l.m.visible = true; if (l.t > l.d) { scene.remove(l.m); spare.push(l.m); l.m.rotation.set(0, 0, 0); lines.splice(i, 1); } else l.m.position.lerpVectors(l.a, l.b, min(1, (l.t + l.long / 2) / l.d)); }
-      const hours = w.hours?.shown ?? w.time / HOUR, long = w.morning || w.horde, since = long || w.job ? w.power : w.back, back = since ? w.time - since + (w.horde && !w.back ? 2.4 : 0) : 0, dawn = long ? min(1, max(0, (hours - 4.5) / 1.6)) ** 1.5 : 0; // the big switch, thrown for a moment, brings it all on at once
+      const hours = w.hours?.shown ?? w.time / HOUR, long = w.morning || w.hours, since = long || w.job ? w.power : w.back, back = since ? w.time - since + (w.hours && !w.back ? 2.4 : 0) : 0, dawn = long ? min(1, max(0, (hours - 4.5) / 1.6)) ** 1.5 : 0; // the big switch, thrown for a moment, brings it all on at once
       const when = long ? hours : 20.87 + (back > 1 ? (back - 1) * 0.02 : 0); town.day.material.opacity = dawn; town.day.visible = dawn > 0; town.moonFace.visible = dawn < 0.35; scene.fog.color.setScalar(max(haze, dawn * 0.3)); town.wake({ back, when, calm }); town.tick?.(w, dt, calm); // ten to nine, when it all went off
       { const p = w.pulling ? w.pulling.pull / PULL : 0; town.lever.rotation.x = 0.35 - (since ? 1 - p * p : w.use * w.use) * 2.5; }
       home.intensity = min(long ? 0.5 : 0.9, max(0, back - 0.6) * 0.28) * (town.home ?? 1) + dawn * 0.9; home.position.set(-6, 20 - dawn * 9, 14 + dawn * 22); night.intensity = (town.dim ?? 0.12) + min(long ? 0.2 : 0.3, max(0, back - 0.6) * 0.1) * (town.home ?? 1) + dawn * 0.45;

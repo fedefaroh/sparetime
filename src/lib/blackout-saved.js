@@ -24,7 +24,7 @@ const kitOf = (raw) => KIT.map((usual, i) => {
 const count = (value) => (Number.isSafeInteger(value) && value > 0 ? value : 0);
 const between = (value, { least, most }) => (Number.isFinite(value) ? Math.max(least, Math.min(most, value)) : 1);
 
-/** What was saved, with anything missing or damaged put right: { hard, speed, aim, by, kit, knows, lit, mornings, dead }. `dead` is how many Dead Hours you've seen through. `knows` is whether you've been shown how. */
+/** What was saved, with anything missing or damaged put right: { hard, speed, aim, by, kit, knows, lit, mornings, dead, last }. `last` is how many times you've been the last one up. `dead` is how many Dead Hours you've seen through. `knows` is whether you've been shown how. */
 export function parseBlackout(raw) {
   let saved = null;
   try {
@@ -43,10 +43,12 @@ export function parseBlackout(raw) {
     lit: Array.isArray(from.lit) ? READY.filter((id) => from.lit.includes(id)) : [],
     mornings: count(from.mornings),
     dead: count(from.dead),
+    last: count(from.last),
   };
 }
-export const blackoutText = ({ hard, speed, aim, by, kit, knows, lit, mornings, dead }) => JSON.stringify({ version: 1, hard, speed, aim, by, kit, knows, lit, mornings, dead });
+export const blackoutText = ({ hard, speed, aim, by, kit, knows, lit, mornings, dead, last }) => JSON.stringify({ version: 1, hard, speed, aim, by, kit, knows, lit, mornings, dead, last });
 export const withLights = (all, id) => ({ ...all, lit: READY.filter((one) => one === id || all.lit.includes(one)) });
+export const withLast = (all) => ({ ...all, last: all.last + 1 });
 export const withDead = (all) => ({ ...all, dead: all.dead + 1 });
 export const withMorning = (all) => ({ ...all, mornings: all.mornings + 1 });
 

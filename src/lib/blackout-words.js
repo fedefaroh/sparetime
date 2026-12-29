@@ -1,5 +1,6 @@
 // Everything Blackout writes over the picture, read off the night as it goes. No React.
 import { HOURS, close, leftOf } from "./blackout-dead.js";
+import { countOf, othersLeft } from "./blackout-everybody.js";
 import { DARK, GUNS, MAPS, fitted, gunOf, held, hourOf } from "./blackout-rules.js";
 
 /** What time it is, to the nearest five minutes gone. */
@@ -13,7 +14,12 @@ export const secondsLeft = (w) => Math.max(0, Math.ceil(DARK - w.time + w.offAt)
 /** What there is to do. */
 export function taskOf(w) {
   if (w.back) return "";
-  if (w.horde) {
+  if (w.all) {
+    const left = othersLeft(w), last = w.news.at(-1);
+    if (last && left) return last.text; // who got whom, in the same place
+    return left === 1 ? "One left. The strip shows where." : left ? `${countOf(left)} others. Be the last one up.` : "That’s everybody.";
+  }
+  if (w.hours) {
     const { phase, n } = w.hours;
     const left = leftOf(w);
     if (w.power) return "They can’t face the light. It won’t last.";
@@ -30,13 +36,16 @@ export function taskOf(w) {
   return w.power ? `${clockOf(w)}. Keep the lights on until six.` : `The power’s off. ${secondsLeft(w)} seconds to put it back.`;
 }
 
+/** What brings that line back in Last One Up: somebody going down, or there being only one of them left. */
+export const freshOf = (w) => `${w.tells}${othersLeft(w) === 1 && !w.news.length ? " one" : ""}`;
+
 /** What you could do right here. `use` and `load` are what to press. */
 export function nearOf(w, touching) {
   if (w.back || w.state === "down") return "";
   const [use, load] = touching ? ["Hold Use", "Reload"] : ["Hold E", "R"];
-  if (w.horde && close(w).length) return `${touching ? "Use" : "E"} to push them off`;
+  if (w.hours && close(w).length) return `${touching ? "Use" : "E"} to push them off`;
   if (w.box) return `${touching ? "Use" : "E"} to fill your pockets`;
-  if (w.horde && w.atSwitch && !w.power) return w.hours.ready ? w.use > 0 ? "Every light there is…" : `${use} to put every light on` : "Too hot to throw again until it strikes";
+  if (w.hours && w.atSwitch && !w.power) return w.hours.ready ? w.use > 0 ? "Every light there is…" : `${use} to put every light on` : "Too hot to throw again until it strikes";
   if (w.pulling) return "Somebody’s at the switch!";
   if (w.behind) return `${touching ? "Use" : "E"} to take them down quietly`;
   if (w.byFuse) return `${touching ? "Use" : "E"} to take the fuse`;
@@ -50,7 +59,7 @@ export function nearOf(w, touching) {
   if (spare === 0 && !ammo) return w.guns[1 - w.slot].ammo + w.guns[1 - w.slot].spare ? `Nothing left in it. ${touching ? "Swap" : "Q"} for the other` : "Nothing left. Find a box";
   if (ammo <= gunOf(w).mag * 0.25 && spare !== 0) return touching ? `Press ${load}` : `${load} to reload`;
   if (w.place.unlit && !w.torched && !w.near && (w.place.unlit === true ? w.shine < 0.06 : w.shine < w.place.unlit && w.time < 25)) return touching ? "Torch lights the way" : "F for your torch";
-  return w.near ? `${touching ? "Use" : "E"} to swap your ${GUNS[kind].name.toLowerCase()} for the ${GUNS[w.near.kind].name.toLowerCase()}` : "";
+  return w.near ? `${touching ? "Use" : "E"} to take the ${GUNS[w.near.kind].name.toLowerCase()}` : "";
 }
 
 /** How easily they can see you: 0 in the dark, 2 in the light. */
@@ -59,7 +68,8 @@ export const LIGHT = ["Hidden", "Half seen", "Seen"];
 /** Where you're going, for the compass: { x, z }, and more than one if you don't know which. */
 export function goalsOf(w) {
   if (w.back) return [];
-  if (w.horde) return w.hours.phase === "out" && !w.hours.due.length && leftOf(w) <= 3 ? w.crew.filter((e) => !e.dead) : w.hours.boxes.filter((b) => b.full);
+  if (w.all) return othersLeft(w) === 1 ? w.crew.filter((e) => !e.dead) : [];
+  if (w.hours) return w.hours.phase === "out" && !w.hours.due.length && leftOf(w) <= 3 ? w.crew.filter((e) => !e.dead) : w.hours.boxes.filter((b) => b.full);
   const { SWITCH } = w.place;
   if (w.morning) return [SWITCH];
   if (!w.job) return [SWITCH];
@@ -72,7 +82,7 @@ export const saidOf = (w) => w.says.filter((one) => w.time - one.at < 2.4).slice
 /** The gun in your hands and the one you aren't holding. */
 export function gunsOf(w) {
   const [have, other] = [held(w), w.guns[1 - w.slot]];
-  return { name: GUNS[have.kind].name, ammo: have.ammo, mag: fitted(have.kind, have.fit).mag, other: `${GUNS[other.kind].name}, ${other.ammo}`, rest: other.kind, spare: have.spare ?? null, bottles: w.job || w.horde ? w.bottles : null };
+  return { name: GUNS[have.kind].name, ammo: have.ammo, mag: fitted(have.kind, have.fit).mag, other: `${GUNS[other.kind].name}, ${other.ammo}`, rest: other.kind, spare: have.spare ?? null, bottles: w.job || w.game ? w.bottles : null };
 }
 
 /** One thing to learn at a time. Each goes once it's been done. */
@@ -94,13 +104,25 @@ export const DEAD_LESSONS = [
   { keys: "G throws a bottle, and they go to the noise", thumbs: "Throw a bottle, and they go to the noise", done: (w, did) => did.has("throw") || w.hours.n > 2 },
   { keys: "Too many? Get to the switch in the yard", thumbs: "Too many? Get to the switch in the yard", done: (w, did) => did.has("power") || w.hours.n > 3 },
 ];
-export const lessonsOf = (w) => (w.horde ? DEAD_LESSONS : LESSONS);
+/** And in Last One Up. */
+export const ALL_LESSONS = [
+  { keys: "Everybody’s after everybody. You know them by their hats.", thumbs: "Everybody’s after everybody. You know them by their hats.", done: (w) => w.time > 7 },
+  { keys: "Bright marks on the strip are shots. Go and see, or don’t.", thumbs: "Bright marks on the strip are shots. Go and see, or don’t.", done: (w) => w.shots.length > 0 && w.time > 14 },
+  { keys: "Keep to the dark. C gets you down, and nobody hears you.", thumbs: "Keep to the dark. Down, and nobody hears you.", done: (w) => w.crouch || w.time > 45 },
+];
+export const lessonsOf = (w) => (w.hours ? DEAD_LESSONS : w.all ? ALL_LESSONS : LESSONS);
 /** What time it is and how many are about, where the other nights say how well you're hidden. */
-export const aboutOf = (w) => (!w.horde ? "" : w.hours.phase === "out" ? `${HOURS[w.hours.n]}, ${leftOf(w)} about` : w.back ? "" : `Quiet until, ${HOURS[w.hours.n].toLowerCase()}`);
+export const aboutOf = (w) => (w.all ? (w.back ? "" : `${countOf(othersLeft(w))} left`) : !w.hours ? "" : w.hours.phase === "out" ? `${HOURS[w.hours.n]}, ${leftOf(w)} about` : w.back ? "" : `Quiet until, ${HOURS[w.hours.n].toLowerCase()}`);
 
 /** What it says when it stops: { title, text }. */
 export function stoppedWords(w, shown) {
-  if (w.horde) {
+  if (w.all) {
+    const left = othersLeft(w);
+    if (shown === "down") return { title: `${w.by?.name ?? "Somebody"} got you`, text: left === 1 ? "You were the last two." : `There were ${countOf(left).toLowerCase()} of them left.` };
+    if (shown === "done") return { title: "You’re the last one up", text: w.downs === w.all ? "And you got every one of them yourself." : w.downs ? "They saw to some of each other. You saw to the rest." : "You never had to touch one of them." };
+    return { title: "Stopped", text: "Nobody moves until you’re back." };
+  }
+  if (w.hours) {
     const { n, ups } = w.hours;
     if (shown === "down") return { title: "They got you", text: n ? `You were as far as ${HOURS[n].toLowerCase()}. You’ll start just before it strikes, with what you had then.` : "It’s only midnight. You’ll start just before it strikes." };
     if (shown === "done") return { title: "It’s morning", text: ups ? `They got you ${times(ups)}, and you’re still here.` : "Six hours, and they never got you once." };
@@ -142,6 +164,16 @@ export const DEAD_WORTH = [
   "Use pushes off whoever’s in front of you, even with nothing left to shoot. A bottle sends them to the noise.",
   "The switch in the yard puts every light on for a few seconds, and they can’t face it. It works once an hour.",
   "Short ticks under the strip are the ones close by. If they get you, you start again from just before it last struck.",
+];
+
+/** And in Last One Up. */
+export const ALL_WORTH = [
+  "Nobody’s on your side, or on each other’s. Be the last one on your feet.",
+  "You know them by their hats, and each of them goes about it their own way. You’ll learn who hides and who comes running.",
+  "Bright marks on the strip are where shots came from. Go and see, or let them get on with it.",
+  "They hear shots and running. Come up quietly behind somebody, press Use, and nobody hears a thing.",
+  "A bottle sends whoever hears it to the noise.",
+  "If you’re hit, get behind something for a few seconds. Leave it long enough and they’ll all come looking.",
 ];
 
 /** What each gun on the wall is for. */
