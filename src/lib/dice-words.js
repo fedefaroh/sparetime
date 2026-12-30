@@ -40,3 +40,6 @@ export function statusOf(id, game, names) {
   const left = THROWS - game.thrown;
   return `${does(name, "threw", "threw")} ${game.dice.join(", ")}. ${left ? `${left} ${left === 1 ? "throw" : "throws"} left.${name === "Computer" ? "" : " Tap a die to keep it."}` : name === "Computer" ? "" : "Choose a box."}`;
 }
+
+/** The best that's been done alone at each game. */
+export const GOALS = { point: (best) => `Your best catch on your own: ${best}.`, pig: (best) => `Your best on your own: 100 in ${best} ${best === 1 ? "turn" : "turns"}.`, box: (best) => (best ? `Your best box on your own: ${best} left.` : "You have shut the box on your own."), five: (best) => `Your best card on your own: ${best}.` };
