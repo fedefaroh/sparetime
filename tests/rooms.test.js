@@ -121,8 +121,8 @@ test("rooms: nothing a room puts on its walls can lie over the way back", () => 
   // Bringing something into view inside a room must never slide the room itself, and the way back with it, off the screen.
   assert.match(css, /:is\(\.st-home-room, \.st-wheel-stage, \.st-dark-stage, \.st-sport-stage\) \{ overflow: clip !important; \}/);
   // These two are as big as the whole room, so a press on a bare part of them has to go through.
-  assert.match(css, /:is\(\.st-set, \.st-kitchen\) \{ pointer-events: none; \}/);
-  assert.match(css, /:is\(\.st-set, \.st-kitchen\) > \* \{ pointer-events: auto; \}/);
+  assert.match(css, /:is\(\.st-set, \.st-kitchen, \.st-vera\) \{ pointer-events: none; \}/);
+  assert.match(css, /:is\(\.st-set, \.st-kitchen, \.st-vera\) > \* \{ pointer-events: auto; \}/);
 });
 
 test("rooms: a city's clock in the Exchange always brings its prices up", () => {

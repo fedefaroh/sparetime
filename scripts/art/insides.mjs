@@ -249,8 +249,13 @@ export const INSIDES = {
     lines(p, 86, 38, [28, 28, 28, 28], PALE, 7); lines(p, 87, 35, [21, 14], DIM, 7);
   },
   clock(p) {
-    p.wash(0, 0, W, H, 0.97); p.rect(8, 7, 106, 42, INK); text(p, 17, 17, "11", PAPER, 4); text(p, 65, 17, "42", PAPER, 4); for (const y of [23, 32]) p.rect(54, y, 4, 4, PAPER);
-    for (let i = 0; i < 4; i += 1) { const x = 19 + i * 28; ring(p, x, 66, 9, INK); p.line(x, 66, x + [0, 4, -4, 5][i], 66 - [5, 2, 3, -1][i], INK); p.line(x, 66, x + [5, -2, 1, -5][i], 66 + [2, -6, 6, -4][i], DIM); }
+    // Vera's bench: the wall clock in hand, its plate, cities on the shelves, and three things waiting.
+    p.wash(0, 0, W, 72, 0.7);
+    const face = (x, y, r, h, m, night = false) => { p.disc(x, y, r, INK); p.disc(x, y, r - 1, MID); p.disc(x, y, r - (r > 9 ? 4 : 2), INK); p.disc(x, y, r - (r > 9 ? 5 : 3), night ? 30 : PAPER); const ink = night ? PAPER : INK, at = (turn, far) => [Math.round(x + Math.sin(turn * Math.PI * 2) * far), Math.round(y - Math.cos(turn * Math.PI * 2) * far)]; if (r > 9) for (let i = 0; i < 12; i += 1) p.set(...at(i / 12, r - 7), ink); p.line(x, y, ...at((h + m / 60) / 12, r * 0.33), ink); p.line(x, y, ...at(m / 60, r * 0.55), ink); };
+    box(p, 19, 32, 16, 13, MID); p.rect(21, 35, 12, 8, INK); p.line(27, 34, 29, 39, SOFT); p.disc(29, 40, 1, PAPER); box(p, 17, 44, 20, 3, SOFT); face(27, 18, 17, 10, 10);
+    box(p, 3, 49, 48, 13, PALE); p.rect(6, 52, 19, 2, INK); p.rect(6, 56, 30, 1, DIM);
+    box(p, 55, 3, 64, 59, SOFT); for (let j = 0; j < 2; j += 1) { p.rect(56, 25 + j * 29, 62, 7, PALE); p.rect(56, 32 + j * 29, 62, 1, INK); for (let i = 0; i < 3; i += 1) { const x = 66 + i * 20, y = 14 + j * 29; box(p, x - 6, y + 6, 13, 5, DIM); face(x, y, 8, [10, 11, 4, 10, 3, 7][j * 3 + i], [10, 10, 10, 10, 40, 10][j * 3 + i], j === 1); p.rect(61 + i * 20, 28 + j * 29, 11, 1, INK); } } p.rect(56, 25, 20, 7, INK); p.rect(60, 28, 12, 1, PAPER);
+    p.rect(0, 72, W, 12, SOFT); p.rect(0, 71, W, 1, INK); p.rect(0, 72, W, 2, PALE); p.rect(3, 76, 26, 6, INK); p.rect(8, 78, 16, 2, PAPER); for (let i = 1; i < 4; i += 1) { p.rect(i * 30, 76, 1, 6, DIM); p.rect(8 + i * 30, 78, 16, 2, INK); }
   },
   calculator(p) {
     p.wash(0, 0, W, H, 0.8); for (let x = 36; x < 86; x += 1) p.rect(x, 2 + (x % 4 < 2 ? x % 2 : 2 - (x % 2)), 1, 24, PAPER); p.rect(35, 3, 1, 23, SOFT); p.rect(86, 3, 1, 23, SOFT);

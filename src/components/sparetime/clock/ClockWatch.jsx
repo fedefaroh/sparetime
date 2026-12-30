@@ -1,11 +1,19 @@
 import { useEffect, useRef } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { useInstalledPrograms } from "@/components/sparetime/InstalledProgramsProvider";
 import { usePreferences } from "@/components/sparetime/PreferencesProvider";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
+import Drawn from "@/components/sparetime/bulletin/Drawn";
+import Instrument from "@/components/sparetime/clock/Instrument";
 import { nextDue } from "@/lib/clock-core";
 import { clockText, exactly } from "@/lib/clock-format";
+import { drawAlarmClock, drawSandglass } from "@/lib/clock-pieces";
+import { drawNotice } from "@/lib/clock-room";
 import { addMinute, loadClock, ringAgain, stopRinging, tickClock, useClockStore } from "@/lib/clock-store";
 import { ringSound, wakeSound } from "@/lib/system-sounds";
+
+const shaking = (at, n) => drawAlarmClock(48, 52, { minutes: new Date().getHours() * 60 + new Date().getMinutes(), ring: at ? 1 + (n % 2) : 0 });
+const empty = () => drawSandglass(40, 52, { left: 0, part: "day" });
 
 /**
  * Keeps alarms and timers wherever the person is in Sparetime, and shows what is ringing.
@@ -15,7 +23,8 @@ export default function ClockWatch() {
   const clock = useClockStore();
   const { isInstalled } = useInstalledPrograms();
   const { systemSounds, soundChoices } = usePreferences();
-  const { entered } = useSparetime();
+  const { entered, reduceMotion } = useSparetime();
+  const at = useRouterState({ select: ({ location }) => ({ pathname: location.pathname, view: location.search.view }), structuralSharing: true });
   const workerRef = useRef(null);
   const here = clock.ready && isInstalled("clock");
   const due = here ? nextDue(clock) : null;
@@ -83,18 +92,19 @@ export default function ClockWatch() {
     };
   }, [first]);
 
-  if (!count || entered === null) return null;
+  // Where Clock is open at it, the plate under the ringing one has these keys.
+  const shown = ringing.filter(({ kind }) => !(at.pathname === "/program/clock" && at.view === `${kind}s`));
+  if (!shown.length || entered === null) return null;
   return (
-    <div role="alert" className="fixed inset-x-3 bottom-12 z-[90] mx-auto max-h-[70dvh] max-w-[24rem] space-y-2 overflow-y-auto">
-      {ringing.map(({ kind, id, title, about }) => (
-        <div key={id} className="space-y-3 rounded-[var(--st-radius-lg)] border border-[var(--st-display-soft)] bg-[var(--st-display)] p-4 text-[var(--st-display-text)]">
+    <div role="alert" data-beside={at.pathname === "/program/clock" || undefined} className="st-chime">
+      {shown.map(({ kind, id, title, about }) => (
+        <div key={id} className="st-chime-board">
+          <Drawn draw={drawNotice} />
+          <Instrument draw={kind === "alarm" ? shaking : empty} scale={2} every={reduceMotion || kind === "timer" ? 0 : 90} />
           <div>
-            <p className="break-words text-[1.125rem] font-semibold">{title}</p>
-            <p className="text-[15px] text-[var(--st-display-soft)]">{about}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" aria-label={`Stop ${title}`} onClick={() => stopRinging(kind, id)} className="st-hand st-button border-[var(--st-display-text)] bg-[var(--st-display-text)] text-[var(--st-display)] hover:bg-[var(--st-display-soft)]">Stop</button>
-            {kind === "alarm" ? <button type="button" onClick={() => ringAgain(id)} className="st-hand st-button st-button-display">10 more minutes</button> : <button type="button" onClick={() => addMinute(id)} className="st-hand st-button st-button-display">1 more minute</button>}
+            <p><b>{title}</b>{about}</p>
+            <button type="button" aria-label={`Stop ${title}`} onClick={() => stopRinging(kind, id)} className="st-hand" data-main>Stop</button>
+            {kind === "alarm" ? <button type="button" onClick={() => ringAgain(id)} className="st-hand">10 more minutes</button> : <button type="button" onClick={() => addMinute(id)} className="st-hand">1 more minute</button>}
           </div>
         </div>
       ))}

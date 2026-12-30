@@ -95,7 +95,7 @@ export const APP_GUIDES = {
     goesWith: { notes: "For words that don’t belong to a day.", clock: "For things that have to ring." },
   },
   clock: {
-    steps: ["Add a city to see its time beside yours.", "Set an alarm or start a timer.", "Leave Sparetime open so it can ring."],
+    steps: ["Pick up what you need along the bench: the clock, the alarm clock, a sandglass or the stopwatch.", "Press one on the shelves to hold it, or add a city, an alarm or any length of time.", "Leave Sparetime open so it can ring."],
     goesWith: { calendar: "For days, where this is for hours.", radio: "It has a sleep timer of its own." },
   },
   calculator: {
