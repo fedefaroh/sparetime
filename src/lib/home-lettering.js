@@ -55,6 +55,7 @@ Object.assign(GLYPHS, {
   w: [ruled(23, 13, (j) => [[j * 0.42], [18 - j * 0.42], [9 - j * 0.36], [9 + j * 0.36]]), 0],
   T: [[...fill(4, "#################"), ...fill(14, "......#####......")], 5],
   Y: [vee(17, 18, 0.7), 5],
+  "-": [fill(4, "##########"), -5],
 });
 /** A word as a list of pixels from its top left corner, its width, and its height above the line it stands on. A `slim` one has two columns taken from the middle of each letter, for the narrowest phones. */
 export const spell = (word, gap, slim = false) => {

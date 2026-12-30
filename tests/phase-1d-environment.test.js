@@ -122,7 +122,7 @@ test("1D routes: the program route keeps its guard and renders inside the enviro
 test("1D layouts: home, pocket, page and stage", () => {
   assert.equal(layoutFor(null), "home");
   assert.equal(layoutFor("calculator"), "room");
-  assert.equal(layoutFor("tic-tac-toe"), "pocket");
+  assert.equal(layoutFor("tic-tac-toe"), "room");
   assert.equal(layoutFor("clock"), "room");
   assert.equal(layoutFor("settings"), "room");
   assert.equal(layoutFor("internet"), "room");

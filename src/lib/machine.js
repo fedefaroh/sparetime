@@ -34,7 +34,7 @@ export const PROGRAM_META = [
   { id: "pixel-draw", category: "make", layout: "room" },
   { id: "pattern-maker", category: "make", layout: "room" },
   { id: "music-box", category: "make", layout: "page", description: "Paper strips to punch, and a crank to play them." },
-  { id: "tic-tac-toe", category: "play", layout: "pocket" },
+  { id: "tic-tac-toe", category: "play", layout: "room" },
   { id: "mothlight", category: "play", layout: "stage" },
   { id: "falcon", category: "play", layout: "stage", description: "Let it off your glove and down the valley." },
   { id: "hangman", category: "play", layout: "page", description: "Find the word before the scarecrow is finished." },
