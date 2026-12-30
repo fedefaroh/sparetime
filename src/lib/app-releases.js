@@ -39,6 +39,7 @@ const APPS = {
   internet: {
     saves: "The pages you keep, and which ones you’ve read",
     releases: [
+      release("3.0", "2026-12-30", "The line room: a board with a socket for every place. Drag the cord over and plug it in, or just press the name.", "The directory is a map. Pages you find for yourself appear on it.", "The pictures can be touched, the lamps show who’s in, and the address offers pages as you type.", "The pages you kept are in the drawer."),
       release("2.0", "2026-12-26", "A small Internet that works like one: addresses, links, Back, Forward and Home.", "A directory to begin from, and three complete sites that lead to each other.", "Search that always leads somewhere.", "Keep a page, and find it again."),
       release("1.1", "2026-12-22", LOOK),
       release("1.0", "2026-12-20", FIRST),

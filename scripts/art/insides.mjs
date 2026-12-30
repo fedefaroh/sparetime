@@ -202,9 +202,17 @@ export const INSIDES = {
     p.wash(0, 52, W, 32, 0.5); p.rect(0, 51, W, 1, SOFT); poly(p, [[14, 78], [19, 57], [58, 57], [61, 78]], PAPER); lines(p, 23, 62, [30, 26, 31], DIM, 5); ring(p, 86, 68, 9, INK, 3); p.rect(80, 57, 13, 3, INK);
   },
   internet(p) {
-    p.wash(0, 0, W, H, 0.97); box(p, 5, 4, 112, 8, PAPER, SOFT); p.rect(9, 8, 44, 1, MID); p.rect(109, 6, 4, 4, INK);
-    p.wash(5, 16, 112, 25, 0.92); for (let i = 0; i < 4; i += 1) for (let x = 5; x < 117; x += 1) p.set(x, 21 + i * 5 + Math.sin(x * 0.06 + i) * 3, SOFT); mast(p, 94, 38, 17, INK, 3, INK); for (const [x, y] of [[22, 31], [30, 34], [40, 30], [58, 35]]) { p.rect(x, y, 5, 4, INK); p.rect(x + 1, y - 1, 3, 1, INK); } p.line(24, 36, 92, 38, MID);
-    p.rect(5, 46, 52, 3, INK); for (const x of [5, 64]) for (let i = 0; i < 4; i += 1) { p.rect(x, 55 + i * 7, [38, 30, 42, 26][(i + (x >> 5)) % 4], 1, INK); p.rect(x, 57 + i * 7, [38, 30, 42, 26][(i + (x >> 5)) % 4], 1, PALE); }
+    // The line room: the wire outside, the board with its cord, the map on the glass, and the drawer.
+    p.rect(0, 0, W, H, SOFT); for (let x = 10; x < W; x += 15) p.rect(x, 0, 1, H, MID);
+    box(p, 2, 2, 42, 36, DIM); p.rect(4, 4, 38, 32, PALE); for (let x = 4; x < 42; x += 1) { const y = 26 + Math.round(Math.sin(x * 0.14) * 2); p.rect(x, y, 1, 36 - y, DIM); }
+    mast(p, 35, 25, 13, INK); p.rect(17, 9, 2, 27, INK); p.rect(12, 12, 12, 1, INK); for (let x = 4; x < 42; x += 1) p.set(x, 12 + Math.round(Math.abs(Math.sin((x - 18) * 0.07)) * 4), INK); for (const x of [8, 26, 30]) { const y = 9 + Math.round(Math.abs(Math.sin((x - 18) * 0.07)) * 4); p.rect(x, y, 3, 2, INK); p.rect(x + 2, y - 1, 2, 1, INK); } p.rect(1, 37, 44, 3, 232); p.rect(1, 40, 44, 1, INK);
+    box(p, 2, 43, 42, 29, 232); for (let i = 0; i < 4; i += 1) { const y = 47 + i * 7; if (i) p.rect(3, y - 4, 40, 1, SOFT); p.rect(5, y - 1, 3, 3, i === 2 ? DIM : INK); if (i !== 2) p.set(6, y, PAPER); p.rect(11, y, [17, 14, 16, 12][i], 1, INK); p.disc(37, y, 2, INK); p.set(37, y, i ? DIM : PAPER); }
+    p.rect(10, 73, 20, 3, INK); p.rect(11, 74, 18, 2, PAPER); box(p, 2, 75, 42, 9, 232); p.rect(14, 79, 18, 1, INK);
+    box(p, 48, 2, 73, 81, 232); p.rect(50, 5, 69, 8, INK); p.rect(53, 9, 24, 1, PALE); p.rect(110, 6, 8, 6, PAPER); p.rect(50, 15, 69, 66, INK); p.rect(51, 16, 67, 39, 52);
+    for (let x = 51; x < 118; x += 1) p.rect(x, 39 + Math.round(Math.sin(x * 0.09) * 2), 1, 4, 30); const road = [[60, 47], [70, 47], [77, 31], [97, 31], [104, 35], [110, 35]]; for (let i = 1; i < road.length; i += 1) for (const d of [0, 1]) p.line(road[i - 1][0], road[i - 1][1] + d, road[i][0], road[i][1] + d, SOFT);
+    for (const r of [7, 12]) ring(p, 110, 27, r, DIM, 1); p.rect(118, 14, 1, 41, INK); p.rect(119, 14, 1, 41, 232); p.rect(120, 14, 1, 41, INK); p.rect(121, 14, 1, 41, SOFT); box(p, 79, 20, 17, 10, 232); for (let x = 81; x < 95; x += 3) p.rect(x, 23, 1, 5, INK); mast(p, 110, 34, 12, PAPER); box(p, 54, 39, 13, 9, PALE); for (let x = 55; x < 66; x += 4) p.rect(x, 39, 2, 3, PAPER); p.rect(57, 43, 5, 3, INK); box(p, 85, 45, 7, 6, DIM); p.rect(87, 47, 3, 3, PAPER); box(p, 72, 36, 7, 5, PAPER);
+    p.rect(55, 59, 36, 3, PAPER); for (const x of [55, 88]) for (let i = 0; i < 3; i += 1) p.rect(x, 67 + i * 5, [24, 18, 22][(i + (x & 1)) % 3], 1, i ? SOFT : PAPER);
+    for (let i = 0; i <= 60; i += 1) { const t = i / 60, x = 37 * (1 - t) ** 3 + 129 * t * (1 - t) ** 2 + 120 * t * t * (1 - t) + 48 * t ** 3, y = 47 * (1 - t) ** 3 + 174 * t * (1 - t) ** 2 + 231 * t * t * (1 - t) + 72 * t ** 3; p.rect(Math.round(x), Math.round(y), 2, 2, INK); }
   },
   "pixel-draw"(p) {
     // The art room: the page on its easel, the valley at the window, two drawings on the line, and the bench.
