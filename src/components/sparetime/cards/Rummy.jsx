@@ -1,15 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import GameOverlay from "@/components/sparetime/game/GameOverlay";
-import Frame from "@/components/sparetime/cards/Frame";
-import Setup from "@/components/sparetime/cards/Setup";
+import Desk from "@/components/sparetime/cards/Desk";
 import Table from "@/components/sparetime/cards/Table";
 import { last, nameOf } from "@/lib/cards-deck";
-import { TARGET } from "@/lib/cards-eights";
 import { rummyLayout } from "@/lib/cards-layout";
-import { addTo, canAdd, canLay, canThrow, computerRummy, dealRummy, layDown, nextHand, take, throwAway } from "@/lib/cards-rummy";
-import { cardSound, dealSound, drawSound } from "@/lib/game-sounds";
+import { addTo, canAdd, canLay, canThrow, computerRummy, layDown, nextHand, take, throwAway } from "@/lib/cards-rummy";
+import { roomOf } from "@/lib/carriage-room";
+import { cardSound, drawSound } from "@/lib/game-sounds";
 
-const RULES = ["Collect sets, three or four of a kind, and runs, three or more in a row in one suit. Aces are low.", "Each turn, take a card from the deck or the one thrown away last. Lay down a set or a run if you have one, add single cards to anything on the table, then throw one away.", `Whoever runs out of cards first scores what the other is still holding: 10 for a court card, 1 for an ace, and the rest at their number. The first to ${TARGET} wins.`];
 const THINKING = 850; // ms
 const listed = (cards) => cards.map(nameOf).join(", ").replace(/, ([^,]*)$/, " and the $1").replaceAll(", ", ", the ");
 
@@ -22,20 +19,9 @@ function told(before, after) {
   return after.pile.length > before.pile.length ? `The computer threw away the ${nameOf(last(after.pile))}.` : "";
 }
 
-export default function Rummy({ all, onKeep, onSort }) {
-  const game = all.games.rummy;
-  const [setup, setSetup] = useState(!game);
-  const start = (level) => {
-    dealSound();
-    onKeep(dealRummy({ level }));
-    setSetup(false);
-  };
-  if (setup || !game) return <Setup name="Rummy" rules={RULES} record={all.records.rummy} level={game?.level} playing={Boolean(game && !game.result?.match)} onStart={start} onCancel={game ? () => setSetup(false) : null} />;
-  return <Play game={game} back={all.back} sort={all.sort} onKeep={onKeep} onSort={onSort} onSetup={() => setSetup(true)} />;
-}
-
-function Play({ game, back, sort, onKeep, onSort, onSetup }) {
-  const layout = useMemo(() => rummyLayout(game, sort), [game, sort]);
+/** Rummy against the computer. */
+export default function Rummy({ plan, place, all: { back, sort }, game, wins, dealing, onKeep, onDeal, onSort, onRules }) {
+  const layout = useMemo(() => rummyLayout(game, sort, roomOf(plan)), [game, sort, plan]);
   const [chosen, setChosen] = useState([]);
   const [said, setSaid] = useState("");
   const { hands, stock, pile, melds, scores, result, phase } = game;
@@ -82,7 +68,7 @@ function Play({ game, back, sort, onKeep, onSort, onSetup }) {
   };
   const onPress = ({ card, pile: from }) => {
     if (from !== "hand") return phase === "draw" ? act(take(game, from), drawSound) : put(one, from);
-    if (phase === "draw") return setSaid("Take a card first, from the deck or the one beside it.");
+    if (phase === "draw") { setSaid("Take a card first, from the deck or the one beside it."); return false; }
     setSaid("");
     return setChosen((now) => (now.includes(card) ? now.filter((other) => other !== card) : [...now, card]));
   };
@@ -90,29 +76,19 @@ function Play({ game, back, sort, onKeep, onSort, onSetup }) {
   const status = result ? said : [said, step].filter(Boolean).join(" ") || "The computer is thinking.";
   const won = result?.winner === 0;
 
+  const words = result ? `${result.match ? (won ? "You win the game." : "The computer wins the game.") : result.winner === null ? "A tie." : won ? "You take this one." : "The computer takes this one."} ${result.blocked ? "The deck ran out. " : ""}${result.points} ${result.points === 1 ? "point" : "points"}.` : status;
+  const keys = [
+    ...(result ? [{ label: result.match ? "Play again" : "Next hand", ready: true, span: true, onPress: () => { setSaid(""); setChosen([]); onDeal(nextHand(game)); } }, null] : [
+      { label: "Lay down", ready: layable, off: !layable, onPress: () => act(layDown(game, chosen)) },
+      { label: plan.shape === "narrow" ? "Throw" : "Throw away", name: "Throw away", off: !throwable, onPress: () => put(one, "pile") },
+    ]),
+    { label: plan.wide ? (sort === "suit" ? "By number" : "By suit") : "Sort", name: sort === "suit" ? "Sort by number" : "Sort by suit", onPress: () => onSort(sort === "suit" ? "rank" : "suit") },
+    { label: "Rules", onPress: onRules },
+  ];
+
   return (
-    <Frame
-      status={status}
-      score={`You ${scores[0]} · Computer ${scores[1]}`}
-      ratio={(layout.wide + 0.4) / (layout.tall + 0.4)}
-      rules={RULES}
-      table={
-        <>
-          <Table label="Rummy table" layout={layout} back={back} picked={chosen} places={mine && phase === "play" && one !== undefined ? placesFor(one) : []} nameFor={nameFor} onPress={onPress} dragFor={({ card, pile: from }) => (mine && from === "hand" && phase === "play" ? { cards: [card], places: placesFor(card) } : null)} onDrop={({ card }, place) => put(card, place)} />
-          {result ? (
-            <GameOverlay title={result.match ? (won ? "You win the game." : "The computer wins the game.") : result.winner === null ? "A tie." : won ? "You take this one." : "The computer takes this one."} actions={[{ label: result.match ? "Play again" : "Next hand", onClick: () => { dealSound(); setSaid(""); setChosen([]); onKeep(nextHand(game)); } }]}>
-              <p className="text-[15px]">{`${result.blocked ? "The deck ran out. " : ""}${result.points} ${result.points === 1 ? "point" : "points"}. You ${scores[0]}, computer ${scores[1]}.`}</p>
-            </GameOverlay>
-          ) : null}
-        </>
-      }
-    >
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="button" aria-disabled={!layable || undefined} onClick={() => (layable ? act(layDown(game, chosen)) : null)} className="st-hand st-button">Lay down</button>
-        <button type="button" aria-disabled={!throwable || undefined} onClick={() => (throwable ? put(one, "pile") : null)} className="st-hand st-button">Throw away</button>
-        <button type="button" onClick={() => onSort(sort === "suit" ? "rank" : "suit")} className="st-hand st-button">{sort === "suit" ? "Sort by number" : "Sort by suit"}</button>
-        <button type="button" onClick={onSetup} className="st-hand st-button st-button-quiet ml-auto">New game</button>
-      </div>
-    </Frame>
+    <Desk plan={plan} place={place} won={wins} status={words} score={`You ${scores[0]} · Computer ${scores[1]}`} keys={keys}>
+      <Table label="Rummy table" layout={layout} back={back} dealing={dealing} picked={chosen} places={mine && phase === "play" && one !== undefined ? placesFor(one) : []} nameFor={nameFor} onPress={onPress} onMiss={() => setChosen([])} dragFor={({ card, pile: from }) => (mine && from === "hand" && phase === "play" ? { cards: [card], places: placesFor(card) } : null)} onDrop={({ card }, to) => put(card, to)} />
+    </Desk>
   );
 }

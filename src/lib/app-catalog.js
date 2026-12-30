@@ -69,9 +69,9 @@ const ENTRIES = [
     blurb: "One deck and five games, from Klondike to Rummy.",
     note: "Free",
     details: [
-      "A deck drawn for Sparetime, with four backs to choose from. The spades are the mast at night, the hearts the town, the clubs the wood and the diamonds the hills.",
+      "A table by the window of a train on the valley line, and a deck drawn for Sparetime, with four backs to choose from. The spades are the mast at night, the hearts the town, the clubs the wood and the diamonds the hills.",
       "Klondike, FreeCell and Golf are for playing on your own, with as many undos as you like and a hint when you want one. Every deal of Klondike and Golf can be won. Crazy Eights and Rummy are against the computer, at Easy, Medium or Hard.",
-      "Each game waits where you left it, and your results are kept on this device.",
+      "Each game waits where you left it, and your results are kept on this device. On a bigger screen, every win adds a card to the house of cards beside you.",
     ],
   },
   {

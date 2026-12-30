@@ -1,24 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import GameOverlay from "@/components/sparetime/game/GameOverlay";
-import Frame from "@/components/sparetime/cards/Frame";
+import Desk from "@/components/sparetime/cards/Desk";
 import Table from "@/components/sparetime/cards/Table";
 import { last, nameOf } from "@/lib/cards-deck";
 import { solitaireLayout } from "@/lib/cards-layout";
-import { cardSound, dealSound, drawSound } from "@/lib/game-sounds";
-import { RULES, canMove, cardsHome, cardsLeft, dealGame, finishMoves, hintFor, isStuck, moveName, placesFor, playMove, tableOf, undo } from "@/lib/solitaire";
+import { roomOf } from "@/lib/carriage-room";
+import { GAMES } from "@/lib/cards-saved";
+import { cardSound, drawSound } from "@/lib/game-sounds";
+import { RULES, canMove, cardsHome, cardsLeft, finishMoves, hintFor, isStuck, moveName, placesFor, playMove, tableOf, undo } from "@/lib/solitaire";
 
-const HOW = {
-  klondike: ["Bring every suit home, from its ace up to its king. On the table, build down by one, a hollow suit on a solid one or a solid on a hollow. Only a king can start an empty column.", "Drag a card, or press it and then press where it goes. Press a card twice and it finds its own place. Press the deck to turn over more.", "Every deal has been won once before you get it, so there is always a way."],
-  freecell: ["Every card is face up from the start, so it’s all thinking. Bring each suit home, from ace to king, and build down on the table, hollow on solid.", "The four cells at the top left hold one card each while you make room. The more empty cells and columns, the longer the run you can move.", "Very nearly every deal can be won."],
-  golf: ["Clear the table. Press the last card of any column when it’s one higher or one lower than the card at the bottom, whatever its suit. Nothing goes between a king and an ace.", "When nothing fits, turn over the deck. What’s left at the end is your score, and lower is better.", "Every deal has been cleared once before you get it."],
-};
 const PLACE = { c: "an empty cell", f: "home", t: "an empty column", w: "the bottom card" };
 const FINISH_STEP = 110; // ms
 
-export default function Solitaire({ kind, all, onKeep, onTurn }) {
+/** Klondike, FreeCell and Golf. `wins` is every game won at this table, and `onDeal` deals another. */
+export default function Solitaire({ plan, place, kind, all, wins, dealing, onKeep, onDeal, onRules }) {
   const game = all.games[kind];
   const table = useMemo(() => tableOf(kind, game), [kind, game]);
-  const layout = useMemo(() => solitaireLayout(kind, table, game.turn), [kind, table, game.turn]);
+  const layout = useMemo(() => solitaireLayout(kind, table, game.turn, roomOf(plan)), [kind, table, game.turn, plan]);
   const [picked, setPicked] = useState(null); // { from, count }
   const [shown, setShown] = useState(null); // a hint: { cards, places }
   const [said, setSaid] = useState("");
@@ -36,6 +33,7 @@ export default function Solitaire({ kind, all, onKeep, onTurn }) {
     setShown(null);
     setSaid(words);
   };
+  const no = (words) => { clear(words); return false; };
   const play = (move) => {
     const next = playMove(kind, game, move);
     if (next === game) return;
@@ -43,12 +41,11 @@ export default function Solitaire({ kind, all, onKeep, onTurn }) {
     clear();
     onKeep(next);
   };
-  const deal = (turn = all.turn) => {
-    dealSound();
+  const deal = () => {
     clear();
     setAsking(false);
     setFinishing(false);
-    onKeep(dealGame(kind, { turn: kind === "klondike" ? turn : 1 }));
+    onDeal();
   };
 
   const latest = useRef(null);
@@ -69,7 +66,7 @@ export default function Solitaire({ kind, all, onKeep, onTurn }) {
   const pickedCards = picked ? piles[picked.from].slice(-picked.count) : [];
 
   const nameFor = (item) => {
-    if (over || finishing) return null;
+    if (over || finishing || asking) return null;
     const { pile, card } = item;
     if (pile === "s") {
       if (card !== undefined) return card === last(piles.s) ? `Turn over the deck, ${piles.s.length} left` : null;
@@ -87,14 +84,14 @@ export default function Solitaire({ kind, all, onKeep, onTurn }) {
     const next = take(item);
     if (!next) return clear();
     const [to] = placesFor(kind, table, next.from, next.count);
-    if (kind === "golf") return to ? play(moveName({ ...next, to })) : clear(`That has to be one higher or one lower than the ${nameOf(last(piles.w))}.`);
-    if (picked?.from === next.from && picked.count === next.count) return to ? play(moveName({ ...next, to })) : clear("There’s nowhere for that yet.");
+    if (kind === "golf") return to ? play(moveName({ ...next, to })) : no(`That has to be one higher or one lower than the ${nameOf(last(piles.w))}.`);
+    if (picked?.from === next.from && picked.count === next.count) return to ? play(moveName({ ...next, to })) : no("There’s nowhere for that yet.");
     setPicked(next);
     setShown(null);
     return setSaid(to ? "" : `The ${nameOf(item.card)} has nowhere to go yet.`);
   };
   const dragFor = (item) => {
-    if (!item.up || over || finishing) return null;
+    if (!item.up || over || finishing || asking) return null;
     const grip = take(item);
     return grip && { cards: piles[grip.from].slice(-grip.count), places: Object.keys(piles).filter((to) => canMove(kind, table, { ...grip, to })) };
   };
@@ -117,49 +114,23 @@ export default function Solitaire({ kind, all, onKeep, onTurn }) {
   };
 
   const left = kind === "golf" ? cardsLeft(table) : 52 - cardsHome(table);
-  const status = said || (over ? "" : stuck ? "Nothing more can move. Undo a little, or deal again." : ending ? "The rest is only tidying." : kind === "golf" ? `${left} to clear.` : left === 52 ? "Aces go home first." : `${left} still to come home.`);
+  const ended = isWon ? `${kind === "golf" ? "All clear." : "Every card is home."} It took ${game.moves.length} moves.` : `${left} left. ${best === left ? "That’s your best round so far." : `Your best is ${best}.`}`;
+  const status = asking ? "Deal again? This game ends here." : said || (over ? ended : stuck ? "Nothing more can move. Undo a little, or deal again." : ending ? "The rest is only tidying." : kind === "golf" ? `${left} to clear.` : left === 52 ? "Aces go home first." : `${left} still to come home.`);
   const score = kind === "golf" ? (best === null ? "" : best === 0 ? "Your best: all clear" : `Your best: ${best} left`) : won ? `${won} won` : "";
   const lastMove = last(game.moves);
   const to = lastMove === "draw" ? "w" : lastMove?.split(">")[1].split("*")[0];
   const lifted = to && piles[to] ? piles[to].slice(lastMove === "draw" ? -game.turn : -Number(lastMove.split("*")[1] ?? 1)) : [];
-  const ratio = (layout.wide + 0.4) / (layout.tall + 0.4);
+  const still = finishing || isWon;
+  const keys = asking ? [{ label: "New deal", ready: true, span: true, onPress: deal }, null, { label: "Keep playing", span: true, onPress: () => setAsking(false) }, null] : [
+    { label: "Undo", off: !game.moves.length || still, onPress: () => { cardSound(); clear(); onKeep(undo(game)); } },
+    ending && !over ? { label: "Finish", ready: true, off: finishing, onPress: () => setFinishing(true) } : { label: "Hint", off: over || finishing, onPress: hint },
+    { label: "Rules", onPress: onRules },
+    { label: "New deal", ready: over, onPress: () => (game.moves.length && !over ? setAsking(true) : deal()) },
+  ];
 
   return (
-    <Frame
-      status={status}
-      score={score}
-      ratio={ratio}
-      rules={HOW[kind]}
-      table={
-        <>
-          <Table label={`${kind === "freecell" ? "FreeCell" : kind === "golf" ? "Golf" : "Klondike"} table`} layout={layout} back={all.back} picked={shown?.cards ?? pickedCards} places={shown?.places ?? allowed} lifted={lifted} nameFor={nameFor} onPress={onPress} dragFor={dragFor} onDrop={(item, place) => play(moveName({ ...take(item), to: place }))} />
-          {over && !asking ? (
-            <GameOverlay title={isWon ? (kind === "golf" ? "All clear." : "Every card is home.") : `${left} left.`} actions={[{ label: "New deal", onClick: () => deal() }, ...(isWon ? [] : [{ label: "Undo", onClick: () => { clear(); onKeep(undo(game)); } }])]}>
-              <p className="text-[15px]">{isWon ? `It took ${game.moves.length} moves.` : best === left ? "That’s your best round so far." : `Your best is ${best}.`}</p>
-            </GameOverlay>
-          ) : null}
-          {asking ? (
-            <GameOverlay title="Deal again?" actions={[{ label: "Keep playing", onClick: () => setAsking(false) }, { label: "New deal", onClick: () => deal() }]}>
-              <p className="text-[15px]">This game ends here.</p>
-            </GameOverlay>
-          ) : null}
-        </>
-      }
-    >
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="button" aria-disabled={!game.moves.length || over || finishing || undefined} onClick={() => { if (game.moves.length && !over && !finishing) { cardSound(); clear(); onKeep(undo(game)); } }} className="st-hand st-button">Undo</button>
-        <button type="button" aria-disabled={over || finishing || undefined} onClick={() => (over || finishing ? null : hint())} className="st-hand st-button">Hint</button>
-        {ending && !over ? <button type="button" aria-disabled={finishing || undefined} onClick={() => setFinishing(true)} className="st-hand st-button st-button-primary">Finish</button> : null}
-        <button type="button" onClick={() => (game.moves.length && !over ? setAsking(true) : deal())} className="st-hand st-button">New deal</button>
-        {kind === "klondike" ? (
-          <div role="group" aria-label="Cards to turn over" className="ml-auto flex items-center gap-2">
-            <span className="text-sm text-[var(--st-ink-soft)]">Turn over</span>
-            {[1, 3].map((turn) => (
-              <button key={turn} type="button" aria-pressed={all.turn === turn} aria-label={turn === 1 ? "One at a time" : "Three at a time"} onClick={() => { if (all.turn === turn) return; onTurn(turn); if (game.moves.length && game.turn !== turn) clear(`${turn === 1 ? "One" : "Three"} at a time, from your next deal.`); }} className={`st-hand st-button ${all.turn === turn ? "st-on" : ""}`}>{turn}</button>
-            ))}
-          </div>
-        ) : null}
-      </div>
-    </Frame>
+    <Desk plan={plan} place={place} won={wins} status={status} score={score} keys={keys}>
+      <Table label={`${GAMES[kind]} table`} layout={layout} back={all.back} dealing={dealing} picked={shown?.cards ?? pickedCards} places={shown?.places ?? allowed} lifted={lifted} nameFor={nameFor} onPress={onPress} onMiss={() => clear()} dragFor={dragFor} onDrop={(item, where) => play(moveName({ ...take(item), to: where }))} />
+    </Desk>
   );
 }

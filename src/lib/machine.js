@@ -39,7 +39,7 @@ export const PROGRAM_META = [
   { id: "falcon", category: "play", layout: "stage", description: "Let it off your glove and down the valley." },
   { id: "hangman", category: "play", layout: "room", description: "Find the word before the scarecrow is finished." },
   { id: "dice", category: "play", layout: "room", description: "Throw some dice, or play one of four small games." },
-  { id: "cards", category: "play", layout: "stage", description: "Solitaire, Crazy Eights and Rummy, with one deck." },
+  { id: "cards", category: "play", layout: "room", description: "Solitaire, Crazy Eights and Rummy, with one deck." },
   { id: "lamplight", category: "play", layout: "stage", description: "Thirty dark houses to light by thinking." },
   { id: "night-post", category: "play", layout: "page", description: "Ten nights of smudged letters to sort." },
   { id: "windowsill", category: "play", layout: "page", description: "Five pots that grow over real days." },

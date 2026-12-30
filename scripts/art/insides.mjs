@@ -68,11 +68,17 @@ export const INSIDES = {
     for (const [y, n, boats] of [[46, "7", 4], [65, "4", 5]]) { text(p, 111, y, n, INK, 1); p.rect(83, y + 1, 14, 1, DIM); p.rect(83, y + 3, 9, 1, SOFT); for (let i = 0; i < 5; i += 1) { const x = 83 + i * 7; if (i < boats) { p.rect(x, y + 11, 5, 1, INK); p.rect(x + 1, y + 12, 3, 1, INK); p.rect(x + 2, y + 7, 1, 4, INK); p.rect(x + 1, y + 9, 1, 2, DIM); } else p.rect(x, y + 12, 5, 1, SOFT); } }
   },
   cards(p) {
-    p.wash(0, 0, W, H, 0.4);
+    // The table on the train: the valley out of the window, a game on the felt, and nine cards of the house.
+    p.wash(0, 0, W, 26, (x, y) => 0.12 + y / 80); hill(p, 0, W, 16, 2, 0.34); p.rect(0, 21, W, 5, INK);
+    p.disc(19, 9, 5, PAPER); p.rect(16, 7, 2, 2, PALE); mast(p, 103, 20, 16, INK);
+    for (const [x, w] of [[36, 13], [66, 11], [82, 13]]) { for (let i = 0; i < 5; i += 1) p.rect(x - 1 + i, 14 - i, w + 2 - i * 2, 1, INK); p.rect(x, 14, w, 8, INK); p.rect(x + 2, 16, 2, 3, PAPER); p.rect(x + w - 4, 16, 2, 3, PAPER); }
+    for (const x of [5, 30, 55, 60, 112]) for (let i = 0; i < 9; i += 1) p.rect(x - (i >> 2), 13 + i, (i >> 2) * 2 + 1, 1, INK);
+    p.rect(0, 26, W, 3, 226); p.rect(0, 29, W, 1, INK); p.rect(0, 30, W, H - 30, 178);
+    p.rect(3, 32, 79, 50, INK); p.rect(4, 33, 77, 48, 226); p.rect(6, 35, 73, 44, INK); p.rect(7, 36, 71, 42, 52);
+    p.rect(85, 32, 34, 50, INK); p.rect(86, 33, 32, 48, 226); lines(p, 90, 36, [24, 16], DIM, 3); [3, 2, 1].forEach((pairs, storey) => { for (let n = 0; n < pairs; n += 1) for (let i = 0; i < 7; i += 1) { const x = 88 + storey * 5 + n * 9 + (storey ? -storey + 1 : 0), y = 66 - storey * 8 - i; p.rect(x + (i >> 1), y, 2, 1, INK); p.rect(x + 7 - (i >> 1), y, 2, 1, i % 2 ? INK : DIM); } if (pairs > 1) p.rect(90 + storey * 4, 59 - storey * 8, pairs * 9 - 4, 1, INK); }); key(p, 88, 70, 13, 9); key(p, 103, 70, 13, 9, true);
     // each card at a third of its size, so only its place and its suit are left
     const put = (x, y, suit, rank) => { if (suit < 0) { box(p, x, y, 14, 20, DIM); p.rect(x + 2, y + 2, 10, 16, SOFT); p.rect(x + 3, y + 3, 8, 14, DIM); return; } const card = drawCard(suit, rank); box(p, x, y, 14, 20); for (let j = 0; j < 7; j += 1) for (let i = 0; i < 7; i += 1) if (card.pixels[(5 + j) * CARD_W + 14 + i + (rank === 10 ? 1 : 0)] === INK) { p.set(x + 3 + i, y + 3 + j, INK); p.set(x + 3 + i, y + 11 + j, y > 50 || rank > 6 ? INK : PAPER); } };
-    put(4, 4, -1); put(21, 4, 1, 9); for (const [i, suit] of [[0, 0], [1, 1], [2, 2]]) put(55 + i * 17, 4, suit, 2); p.rect(106, 4, 14, 20, SOFT); p.rect(107, 5, 12, 18, DIM);
-    [[0, [[0, 7]]], [1, [[1, 8], [2, 7]]], [2, [[2, 10]]], [2, [[3, 9], [0, 8], [1, 7]]], [3, [[1, 11]]], [3, [[0, 9], [3, 8]]], [4, [[2, 12]]]].forEach(([down, up], i) => { let y = 30; for (let k = 0; k < down; k += 1) { put(4 + i * 17, y, -1); y += 4; } for (const [suit, rank] of up) { put(4 + i * 17, y, suit, rank); y += 10; } });
+    [[1, [[0, 11]]], [2, [[1, 8]]], [1, [[2, 10], [1, 9]]], [0, [[3, 12]]]].forEach(([down, up], i) => { let y = 38; for (let n = 0; n < down; n += 1) { put(9 + i * 17, y, -1); y += 4; } for (const [suit, rank] of up) { put(9 + i * 17, y, suit, rank); y += 10; } });
   },
   "night-drive"(p) {
     // the road from the seat: as far as the lamps reach, and no further
