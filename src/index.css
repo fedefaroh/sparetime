@@ -822,15 +822,6 @@ button.st-score-row:hover { background: var(--st-hover); }
   max-width: 520px;
   max-height: 100%;
 }
-/* Clock keeps one size, so moving around inside it never moves the window. */
-.st-machine[data-layout="pocket"]:not([data-keyboard="true"]) .st-machine-work > :has(.st-clock) {
-  max-width: 720px;
-  height: 580px;
-}
-/* On a phone Clock takes all the room there is. */
-@media (max-width: 599px) {
-  .st-machine[data-layout="pocket"]:not([data-keyboard="true"]) .st-machine-work > :has(.st-clock) { height: 100%; }
-}
 .st-machine-bar {
   grid-area: bar;
   display: flex;
@@ -3128,8 +3119,8 @@ p + .st-sport-sides { margin-top: 10px; }
 
 /* Radio: a wooden set in front of a window. Its glass, scale, keys and knobs are laid exactly on the drawn set. */
 .st-set { position: absolute; inset: 0; --glass-ink: #c9c9c9; }
-:is(.st-set, .st-kitchen) { pointer-events: none; }
-:is(.st-set, .st-kitchen) > * { pointer-events: auto; }
+:is(.st-set, .st-kitchen, .st-vera) { pointer-events: none; }
+:is(.st-set, .st-kitchen, .st-vera) > * { pointer-events: auto; }
 .st-set[data-lit] { --glass-ink: #0d0d0d; }
 .st-set-share .st-button { width: 100%; height: 100%; min-width: 0; min-height: 0; padding: 0 4px calc(var(--u) * 3px); font-size: calc(var(--u) * 15px); white-space: nowrap; }
 .st-set-share .st-button::after { content: ""; position: absolute; inset: -3px 0 -6px; }
@@ -3184,6 +3175,90 @@ p + .st-sport-sides { margin-top: 10px; }
 .st-own-room .st-button.st-set-play[data-down] { background-image: none; background-color: #1b1b1b; color: #f7f7f7; box-shadow: inset 0 calc(var(--u) * 5px) 0 #000, 0 calc(var(--u) * 2px) 0 #ffffff5c; }
 .st-set-play i { width: calc(var(--u) * 12px); height: calc(var(--u) * 14px); background: currentColor; clip-path: polygon(0 0, 16.7% 0, 16.7% 14.3%, 50% 14.3%, 50% 28.6%, 83.4% 28.6%, 83.4% 42.9%, 100% 42.9%, 100% 57.1%, 83.4% 57.1%, 83.4% 71.4%, 50% 71.4%, 50% 85.7%, 16.7% 85.7%, 16.7% 100%, 0 100%); }
 .st-set-play i[data-mark="pause"] { clip-path: polygon(0 0, 33% 0, 33% 100%, 0 100%, 0 0, 67% 0, 100% 0, 100% 100%, 67% 100%, 67% 0); }
+
+/* Clock: Vera's bench. Words are cut into its wood, or written on the paper laid over the shelves. */
+.st-vera { position: absolute; inset: 0; }
+.st-vera-art { display: block; image-rendering: pixelated; }
+.st-vera section > .st-hand { touch-action: manipulation; }
+.st-vera-plate { display: flex; flex-direction: column; justify-content: space-between; padding: calc(var(--u) * 11px) calc(var(--u) * 16px) calc(var(--u) * 13px); }
+.st-vera-plate h2 { display: flex; min-width: 0; align-items: baseline; justify-content: space-between; gap: 12px; overflow: hidden; font-family: var(--font-display); font-size: calc(var(--u) * 25px); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.12; white-space: nowrap; }
+.st-vera-plate h2 > .st-cut:only-child, .st-vera-plate h2 > .st-cut { flex: none; }
+.st-vera-plate h2 b { min-width: 0; overflow: hidden; font-size: calc(var(--u) * 18px); font-weight: 750; }
+.st-vera-plate > p { overflow: hidden; font-size: calc(var(--u) * 15px); font-weight: 650; line-height: 1.25; white-space: nowrap; }
+.st-vera-keys { display: flex; align-items: center; gap: calc(var(--u) * 6px); min-height: 44px; }
+.st-own-room .st-vera-keys .st-button { min-height: 44px; flex: 1 1 0; padding-inline: 4px; font-size: calc(var(--u) * 16px); white-space: nowrap; }
+.st-vera-hint { font-size: calc(var(--u) * 14px); line-height: 1.2; }
+.st-vera-hint .st-cut, .st-vera-foot .st-cut { white-space: normal; }
+.st-vera-slide { display: block; min-width: 0; flex: 2.4 1 0; }
+.st-vera-slide input { display: block; width: 100%; height: 44px; appearance: none; background: transparent; }
+.st-vera-slide input::-webkit-slider-runnable-track { height: calc(var(--u) * 8px); background: #171717; box-shadow: 0 0 0 calc(var(--u) * 2px) #0d0d0d, 0 calc(var(--u) * 4px) 0 #ffffff70; }
+.st-vera-slide input::-moz-range-track { height: calc(var(--u) * 8px); background: #171717; box-shadow: 0 0 0 calc(var(--u) * 2px) #0d0d0d, 0 calc(var(--u) * 4px) 0 #ffffff70; }
+.st-vera-slide input::-webkit-slider-thumb { width: calc(var(--u) * 20px); height: calc(var(--u) * 34px); margin-top: calc(var(--u) * -13px); appearance: none; border: calc(var(--u) * 2px) solid #0d0d0d; border-radius: 0; background: #c4c4c4; box-shadow: inset 0 calc(var(--u) * 2px) 0 #f4f4f4, inset 0 calc(var(--u) * -4px) 0 #707070; }
+.st-vera-slide input::-moz-range-thumb { box-sizing: border-box; width: calc(var(--u) * 20px); height: calc(var(--u) * 34px); border: calc(var(--u) * 2px) solid #0d0d0d; border-radius: 0; background: #c4c4c4; box-shadow: inset 0 calc(var(--u) * 2px) 0 #f4f4f4, inset 0 calc(var(--u) * -4px) 0 #707070; }
+.st-vera-hours .st-button { width: 100%; height: 100%; min-width: 0; min-height: 0; padding: 0 2px calc(var(--u) * 3px); font-size: calc(var(--u) * 15px); }
+.st-vera-shelf { overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+.st-vera-shelf ul { display: grid; min-height: 100%; align-content: start; image-rendering: pixelated; }
+.st-vera-shelf button { position: relative; display: flex; width: 100%; height: 100%; flex-direction: column; align-items: center; justify-content: flex-start; }
+.st-vera-shelf button > span { position: absolute; inset: auto 0 0; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; padding: 0 3px 2px; line-height: 1.2; }
+.st-vera-shelf button :is(b, small) { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-vera-shelf button :is(b, small) .st-cut { display: block; overflow: hidden; text-overflow: ellipsis; }
+.st-vera-shelf button b { font-family: var(--font-display); font-size: calc(var(--u) * 15.5px); font-weight: 750; font-variant-numeric: tabular-nums; }
+.st-vera-shelf button small { font-size: max(13px, calc(var(--u) * 13px)); font-weight: 650; font-variant-numeric: tabular-nums; }
+.st-vera-shelf button[aria-pressed="true"] > span { background: #0a0a0ac8; box-shadow: inset 0 calc(var(--u) * 4px) 0 #000; }
+.st-vera-shelf button[aria-pressed="true"] .st-cut { color: #f4f4f4; filter: none; }
+.st-vera-shelf button:not([aria-pressed="true"]):hover b .st-cut { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.st-vera-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 calc(var(--u) * 4px) 0 calc(var(--u) * 10px); }
+.st-vera-foot p { min-width: 0; font-size: max(13px, calc(var(--u) * 14px)); font-weight: 650; line-height: 1.2; }
+.st-own-room .st-vera-foot .st-button { min-height: 44px; flex: none; border-block: 0; padding: 0 calc(var(--u) * 12px) calc(var(--u) * 2px); font-size: calc(var(--u) * 15.5px); white-space: nowrap; }
+.st-vera-thing { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.st-vera-thing > .st-vera-art { margin-bottom: calc(var(--u) * -4px); }
+.st-vera-thing > span { position: relative; display: flex; width: 100%; flex: none; align-items: center; justify-content: center; font-family: var(--font-display); font-size: calc(var(--u) * 17px); font-weight: 750; }
+.st-vera-thing[aria-pressed="true"] > span::before { content: ""; position: absolute; inset: calc(var(--u) * 6px) calc(var(--u) * 5px) calc(var(--u) * 9px); background: #0a0a0ac8; box-shadow: inset 0 calc(var(--u) * 4px) 0 #000, 0 calc(var(--u) * 2px) 0 #ffffff5c; }
+.st-vera-thing[aria-pressed="true"] .st-cut { position: relative; color: #f4f4f4; filter: none; }
+.st-vera-thing:not([aria-pressed="true"]):hover .st-cut { text-decoration: underline; text-decoration-thickness: calc(var(--u) * 2px); text-underline-offset: calc(var(--u) * 4px); }
+.st-vera-paper { z-index: 1; display: flex; flex-direction: column; isolation: isolate; padding: calc(var(--u) * 8px) calc(var(--u) * 20px) calc(var(--u) * 10px) calc(var(--u) * 16px); }
+.st-vera[data-shape="narrow"]:has(.st-vera-paper[data-over]) .st-vera-plate { visibility: hidden; }
+.st-vera-paper > header { display: flex; min-height: 44px; flex: none; align-items: center; justify-content: space-between; border-bottom: calc(var(--u) * 2px) solid #0f0f0f; }
+.st-vera-paper h2 { font-family: var(--font-display); font-size: calc(var(--u) * 21px); font-weight: 800; }
+.st-vera-writing { min-height: 0; flex: 1; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #00000059 transparent; padding-top: calc(var(--u) * 10px); font-size: calc(var(--u) * 15.5px); }
+.st-vera-writing form { display: grid; gap: calc(var(--u) * 12px); }
+.st-vera-writing :is(label > span, legend) { display: block; font-weight: 700; }
+.st-vera-writing legend small { margin-left: 8px; font-size: inherit; font-weight: 500; }
+.st-vera-line { width: 100%; height: 44px; border: 0; border-bottom: calc(var(--u) * 2px) solid #0f0f0f; border-radius: 0; background: transparent; padding: 0 2px; color: #0f0f0f; font-size: max(16px, calc(var(--u) * 18px)); font-variant-numeric: tabular-nums; }
+.st-vera-line::placeholder { color: #4a4a4a; opacity: 1; }
+.st-vera-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 16px; }
+.st-vera-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.st-vera-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: solid #0f0f0f; border-width: calc(var(--u) * 2px) 0; }
+.st-vera-days button { min-height: 44px; font-weight: 700; }
+.st-vera-days button + button { border-left: calc(var(--u) * 2px) solid #00000033; }
+.st-vera-days button:hover, .st-vera-found button:hover { background: #00000014; }
+.st-vera-days button[aria-pressed="true"] { background: #141414; color: #f4f4f4; }
+.st-vera-found button { display: block; width: 100%; min-height: 44px; border-bottom: calc(var(--u) * 2px) solid #00000033; padding: 0 2px; text-align: left; font-weight: 600; }
+.st-vera-writing table { width: 100%; text-align: left; font-variant-numeric: tabular-nums; }
+.st-vera-writing :is(th, td) { padding: calc(var(--u) * 5px) 2px; }
+.st-vera-writing tbody tr { border-top: calc(var(--u) * 2px) solid #00000033; }
+.st-home-room .st-vera :is(.st-vera-shelf button, .st-vera-thing, .st-vera-days button, .st-vera-found button, .st-wall-word, .st-vera-line, .st-vera-slide input):focus-visible { outline: calc(var(--u) * 3px) solid #0f0f0f; outline-offset: calc(var(--u) * -3px); box-shadow: inset 0 0 0 calc(var(--u) * 5px) #f7f7f7; }
+.st-home-room .st-vera .st-vera-paper h2:focus-visible { outline: 0; box-shadow: none; }
+/* What's ringing, wherever the person is: a small board with the clock on it. */
+.st-chime { position: fixed; inset: auto 12px 48px; z-index: 90; display: grid; max-width: 24rem; max-height: 70dvh; gap: 8px; margin-inline: auto; overflow-y: auto; }
+@media (min-width: 940px) { .st-chime[data-beside] { margin-right: 0; } } /* clear of the plate, when something there is ringing too */
+.st-chime-board { position: relative; display: flex; isolation: isolate; align-items: center; gap: 14px; padding: 18px 24px 24px 20px; color: #0f0f0f; }
+.st-chime-board > .st-vera-art { flex: none; }
+.st-chime-board > div { display: flex; min-width: 0; flex: 1; flex-wrap: wrap; gap: 8px; }
+.st-chime-board p { width: 100%; font-size: 15px; font-weight: 600; line-height: 1.3; }
+.st-chime-board b { display: block; font-family: var(--font-display); font-size: 19px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+.st-chime-board button { min-height: 44px; flex: 1 1 auto; border: 2px solid #0d0d0d; background: #cfcfcf; padding: 0 7px 3px; font-family: var(--font-display); font-size: 14px; font-weight: 750; white-space: nowrap; box-shadow: inset 0 2px 0 #ffffff70, inset 0 -5px 0 #0000006b; }
+.st-chime-board button[data-main] { background: #f4f4f4; }
+.st-chime-board button:active { box-shadow: inset 0 4px 0 #0000006b; }
+.st-chime-board button:focus-visible { outline: 3px solid #0f0f0f; outline-offset: -7px; box-shadow: inset 0 0 0 4px #f7f7f7; }
+.st-vera-unsaved { position: absolute; inset: auto 0 0; z-index: 3; background: #171717; padding: 8px 12px; color: #f7f7f7; font-size: 14px; text-align: center; }
+.st-vera:not([data-shape="wide"]) .st-vera-plate { padding: 9px 14px 11px; }
+.st-vera:not([data-shape="wide"]) .st-vera-plate h2 { font-size: 22px; }
+.st-vera:not([data-shape="wide"]) .st-vera-plate h2 b { font-size: 16px; }
+.st-vera:not([data-shape="wide"]) .st-vera-thing > span { font-size: 14px; }
+.st-vera[data-tight] .st-vera-thing > span { font-size: 13px; }
+.st-own-room .st-vera[data-tight] .st-vera-keys .st-button { padding-inline: 1px; font-size: 14.5px; letter-spacing: -0.02em; }
+.st-vera[data-tight] .st-vera-plate > p { font-size: 14px; letter-spacing: -0.01em; }
 
 /* Calendar: printed on the calendar on the wall and the leaf beside it, so everything here is ink or pencil on their paper. */
 .st-kitchen { position: absolute; inset: 0; --pencil: #3d3d3d; }

@@ -318,6 +318,7 @@ const ENTRIES = [
     category: "everyday",
     blurb: "The time here and anywhere, with alarms and timers.",
     details: [
+      "It’s a clockmaker’s bench, with a pendulum clock, an alarm clock, sandglasses and a stopwatch to pick up.",
       "Keep the time of other cities beside your own, and see whether it is day or night there. Try another time to see what it would be in each of them.",
       "Set alarms, run several timers at once, and time something with laps. They carry on while you use other apps, and after a refresh.",
       "Alarms and timers ring only while Sparetime is open in a tab and this device is awake.",

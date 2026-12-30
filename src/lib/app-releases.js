@@ -29,6 +29,7 @@ const APPS = {
   clock: {
     saves: "Your places, alarms, timers and stopwatch",
     releases: [
+      release("3.0", "2026-12-30", "A clockmaker’s bench: what you’re using is large in front of you, and the rest wait on the shelves.", "Every city has a clock of its own, dark where it’s night, and every alarm is a clock set to its time.", "Timers are sandglasses, and the sand left is the time left.", "What’s ringing can be stopped right where it is. Everything you’d set is where it was."),
       release("2.0", "2026-12-26", "The time in more than 300 cities, beside your own.", "Alarms, several timers at once, and laps on the stopwatch.", "Everything carries on after a refresh.", "A new clock face."),
       release("1.1", "2026-12-22", LOOK),
       release("1.0", "2026-12-20", FIRST),

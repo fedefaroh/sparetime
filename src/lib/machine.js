@@ -27,7 +27,7 @@ export const LAYOUTS = ["pocket", "page", "stage", "room"];
 export const PROGRAM_META = [
   { id: "notes", category: "everyday", layout: "room" },
   { id: "calendar", category: "everyday", layout: "room" },
-  { id: "clock", category: "everyday", layout: "pocket" },
+  { id: "clock", category: "everyday", layout: "room" },
   { id: "calculator", category: "everyday", layout: "pocket" },
   { id: "internet", category: "everyday", layout: "page" },
   { id: "exchange", category: "everyday", layout: "room", description: "Simulated markets around the world, with charts and play money." },

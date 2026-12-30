@@ -132,6 +132,8 @@ One environment (`Machine.jsx`, driven by `Desktop.jsx`) for `/desktop` and ever
 
 **Calendar** (`calendar-room.js`, `calendar-pictures.js`, `moon-days.js`, `CalendarProgram.jsx`; `calendar-store.js` keeps the notes): the one on the kitchen wall. The month's page hangs under its picture, and the chosen day hangs beside it, or under it on a phone, on a ruled leaf that is written on directly. Everything on them is ink or pencil on that paper, never a box laid on top. Days gone this month are struck through, today is ringed, and a day's first words are read in its square when there's room; a pencil mark stands for them when there isn't. The twelve pictures are printed, so they never move. The moon is worked out, not guessed, and nothing is claimed outside 1800 to 2200. It never reminds or counts.
 
+**Clock** (`clock-room.js`, `clock-pieces.js`, `ClockProgram.jsx`, `clock/`; `clock-store.js` keeps everything): Vera's bench, where the valley's clocks are mended. One rule all through: what's in hand is large, with a plate under it for its words and keys; the rest of its kind stand on the shelves; and the four things to pick up wait along the bench, except the one in hand. Writing is done on paper over the shelves. The same drawing makes the large one and the small one, and all of them are true: hands, night faces, the alarm's arrow, and the sand, which is really as much as is left. It keeps time with reduced motion; only the pendulum rests. What rings is stopped on the plate, or anywhere else in Sparetime on a small board (`.st-chime`; `.st-ring` is Roundhouse's). When the plate's keys change, the second press of a quick double one is let go.
+
 **Signal Room** (`signal-case.js`, `signal-tapes.js`, `signal-player.js`, `signal-log.js`): Radio is for leaving on, Signal Room is for leaning in. One complete case, solved by listening, with no account, timer or score. `signal-case.js` holds the words and the judging, and a wrong answer always says why. Every tape has a description for anyone who can't hear it. A clue has to be audible above 250 Hz, on a small speaker, and nothing in the picture may give an answer early.
 
 **Account** (`account.js`, `account.server.js`, `AccountSettings.jsx`): Settings > You holds the display name, then the account under it. The name can be anything and needs no account. The account is an email and a password in Base44's sign-in, and Sparetime never stores the password. An email never goes into an address. Deleting takes the account from the session, never from the browser, and leaves everything saved on the device. Nothing that works without an account may start to need one.
@@ -200,7 +202,7 @@ Defined per program in `src/lib/machine.js`:
 
 - **Home**: the room.
 - **Room** (App Store, Settings): the whole screen, with no header, library or status bar round it.
-- **Pocket** (Clock, Calculator, Tic-Tac-Toe): a surface up to 520px wide (Clock 720px, and a phone's full height) with a fine border, floating over the window from home at every size.
+- **Pocket** (Calculator, Tic-Tac-Toe): a surface up to 520px wide with a fine border, floating over the window from home at every size.
 - **Page** (Internet, Signal Room): spacious content up to 60rem.
 - **Stage** (Camera, Photo Booth, Pixel Draw, Pattern Maker, Mothlight, High Street, Blackout, Plot, The Sports Ground, Video): the largest workspace; from 900 to 1279px wide the library becomes icon-only with every group open (names kept as accessible names and tooltips).
 

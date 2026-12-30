@@ -1,87 +1,89 @@
-import { useRef, useState } from "react";
-import SoundNote from "@/components/sparetime/clock/SoundNote";
+import { useCallback, useMemo, useState } from "react";
+import Held from "@/components/sparetime/clock/Held";
+import Paper from "@/components/sparetime/clock/Paper";
+import Shelf from "@/components/sparetime/clock/Shelf";
+import SoundNote, { useSoundNote } from "@/components/sparetime/clock/SoundNote";
+import Cut from "@/components/sparetime/home/Cut";
+import { WEEKDAYS } from "@/lib/calendar-grid";
 import { LONGEST_NAME, MOST, alarmDue, daysText } from "@/lib/clock-core";
 import { clockText, momentText, roughly, weekdayDate } from "@/lib/clock-format";
-import { removeAlarm, saveAlarm, switchAlarm } from "@/lib/clock-store";
-import { WEEKDAYS } from "@/lib/calendar-grid";
+import { drawAlarmClock } from "@/lib/clock-pieces";
+import { fitShelves } from "@/lib/clock-room";
+import { removeAlarm, ringAgain, saveAlarm, stopRinging, switchAlarm } from "@/lib/clock-store";
 
-const FIELD = "h-11 w-full border border-[var(--st-border-strong)] bg-[var(--st-field)] px-3 text-[16px]";
 const NEW = { id: null, time: "07:00", name: "", days: [] };
+const minutesOf = (time) => (time ? time.split(":").map(Number).reduce((h, m) => h * 60 + m) : null);
+const isOn = ({ on, again }) => on || again !== null;
 
-function Alarm({ alarm, now, hour24, onChange }) {
-  const { id, time, name, days, again, missed } = alarm;
-  const on = alarm.on || again !== null;
-  const spoken = clockText(...time.split(":").map(Number), hour24);
-  const due = alarmDue(alarm);
-  const about = again ? `Again at ${momentText(again, hour24)}` : due ? (due - now < 86_400_000 ? `In ${roughly(due - now)}` : `On ${weekdayDate(new Date(due))}`) : missed ? `Went by on ${weekdayDate(new Date(missed))}, while Sparetime wasn’t open` : "Off";
+/** Setting one. The clock beside it turns its third hand to whatever is chosen. */
+function SetAlarm({ draft, onDraft, onDone }) {
+  const press = (day) => onDraft({ ...draft, days: draft.days.includes(day) ? draft.days.filter((one) => one !== day) : [...draft.days, day].sort() });
   return (
-    <li className="space-y-2 border-b border-[var(--st-line)] py-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h4 className="text-[1.5rem] font-semibold leading-tight tabular-nums">{spoken}</h4>
-          <p className="break-words text-[15px]">{[name, daysText(days)].filter(Boolean).join(" · ")}</p>
-          <p className="text-sm text-[var(--st-ink-soft)]">{about}</p>
-        </div>
-        <button type="button" role="switch" aria-checked={on} aria-label={`${name || "Alarm"}, ${spoken}`} onClick={() => switchAlarm(id, !on)} className={`st-hand st-button shrink-0 ${on ? "st-on" : ""}`}>{on ? "On" : "Off"}</button>
+    <form onSubmit={(event) => { event.preventDefault(); if (!draft.time) return; saveAlarm(draft.id, draft); onDone(draft.id ?? "new"); }}>
+      <div className="st-vera-two">
+        <label><span>Time</span><input type="time" required value={draft.time} onChange={(event) => onDraft({ ...draft, time: event.target.value })} className="st-vera-line" /></label>
+        <label><span>What for?</span><input type="text" maxLength={LONGEST_NAME} placeholder="If you like" value={draft.name} onChange={(event) => onDraft({ ...draft, name: event.target.value })} className="st-vera-line" /></label>
       </div>
-      <div className="flex gap-1">
-        <button type="button" aria-label={`Change the ${spoken} alarm`} onClick={() => onChange(alarm)} className="st-hand st-button">Change</button>
-        <button type="button" aria-label={`Remove the ${spoken} alarm`} onClick={() => removeAlarm(id)} className="st-hand st-button st-button-quiet min-h-11">Remove</button>
+      <fieldset>
+        <legend>Repeat on <small>{draft.days.length ? daysText(draft.days) : "No days, so it rings once"}</small></legend>
+        <div className="st-vera-days">{WEEKDAYS.map(({ full, short }, index) => <button key={full} type="button" aria-label={full} aria-pressed={draft.days.includes(index)} onClick={() => press(index)} className="st-hand">{short.slice(0, 2)}</button>)}</div>
+      </fieldset>
+      <div className="st-vera-keys">
+        <button type="submit" className="st-hand st-button st-key-main">{draft.id ? "Save" : "Set it"}</button>
+        {draft.id ? <button type="button" onClick={() => { removeAlarm(draft.id); onDone(null); }} className="st-hand st-button">Remove</button> : null}
       </div>
-    </li>
+      <SoundNote />
+      <p>Alarms ring only while Sparetime is open in a tab and this device is awake. Don’t rely on one for anything you can’t miss.</p>
+    </form>
   );
 }
 
-export default function AlarmView({ clock, now }) {
+export default function AlarmView({ clock, now, plan, place, quiet, held, onHold, paper, onPaper }) {
   const [draft, setDraft] = useState(NEW);
-  const timeRef = useRef(null);
-  const editing = clock.alarms.some(({ id }) => id === draft.id);
-  const full = !editing && clock.alarms.length >= MOST.alarms;
-  const submit = (event) => {
-    event.preventDefault();
-    if (!draft.time) return;
-    saveAlarm(editing ? draft.id : null, draft);
-    setDraft(NEW);
+  const { alarms, hour24 } = clock;
+  const next = [...alarms].filter((alarm) => alarmDue(alarm) !== null).sort((a, b) => alarmDue(a) - alarmDue(b))[0];
+  const shown = alarms.find(({ ringing }) => ringing) ?? (held === "new" ? alarms.at(-1) : alarms.find(({ id }) => id === held)) ?? next ?? alarms[0] ?? null;
+  const sound = useSoundNote(alarms.some(isOn));
+  const said = ({ time }) => clockText(...time.split(":").map(Number), hour24);
+  const about = (alarm) => {
+    const due = alarmDue(alarm);
+    if (alarm.ringing) return "Ringing now";
+    if (alarm.again) return `Again at ${momentText(alarm.again, hour24)}`;
+    if (due) return `${daysText(alarm.days)} · ${due - now < 86_400_000 ? `in ${roughly(due - now)}` : `next on ${weekdayDate(new Date(due))}`}`;
+    return alarm.missed ? `Went by on ${weekdayDate(new Date(alarm.missed))}, while Sparetime wasn’t open` : `${daysText(alarm.days)} · off`;
   };
-  const change = ({ id, time, name, days }) => {
-    setDraft({ id, time, name, days });
-    timeRef.current?.focus();
-  };
-  const press = (day) => setDraft({ ...draft, days: draft.days.includes(day) ? draft.days.filter((one) => one !== day) : [...draft.days, day].sort() });
+  const set = paper ? minutesOf(draft.time) : shown ? minutesOf(shown.time) : null, ringing = Boolean(shown?.ringing);
+  const draw = useCallback((at, n) => {
+    const date = new Date(at), second = date.getSeconds();
+    return drawAlarmClock(plan.held.w, plan.held.h, { minutes: date.getHours() * 60 + date.getMinutes() + second / 60, second, set, ring: ringing && !quiet ? 1 + (n % 2) : 0 });
+  }, [plan, set, ringing, quiet]);
+  const shelves = useMemo(() => fitShelves(plan, alarms.length), [plan, alarms.length]);
+  const items = useMemo(() => [...alarms].sort((a, b) => a.time.localeCompare(b.time)).map((alarm) => ({ alarm, draw: () => drawAlarmClock(shelves.item.w, shelves.item.h, { minutes: minutesOf(alarm.time), dark: !isOn(alarm) }) })), [alarms, shelves]);
+  const open = (alarm) => { setDraft(alarm); onPaper("alarm"); };
+  const on = shown ? isOn(shown) : false;
   return (
-    <div className="grid gap-7 window-wide:grid-cols-2">
-      <section aria-labelledby="clock-alarms" className="space-y-2">
-        <h3 id="clock-alarms" className="text-[1.125rem] font-semibold">Your alarms</h3>
-        <p className="text-[15px] text-[var(--st-ink-soft)]">Alarms ring only while Sparetime is open in a tab and this device is awake. Don’t rely on one for anything you can’t miss.</p>
-        <SoundNote waiting={clock.alarms.some(({ on, again }) => on || again)} />
-        <ul>{[...clock.alarms].sort((a, b) => a.time.localeCompare(b.time)).map((alarm) => <Alarm key={alarm.id} alarm={alarm} now={now} hour24={clock.hour24} onChange={change} />)}</ul>
-      </section>
-      <form onSubmit={submit} className="space-y-4">
-        <h3 className="text-[1.125rem] font-semibold">{editing ? "Change this alarm" : "New alarm"}</h3>
-        {full ? <p className="text-[15px]">That’s {MOST.alarms} alarms. Remove one to add another.</p> : (
+    <>
+      <Held guard={ringing} plan={plan} place={place} draw={draw} every={ringing && !quiet ? 90 : 500} label="The alarm you’re holding" title={paper ? (draft.time ? said(draft) : "What time?") : shown ? said(shown) : "No alarms"} says={(paper ? draft : shown)?.name || null} about={paper ? daysText(draft.days) : shown ? about(shown) : "Nothing here is set to ring."}>
+        {paper ? <p className="st-vera-hint"><Cut>The arrow on the clock is where it will ring.</Cut></p> : shown?.ringing ? (
           <>
-            <label className="block text-[15px]">
-              <span className="mb-1 block">Time</span>
-              <input ref={timeRef} type="time" required value={draft.time} onChange={(event) => setDraft({ ...draft, time: event.target.value })} className={`${FIELD} tabular-nums`} />
-            </label>
-            <label className="block text-[15px]">
-              <span className="mb-1 block">What for? <span className="text-[var(--st-ink-soft)]">(if you like)</span></span>
-              <input type="text" maxLength={LONGEST_NAME} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} className={FIELD} />
-            </label>
-            <fieldset>
-              <legend className="mb-1 text-[15px]">Repeat on</legend>
-              <div className="grid grid-cols-7 gap-1">
-                {WEEKDAYS.map(({ full: day, short }, index) => <button key={day} type="button" aria-label={day} aria-pressed={draft.days.includes(index)} onClick={() => press(index)} className={`st-hand st-button px-0 text-[13px] ${draft.days.includes(index) ? "st-on" : ""}`}>{short.slice(0, 2)}</button>)}
-              </div>
-              <p className="mt-1.5 text-sm text-[var(--st-ink-soft)]">{draft.days.length ? daysText(draft.days) : "No days chosen, so it rings once."}</p>
-            </fieldset>
-            <div className="flex gap-2">
-              <button type="submit" className="st-hand st-button st-button-primary">{editing ? "Save" : "Set alarm"}</button>
-              {editing ? <button type="button" onClick={() => setDraft(NEW)} className="st-hand st-button">Cancel</button> : null}
-            </div>
+            <button type="button" aria-label={`Stop ${shown.name || "the alarm"}`} onClick={() => { stopRinging("alarm", shown.id); onHold(shown.id); }} className="st-hand st-button st-key-main">Stop</button>
+            <button type="button" onClick={() => { ringAgain(shown.id); onHold(shown.id); }} className="st-hand st-button">10 more minutes</button>
           </>
-        )}
-      </form>
-    </div>
+        ) : shown ? (
+          <>
+            <button type="button" role="switch" aria-checked={on} aria-label={`${shown.name || "Alarm"}, ${said(shown)}`} onClick={() => { switchAlarm(shown.id, !on); onHold(shown.id); }} className={`st-hand st-button ${on ? "st-on" : ""}`}>{on ? "On" : "Off"}</button>
+            <button type="button" aria-label={`Change the ${said(shown)} alarm`} onClick={() => open({ id: shown.id, time: shown.time, name: shown.name, days: shown.days })} className="st-hand st-button">Change</button>
+          </>
+        ) : null}
+      </Held>
+      {paper ? (
+        <Paper plan={plan} place={place} title={draft.id ? "Change this alarm" : "New alarm"} onClose={() => onPaper(null)}><SetAlarm draft={draft} onDraft={setDraft} onDone={(id) => { onHold(id); onPaper(null); }} /></Paper>
+      ) : (
+        <Shelf plan={shelves} place={place} label="Your alarms" items={items.map(({ alarm, draw: art }) => ({ key: alarm.id, name: said(alarm), line: alarm.name || daysText(alarm.days), says: `${said(alarm)}, ${[alarm.name, daysText(alarm.days), isOn(alarm) ? "on" : "off"].filter(Boolean).join(", ")}`, on: alarm === shown, draw: art, onPress: () => onHold(alarm.id) }))}>
+          <p><Cut>{alarms.length >= MOST.alarms ? `That’s ${MOST.alarms}. Remove one to add another.` : sound || "They ring while Sparetime is open and awake."}</Cut></p>
+          <button type="button" data-paper-key disabled={alarms.length >= MOST.alarms} onClick={() => open(NEW)} className="st-hand st-button">New alarm</button>
+        </Shelf>
+      )}
+    </>
   );
 }
