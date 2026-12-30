@@ -19,15 +19,16 @@ import { PLOT_ASIDE, PLOT_KEY } from "./plot-saved.js";
 import { forgetSports } from "./sports-ground-saved.js";
 
 // keys: exact storage keys. backups: prefixes of the copies kept when saved data
-// could not be read. forget: drops the copy a store still holds in memory.
+// could not be read. later: keys an older backup may not have, so one without them leaves
+// them alone. forget: drops the copy a store still holds in memory.
 export const SAVED_DATA = {
   notes: { keys: [NOTES_KEY], backups: "sparetime.notes.backup.", forget: forgetNotes },
   calendar: { keys: [CALENDAR_KEY], backups: ASIDE_PREFIX, forget: forgetCalendar },
   clock: { keys: [CLOCK_KEY], forget: forgetClock },
   calculator: { keys: [CALCULATOR_KEY] },
   internet: { keys: [INTERNET_KEY], forget: forgetInternet },
-  "pixel-draw": { keys: ["sparetime.pixeldraw.v1"], backups: "sparetime.pixeldraw.v1.backup.", forget: forgetDrawing },
-  "pattern-maker": { keys: ["sparetime.patternmaker.v1"], backups: "sparetime.patternmaker.v1.backup.", forget: forgetPattern },
+  "pixel-draw": { keys: ["sparetime.pixeldraw.v1", "sparetime.pixeldraw.line"], later: ["sparetime.pixeldraw.line"], backups: "sparetime.pixeldraw.v1.backup.", forget: forgetDrawing },
+  "pattern-maker": { keys: ["sparetime.patternmaker.v1", "sparetime.patternmaker.line"], later: ["sparetime.patternmaker.line"], backups: "sparetime.patternmaker.v1.backup.", forget: forgetPattern },
   "tic-tac-toe": { keys: ["sparetime.tictactoe"] },
   falcon: { keys: ["sparetime.falcon.high-score"] },
   hangman: { keys: [HANGMAN_KEY], forget: forgetHangman },

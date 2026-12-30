@@ -112,7 +112,7 @@ function changesFor(id, data, read, now) {
   if (id === SETTINGS) {
     return { changes: Object.fromEntries(SETTINGS_KEYS.filter((key) => theirs(key) !== read(key)).map((key) => [key, theirs(key)])) };
   }
-  const { keys, backups } = SAVED_DATA[id];
+  const { keys, backups, later = [] } = SAVED_DATA[id];
   const changes = Object.fromEntries(Object.keys(data).filter((key) => isAside(key, backups) && read(key) === null).map((key) => [key, data[key]]));
   const readable = !savedWork(read).some(({ program, line }) => program.id === id && line === UNREADABLE);
   const joins = JOINS[id];
@@ -128,7 +128,7 @@ function changesFor(id, data, read, now) {
   // A file with only set-aside copies says nothing about the work here now.
   if (keys.every((key) => theirs(key) === null)) return { changes };
   for (const key of keys) {
-    if (theirs(key) === read(key)) continue;
+    if (theirs(key) === read(key) || (theirs(key) === null && later.includes(key))) continue;
     changes[key] = theirs(key);
     if (!readable) changes[backups + now] = read(key);
   }

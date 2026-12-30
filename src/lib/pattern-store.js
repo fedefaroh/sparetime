@@ -3,26 +3,33 @@
 // nothing here can touch the Pixel Draw draft. Lives in this module so closing
 // and reopening keeps Undo for the page session; the draft survives a refresh.
 import { useSyncExternalStore } from "react";
+import { UNSAVED, pegged } from "./pegged.js";
 
 export const TILE = 8;
 export const MODES = ["repeat", "mirror", "rotate"];
 const KEY = "sparetime.patternmaker.v1";
+const LINE_KEY = "sparetime.patternmaker.line";
 const MAX_HISTORY = 50;
 
 let cells = new Uint8Array(TILE * TILE); // 1 = black
 let mode = "repeat";
 let history = [];
+let future = []; // what Undo took back, for Redo
 let before = null;
 let changed = false;
 let loaded = false;
 let saveStatus = "idle"; // idle | saved | failed
 let phase = "idle"; // idle | ready | unreadable
 let raw = null;
+/** A pattern on the line is its arrangement and its 64 cells: "mirror:0110…". */
+export const isPeggedPattern = (text) => /^(repeat|mirror|rotate):[01]{64}$/.test(text);
+export const readPegged = (text) => ({ mode: text.split(":")[0], cells: Uint8Array.from(text.split(":")[1], Number) });
+const line = pegged({ key: LINE_KEY, aside: `${KEY}.backup.`, isPiece: isPeggedPattern });
 let snapshot = build();
 const listeners = new Set();
 
 function build() {
-  return { cells, mode, canUndo: history.length > 0, saveStatus, phase, raw };
+  return { cells, mode, canUndo: history.length > 0, canRedo: future.length > 0, saveStatus, phase, raw, line: line.pieces };
 }
 function notify() {
   snapshot = build();
@@ -101,18 +108,21 @@ export function loadDraft() {
   window.addEventListener("pagehide", endStroke);
   window.addEventListener("storage", adoptOtherTab);
   readDraft();
+  line.read();
   notify();
 }
 
 // Another tab saved a newer pattern: take it (between strokes only) so this tab
 // never saves its older copy over it. Undo history belonged to the old copy.
 function adoptOtherTab(event) {
+  if (event.key === LINE_KEY && line.adopt(event.newValue)) notify();
   if (event.key !== KEY || before || phase !== "ready" || readBlocked) return;
   const data = event.newValue ? parsePattern(event.newValue) : null;
   if (!data) return;
   cells = Uint8Array.from(data.cells, Number);
   mode = data.mode;
   history = [];
+  future = [];
   notify();
 }
 
@@ -140,6 +150,12 @@ export function startNewPattern() {
   saveStatus = "saved";
   notify();
   return true;
+}
+
+function pushHistory(snap) {
+  future = [];
+  history.push(snap);
+  if (history.length > MAX_HISTORY) history.shift();
 }
 
 export function setMode(next) {
@@ -178,8 +194,7 @@ export function paintCells(points, value) {
 export function endStroke() {
   if (!before) return;
   if (changed) {
-    history.push(before);
-    if (history.length > MAX_HISTORY) history.shift();
+    pushHistory(before);
     save();
   }
   before = null;
@@ -189,24 +204,79 @@ export function endStroke() {
 
 export function undo() {
   if (phase !== "ready" || before || history.length === 0) return;
+  future.push(cells);
   cells = history.pop();
+  save();
+  notify();
+}
+
+export function redo() {
+  if (phase !== "ready" || before || future.length === 0) return;
+  history.push(cells);
+  cells = future.pop();
+  save();
+  notify();
+}
+
+/** Cuts the whole block at once, from a piece of a drawing. One Undo step. */
+export function cutTile(next) {
+  if (phase !== "ready" || before || next.length !== TILE * TILE || next.every((on, i) => on === cells[i])) return;
+  pushHistory(cells);
+  cells = Uint8Array.from(next);
   save();
   notify();
 }
 
 export function clearTile() {
   if (phase !== "ready" || before || !cells.some(Boolean)) return;
-  history.push(cells.slice());
-  if (history.length > MAX_HISTORY) history.shift();
+  pushHistory(cells.slice());
   cells = new Uint8Array(TILE * TILE);
   save();
   notify();
 }
+
+/** Puts a pattern on the bench, with nothing to undo. False when it couldn't be saved. */
+function put(next) {
+  ({ mode, cells } = next);
+  history = [];
+  future = [];
+  save();
+  notify();
+  return saveStatus === "saved";
+}
+const pegText = () => `${mode}:${Array.from(cells).join("")}`;
+
+/** Pegs the pattern on the line and leaves a clean block: "" when it's done, or why it isn't. */
+export function newBlock() {
+  if (phase !== "ready" || before || !cells.some(Boolean)) return "";
+  if (readBlocked) return UNSAVED;
+  const said = line.hang(pegText());
+  if (!said) put({ mode, cells: new Uint8Array(TILE * TILE) });
+  else notify();
+  return said;
+}
+
+/** Takes a pattern off the line. What was on the bench is pegged in its place, so neither is lost. */
+export function takeDown(text) {
+  if (phase !== "ready" || before) return "";
+  if (readBlocked) return UNSAVED;
+  const was = { mode, cells }, [undone, redone] = [history, future];
+  const said = line.swap(text, cells.some(Boolean) ? pegText() : null, () => put(readPegged(text)));
+  if (said) {
+    ({ mode, cells } = was);
+    [history, future] = [undone, redone];
+  }
+  notify();
+  return said;
+}
+
 /** Drops this page's copy after the saved one was deleted, so it cannot be written back. */
 export function forgetPattern() {
   cells = new Uint8Array(TILE * TILE);
   mode = "repeat";
+  line.forget();
   history = [];
+  future = [];
   before = null;
   changed = false;
   loaded = false;

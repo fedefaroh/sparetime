@@ -36,6 +36,21 @@ export function patternPixels(tile, mode) {
   return pixels;
 }
 
+/** The 8 by 8 piece of a 32 by 32 drawing whose top left corner is `at`. */
+export const pieceOf = (drawing, at) => Uint8Array.from({ length: TILE * TILE }, (_, i) => drawing[(at.y + Math.floor(i / TILE)) * SIDE + at.x + (i % TILE)]);
+
+/** Where the square goes at first: over the piece with the most edges in it, which makes the liveliest pattern. */
+export function densest(drawing) {
+  let best = { x: 0, y: 0 }, most = -1;
+  for (let y = 0; y <= SIDE - TILE; y += 1) for (let x = 0; x <= SIDE - TILE; x += 1) {
+    const piece = pieceOf(drawing, { x, y });
+    let edges = 0;
+    piece.forEach((on, i) => { if (i % TILE < LAST && on !== piece[i + 1]) edges += 1; if (i < TILE * LAST && on !== piece[i + TILE]) edges += 1; });
+    if (edges > most) [best, most] = [{ x, y }, edges];
+  }
+  return best;
+}
+
 /** Draws pixels as crisp black blocks on white, `scale` canvas pixels per pixel. */
 export function drawPattern(canvas, pixels, scale) {
   canvas.width = SIDE * scale;

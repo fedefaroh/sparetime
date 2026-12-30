@@ -79,8 +79,8 @@ export const APP_GUIDES = {
     goesWith: { internet: "Alder Street has a site of its own, and it kept the letters.", radio: "Hear what the valley’s stations sound like now." },
   },
   "pattern-maker": {
-    steps: ["Draw on the tile, one square at a time.", "Choose Repeat, Mirror or Rotate, and watch the pattern change.", "Press Export PNG to keep a copy."],
-    goesWith: { "pixel-draw": "The same idea, with room for a whole picture.", radio: "Something quiet to make things to." },
+    steps: ["Fill squares on the block, and watch the paper print. Repeat, Mirror and Rotate change how it’s laid out.", "Press Drawing to use a piece of something from Pixel Draw.", "Press New to peg it on the line, or Save to keep it as a picture."],
+    goesWith: { "pixel-draw": "Draw something there, and use a piece of it here.", radio: "Something quiet to make things to." },
   },
   notes: {
     steps: ["Press New journal, choose how it looks and type its name on the label.", "Open it and press New page. It saves as you type.", "Use Loose pages for anything that doesn’t need a journal."],
@@ -103,7 +103,7 @@ export const APP_GUIDES = {
     goesWith: { "signal-room": "The story behind Alder Street’s missing noon.", radio: "Leave a station on while you wander." },
   },
   "pixel-draw": {
-    steps: ["Choose Pencil or Eraser.", "Draw on the grid. Undo takes back a mistake.", "Press Export PNG to keep a copy."],
+    steps: ["Pick something up from the bench: the pencil, the eraser, or ink to fill a shape. Mirror draws both halves at once.", "Press New to peg your drawing on the line and start a clean page. Press one on the line to take it down.", "Press Save to keep it as a picture."],
     goesWith: { "pattern-maker": "Turn a small drawing into a whole pattern.", radio: "Something quiet to draw to." },
   },
   "tic-tac-toe": {

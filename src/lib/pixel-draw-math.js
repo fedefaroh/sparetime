@@ -26,6 +26,25 @@ export function lineCells(from, to) {
   return points;
 }
 
+/** Every cell joined to `at` by its sides that is the same as it. With `only`, none unless it's that. */
+export function floodCells(cells, at, only = cells[at.y * SIZE + at.x]) {
+  const same = ({ x, y }) => x >= 0 && y >= 0 && x < SIZE && y < SIZE && cells[y * SIZE + x] === only;
+  if (!same(at)) return [];
+  const found = [], seen = new Set([at.y * SIZE + at.x]), next = [at];
+  while (next.length) {
+    const { x, y } = next.pop();
+    found.push({ x, y });
+    for (const step of [{ x: x + 1, y }, { x: x - 1, y }, { x, y: y + 1 }, { x, y: y - 1 }]) {
+      const index = step.y * SIZE + step.x;
+      if (same(step) && !seen.has(index)) {
+        seen.add(index);
+        next.push(step);
+      }
+    }
+  }
+  return found;
+}
+
 const EXPORT_SCALE = 10; // 320 x 320, each cell an exact 10 x 10 block
 
 // Downloads the drawing as a PNG: white background, black cells, no grid,

@@ -127,7 +127,7 @@ test("1D layouts: home, pocket, page and stage", () => {
   assert.equal(layoutFor("settings"), "room");
   assert.equal(layoutFor("internet"), "page");
   assert.equal(layoutFor("signal-room"), "page");
-  assert.equal(layoutFor("pixel-draw"), "stage");
+  assert.equal(layoutFor("pixel-draw"), "room");
   assert.equal(layoutFor("video"), "stage");
   assert.equal(layoutFor("unlisted"), "page");
 });

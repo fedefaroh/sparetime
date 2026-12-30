@@ -25,7 +25,7 @@ export const PAID_PROGRAMS = [
     name: "Pattern Maker",
     priceCents: 25,
     icon: "/icons/pattern-maker.svg",
-    blurb: "Draw one tile and turn it into a repeating pattern.",
+    blurb: "Cut one small block and print a whole pattern.",
   },
 ];
 

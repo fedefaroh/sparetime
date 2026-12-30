@@ -45,8 +45,9 @@ const APPS = {
     ],
   },
   "pixel-draw": {
-    saves: "Your drawing",
+    saves: "Your drawing, and the ones on the line",
     releases: [
+      release("2.0", "2026-12-30", "The school’s art room: your page is on the easel, and the tools are on the bench.", "Keep more than one. New pegs your drawing on the line and gives you a clean page, and you can take any of them down again.", "Ink fills a whole shape, Mirror draws the same on both halves, and there’s a Redo.", "The drawing you had is still on the easel."),
       release("1.2", "2026-12-22", LOOK),
       release("1.1", "2026-12-21", "A drawing changed in another tab is no longer overwritten."),
       release("1.0", "2026-12-20", FIRST),
@@ -110,8 +111,9 @@ const APPS = {
     releases: [release("2.0", "2026-12-25", "Rebuilt around one complete mystery, The Missing Noon, solved by listening.", "The whole case is open to everyone, with no account.", "Tune, clean, place and time a recording, then file your report.", "The old three-channel broadcast is gone."), release("1.3", "2026-12-25", "Three full channels: fifteen minutes each, all on one clock.", "Change channel and time keeps going. Wind the tape back to hear what you missed."), release("1.2", "2026-12-25", "The operator's desk, drawn and moving as you listen.", "The investigation now has four pages, with papers to read and new recordings.", "Prove each finding with two pieces of evidence.", "Your place is kept."), release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)],
   },
   "pattern-maker": {
-    saves: "Your pattern",
+    saves: "Your pattern, and the ones on the line",
     releases: [
+      release("2.0", "2026-12-30", "The print room: cut a block, and the paper comes off the roller as you cut.", "Take a piece of anything you made in Pixel Draw and turn it into a pattern.", "Keep more than one. New pegs your pattern on the line, and you can take any of them down again.", "There’s a Redo, and the pattern you had is still in its bed."),
       release("1.3", "2026-12-24", FREE),
       release("1.2", "2026-12-22", LOOK),
       release("1.1", "2026-12-21", "A pattern changed in another tab is no longer overwritten."),

@@ -10,6 +10,7 @@ import { drawSheet } from "../../src/lib/bulletin-paper.js";
 import { PORTRAITS } from "../../src/lib/bulletin-portraits.js";
 import { flying } from "../../src/lib/falcon-bird.js";
 import { coverPlan, drawJournal } from "../../src/lib/journal-art.js";
+import { patternPixels } from "../../src/lib/pattern-math.js";
 import { Light } from "../../src/lib/night-drive-light.js";
 import { PixelBuffer, limb, mast, poly, ring, seeded, text } from "./kit.mjs";
 const W = 122, H = 84; // the inside of the window
@@ -149,10 +150,15 @@ export const INSIDES = {
     p.rect(0, 74, W, 10, INK); for (let x = 3; x < W; x += 7) p.rect(x, 71 - (x % 3), 1, 4 + (x % 3), INK);
   },
   "pattern-maker"(p) {
-    p.wash(0, 0, W, H, 0.97); const tile = ["..#..#..", ".######.", "##.##.##", ".######.", ".######.", "##.##.##", ".######.", "..#..#.."];
-    p.rect(6, 10, 49, 49, SOFT); for (let y = 0; y < 8; y += 1) for (let x = 0; x < 8; x += 1) p.rect(7 + x * 6, 11 + y * 6, 5, 5, tile[y][x] === "#" ? INK : PAPER);
-    box(p, 64, 9, 52, 66); for (let y = 0; y < 8; y += 1) for (let x = 0; x < 6; x += 1) sprite(p, 66 + x * 8, 10 + y * 8, tile, INK);
-    for (let i = 0; i < 4; i += 1) key(p, 6 + i * 13, 65, 10, 10, i === 0);
+    // The print room: the block in its iron bed, the paper off the roller, one on the line, and the bench.
+    p.rect(0, 0, W, 68, PALE); for (let x = 9; x < W; x += 17) p.rect(x, 0, 1, 68, SOFT);
+    const tile = Uint8Array.from("0010010001111110110110110111111001111110110110110111111000100100", Number);
+    box(p, 3, 3, 46, 46, DIM); for (const x of [5, 46]) for (const y of [5, 46]) p.set(x, y, PALE); p.rect(6, 6, 40, 40, SOFT); tile.forEach((on, i) => p.rect(6 + (i % 8) * 5, 6 + (i >> 3) * 5, on ? 5 : 4, on ? 5 : 4, on ? INK : PAPER));
+    p.rect(55, 6, 60, 37, INK); p.rect(56, 6, 58, 36, PAPER); const print = patternPixels(tile, "mirror"); for (let y = 0; y < 36; y += 1) for (let x = 0; x < 58; x += 1) if (print[(y % 32) * 32 + (x % 32)]) p.set(56 + x, 6 + y, INK);
+    box(p, 52, 2, 66, 5, PALE); p.rect(53, 5, 64, 1, MID); for (const x of [51, 116]) p.rect(x, 1, 3, 7, INK);
+    p.rect(54, 47, 62, 1, INK); for (let n = 0; n < 2; n += 1) { box(p, 58 + n * 21, 49, 16, 16); for (let y = 0; y < 14; y += 1) for (let x = 0; x < 14; x += 1) if (n ? (x + y) % 5 < 2 : print[y * 32 + x]) p.set(59 + n * 21 + x, 50 + y, INK); box(p, 65 + n * 21, 45, 3, 7, SOFT); }
+    p.rect(0, 68, W, 1, INK); p.rect(0, 69, W, 3, 232); p.rect(0, 72, W, 1, INK); p.rect(0, 73, W, 11, SOFT); for (const x of [30, 61, 91]) p.rect(x, 74, 1, 10, DIM);
+    p.rect(32, 74, 28, 9, INK); for (let t = 0; t < 12; t += 1) p.rect(9 + t, 66 - t, 3, 3, t < 3 ? INK : DIM); for (const x of [1, 63, 93]) p.rect(x + 6, 78, 16, 2, INK);
   },
   "high-street"(p) {
     p.wash(0, 0, W, H, (x, y) => (y < 50 ? 0.9 - y / 400 : 0.95));
@@ -201,9 +207,16 @@ export const INSIDES = {
     p.rect(5, 46, 52, 3, INK); for (const x of [5, 64]) for (let i = 0; i < 4; i += 1) { p.rect(x, 55 + i * 7, [38, 30, 42, 26][(i + (x >> 5)) % 4], 1, INK); p.rect(x, 57 + i * 7, [38, 30, 42, 26][(i + (x >> 5)) % 4], 1, PALE); }
   },
   "pixel-draw"(p) {
-    p.wash(0, 0, W, H, 0.86); box(p, 24, 4, 74, 62); const art = [".......##...", "...#....##..", "..###...##..", ".#####.##...", "#######.....", ".#...#......", ".#.#.#......", ".#.#.#......", "############"]; art.forEach((row, y) => [...row].forEach((c, x) => p.rect(25 + x * 6, 6 + y * 6 + 3, 5, 5, c === "#" ? INK : 232)));
-    [INK, DIM, SOFT, PALE, PAPER].forEach((gray, i) => box(p, 33 + i * 12, 71, 9, 9, gray)); p.rect(32, 81, 11, 1, INK);
-    for (let t = 0; t < 15; t += 1) p.rect(90 + t, 56 - t, 3, 3, t < 3 ? INK : SOFT); 
+    // The art room: the page on its easel, the valley at the window, two drawings on the line, and the bench.
+    p.rect(0, 0, W, 30, 232); p.rect(0, 30, W, 44, PALE); p.rect(0, 30, W, 1, INK); for (let x = 9; x < W; x += 17) p.rect(x, 31, 1, 38, SOFT); p.rect(0, 74, 62, 10, MID); p.rect(0, 74, 62, 1, INK);
+    for (const [x, by] of [[12, -1], [47, 1]]) for (let y = 62; y < 82; y += 1) p.rect(x + Math.round(by * (y - 62) * 0.15), y, 3, 1, INK); p.rect(29, 0, 3, 6, INK);
+    box(p, 3, 5, 56, 56, SOFT); p.rect(5, 7, 52, 52, INK); p.rect(6, 8, 50, 50, PAPER);
+    const art = ["........##..", ".......####.", "...#...####.", "..###...##..", ".#####......", "#######.....", ".#...#......", ".#.#.#...#..", ".#.#.#..###.", "############", "############"]; art.forEach((row, y) => [...row].forEach((c, x) => c === "#" && p.rect(7 + x * 4, 12 + y * 4, 4, 4, INK)));
+    box(p, 0, 61, 62, 4, 232); box(p, 27, 3, 8, 4, 232);
+    box(p, 66, 2, 53, 27, DIM); for (const [x, w] of [[68, 24], [94, 23]]) { p.rect(x, 4, w, 23, PAPER); for (let i = 0; i < w; i += 1) { const y = 18 + Math.round(Math.sin((x + i) * 0.13) * 2); p.rect(x + i, y, 1, 27 - y, i % 3 ? DIM : 52); } } mast(p, 107, 20, 12, INK);
+    p.rect(65, 34, 55, 1, INK); for (const [x, draw] of [[68, (a, b) => Math.abs(Math.hypot(a - 7, b - 7) - 4) < 1], [89, (a, b) => b > 9 || Math.abs(a - 7) + 2 < b - 2]]) { box(p, x, 36, 17, 17); for (let b = 0; b < 15; b += 1) for (let a = 0; a < 15; a += 1) if (draw(a, b)) p.set(x + 1 + a, 37 + b, INK); box(p, x + 7, 32, 3, 7, SOFT); }
+    p.rect(62, 67, 60, 1, INK); p.rect(62, 67, 1, 17, INK); p.rect(63, 68, 59, 3, 232); p.rect(63, 71, 59, 1, INK); p.rect(63, 72, 59, 12, SOFT); p.rect(84, 73, 18, 10, INK); for (const x of [83, 102]) p.rect(x, 73, 1, 11, DIM);
+    for (let t = 0; t < 11; t += 1) p.rect(67 + t, 66 - t, 3, 3, t < 3 ? INK : DIM); box(p, 106, 59, 11, 10, INK); box(p, 108, 56, 7, 4, PALE); p.rect(109, 63, 5, 3, PAPER); for (const x of [68, 106]) p.rect(x, 77, 11, 2, INK);
   },
   "tic-tac-toe"(p) {
     p.wash(0, 0, W, H, 0.97); "XOXXOOOXX".split("").forEach((mark, i) => { const x = 27 + (i % 3) * 24, y = 7 + ((i / 3) | 0) * 24; box(p, x, y, 21, 21, PAPER, SOFT); if (mark === "O") ring(p, x + 10, y + 10, 6, INK, 2); else for (let t = 0; t < 12; t += 1) { p.rect(x + 4 + t, y + 4 + t, 2, 2, INK); p.rect(x + 15 - t, y + 4 + t, 2, 2, INK); } });
