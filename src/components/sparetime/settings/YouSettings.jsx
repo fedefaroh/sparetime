@@ -1,9 +1,9 @@
 import { useState } from "react";
 import AccountSettings from "@/components/sparetime/settings/AccountSettings";
 import { usePreferences } from "@/components/sparetime/PreferencesProvider";
+import { helloAt } from "@/lib/home-hello";
 import { useMinute } from "@/hooks/useMinute";
-import { dayPart } from "@/lib/day-part";
-import { NAME_LENGTH, greeting } from "@/lib/person";
+import { NAME_LENGTH } from "@/lib/person";
 
 /** Settings > You: the name Sparetime greets, kept as it is typed, then the account under it. */
 export default function YouSettings() {
@@ -35,7 +35,7 @@ export default function YouSettings() {
         <p id="settings-name-note" className="st-fine">
           It can be anything, and it doesn’t need an account. It stays in this browser, and you can leave it empty.
         </p>
-        {now ? <p className="break-words">Home says: {greeting(dayPart(now), name)}</p> : null}
+        {now ? <p className="break-words">Home says: {helloAt(now, name).hello}</p> : null}
       </div>
       <AccountSettings />
     </>

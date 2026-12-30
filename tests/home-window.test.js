@@ -8,6 +8,7 @@ import { THINGS, drawThings } from "../scripts/art/cabinet.mjs";
 import { CLOSE, WORDMARK } from "../src/lib/home-lettering.js";
 import { ROW, createRoom, drawRows, planOf } from "../src/lib/home-room.js";
 import { createHome, drawHome, sceneSize } from "../src/lib/home-scene.js";
+import { HELLOS, LONGEST, helloAt } from "../src/lib/home-hello.js";
 import { LONGEST_LINE, whatIsWaiting } from "../src/lib/home-waiting.js";
 import { libraryPrograms } from "../src/lib/machine.js";
 import { FROM, heightFor, shrink } from "../src/lib/whole-picture.js";
@@ -91,7 +92,7 @@ test("room: everything has a place of its own, inside the room, at every size", 
   for (const [w, h] of ROOMS) {
     const plan = planOf(w, h, 16);
     const room = roomAt(w, h);
-    const parts = { look: plan.look, key: plan.key, name: plan.name, where: plan.where, tabs: plan.tabs, shelf: plan.shelf, first: plan.drawers[0], second: plan.drawers[1] };
+    const parts = { hello: plan.hello, key: plan.key, ...(plan.where ? { where: plan.where } : null), tabs: plan.tabs, shelf: plan.shelf, first: plan.drawers[0], second: plan.drawers[1] };
     const all = Object.entries(parts);
     all.forEach(([a, p], i) => {
       assert.ok(inside([p.x, p.y, p.w, p.h], room), `${w}x${h}: ${a} is inside`);
@@ -102,12 +103,8 @@ test("room: everything has a place of its own, inside the room, at every size", 
   }
 });
 
-test("room: the program on the door is always shown whole, four across to three down, with every old pixel in it", () => {
-  for (const [w, h] of ROOMS) {
-    const { look } = planOf(w, h, 16);
-    assert.ok(Math.abs(look.w / look.h - 4 / 3) < 0.03, `${w}x${h}`);
-    assert.equal(look.h, heightFor(look.w), `${w}x${h}`);
-  }
+test("a program's picture is always shown whole, four across to three down, with every old pixel in it", () => {
+  for (const w of [40, 80, 120, 160]) assert.ok(Math.abs(w / heightFor(w) - 4 / 3) < 0.03, String(w));
   const edges = new Float32Array(FROM.width * FROM.height).fill(13);
   edges.forEach((_, i) => { if (i % FROM.width === 0 || i % FROM.width === FROM.width - 1) edges[i] = 247; });
   const small = shrink(edges, 80);
@@ -222,6 +219,37 @@ test("room: what's on the wall only opens programs that are on this computer", (
   assert.match(room, /isProgramLaunchable\(id\)/);
 });
 
+// ---------- What home says ----------
+
+test("home: the greeting suits the hour, changes from day to day, and stays put while you're there", () => {
+  for (const [hour, part] of [[8, "morning"], [14, "day"], [19, "evening"], [23, "night"]]) {
+    const said = Array.from({ length: 28 }, (_, day) => helloAt(new Date(2026, 1, 1 + day, hour)));
+    assert.ok(new Set(said.map(({ line }) => line)).size >= 9, part);
+    for (let i = 1; i < said.length; i += 1) assert.notEqual(said[i].line, said[i - 1].line, `${part}, day ${i}`);
+    assert.deepEqual(helloAt(new Date(2026, 1, 3, hour, 1)), helloAt(new Date(2026, 1, 3, hour, 59)));
+    for (const [hello, line] of HELLOS[part]) assert.ok(hello.length <= 18 && line.length <= LONGEST, line);
+  }
+});
+
+test("home: after midnight it's still the same night, and a day of its own has its own words", () => {
+  assert.deepEqual(helloAt(new Date(2026, 1, 3, 23)), helloAt(new Date(2026, 1, 4, 2)));
+  assert.equal(helloAt(new Date(2026, 11, 31, 19)).hello, "Last one of the year.");
+  assert.equal(helloAt(new Date(2027, 0, 1, 2)).hello, "Last one of the year.");
+  assert.equal(helloAt(new Date(2027, 0, 1, 9)).hello, "Happy New Year.");
+});
+
+test("home: a name goes before the full stop or the question mark", () => {
+  for (let day = 1; day < 29; day += 1) for (const hour of [8, 14, 19, 23]) {
+    const { hello, plain } = helloAt(new Date(2026, 1, day, hour), "Ada");
+    assert.equal(hello, plain.includes(",") ? plain : `${plain.slice(0, -1)}, Ada${plain.at(-1)}`);
+  }
+});
+
+test("home: the cabinet reaches the bottom of the screen, with no strip of words under it", () => {
+  assert.doesNotMatch(read("src/components/sparetime/home/HomeRoom.jsx"), /st-room-says|setHint/);
+  assert.doesNotMatch(read("src/components/sparetime/home/HomeDoor.jsx"), /WholePicture/);
+});
+
 // ---------- Where you were ----------
 
 const saved = (entries) => (key) => entries[key] ?? null;
@@ -263,7 +291,7 @@ test("home: the last program opened comes first, never a system program, and onl
   const game = saved({ [CHESS_KEY]: saveText(chessWith(null, "e2e4")) });
   const guest = libraryPrograms();
   assert.equal(whatIsWaiting("day", guest, game), null, "chess is not installed");
-  assert.deepEqual([whatIsWaiting("day", guest, game, "clock")].map(({ program, line }) => [program.id, line]), [["clock", "Ready when you are."]]);
+  assert.deepEqual([whatIsWaiting("day", guest, game, "clock")].map(({ program, line }) => [program.id, line]), [["clock", ""]]);
   assert.equal(whatIsWaiting("day", EVERYTHING, game, "clock").program.id, "clock", "the last one opened comes first");
   assert.equal(whatIsWaiting("day", EVERYTHING, game).program.id, "chess");
   for (const id of ["settings", "more-programs", "chess", "nonsense"]) assert.equal(whatIsWaiting("day", guest, saved({}), id), null, id);
@@ -302,7 +330,7 @@ test("home: those words agree with the apps' own saves", async () => {
   const text = read("src/lib/home-waiting.js");
   for (const key of [cards.CARDS_KEY, street.HIGH_STREET_KEY, lamps.LAMPLIGHT_KEY, dice.GAMES_KEY, desk.CALCULATOR_KEY, box.MUSIC_BOX_KEY, post.NIGHT_POST_KEY, sill.WINDOWSILL_KEY, clock.CLOCK_KEY, web.INTERNET_KEY, floor.EXCHANGE_KEY, plot.PLOT_KEY, drive.NIGHT_DRIVE_LEFT_KEY, radio.RADIO_KEY]) assert.ok(text.includes(`"${key}"`), key);
   const was = (id, key, value) => whatIsWaiting("day", [{ id, category: "play" }], saved({ [key]: typeof value === "string" ? value : JSON.stringify(value) }), id).line;
-  const quiet = "Ready when you are.";
+  const quiet = "";
   const fresh = cards.emptyCards();
   assert.equal(was("cards", cards.CARDS_KEY, fresh), quiet);
   assert.equal(was("cards", cards.CARDS_KEY, cards.readyFor(fresh, "klondike")), quiet, "dealt, but not begun");

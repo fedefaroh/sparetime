@@ -744,19 +744,29 @@ button.st-score-row:hover { background: var(--st-hover); }
 .st-room-says .st-button:hover { text-decoration: underline; text-underline-offset: 3px; }
 .st-room-says .st-button:focus-visible { outline-offset: -2px; outline-color: #f7f7f7; box-shadow: none; }
 
-/* The door. */
-.st-door-look { display: flex; align-items: center; justify-content: center; background: #171717; color: #e8e8e8; }
-.st-door-look canvas { width: 100%; height: 100%; image-rendering: pixelated; }
-.st-door-look::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 calc(var(--u) * 4px) 0 #000000a6, inset calc(var(--u) * 4px) 0 0 #0000005e, inset 0 calc(var(--u) * 8px) 0 #0000003b; }
+/* The door: a greeting cut into its panel, and the key. */
+.st-hello { display: flex; height: 100%; flex-direction: column; gap: calc(var(--u) * 7px); overflow: hidden; pointer-events: auto; }
+.st-hello .st-cut { display: block; white-space: normal; }
+.st-hello h2 { font-family: var(--font-display); font-size: calc(var(--u) * 31px); font-weight: 800; line-height: 1.02; letter-spacing: 0; overflow-wrap: break-word; text-wrap: balance; }
+.st-hello h2 .st-cut { font-size: calc(1em * var(--fit, 1)); padding-bottom: 0.08em; }
+.st-hello p { font-size: calc(var(--u) * 16px); font-weight: 650; line-height: 1.25; text-wrap: pretty; }
+.st-hello[data-brief] p { display: none; }
+.st-hello .st-button { align-self: flex-start; min-height: 0; max-width: 100%; border: 0; border-radius: 0; background: #151515; color: #f7f7f7; padding: calc(var(--u) * 6px) calc(var(--u) * 10px); font-size: calc(var(--u) * 15px); box-shadow: inset 0 calc(var(--u) * 4px) 0 #000, 0 calc(var(--u) * 2px) 0 #ffffff70; }
+.st-hello .st-button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.st-home-room:not([data-kind="wide"]) .st-hello { justify-content: center; gap: calc(var(--u) * 4px); }
+.st-home-room:is([data-kind="small"], [data-short]) .st-hello h2 { font-size: calc(var(--u) * 24px); }
+.st-home-room:is([data-kind="small"], [data-short]) .st-hello p { font-size: calc(var(--u) * 14.5px); line-height: 1.2; }
 .st-door-name, .st-door-key, .st-rail button, .st-place-name, .st-drawer-name { font-family: var(--font-display); font-stretch: 100%; font-weight: 750; letter-spacing: 0; }
-.st-door-name { font-size: calc(var(--u) * 22px); font-weight: 800; line-height: calc(var(--u) * 28px); }
 .st-door-line { font-size: calc(var(--u) * 15px); font-weight: 650; line-height: calc(var(--u) * 20px); }
-.st-door-key { font-size: calc(var(--u) * 18px); }
+.st-door-key { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 1px); padding-bottom: calc(var(--u) * 6px); }
 .st-door-key > i { position: absolute; inset: 0; background-size: 100% 100%; image-rendering: pixelated; }
-.st-door-key > .st-cut { position: relative; top: calc(var(--u) * -3px); }
+.st-door-key > span { position: relative; line-height: 1.15; }
+.st-door-act { font-family: var(--font-body); font-size: calc(var(--u) * 15px); font-weight: 650; }
+.st-door-name { font-size: calc(var(--u) * 21px); font-weight: 800; }
+.st-home-room:is([data-kind="small"], [data-short]) .st-door-name { font-size: calc(var(--u) * 19px); }
 .st-door-key:hover > i { filter: brightness(1.07); }
 .st-door-key:active { overflow: hidden; }
-.st-door-key:active > :is(i, .st-cut) { transform: translateY(calc(var(--u) * 4px)); }
+.st-door-key:active > :is(i, span) { transform: translateY(calc(var(--u) * 4px)); }
 
 /* The names of the shelves, along the rail over them. The chosen one is a pocket cut deeper into the same wood. */
 .st-rail { display: flex; align-items: center; justify-content: space-between; pointer-events: auto; }

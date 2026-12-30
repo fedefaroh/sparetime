@@ -138,11 +138,11 @@ const ORDER = {
 
 /**
  * { program, line } for the last program opened (`lastId`) if it's among the `programs` shown, else the first with
- * something waiting, else null. `read` returns the saved text of a key.
+ * something waiting, else null. `line` is empty when there's nothing to say about it. `read` returns the saved text of a key.
  */
 export function whatIsWaiting(part, programs, read, lastId = null) {
   const last = programs.find((shown) => shown.id === lastId && shown.category !== "system");
-  if (last) return { program: last, line: (waiting[lastId]?.(read) || left[lastId]?.(read)) || "Ready when you are." };
+  if (last) return { program: last, line: (waiting[lastId]?.(read) || left[lastId]?.(read)) || "" };
   for (const id of ORDER[part]) {
     const program = programs.find((shown) => shown.id === id);
     const line = program && waiting[id](read);

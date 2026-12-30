@@ -11,34 +11,24 @@ export const ROW = 54; // a shelf and the space over it
 export const LIP = 13; // the shelf's front edge, where the names are
 export { HEAD };
 const SILL = 8;
-const PLINTH = 13;
-/** Where the words, the picture and the key go on the "Still up?" door, in drawn pixels. */
+/** Where the greeting, the line about what you left, and the key go on the cabinet's door, in drawn pixels. */
 function door(card, kind) {
   if (kind === "upright" || kind === "short") {
-    const inset = kind === "short" ? 10 : 11;
-    const greet = kind === "short" ? 0 : 12;
-    const key = { x: card.x + inset, y: card.y + card.h - inset - (kind === "short" ? 21 : 23), w: card.w - inset * 2, h: kind === "short" ? 22 : 24 };
-    const words = 26;
-    const room = key.y - (card.y + inset + greet) - words - (kind === "short" ? 8 : 12);
-    const w = Math.min(card.w - inset * 2, Math.floor((room * 4) / 3));
-    const look = { x: Math.round(card.x + (card.w - w) / 2), y: card.y + inset + greet, w, h: Math.round(w * 0.75) };
-    const free = key.y - look.y - look.h - words;
-    const name = { x: key.x, y: look.y + look.h + Math.max(5, Math.round(free * 0.55)), w: key.w, h: 14 };
-    return { look, key, greet: greet ? { x: key.x, y: card.y + inset - 3, w: key.w, h: 11 } : null, name, where: { x: key.x, y: name.y + 14, w: key.w, h: 10 } };
+    const inset = kind === "short" ? 11 : 13;
+    const tall = kind === "short" ? 32 : 36;
+    const key = { x: card.x + inset, y: card.y + card.h - inset - tall, w: card.w - inset * 2, h: tall };
+    const where = kind === "short" ? null : { x: key.x, y: key.y - 16, w: key.w, h: 11 };
+    const from = card.y + inset - (kind === "short" ? 1 : 0);
+    return { key, where, hello: { x: key.x, y: from, w: key.w, h: (where?.y ?? key.y) - (where ? 11 : 4) - from }, rule: where && { x: key.x, y: where.y - 7, w: key.w } };
   }
   const flat = kind === "flat";
-  const w = card.w < 170 ? 44 : 64;
-  const inset = flat ? 12 : 7;
-  const look = { x: card.x + inset, y: Math.round(card.y + (card.h - w * 0.75) / 2), w, h: Math.round(w * 0.75) };
-  const from = look.x + w + (flat ? 12 : 8);
-  const key = flat ? { x: card.x + card.w - 12 - 88, y: Math.round(card.y + card.h / 2 - 12), w: 88, h: 24 } : { x: from, y: card.y + card.h - 29, w: card.x + card.w - inset - from, h: 22 };
-  const words = (flat ? key.x - 8 : card.x + card.w - inset) - from;
-  const name = { x: from, y: flat ? Math.round(card.y + card.h / 2 - 13) : card.y + 6, w: words, h: 13 };
-  return { look, key, greet: null, name, where: { x: from, y: name.y + 13, w: words, h: 10 } };
+  const inset = flat ? 14 : 9;
+  const w = flat ? 104 : Math.min(76, Math.round(card.w * 0.41));
+  const key = { x: card.x + card.w - inset - w, y: card.y + (flat ? 13 : 10), w, h: card.h - (flat ? 26 : 20) };
+  return { key, where: null, rule: null, hello: { x: card.x + inset, y: card.y + (flat ? 9 : 7), w: key.x - card.x - inset - 8, h: card.h - (flat ? 18 : 14) } };
 }
 export const TABS = 26;
 const POST = 6; // the cabinet's posts, and the window's own sides that stand on them
-const BASE = 5; // the cabinet's bottom rail
 const EDGE = 8; // the cabinet's outer sides
 
 const DITHER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((n) => (n + 0.5) / 16);
@@ -48,21 +38,21 @@ const stepped = (x, y, value) => Math.max(13, Math.min(247, Math.floor(value / S
 
 /**
  * Where everything is, in drawn pixels. Three columns run from the wall down through the cabinet; a narrow space
- * has one. `foot` keeps the bottom rail even on a short phone, for when it has something to say.
+ * has one. The cabinet goes right down to the bottom of the screen, and stands on a foot of its own.
  */
-export function planOf(cssWidth, cssHeight, apps, foot = false) {
+export function planOf(cssWidth, cssHeight, apps) {
   const small = cssWidth < 700;
   const scale = cssWidth >= 1600 && cssHeight >= 1035 ? 3 : 2;
   const w = Math.ceil(cssWidth / scale);
   const wide = w >= 470;
   const asked = Math.ceil(cssHeight / scale);
-  const plinth = small && asked < 370 && !foot ? 0 : PLINTH; // a short phone needs the room
+  const base = small && asked < 370 ? 5 : 13; // the foot; a short phone needs the room
   const h = Math.max(wide ? 330 : small ? 362 : 352, asked);
-  const fixed = HEAD + SILL + plinth + BASE;
+  const fixed = HEAD + SILL + base;
   if (wide) {
     const rows = h - fixed - TABS - ROW * 3 >= 138 ? 3 : 2;
     const inner = TABS + rows * ROW;
-    const sill = h - plinth - BASE - inner - SILL;
+    const sill = h - base - inner - SILL;
     const side = Math.round(Math.max(rows === 3 ? 116 : 100, Math.min(140, w * (rows === 3 ? 0.18 : 0.156))));
     const middle = { x: EDGE + side + POST, w: w - 2 * (EDGE + side + POST) };
     const columns = Math.max(Math.floor(middle.w / 96), Math.min(Math.floor(middle.w / 61), Math.ceil(apps / rows)));
@@ -70,7 +60,7 @@ export function planOf(cssWidth, cssHeight, apps, foot = false) {
     const card = { x: EDGE + 1, y: top + 6, w: side - 6, h: inner - 6 };
     return {
       ...door(card, rows === 3 ? "upright" : "short"),
-      small, wide, scale, w, h, sill, rows, columns, inner: inner + BASE, top, plinth,
+      small, wide, scale, w, h, sill, rows, columns, inner: inner + base, top, base,
       window: { x: EDGE + side, y: HEAD + 9, w: w - 2 * (EDGE + side), h: sill - HEAD - 9 },
       left: { x: EDGE, w: side }, right: { x: w - EDGE - side, w: side },
       tabs: { x: middle.x + 3, y: top + 2, w: middle.w - 3, h: TABS - 3 },
@@ -94,7 +84,7 @@ export function planOf(cssWidth, cssHeight, apps, foot = false) {
   const card = { x: gutter + 1, y: top + 5, w: w - gutter * 2 - 2, h: cardTall };
   return {
     ...door(card, small ? "phone" : "flat"),
-    small, wide, scale, w, h, sill, rows, columns: small ? 3 : 5, inner: h - plinth - top, top, plinth,
+    small, wide, scale, w, h, sill, rows, columns: small ? 3 : 5, inner: h - top, top, base,
     window: small ? { x: gutter, y: HEAD + 7, w: w - beside - gutter, h: sill - HEAD - 7 } : { x: beside + EDGE, y: HEAD + 9, w: w - 2 * (beside + EDGE), h: sill - HEAD - 9 },
     left: { x: EDGE, w: beside }, right: small ? { x: w - beside, w: beside } : { x: w - beside - EDGE, w: beside },
     card,
@@ -282,7 +272,7 @@ export function createRoom(plan, part, { lamp: lampOn, date, drawing = null, not
   }
 
   // The cabinet: a rail along the top and the bottom, uprights between them, and everything else let into those.
-  const tall = h - plinth - top;
+  const tall = h - top;
   lay(p, 0, top, w, tall, hour.wood, 51, { strength: 0.9 });
   if (wide) {
     lay(p, 0, top, win.x, tall, hour.wood - 4, 57, { upright: true, knots: 1 }); lay(p, win.x + win.w, top, w - win.x - win.w, tall, hour.wood - 4, 58, { upright: true, knots: 1 });
@@ -294,18 +284,20 @@ export function createRoom(plan, part, { lamp: lampOn, date, drawing = null, not
   const tile = drawRows(shelf.w, plan.columns, part);
   for (let y = 0; y < shelf.h; y += 1) for (let x = 0; x < shelf.w; x += 1) p.set(shelf.x + x, shelf.y + y, tile.pixels[(y % tile.height) * shelf.w + x]);
 
-  // "Still up?": a door of the cabinet, with its picture behind an opening and one key to press.
+  // A door of the cabinet, with the greeting cut into its panel and one key to press.
   const edge = small ? 4 : 7;
   front(p, card, hour.wood + 10, 81, edge);
-  const look = { x: plan.look.x, y: plan.look.y, w: plan.look.w, h: plan.look.h };
-  tint(p, look.x - 3, look.y - 3, look.w + 6, 1, -60); tint(p, look.x - 3, look.y - 2, 1, look.h + 5, -46); // a sloped edge round the opening
-  tint(p, look.x - 2, look.y - 2, look.w + 4, 1, -84); tint(p, look.x - 2, look.y - 1, 1, look.h + 3, -66);
-  tint(p, look.x - 2, look.y + look.h + 1, look.w + 5, 1, 34); tint(p, look.x + look.w + 1, look.y - 1, 1, look.h + 3, 24); tint(p, look.x - 2, look.y + look.h + 2, look.w + 5, 1, 54); tint(p, look.x + look.w + 2, look.y - 2, 1, look.h + 4, 40);
-  p.rect(look.x - 1, look.y - 1, look.w + 2, look.h + 2, 13);
+  const { rule } = plan;
+  if (rule) { tint(p, rule.x, rule.y, rule.w, 1, -84); tint(p, rule.x, rule.y + 1, rule.w, 1, 44); }
   const { key } = plan;
   p.rect(key.x - 1, key.y - 1, key.w + 2, key.h + 2, 13); tint(p, key.x - 1, key.y + key.h + 1, key.w + 3, 1, 48); tint(p, key.x + key.w + 1, key.y, 1, key.h + 1, 30); // the slot the key sits in
   drawers.forEach((spot, i) => { front(p, spot, hour.wood + 10, 91 + i * 6, small || !wide ? 4 : 7); finger(p, spot, small ? 26 : wide ? 34 : 40); });
-  if (plinth) { p.rect(0, h - plinth, w, plinth, 26); p.rect(0, h - plinth, w, 2, 13); }
+  // What it all stands on: one long board, proud of the front, with a rounded top edge and its own shadow over the floor.
+  const rail = h - plan.base + (plan.base > 9 ? 3 : 1);
+  p.rect(0, rail - 1, w, 1, 13);
+  lay(p, 0, rail, w, h - rail, hour.wood + 6, 97, { knots: Math.max(1, Math.round(w / 260)), strength: 0.9 });
+  tint(p, 0, rail, w, 1, 50); tint(p, 0, rail + 1, w, 1, 22); tint(p, 0, h - 2, w, 1, -44); p.rect(0, h - 1, w, 1, 13);
+  if (plan.base > 9) for (const x of wide ? [win.x + 1, win.x + win.w - POST + 1, 4, w - 7] : [4, w - 7]) peg(p, x, rail + 4);
 
   const gray = (value) => (255 << 24) | (value << 16) | (value << 8) | value;
   const still = Uint32Array.from(p.pixels, gray);
