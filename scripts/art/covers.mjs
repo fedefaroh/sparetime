@@ -540,40 +540,6 @@ export const COVERS = {
     // the basket
     poly(p, [[60, 104], [96, 104], [92, 118], [64, 118]], 13); for (let y = 106; y < 117; y += 3) for (let x = 63; x < 93; x += 4) p.rect(x + (y % 2) * 2, y, 3, 2, 163); poly(p, [[62, 105], [68, 98], [80, 101], [90, 97], [94, 105]], 247); p.line(68, 99, 74, 104, 122); p.line(86, 99, 82, 104, 122); p.rect(59, 104, 38, 2, 13);
   },
-  "photo-booth"(p) {
-    // four flashes, after hours
-    p.wash(0, 0, W, H, (x, y) => 0.04 + (y / H) * 0.14); const r = seeded(37); for (let i = 0; i < 34; i++) p.set(r() * W, r() * 40, r() > 0.5 ? 247 : 122); mast(p, 143, 62, 36, 122, 5);
-    for (const [x, w, t] of [[0, 18, 42], [120, 16, 52], [134, 26, 60]]) { p.rect(x, t, w, 60, 30); for (let y = t + 4; y < 96; y += 7) for (let a = 3; a < w - 3; a += 5) p.rect(x + a, y, 2, 3, r() > 0.62 ? 247 : 13); }
-    p.wash(0, 100, W, 20, (x, y) => 0.2 + Math.max(0, 0.62 - Math.hypot((x - 60) * 0.5, y * 1.6) / 34)); p.rect(0, 100, W, 1, 13); for (let x = -20; x < W; x += 22) p.line(x + 10, 101, x, 119, 30);
-    // the booth
-    p.rect(17, 22, 100, 86, 13); p.wash(19, 24, 96, 82, (x) => 0.58 - (x > 86 ? 0.16 : 0)); p.rect(12, 8, 110, 16, 13); p.rect(14, 10, 106, 12, 247);
-    const L = { P: [30, 17, 30, 16, 16], H: [17, 17, 31, 17, 17], O: [14, 17, 17, 17, 14], T: [31, 4, 4, 4, 4], S: [15, 16, 14, 1, 30] }; [..."PHOTOS"].forEach((ch, i) => L[ch].forEach((row, j) => { for (let b = 0; b < 5; b++) if (row & (16 >> b)) p.rect(37 + i * 11 + b * 1.6, 12 + j * 1.7, 2, 2, 13); })); for (let x = 16; x < 119; x += 6) { p.set(x, 9, 247); p.set(x, 22, 247); }
-    // inside, behind the curtain
-    p.rect(23, 28, 52, 78, 13); p.wash(25, 30, 48, 76, (x, y) => 1 - y / 190); 
-    for (let a = 0; a < 48; a++) { const fold = Math.sin(a * 0.75), b0 = 86 + Math.round(fold * 1.4); if (a < 38) for (let y = 31; y < b0; y++) p.shade(25 + a + (y - 31) * 0.04, y, 0.26 + fold * 0.17 - (a > 35 ? 0.2 : 0)); } p.rect(23, 30, 52, 2, 204); for (let a = 2; a < 40; a += 5) p.rect(25 + a, 29, 2, 4, 13);
-    // two pairs of legs
-    p.rect(30, 95, 34, 3, 13); for (const [x, g] of [[35, 13], [42, 13], [52, 84], [59, 84]]) { p.rect(x, 86, 4, 17, g); } for (const [x, g] of [[33, 30], [40, 30]]) poly(p, [[x, 107], [x, 104], [x + 3, 101], [x + 7, 101], [x + 7, 107]], g); for (const x of [52, 59]) { p.rect(x, 101, 4, 2, 247); poly(p, [[x - 1, 107], [x - 1, 103], [x + 5, 103], [x + 8, 107]], 247); p.rect(x - 1, 106, 9, 1, 13); }
-    // the strip, just dropped
-    p.rect(82, 30, 18, 66, 13); p.rect(83, 31, 16, 64, 247); for (let i = 0; i < 4; i++) { const y = 33 + i * 15.5; p.rect(85, y, 12, 13, 13); p.wash(86, y + 1, 10, 11, 0.62); const h = [0, 1, -1, 0][i]; p.disc(89 + h, y + 5, 2, 247); p.disc(93 - h, y + 6 - (i === 2 ? 2 : 0), 2, i % 2 ? 247 : 204); p.rect(87 + h, y + 2, 4, 2, 13); p.rect(91 - h, y + 4 - (i === 2 ? 2 : 0), 1, 3, 30); p.rect(87, y + 8, 4, 4, 30); p.rect(91, y + 9, 5, 3, 84); }
-    p.rect(104, 34, 9, 9, 13); p.disc(108, 38, 3, 163); p.set(107, 37, 247); p.rect(104, 48, 9, 2, 13); p.rect(104, 54, 9, 14, 13); for (let y = 56; y < 67; y += 3) p.rect(106, y, 5, 1, 204); p.rect(17, 106, 100, 3, 13);
-  },
-  camera(p) {
-    // on the hill at golden hour, with the mast in the frame
-    const r = seeded(41), sky = (q, w, h, sx, sy, k) => { q.wash(0, 0, w, h, (x, y) => 0.42 + (y / h) * 0.34 + Math.max(0, 0.34 - Math.hypot(x - sx, y - sy) / (90 * k))); q.disc(sx, sy, Math.round(11 * k), 247); };
-    sky(p, W, H, 132, 46, 1); for (const [y, a, b] of [[20, 96, 150], [25, 114, 158], [14, 4, 38], [33, 92, 118]]) for (let x = a; x < b; x++) if (Math.sin(x * 0.3 + y) > -0.8) p.rect(x, y, 1, 2, 232);
-    land(p, (x) => 64 + Math.sin(x * 0.05 + 2.4) * 6, 0.5, 0.08); mast(p, 112, 62, 26, 30); land(p, (x) => 80 + Math.sin(x * 0.05 + 4) * 5, 0.32, 0); for (let i = 0; i < 16; i++) { const x = r() * W; tree(p, x | 0, (82 + Math.sin(x * 0.05 + 4) * 5) | 0, 5 + r() * 8, 13); } land(p, (x) => 104 + Math.sin(x * 0.04) * 3, 0.1, 0); for (let i = 0; i < 90; i++) { const x = r() * W; p.line(x, 108 + r() * 10, x + r() * 4 - 2, 101 + r() * 8, r() > 0.7 ? 84 : 13); }
-    // the tripod
-    for (const [x1, x2] of [[48, 24], [60, 60], [70, 94]]) { limb(p, x1, 82, x2, 119, 2, 1.4, 13); p.line(x1 - 1, 82, x2 - 1, 119, 122); } p.rect(44, 77, 31, 6, 13); p.rect(45, 78, 29, 1, 163);
-    // the camera, from behind
-    p.rect(13, 20, 90, 58, 13); p.wash(15, 22, 86, 54, (x, y) => (y < 9 || y > 48 ? 0.72 - y / 300 : 0.16 + ((x * 3 + y * 5) % 7 === 0 ? 0.12 : 0))); p.rect(15, 31, 86, 1, 13); p.rect(15, 70, 86, 1, 13); p.rect(15, 22, 86, 1, 247);
-    p.rect(42, 11, 32, 10, 13); p.rect(44, 13, 28, 8, 163); p.rect(50, 14, 16, 6, 13); p.rect(52, 15, 12, 4, 232); p.rect(20, 14, 16, 7, 13); p.rect(21, 15, 14, 5, 204); for (let x = 22; x < 35; x += 2) p.rect(x, 15, 1, 5, 84); p.rect(82, 15, 10, 6, 13); p.rect(83, 16, 8, 3, 247); p.rect(77, 17, 4, 4, 13);
-    // what it sees
-    const v = new PixelBuffer(56, 34); sky(v, 56, 34, 41, 14, 0.62); for (let x = 0; x < 56; x++) { for (let y = (22 + Math.sin(x * 0.12 + 1) * 2) | 0; y < 34; y++) v.shade(x, y, 0.52); } mast(v, 18, 24, 19, 13, 4); for (let x = 0; x < 56; x++) for (let y = (28 + Math.sin(x * 0.1 + 3) * 2) | 0; y < 34; y++) v.shade(x, y, 0.14);
-    p.rect(20, 33, 60, 37, 13); for (let y = 0; y < 34; y++) for (let x = 0; x < 56; x++) p.set(22 + x, 35 + y, v.pixels[y * 56 + x]); for (const [x, y, a, b] of [[24, 37, 1, 1], [75, 37, -1, 1], [24, 66, 1, -1], [75, 66, -1, -1]]) { p.line(x, y, x + a * 6, y, 247); p.line(x, y, x, y + b * 5, 247); } p.rect(34, 45, 12, 1, 247); p.rect(34, 58, 12, 1, 247); p.rect(34, 45, 1, 14, 247); p.rect(45, 45, 1, 14, 247);
-    for (const [x, y, q] of [[91, 40, 5], [91, 54, 3], [91, 64, 3]]) { p.disc(x, y, q, 13); p.disc(x, y, q - 1, 163); if (q > 4) { p.disc(x, y, 1, 13); p.set(x - 2, y, 13); p.set(x + 2, y, 13); } } p.disc(97, 27, 1, 247);
-    // the strap
-    for (let t = 0; t < 1; t += 0.006) { const x = 13 - Math.sin(t * 3.14) * 9, y = 26 + t * 58; p.rect(x, y, 3, 2, 30); if ((t * 60 | 0) % 3 === 0) p.set(x + 1, y, 204); }
-  },
   calendar(p) {
     // one hill, one tree, one year
     const r = seeded(52), ground = (x) => 82 + Math.sin(x * 0.04 + 0.4) * 5;

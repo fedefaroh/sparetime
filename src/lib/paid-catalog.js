@@ -21,13 +21,6 @@ export const PAID_PROGRAMS = [
     blurb: "Guide a moth from light to light.",
   },
   {
-    id: "photo-booth",
-    name: "Photo Booth",
-    priceCents: 50,
-    icon: "/icons/photo-booth.svg",
-    blurb: "Take four timed shots and save a monochrome strip.",
-  },
-  {
     id: "pattern-maker",
     name: "Pattern Maker",
     priceCents: 25,

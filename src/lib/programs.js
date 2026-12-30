@@ -7,7 +7,6 @@ import { PAID_PROGRAMS } from "./paid-catalog.js";
 // and availability. The reserved positions keep this order as the grid reflows.
 export const RESERVED_PROGRAMS = [
   { id: "notes", name: "Notes", icon: "/icons/notes.svg" },
-  { id: "camera", name: "Camera", icon: "/icons/camera.svg" },
   { id: "internet", name: "Internet", icon: "/icons/internet.svg" },
   { id: "calculator", name: "Calculator", icon: "/icons/calculator.svg" },
   { id: "clock", name: "Clock", icon: "/icons/clock.svg" },
@@ -33,7 +32,7 @@ export const SETTINGS_PROGRAM = {
 
 // Shown on the desktop only with development test access.
 // Names and icons come from the paid catalog so the two can never drift.
-const TEST_ACCESS_IDS = ["mothlight", "photo-booth", "pattern-maker"];
+const TEST_ACCESS_IDS = ["mothlight", "pattern-maker"];
 export const TEST_ACCESS_PROGRAMS = TEST_ACCESS_IDS.map((id) => {
   const { name, icon } = PAID_PROGRAMS.find((program) => program.id === id);
   return { id, name, icon };

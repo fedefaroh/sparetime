@@ -10,7 +10,6 @@ const HangmanProgram = lazyProgram(() => import("@/components/sparetime/programs
 const DiceProgram = lazyProgram(() => import("@/components/sparetime/programs/DiceProgram"));
 const ExchangeProgram = lazyProgram(() => import("@/components/sparetime/programs/ExchangeProgram"));
 const CalendarProgram = lazyProgram(() => import("@/components/sparetime/programs/CalendarProgram"));
-const CameraProgram = lazyProgram(() => import("@/components/sparetime/programs/CameraProgram"));
 const CardsProgram = lazyProgram(() => import("@/components/sparetime/programs/CardsProgram"));
 const ChessProgram = lazyProgram(() => import("@/components/sparetime/programs/ChessProgram"));
 const ClockProgram = lazyProgram(() => import("@/components/sparetime/programs/ClockProgram"));
@@ -27,7 +26,6 @@ const MusicBoxProgram = lazyProgram(() => import("@/components/sparetime/program
 const MoreProgramsProgram = lazyProgram(() => import("@/components/sparetime/programs/MoreProgramsProgram"));
 const MothlightProgram = lazyProgram(() => import("@/components/sparetime/programs/MothlightProgram"));
 const PatternMakerProgram = lazyProgram(() => import("@/components/sparetime/programs/PatternMakerProgram"));
-const PhotoBoothProgram = lazyProgram(() => import("@/components/sparetime/programs/PhotoBoothProgram"));
 const NotesProgram = lazyProgram(() => import("@/components/sparetime/programs/NotesProgram"));
 const PixelDrawProgram = lazyProgram(() => import("@/components/sparetime/programs/PixelDrawProgram"));
 const RoundhouseProgram = lazyProgram(() => import("@/components/sparetime/programs/RoundhouseProgram"));
@@ -44,7 +42,6 @@ export const PROGRAM_COMPONENTS = {
   bulletin: BulletinProgram,
   calculator: CalculatorProgram,
   calendar: CalendarProgram,
-  camera: CameraProgram,
   clock: ClockProgram,
   falcon: FalconProgram,
   hangman: HangmanProgram,
@@ -66,7 +63,6 @@ export const PROGRAM_COMPONENTS = {
   mothlight: MothlightProgram,
   notes: NotesProgram,
   "pattern-maker": PatternMakerProgram,
-  "photo-booth": PhotoBoothProgram,
   "pixel-draw": PixelDrawProgram,
   radio: RadioProgram,
   roundhouse: RoundhouseProgram,

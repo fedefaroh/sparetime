@@ -40,7 +40,7 @@ function sourceFiles(dir) {
   return out.map((full) => ({ full, text: readFileSync(full, "utf8") }));
 }
 
-const ALL_PAID = new Set(["signal-room", "mothlight", "photo-booth", "pattern-maker"]);
+const ALL_PAID = new Set(["signal-room", "mothlight", "pattern-maker"]);
 const ids = (list) => list.map((p) => p.id);
 
 // ---------- Palette and appearance ----------
@@ -120,7 +120,7 @@ test("1F library: order, access filtering and identifiers are unchanged", () => 
   assert.deepEqual(ids(orderPrograms(libraryPrograms(), custom)).slice(0, 3), ["settings", "radio", "notes"]);
   const guest = ids(orderPrograms(libraryPrograms(), ["mothlight", "notes"]));
   assert.ok(!guest.includes("mothlight"), "order never reveals a program");
-  assert.equal(ids(libraryPrograms({ owned: ALL_PAID, testAccess: true })).length, 15);
+  assert.equal(ids(libraryPrograms({ owned: ALL_PAID, testAccess: true })).length, 13);
   assert.equal(PROGRAM_ORDER_KEY, "sparetime.program-order");
 });
 
@@ -175,18 +175,13 @@ test("1F workspace: Home, Pocket, Page and Stage classifications are preserved",
   assert.equal(layoutFor(null), "home");
   const counts = PROGRAM_META.reduce((acc, meta) => ({ ...acc, [meta.layout]: (acc[meta.layout] ?? 0) + 1 }), {});
   assert.ok(counts.pocket && counts.page && counts.stage);
-  for (const [id, layout] of [["tic-tac-toe", "pocket"], ["calculator", "room"], ["notes", "room"], ["radio", "room"], ["calendar", "room"], ["clock", "room"], ["camera", "stage"], ["photo-booth", "stage"], ["video", "stage"], ["settings", "room"], ["more-programs", "room"]]) {
+  for (const [id, layout] of [["tic-tac-toe", "pocket"], ["calculator", "room"], ["notes", "room"], ["radio", "room"], ["calendar", "room"], ["clock", "room"], ["video", "stage"], ["settings", "room"], ["more-programs", "room"]]) {
     assert.equal(layoutFor(id), layout, id);
   }
   for (const layout of ["pocket", "page", "stage", "room"]) assert.match(css, new RegExp(`\\.st-machine(:is\\(.*)?\\[data-layout="${layout}"\\]`));
 });
 
-test("1F content: drawings, patterns, photos and strips keep their own colors", () => {
-  assert.match(read("src/lib/photo-strip.js"), /ctx\.fillStyle = "#ffffff";/);
-  assert.match(read("src/lib/photo-strip.js"), /ctx\.strokeStyle = "#000000";/);
-  // Camera writes black or white straight into the pixels.
-  assert.match(read("src/lib/camera-image.js"), /\? 255 : 0;\s*data\[i\] = value;/);
-  assert.ok(!/var\(--st/.test(read("src/lib/camera-image.js")));
+test("1F content: drawings and patterns keep their own colors", () => {
   for (const file of ["pixeldraw/PixelCanvas.jsx", "pattern/TileEditor.jsx", "pattern/PatternPreview.jsx"]) {
     assert.match(read(`src/components/sparetime/${file}`), /bg-white/, `${file} canvas stays white`);
   }

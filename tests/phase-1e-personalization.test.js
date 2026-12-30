@@ -23,10 +23,10 @@ import { libraryPrograms } from "../src/lib/machine.js";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const ids = (list) => list.map((program) => program.id);
-const ALL_PAID = new Set(["signal-room", "mothlight", "photo-booth", "pattern-maker"]);
+const ALL_PAID = new Set(["signal-room", "mothlight", "pattern-maker"]);
 const APPROVED = [
   "notes", "calendar", "clock", "calculator", "internet", "exchange",
-  "camera", "pixel-draw", "photo-booth", "pattern-maker", "music-box",
+  "pixel-draw", "pattern-maker", "music-box",
     "tic-tac-toe", "mothlight", "falcon", "hangman", "dice", "cards", "lamplight", "night-post", "windowsill", "night-drive", "high-street", "blackout", "plot", "sports-ground", "chess", "roundhouse", "signal-room",
     "radio", "video", "bulletin", "more-programs", "settings",
 ];
@@ -108,7 +108,7 @@ test("1E appearance: one light and one dark palette block, categories kept as me
 
 test("1E appearance: game artwork and drawings never follow the appearance", () => {
   assert.ok(!/getComputedStyle/.test(read("src/lib/mothlight-draw.js")));
-  for (const file of ["src/lib/pixel-draw-math.js", "src/lib/pattern-math.js", "src/lib/photo-strip.js", "src/lib/camera-image.js"]) {
+  for (const file of ["src/lib/pixel-draw-math.js", "src/lib/pattern-math.js"]) {
     assert.ok(!/appearance|getComputedStyle/.test(read(file)), file);
   }
 });
@@ -137,7 +137,7 @@ test("1E order: a custom order arranges visible programs; missing ones follow in
 test("1E order: access decides visibility; order can never reveal a program", () => {
   const order = ["mothlight", "signal-room", "notes"];
   const guest = ids(orderPrograms(libraryPrograms(), order));
-  assert.equal(guest.length, 11);
+  assert.equal(guest.length, 10);
   assert.ok(!guest.includes("mothlight") && !guest.includes("signal-room"));
   assert.equal(guest[0], "notes");
 });

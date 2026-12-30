@@ -148,12 +148,6 @@ export const INSIDES = {
     for (let i = 0; i < 9; i += 1) p.set(31 - i * 3, 46 + Math.sin(i * 0.8) * 5 + i, SOFT);
     p.rect(0, 74, W, 10, INK); for (let x = 3; x < W; x += 7) p.rect(x, 71 - (x % 3), 1, 4 + (x % 3), INK);
   },
-  "photo-booth"(p) {
-    p.wash(0, 0, W, H, 0.97); p.rect(6, 6, 72, 62, INK); p.wash(8, 8, 68, 58, (x) => 0.46 + Math.sin(x * 0.7) * 0.14);
-    const face = (cx, cy, k) => { poly(p, [[cx - 14 * k, cy + 26 * k], [cx - 9 * k, cy + 13 * k], [cx + 9 * k, cy + 13 * k], [cx + 14 * k, cy + 26 * k]], INK); p.disc(cx, cy, Math.round(11 * k), INK); p.disc(cx, cy + Math.round(k), Math.max(1, Math.round(9 * k)), PAPER); if (k > 0.8) { p.rect(cx - 5, cy - 1, 2, 3, INK); p.rect(cx + 4, cy - 1, 2, 3, INK); for (let x = -4; x <= 4; x += 1) p.set(cx + x, cy + 7 - Math.abs(x) / 2, INK); } };
-    face(42, 36, 1); p.rect(6, 66, 72, 2, INK); p.wash(6, 68, 72, 16, 0.97); p.disc(42, 75, 5, INK); p.disc(42, 75, 3, PAPER);
-    box(p, 88, 5, 25, 74); for (let i = 0; i < 4; i += 1) { p.wash(91, 8 + i * 17, 19, 15, 0.55); p.disc(100, 14 + i * 17, 3, PAPER); p.rect(95, 19 + i * 17, 11, 4, INK); }
-  },
   "pattern-maker"(p) {
     p.wash(0, 0, W, H, 0.97); const tile = ["..#..#..", ".######.", "##.##.##", ".######.", ".######.", "##.##.##", ".######.", "..#..#.."];
     p.rect(6, 10, 49, 49, SOFT); for (let y = 0; y < 8; y += 1) for (let x = 0; x < 8; x += 1) p.rect(7 + x * 6, 11 + y * 6, 5, 5, tile[y][x] === "#" ? INK : PAPER);
@@ -227,11 +221,6 @@ export const INSIDES = {
   },
   video(p) {
     p.wash(0, 0, W, H, 0.97); for (let i = 0; i < 4; i += 1) { const x = 6 + (i % 2) * 57, y = 5 + (i >> 1) * 40; p.wash(x, y, 53, 28, (a, b) => 0.3 + b / 120); for (let a = 0; a < 53; a += 1) { const t = Math.round(20 + Math.sin(a * 0.12 + i * 2) * 4); p.rect(x + a, y + t, 1, 28 - t, DIM); } p.disc(x + 26, y + 13, 7, PAPER); play(p, x + 24, y + 9, 8, INK); p.rect(x, y + 31, 30 - i * 3, 1, INK); }
-  },
-  camera(p) {
-    p.wash(0, 0, W, 66, (x, y) => 0.6 + y / 200); p.disc(84, 22, 8, PAPER); for (const [base, size, gray, turn] of [[40, 5, SOFT, 0], [50, 4, DIM, 2]]) for (let x = 0; x < W; x += 1) { const t = Math.round(base + Math.sin(x * 0.07 + turn) * size); p.rect(x, t, 1, 66 - t, gray); } mast(p, 34, 44, 26, INK);
-    for (const [x, y, a, b] of [[10, 8, 1, 1], [111, 8, -1, 1], [10, 57, 1, -1], [111, 57, -1, -1]]) { p.rect(Math.min(x, x + a * 9), y, 10, 1, PAPER); p.rect(x, Math.min(y, y + b * 9), 1, 10, PAPER); }
-    p.rect(0, 66, W, 18, INK); p.disc(61, 75, 6, PAPER); ring(p, 61, 75, 4, INK); p.wash(8, 69, 16, 12, 0.6); p.rect(8, 76, 16, 5, DIM); p.rect(98, 74, 14, 2, SOFT);
   },
   notes(p) {
     // The desk, and two journals on it.

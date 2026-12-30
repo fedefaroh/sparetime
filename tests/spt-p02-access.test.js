@@ -21,18 +21,18 @@ const previewer = { status: "ready", role: "user", owned: [], preview: true };
 const admin = { status: "ready", role: "admin", owned: [], preview: false };
 const decide = (programId, operation, account) => decideAccess({ programId, operation, account, isKnownProgram: known }).outcome;
 
-test("all 34 registered programs have exactly one classification; paid ids match the paid catalog", () => {
-  assert.equal(registryIds.length, 34);
+test("all 32 registered programs have exactly one classification; paid ids match the paid catalog", () => {
+  assert.equal(registryIds.length, 32);
   for (const id of registryIds) assert.ok(Object.values(PROGRAM_CLASS).includes(classifyProgram(id, known)), id);
   for (const id of Object.keys(PROGRAM_CLASSES)) assert.ok(known(id), `${id} not registered`);
   const paid = Object.keys(PROGRAM_CLASSES).filter((id) => [PROGRAM_CLASS.RESTRICTED, PROGRAM_CLASS.PREVIEW].includes(PROGRAM_CLASSES[id]));
   assert.deepEqual([...paid].sort(), [...PAID_IDS].sort());
 });
 test("guests open free programs and Signal Room's free part, never restricted or full content", () => {
-  for (const id of ["notes", "camera", "internet", "more-programs", "settings"]) assert.equal(decide(id, "launch", guest), OUTCOME.ALLOWED);
+  for (const id of ["notes", "pixel-draw", "internet", "more-programs", "settings"]) assert.equal(decide(id, "launch", guest), OUTCOME.ALLOWED);
   assert.equal(decide("signal-room", "launch", guest), OUTCOME.PREVIEW);
   assert.equal(decide("signal-room", "full", guest), OUTCOME.AUTH_REQUIRED);
-  for (const id of ["mothlight", "photo-booth", "pattern-maker"]) assert.equal(decide(id, "launch", guest), OUTCOME.AUTH_REQUIRED);
+  for (const id of ["mothlight", "pattern-maker"]) assert.equal(decide(id, "launch", guest), OUTCOME.AUTH_REQUIRED);
   assert.equal(decide("mothlight", "list", guest), OUTCOME.ALLOWED);
 });
 test("a Pocket account is registered but gains no paid program", () => {
@@ -44,7 +44,7 @@ test("a Pocket account is registered but gains no paid program", () => {
 });
 test("owner versus non-owner: ownership is per program", () => {
   assert.equal(decide("mothlight", "full", owner), OUTCOME.ALLOWED);
-  assert.equal(decide("photo-booth", "full", owner), OUTCOME.ENTITLEMENT_REQUIRED);
+  assert.equal(decide("pattern-maker", "full", owner), OUTCOME.ENTITLEMENT_REQUIRED);
   assert.equal(decide("mothlight", "full", { ...owner, owned: new Set(["mothlight"]) }), OUTCOME.ALLOWED);
 });
 test("the preview free part never implies full access; the private preview record does", () => {

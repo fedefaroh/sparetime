@@ -78,10 +78,6 @@ export const APP_GUIDES = {
     steps: ["Switch on the receiver and find the signal.", "Clear the tape, then work out where it came from and when.", "File your report. Ask for a hint whenever you’re stuck."],
     goesWith: { internet: "Alder Street has a site of its own, and it kept the letters.", radio: "Hear what the valley’s stations sound like now." },
   },
-  "photo-booth": {
-    steps: ["Press Enable camera, and allow it if your browser asks.", "Press Start strip and hold a pose for each of the four photos.", "Press Save strip to keep it."],
-    goesWith: { camera: "One photo at a time, with a self-timer.", "pixel-draw": "Draw yourself instead." },
-  },
   "pattern-maker": {
     steps: ["Draw on the tile, one square at a time.", "Choose Repeat, Mirror or Rotate, and watch the pattern change.", "Press Export PNG to keep a copy."],
     goesWith: { "pixel-draw": "The same idea, with room for a whole picture.", radio: "Something quiet to make things to." },
@@ -105,10 +101,6 @@ export const APP_GUIDES = {
   internet: {
     steps: ["Start at the directory and choose a place.", "Follow the links, or type an address or a word to look for.", "Keep the pages you want to find again."],
     goesWith: { "signal-room": "The story behind Alder Street’s missing noon.", radio: "Leave a station on while you wander." },
-  },
-  camera: {
-    steps: ["Press Enable camera, and allow it if your browser asks.", "Choose a self-timer if you want one, then press Take photo.", "Press Save photo to keep it, or Retake."],
-    goesWith: { "photo-booth": "Four photos in one strip.", "pixel-draw": "Make a picture without a camera." },
   },
   "pixel-draw": {
     steps: ["Choose Pencil or Eraser.", "Draw on the grid. Undo takes back a mistake.", "Press Export PNG to keep a copy."],

@@ -7,7 +7,7 @@ export const WINDOW_PROFILES = {
   Notes: workspace, Internet: workspace, Calendar: workspace, "Pixel Draw": workspace,
   "App Store": workspace, "Signal Room": workspace, "Pattern Maker": workspace,
   Calculator: { ...compact, minHeight: 340 }, Clock: compact, Radio: compact, Settings: compact,
-  Camera: media, Video: media, "Photo Booth": media,
+  Video: media,
   "Tic-Tac-Toe": game, Mothlight: game, "Window Test": workspace, Sparetime: compact,
 };
 export const windowProfile = (title) => WINDOW_PROFILES[title] ?? workspace;

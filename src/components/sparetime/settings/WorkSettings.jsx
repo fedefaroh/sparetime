@@ -111,7 +111,7 @@ export default function WorkSettings({ onOpen }) {
         ) : null}
         {saves ? (
           <p className="st-fine">
-            Photos from Camera aren’t kept here, so download the ones you want. Clearing this browser’s data clears your work too, so keep a backup of anything you would miss.
+            Clearing this browser’s data clears your work too, so keep a backup of anything you would miss.
           </p>
         ) : null}
       </section>
