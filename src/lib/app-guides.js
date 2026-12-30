@@ -3,7 +3,7 @@
 // A reason in goesWith is written for the page it sits on: why open that one as well.
 export const APP_GUIDES = {
   falcon: {
-    steps: ["Tap, click or press Space to flap.", "Slip through each gap. They narrow as your score climbs.", "Press Pause whenever you like."],
+    steps: ["Press Fly to let it go. Then tap, click or press Space to beat its wings.", "Slip through each gap. They get narrower as you go.", "Press Stop whenever you like."],
     goesWith: { mothlight: "A slower flight, after dark.", dice: "Another one that takes a few minutes." },
   },
   hangman: {
