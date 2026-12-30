@@ -355,6 +355,7 @@ const ENTRIES = [
     category: "play",
     blurb: "Noughts and crosses, with the score kept.",
     details: [
+      "You’re at the bus shelter in the rain, and the game is drawn with a finger on the misted window. Wipe it clear and the valley is behind it.",
       "Play the computer at Easy, Medium or Hard, or a friend on the same screen. Hard never loses, so a draw is a good result.",
       "Your round is saved, with a separate score for each opponent.",
     ],

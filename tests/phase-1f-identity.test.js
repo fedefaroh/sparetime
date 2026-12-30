@@ -174,8 +174,8 @@ test("1F header and status: home through the existing close action; Radio stays 
 test("1F workspace: Home, Pocket, Page and Stage classifications are preserved", () => {
   assert.equal(layoutFor(null), "home");
   const counts = PROGRAM_META.reduce((acc, meta) => ({ ...acc, [meta.layout]: (acc[meta.layout] ?? 0) + 1 }), {});
-  assert.ok(counts.pocket && counts.page && counts.stage);
-  for (const [id, layout] of [["tic-tac-toe", "pocket"], ["calculator", "room"], ["notes", "room"], ["radio", "room"], ["calendar", "room"], ["clock", "room"], ["video", "stage"], ["settings", "room"], ["more-programs", "room"]]) {
+  assert.ok(counts.room && counts.page && counts.stage);
+  for (const [id, layout] of [["tic-tac-toe", "room"], ["calculator", "room"], ["notes", "room"], ["radio", "room"], ["calendar", "room"], ["clock", "room"], ["video", "stage"], ["settings", "room"], ["more-programs", "room"]]) {
     assert.equal(layoutFor(id), layout, id);
   }
   for (const layout of ["pocket", "page", "stage", "room"]) assert.match(css, new RegExp(`\\.st-machine(:is\\(.*)?\\[data-layout="${layout}"\\]`));

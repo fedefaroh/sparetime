@@ -227,7 +227,17 @@ export const INSIDES = {
     for (let t = 0; t < 11; t += 1) p.rect(67 + t, 66 - t, 3, 3, t < 3 ? INK : DIM); box(p, 106, 59, 11, 10, INK); box(p, 108, 56, 7, 4, PALE); p.rect(109, 63, 5, 3, PAPER); for (const x of [68, 106]) p.rect(x, 77, 11, 2, INK);
   },
   "tic-tac-toe"(p) {
-    p.wash(0, 0, W, H, 0.97); "XOXXOOOXX".split("").forEach((mark, i) => { const x = 27 + (i % 3) * 24, y = 7 + ((i / 3) | 0) * 24; box(p, x, y, 21, 21, PAPER, SOFT); if (mark === "O") ring(p, x + 10, y + 10, 6, INK, 2); else for (let t = 0; t < 12; t += 1) { p.rect(x + 4 + t, y + 4 + t, 2, 2, INK); p.rect(x + 15 - t, y + 4 + t, 2, 2, INK); } });
+    // The bus shelter: a round on the misted window, the valley where a sleeve has been, the panes to choose from, and the stop.
+    p.rect(0, 0, W, H, SOFT); for (let x = 9; x < W; x += 17) p.rect(x, 0, 1, H, MID);
+    box(p, 1, 1, 82, 73, 232); p.rect(3, 3, 78, 69, INK); p.rect(4, 4, 76, 67, PALE);
+    for (let y = 48; y < 71; y += 1) for (let x = 4; x < 80; x += 1) if (x > 66 + Math.round(Math.sin(y * 0.6) * 3)) p.set(x, y, y > 63 + Math.sin(x * 0.2) * 2 ? 30 : DIM);
+    mast(p, 75, 63, 12, INK); for (const [x, y] of [[71, 51], [78, 54], [73, 58]]) p.rect(x, y, 1, 3, PALE);
+    for (const n of [0, 1]) { p.rect(27 + n * 19, 8, 2, 58, DIM); p.rect(10, 26 + n * 19, 55, 2, DIM); }
+    "XO..XO..X".split("").forEach((mark, i) => { const x = 11 + (i % 3) * 19, y = 10 + ((i / 3) | 0) * 19; if (mark === "O") ring(p, x + 7, y + 7, 5, DIM, 2); else if (mark === "X") for (let t = 0; t < 11; t += 1) { p.rect(x + 2 + t, y + 2 + t, 2, 2, DIM); p.rect(x + 12 - t, y + 2 + t, 2, 2, DIM); } });
+    for (let t = 0; t < 51; t += 1) p.rect(12 + t, 11 + t, 3, 2, 52);
+    box(p, 86, 2, 34, 41, 232); for (let i = 0; i < 4; i += 1) { const x = 88 + (i % 2) * 16, y = 5 + (i >> 1) * 19, on = i === 1, ink = on ? INK : DIM; box(p, x, y, 14, 12, on ? PAPER : SOFT); p.rect(x + 3, y + 14, 8, 1, INK); if (i === 0) { ring(p, x + 5, y + 6, 2, ink, 1); p.rect(x + 3, y + 9, 8, 1, ink); p.rect(x + 10, y + 5, 1, 4, ink); } else if (i === 3) for (const a of [4, 9]) ring(p, x + a, y + 6, 2, ink, 1); else { ring(p, x + 7, y + 6, 3, ink, 1); p.rect(x + 4, y + 2, 1, 3, ink); p.rect(x + 10, y + 2, 1, 3, ink); p.set(x + 6, y + 6, ink); p.set(x + 8, y + 6, ink); } }
+    p.disc(103, 58, 10, INK); p.disc(103, 58, 8, PAPER); text(p, 100, 53, "4", INK, 2);
+    p.rect(0, 74, W, 10, 232); p.rect(0, 74, W, 1, INK); p.rect(5, 78, 22, 3, INK); box(p, 53, 76, 28, 7, PAPER); p.rect(59, 79, 16, 1, INK);
   },
   radio(p) {
     // The set on its ledge, with a station's hill and mast outside.

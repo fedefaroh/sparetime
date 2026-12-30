@@ -57,6 +57,7 @@ const APPS = {
   "tic-tac-toe": {
     saves: "Your round and your scores",
     releases: [
+      release("2.0", "2026-12-30", "The game is drawn with a finger on a misted window, at the bus shelter in the rain.", "Drag anywhere on the glass to draw, and wipe it clear to start again.", "Choose who you play from four small panes. Your scores and your round are as you left them."),
       release("1.3", "2026-12-26", "Pencil on paper: a sound for each mark."),
       release("1.2", "2026-12-25", "Play against the computer at Easy, Medium or Hard.", "Your round and scores are saved.", "Players take turns going first."),
       release("1.1", "2026-12-22", LOOK),

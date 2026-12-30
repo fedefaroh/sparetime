@@ -3356,6 +3356,27 @@ p + .st-sport-sides { margin-top: 10px; }
 
 /* Clock: Vera's bench. Words are cut into its wood, or written on the paper laid over the shelves. */
 .st-vera { position: absolute; inset: 0; }
+.st-pane { position: absolute; touch-action: none; user-select: none; }
+.st-pane canvas { display: block; max-width: none; image-rendering: pixelated; }
+.st-pane button { position: absolute; background: transparent; touch-action: none; }
+.st-pane button:focus-visible { outline: 3px solid #0d0d0d; outline-offset: -5px; box-shadow: inset 0 0 0 2px #f7f7f7, inset 0 0 0 8px #f7f7f7; }
+.st-shelter-says { display: flex; align-items: center; overflow: hidden; font-family: var(--font-display); font-size: calc(var(--u) * 24px); font-weight: 800; white-space: nowrap; }
+.st-shelter:not([data-shape="wide"]) .st-shelter-says { font-size: calc(var(--u) * 21px); }
+.st-own-room .st-shelter > .st-bench-keys .st-button:disabled { opacity: 1; color: #0f0f0f8c; }
+.st-shelter > .st-bench-keys .st-button[data-ready] { background: #1b1b1b; color: #f7f7f7; }
+.st-waiting { display: flex; align-items: flex-end; font-family: var(--font-display); font-size: calc(var(--u) * 17px); font-weight: 750; }
+.st-shelter:not([data-shape="wide"]) .st-waiting { font-size: calc(var(--u) * 15px); }
+.st-waiting > span { position: relative; display: flex; width: 100%; align-items: center; justify-content: center; white-space: nowrap; }
+.st-waiting > span .st-cut { position: relative; }
+.st-waiting[aria-pressed="true"] > span::before { content: ""; position: absolute; inset: calc(var(--u) * 6px) calc(var(--u) * 5px); background: #0a0a0ac8; box-shadow: inset 0 calc(var(--u) * 4px) 0 #000, 0 calc(var(--u) * 2px) 0 #ffffff60; }
+.st-waiting[aria-pressed="true"] .st-cut { color: #f4f4f4; filter: none; }
+.st-waiting:not([aria-pressed="true"]):hover .st-cut { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.st-shelter-score { display: grid; grid-template-columns: repeat(3, 1fr); color: #f1f1f1; }
+.st-shelter-score > div { display: flex; min-width: 0; align-items: center; justify-content: center; flex-direction: column; line-height: 1.15; }
+.st-shelter[data-shape="narrow"] .st-shelter-score > div { flex-direction: row; gap: 6px; }
+.st-shelter-score dt { font-size: max(13px, calc(var(--u) * 13px)); font-weight: 600; }
+.st-shelter-score dd { font-family: var(--font-display); font-size: calc(var(--u) * 20px); font-weight: 800; font-variant-numeric: tabular-nums; }
+.st-shelter-ask { display: flex; align-items: center; justify-content: center; color: #f1f1f1; font-weight: 650; }
 .st-vera-art { display: block; image-rendering: pixelated; }
 .st-vera section > .st-hand { touch-action: manipulation; }
 .st-vera-plate { display: flex; flex-direction: column; justify-content: space-between; padding: calc(var(--u) * 11px) calc(var(--u) * 16px) calc(var(--u) * 13px); }

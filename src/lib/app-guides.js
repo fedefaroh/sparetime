@@ -107,7 +107,7 @@ export const APP_GUIDES = {
     goesWith: { "pattern-maker": "Turn a small drawing into a whole pattern.", radio: "Something quiet to draw to." },
   },
   "tic-tac-toe": {
-    steps: ["Choose the computer or a friend.", "Take turns choosing a square.", "Get three in a row before they do."],
+    steps: ["Choose who you play: Easy, Medium, Hard or a friend beside you.", "Press a square to draw your mark on the glass. Three in a row wins.", "Wipe the glass for a new round. While you wait, drag a finger to draw."],
     goesWith: { chess: "For when you have longer.", hangman: "Set a word for the person beside you." },
   },
   radio: {
