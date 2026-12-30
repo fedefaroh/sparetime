@@ -1,7 +1,8 @@
 // Everything Bulletin reads and writes, wherever the records are kept: online for a signed-in
 // account (bulletin.server.js) or in this browser without one (bulletin-guest.js). An
 // account's id or email is never given back.
-import { DAILY_REPORTS, ENOUGH_REPORTS, FIND_WITHIN, FOR_GOOD, HOURLY_ANSWERS, HOURLY_POSTS, MOST_FOLLOWS, MOST_BLOCKS, MOST_POCKET, NOTE_LENGTH, PAGE, VISIT_GAP, asHandle, cleanLine, cleanPaper, cleanPicture, cleanWallpaper, matches, matchesPerson, readAnswer, readDetails, readHandle, readPost, wordsOf } from "./bulletin.js";
+import { DAILY_REPORTS, ENOUGH_REPORTS, FIND_WITHIN, FOR_GOOD, HOURLY_ANSWERS, HOURLY_POSTS, MOST_BLOCKS, MOST_FOLLOWS, MOST_POCKET, NOTE_LENGTH, PAGE, VISIT_GAP, asHandle, cleanFacts, cleanLine, cleanPaper, cleanPicture, cleanWallpaper, drawnPicture, matches, matchesPerson, pageOf, readAnswer, readDetails, readHandle, readPost, wordsOf } from "./bulletin.js";
+import { FIRST_PICTURE } from "./bulletin-pictures.js";
 import { YOUNGEST, isReason } from "./bulletin-rules.js";
 import { findResident, isResidentPin } from "./bulletin-residents.js";
 
@@ -12,7 +13,7 @@ const stores = (context) => {
 };
 const byAge = (a, b) => (a.created_date < b.created_date ? -1 : a.created_date > b.created_date ? 1 : a.id < b.id ? -1 : 1);
 
-const showProfile = (row) => ({ handle: row.handle, name: row.name || "", picture: cleanPicture(row.picture), about: row.about || "", away: row.away || "", signature: row.signature || "", station: row.station || "", wallpaper: cleanWallpaper(row.wallpaper) });
+const showProfile = (row) => ({ handle: row.handle, name: row.name || "", picture: cleanPicture(row.picture), about: row.about || "", away: row.away || "", signature: row.signature || "", station: row.station || "", wallpaper: cleanWallpaper(row.wallpaper), ...pageOf(row) });
 /** What its own writer is told about a pin or answer nobody else can see. */
 const standing = (row) => (row.removed_at ? { standing: "down" } : row.held_at ? { standing: "held" } : {});
 const showPost = (row, author, accountId) => ({
@@ -353,7 +354,7 @@ const KINDS = { pin: "posts", answer: "answers" };
 async function targetOf(context, kind, id) {
   if (kind === "page") {
     const row = await recordOf(context, asHandle(id));
-    return row && { row, about: row.account_id, said: [row.name, row.about, row.signature, row.away].filter(Boolean).join(" / ") };
+    return row && { row, about: row.account_id, said: [row.name, row.about, row.signature, row.away, ...cleanFacts(row.facts).map(({ text }) => text)].filter(Boolean).join(" / ") };
   }
   if (!Object.hasOwn(KINDS, kind)) return null;
   const [row] = await stores(context)[KINDS[kind]].filter({ id });
@@ -402,12 +403,12 @@ export async function readDesk(context, now = Date.now()) {
   return { cases: shown.sort((a, b) => b.reports.length - a.reports.length || b.lastAt - a.lastAt), paused: [...gone, ...waiting].map((row) => ({ ...showProfile(row), until: row.paused_until })) };
 }
 
-/** Decides about a pin, an answer or a page: take it `down` or leave it, and close its reports. A page taken down is left with its handle and picture. */
+/** Decides about a pin, an answer or a page: take it `down` or leave it, and close its reports. A page taken down is left with its handle and its picture, unless they drew that themselves. */
 export async function settle(context, { kind, id, down }, now = Date.now()) {
   assertOwner(context);
   const target = await targetOf(context, kind, id);
   const { profiles, reports } = stores(context);
-  if (target && kind === "page" && down) await profiles.update(target.row.id, { name: "", about: "", away: "", signature: "" });
+  if (target && kind === "page" && down) await profiles.update(target.row.id, { name: "", about: "", away: "", signature: "", facts: "", ...(drawnPicture(target.row.picture) ? { picture: FIRST_PICTURE } : {}) });
   if (target && kind !== "page") await stores(context)[KINDS[kind]].update(target.row.id, { held_at: 0, removed_at: down ? now : 0 });
   for (const row of await reports.filter({ kind, target_id: kind === "page" ? asHandle(id) : id, closed_at: 0 }, undefined, 500)) await reports.update(row.id, { closed_at: now, outcome: down ? "down" : "fine" });
   return { settled: true };

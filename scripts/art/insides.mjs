@@ -5,6 +5,9 @@ import { CARD_W, drawCard } from "./deck.mjs";
 import { LAMP, lookAt, openHouse, solve } from "../../src/lib/lamplight.js";
 import { HOUSES } from "../../src/lib/lamplight-houses.js";
 import { drawPlant, drawPot } from "../../src/lib/windowsill-draw.js";
+import { drawCork } from "../../src/lib/bulletin-green.js";
+import { drawSheet } from "../../src/lib/bulletin-paper.js";
+import { PORTRAITS } from "../../src/lib/bulletin-portraits.js";
 import { flying } from "../../src/lib/falcon-bird.js";
 import { coverPlan, drawJournal } from "../../src/lib/journal-art.js";
 import { Light } from "../../src/lib/night-drive-light.js";
@@ -121,10 +124,16 @@ export const INSIDES = {
     p.rect(89, 11, 18, 3, INK); key(p, 89, 19, 12, 9); key(p, 102, 19, 12, 9, true); lines(p, 89, 34, [25, 25, 17], SOFT); p.rect(89, 53, 25, 1, INK); p.rect(89, 49, 13, 2, INK); key(p, 89, 63, 25, 11, true); p.rect(95, 68, 13, 1, PAPER);
   },
   bulletin(p) {
-    p.wash(0, 0, W, H, 0.36); for (let y = 2; y < H; y += 5) for (let x = (y % 2) * 2 + 1; x < W; x += 5) p.set(x, y, DIM);
-    const note = (x, y, w, h) => { p.rect(x + 2, y + 2, w, h, INK); p.rect(x, y, w, h, PAPER); p.disc(x + (w >> 1), y + 2, 1, INK); };
-    note(8, 8, 46, 32); lines(p, 13, 16, [36, 30, 34, 18]); note(66, 6, 44, 40); p.wash(71, 12, 34, 22, 0.25); p.disc(97, 18, 3, PAPER); for (let x = 71; x < 105; x += 1) { const t = Math.round(27 + Math.sin(x * 0.2) * 3); p.rect(x, t, 1, 34 - t, SOFT); } lines(p, 71, 38, [30, 20], MID, 4);
-    note(16, 48, 40, 28); lines(p, 21, 57, [30, 24, 28]); note(70, 54, 42, 23); lines(p, 75, 62, [32, 26, 14]);
+    // The cork, with the papers on it, a picture among them.
+    const tone = (x, y, v) => (v === 1 ? p.set(x, y, INK) : p.shade(x, y, Math.max(0, Math.min(1, (v - 13) / 234))));
+    const lay = (piece, x, y) => { const w = piece.width; piece.pixels.forEach((v, n) => v && tone(x + (n % w), y + Math.floor(n / w), v)); };
+    lay({ width: 128, pixels: drawCork("day", 128).pixels }, 0, 0);
+    lay(drawSheet(62, 46, { paper: "lined", seed: 5, hold: "tack", first: 11 }), 3, 0); lines(p, 26, 13, [30, 24, 18], INK, 8);
+    lay(drawSheet(50, 36, { paper: "night", seed: 8, hold: "staples" }), 8, 45); lines(p, 15, 57, [30, 34], PALE, 6);
+    lay(drawSheet(54, 80, { paper: "plain", seed: 11, hold: "clip" }), 65, 1);
+    const face = PORTRAITS.badger(0); p.rect(71, 14, 38, 38, INK);
+    for (let y = 0; y < 36; y += 1) for (let x = 0; x < 36; x += 1) tone(72 + x, 15 + y, face.pixels[Math.floor((y * 64) / 36) * 64 + Math.floor((x * 64) / 36)]);
+    lines(p, 71, 57, [34, 26], INK, 6);
   },
   mothlight(p) {
     p.wash(0, 0, W, H, (x, y) => 0.05 + Math.max(0, 0.62 - Math.hypot(x - 88, y - 38) / 52));

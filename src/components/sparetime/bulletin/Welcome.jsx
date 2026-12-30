@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Leaf from "@/components/sparetime/bulletin/Leaf";
 import { readStoredBool, writeStoredBool } from "@/lib/storage";
 
 export const WELCOME_KEY = "sparetime.bulletin.welcome";
@@ -18,19 +19,19 @@ export default function Welcome({ settled, following, pinned, onPage, onPeople, 
     setAway(true);
   };
   return (
-    <section aria-labelledby="welcome-title" className="st-slip">
+    <Leaf as="section" of="welcome" hold="tape" aria-labelledby="welcome-title" className="st-pinned st-pinned-welcome">
       <h3 id="welcome-title" className="font-display text-[1.25rem] leading-tight">Come in. There’s no rush.</h3>
       <p className="text-[15px] leading-relaxed">Bulletin is a noticeboard with people around it. Read a little, leave a little, and go when you like.</p>
-      <ul className="grid gap-2">
+      <ul className="st-pinned-steps">
         {steps.map(({ done, say, press }) => (
           <li key={say}>
             {done
-              ? <p className="px-1 text-[15px] text-[var(--st-ink-soft)] line-through">{say}<span className="sr-only"> (done)</span></p>
-              : <button type="button" onClick={press} className="st-hand st-button w-full justify-start">{say}</button>}
+              ? <p data-done><i aria-hidden="true" />{say}<span className="sr-only"> (done)</span></p>
+              : <button type="button" onClick={press} className="st-hand"><i aria-hidden="true" />{say}</button>}
           </li>
         ))}
       </ul>
       <button type="button" onClick={putAway} className="st-hand st-tap-row self-start text-sm text-[var(--st-ink-soft)] underline underline-offset-4">Put this away</button>
-    </section>
+    </Leaf>
   );
 }

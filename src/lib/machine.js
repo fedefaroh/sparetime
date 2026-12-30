@@ -55,7 +55,7 @@ export const PROGRAM_META = [
   { id: "signal-room", category: "play", layout: "page" },
   { id: "radio", category: "listen", layout: "pocket" },
   { id: "video", category: "listen", layout: "stage" },
-  { id: "bulletin", category: "together", layout: "page", description: "Leave a note, and see what others left." },
+  { id: "bulletin", category: "together", layout: "room", description: "Leave a note, and see what others left." },
   { id: "more-programs", category: "system", layout: "room", description: "Find and install programs for Sparetime." },
   { id: "settings", category: "system", layout: "room", description: "Your name, appearance, sound, programs and saved work." },
   // Keeps its route and works as before; never shown in the Program Library.

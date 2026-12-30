@@ -28,10 +28,10 @@ export default function SharePicker({ onChoose, onCancel }) {
         if (open) setFrom(null);
         else onCancel();
       }}
-      className="space-y-3 rounded-[var(--st-radius)] border border-[var(--st-border-strong)] p-4"
+      className="space-y-3"
     >
       <div className="flex items-center justify-between gap-3">
-        <h4 id="share-title" ref={headingRef} tabIndex={-1} className="text-[16px] font-semibold focus:outline-none">{open ? `Share from ${nameOf(from).name}` : "Share something from Sparetime"}</h4>
+        <h4 id="share-title" ref={headingRef} tabIndex={-1} className="text-[16px] font-semibold focus:outline-none">{open ? `Share from ${nameOf(from).name}` : "From Sparetime"}</h4>
         <button type="button" onClick={open ? () => setFrom(null) : onCancel} className="st-hand st-button st-button-quiet">{open ? "Back" : "Close"}</button>
       </div>
       <ul className={`grid gap-2 ${open ? "max-h-[18rem] overflow-y-auto" : "window-mid:grid-cols-2"}`}>

@@ -4,13 +4,14 @@ import Marked from "@/components/sparetime/bulletin/Marked";
 import ProgramGlyph from "@/components/sparetime/ProgramGlyph";
 import RadioScene from "@/components/sparetime/radio/RadioScene";
 import { useOpenFrom } from "@/hooks/useOpenFrom";
+import { GRAYS } from "@/lib/bulletin-art";
 import { PAGES } from "@/lib/internet-pages";
 import { plainWords } from "@/lib/internet-web";
 import { programEntry } from "@/lib/machine";
 import { pauseRadio, playRadio, selectStation, useRadio } from "@/lib/playback";
 import { DIAL_GAP, findStation, stationIndex } from "@/lib/radio-stations";
 
-const CARD = "rounded-[var(--st-radius)] border border-[var(--st-border-strong)] bg-[var(--st-surface)] p-3 text-[var(--st-ink)]";
+const CARD = "st-enclosed"; // ruled off on the paper it came with
 const LONG = 280; // characters of a note shown before "Read the rest"
 
 function Station({ station }) {
@@ -23,7 +24,7 @@ function Station({ station }) {
   };
   return (
     <div className={`${CARD} max-w-[24rem] space-y-3`}>
-      <RadioScene station={station} playing={on} position={stationIndex(station.id) * DIAL_GAP} between={false} moment={on ? radio.moment : null} />
+      <RadioScene inks={GRAYS} station={station} playing={on} position={stationIndex(station.id) * DIAL_GAP} between={false} moment={on ? radio.moment : null} />
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-semibold">{station.name}</p>
@@ -83,7 +84,7 @@ function Result({ id, title }) {
   const program = programEntry(id);
   return (
     <div className={`${CARD} flex max-w-[24rem] items-center gap-3`}>
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--st-radius)] border border-[var(--st-line)]"><ProgramGlyph program={program} size={24} /></span>
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center border border-[var(--st-ink)]"><ProgramGlyph program={program} size={24} /></span>
       <div className="min-w-0 flex-1">
         <p className="text-sm text-[var(--st-ink-soft)]">{program.name}</p>
         <p className="break-words text-[16px] font-semibold leading-snug">{title}</p>

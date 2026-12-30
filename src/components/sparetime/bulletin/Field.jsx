@@ -1,4 +1,4 @@
-const BOX = "w-full border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-3 text-[16px]";
+const BOX = "st-field-box w-full border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-3 text-[16px]";
 
 /** A labelled line or box to write in, with a note under it. */
 export default function Field({ id, label, note, problem, lines, ...input }) {

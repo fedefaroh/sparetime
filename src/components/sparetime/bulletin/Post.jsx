@@ -1,14 +1,15 @@
 import { useState } from "react";
 import Care from "@/components/sparetime/bulletin/Care";
+import Leaf from "@/components/sparetime/bulletin/Leaf";
 import Marked from "@/components/sparetime/bulletin/Marked";
-import Picture from "@/components/sparetime/bulletin/Picture";
+import { Stamp } from "@/components/sparetime/bulletin/Picture";
 import ShareCard from "@/components/sparetime/bulletin/ShareCard";
 import { postedTime, postedWhen } from "@/lib/bulletin";
 
-const QUIET = "st-hand st-tap-row text-sm text-[var(--st-ink-soft)] underline underline-offset-4 hover:text-[var(--st-ink)]";
+const QUIET = "st-hand st-tap-row st-post-do";
 
 /** One pin, on the paper it was written on. Anyone can open it to answer; your own can be kept at the top of your page, or taken down. */
-export default function Post({ post, now, kept = false, dated = false, words, pocket, care, onPerson, onOpen, onDelete, onKeep, onPocket }) {
+export default function Post({ post, now, kept = false, dated = false, loose = false, words, pocket, care, onPerson, onOpen, onDelete, onKeep, onPocket }) {
   const [asking, setAsking] = useState(false);
   const [more, setMore] = useState(false);
   const [state, setState] = useState("still"); // "still" | "busy" | "failed"
@@ -26,20 +27,18 @@ export default function Post({ post, now, kept = false, dated = false, words, po
   };
 
   return (
-    <article data-paper={paper} aria-label={`Pin by ${name}`} className="st-slip">
-      <header className="flex items-center gap-3">
-        <Picture id={author.picture} size={48} />
-        <div className="min-w-0 flex-1 leading-snug">
-          {onPerson
-            ? <button type="button" onClick={() => onPerson(author.handle)} className="st-hand st-tap block max-w-full truncate text-left text-[16px] font-semibold underline decoration-[var(--st-line)] underline-offset-4 hover:decoration-[var(--st-ink)]">{name}</button>
-            : <p className="truncate text-[16px] font-semibold">{name}</p>}
-          <p className="break-words text-sm text-[var(--st-ink-soft)]">{author.name ? `@${author.handle} · ` : ""}{author.resident ? "Resident · " : ""}<time dateTime={new Date(postedAt).toISOString()}>{dated ? postedWhen(postedAt, now) : postedTime(postedAt, now)}</time></p>
+    <Leaf as="article" of={post.id} paper={paper} hold={author.hold} loose={loose} answers={Math.min(2, answers)} aria-label={`Pin by ${name}`} className="st-post">
+      <header>
+        <div>
+          {onPerson ? <button type="button" onClick={() => onPerson(author.handle)} className="st-hand st-tap st-post-name">{name}</button> : <p className="st-post-name">{name}</p>}
+          <p className="st-post-when">{author.name ? `@${author.handle} · ` : ""}{author.resident ? "Resident · " : ""}<time dateTime={new Date(postedAt).toISOString()}>{dated ? postedWhen(postedAt, now) : postedTime(postedAt, now)}</time></p>
         </div>
+        <Stamp id={author.picture} posted large />
       </header>
       {standing ? <p className="border border-dashed border-[var(--st-border-strong)] p-3 text-[15px] leading-snug">{standing === "down" ? "This was taken down for breaking the house rules. Only you can see it now." : "Some people reported this, so it’s waiting to be looked at. Only you can see it until then."}</p> : null}
-      {text ? <p className="st-slip-words"><Marked text={text} words={words} /></p> : null}
+      {text ? <p className="st-post-words"><Marked text={text} words={words} /></p> : null}
       {share ? <ShareCard share={share} words={words} /> : null}
-      {author.signature ? <p className="st-slip-signature">{author.signature}</p> : null}
+      {author.signature ? <p className="st-post-signature">{author.signature}</p> : null}
       {onOpen || onPocket || (mine && onDelete) ? (
         <footer className="flex flex-wrap items-center gap-x-4 gap-y-1">
           {asking ? (
@@ -61,6 +60,6 @@ export default function Post({ post, now, kept = false, dated = false, words, po
         </footer>
       ) : null}
       {more ? <Care kind="pin" id={post.id} person={author} care={care} onClose={() => setMore(false)} /> : null}
-    </article>
+    </Leaf>
   );
 }

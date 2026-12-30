@@ -1,28 +1,25 @@
+import { useState } from "react";
+import Choices from "@/components/sparetime/bulletin/Choices";
 import Picture from "@/components/sparetime/bulletin/Picture";
-import { PICTURES, PICTURE_GROUPS } from "@/lib/bulletin-pictures";
+import { drawnPicture } from "@/lib/bulletin";
+import { PICTURE_GROUPS } from "@/lib/bulletin-pictures";
+import { packed } from "@/lib/bulletin-shares";
+import { DRAWING_KEY, isDrawing } from "@/lib/pixel-draw-store";
+import { readStoredString } from "@/lib/storage";
 
-const CELL = "st-hand relative block rounded-[var(--st-radius)] border p-1 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--st-ink)]";
+const show = (list) => list.map(({ id, name }) => ({ id, name, show: <Picture id={id} /> }));
+const GROUPS = PICTURE_GROUPS.map(({ name, pictures }) => ({ name, options: show(pictures) }));
 
-/** Choosing a picture, group by group. */
+/** Choosing a picture, group by group, or hanging up what's in Pixel Draw. */
 export default function PictureChoice({ chosen, onChoose }) {
+  const [drawing] = useState(() => { const cells = readStoredString(DRAWING_KEY) ?? ""; return isDrawing(cells) && cells.includes("1") ? `drawing:${packed(cells)}` : null; });
+  const own = [drawnPicture(chosen) ? { id: chosen, name: "Hanging now" } : null, drawing && drawing !== chosen ? { id: drawing, name: "In Pixel Draw" } : null].filter(Boolean);
+  const mine = <Choices label="Your own drawing" note={own.length ? null : "Draw something in Pixel Draw and it can hang here."} name="bulletin-picture" options={show(own)} chosen={chosen} onChoose={onChoose} />;
   return (
-    <fieldset className="space-y-3">
-      <legend className="text-[15px] font-semibold">Picture</legend>
-      <p aria-live="polite" className="text-sm text-[var(--st-ink-soft)]">{PICTURES.find(({ id }) => id === chosen)?.name}</p>
-      {PICTURE_GROUPS.map(({ name, pictures }) => (
-        <div key={name}>
-          <p className="mb-1.5 text-sm text-[var(--st-ink-soft)]">{name}</p>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-1.5">
-            {pictures.map((picture) => (
-              <label key={picture.id} title={picture.name} className={`${CELL} ${chosen === picture.id ? "border-[var(--st-ink)] bg-[var(--st-selected)]" : "border-transparent hover:border-[var(--st-border-strong)]"}`}>
-                <input type="radio" name="bulletin-picture" value={picture.id} checked={chosen === picture.id} onChange={() => onChoose(picture.id)} className="sr-only" />
-                <Picture id={picture.id} size="100%" />
-                <span className="sr-only">{picture.name}</span>
-              </label>
-            ))}
-          </div>
-        </div>
-      ))}
-    </fieldset>
+    <>
+      {own.length ? mine : null}
+      {GROUPS.map(({ name, options }) => <Choices key={name} label={name} name="bulletin-picture" options={options} chosen={chosen} onChoose={onChoose} />)}
+      {own.length ? null : mine}
+    </>
   );
 }

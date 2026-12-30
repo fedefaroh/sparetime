@@ -1,42 +1,54 @@
-import Noticeboard from "@/components/sparetime/bulletin/Noticeboard";
-import Posts from "@/components/sparetime/bulletin/Posts";
-import { useBoard } from "@/hooks/useBulletin";
+import Hung from "@/components/sparetime/bulletin/Hung";
+import Leaf, { Strip } from "@/components/sparetime/bulletin/Leaf";
+import Paper from "@/components/sparetime/bulletin/Paper";
+import Trouble from "@/components/sparetime/bulletin/Trouble";
 import Welcome from "@/components/sparetime/bulletin/Welcome";
+import { useBoard } from "@/hooks/useBulletin";
 import { dayOf, newSince } from "@/lib/bulletin";
+import { dayPart } from "@/lib/day-part";
 
-/** The board itself: how it looks from here at this hour, what is new, and every pin, from everyone or those you follow. */
-export default function Board({ joinedAt, following, lastVisit, now, settled, followsAny, onFollowing, onWrite, onPeople, onPage, ...actions }) {
-  const query = useBoard(joinedAt, following);
-  const posts = query.data?.pages.flatMap((page) => page.posts) ?? [];
-  const fresh = newSince(posts, lastVisit);
-  const news = () => {
-    if (!query.data) return "";
-    if (!lastVisit) return "Welcome to the board.";
-    const then = dayOf(lastVisit, now) === "today" ? "earlier today" : dayOf(lastVisit, now);
-    return fresh ? `${fresh}${query.hasNextPage && fresh === posts.length ? " or more" : ""} new since ${then}.` : `Nothing new since ${then}.`;
-  };
-  const empty = (
-    <div className="space-y-3 py-6 text-center">
-      <p className="text-[16px]">{following ? "Pins from people you follow go here, with your own." : "Nothing is pinned up yet."}</p>
-      {following
-        ? <button type="button" onClick={onPeople} className="st-hand st-button st-button-primary">Find someone to follow</button>
-        : <button type="button" onClick={onWrite} className="st-hand st-button st-button-primary">Put up the first pin</button>}
-    </div>
-  );
+const GOODBYE = { morning: "Have a good morning.", day: "The day’s still yours.", evening: "Enjoy your evening.", night: "Good night." };
+const postsOf = (query) => query.data?.pages.flatMap((page) => page.posts) ?? [];
+
+/** What's new, on the board's top rail, and a way to look again. Nothing on the board changes until it's pressed. */
+export function News({ joinedAt, following, lastVisit, now, again }) {
+  const query = useBoard(joinedAt, following), posts = postsOf(query), fresh = newSince(posts, lastVisit);
+  const then = lastVisit ? (dayOf(lastVisit, now) === "today" ? "earlier today" : dayOf(lastVisit, now)) : "";
+  const says = !query.data ? "" : !lastVisit ? (again ? "Welcome to the board" : "Welcome") : !again ? (fresh ? `${fresh} new` : "Nothing new") : fresh ? `${fresh}${query.hasNextPage && fresh === posts.length ? " or more" : ""} new since ${then}` : `Nothing new since ${then}`;
   return (
-    <section aria-label={following ? "Following" : "Everyone"} className="space-y-5">
-      <div className="space-y-3">
-        <Noticeboard now={now} papers={Math.min(10, posts.length)} />
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div role="group" aria-label="Whose pins" className="flex gap-2">
-            {[false, true].map((one) => <button key={String(one)} type="button" aria-pressed={following === one} onClick={() => onFollowing(one)} className={`st-hand st-button st-button-quiet ${following === one ? "st-on" : ""}`}>{one ? "Following" : "Everyone"}</button>)}
-          </div>
-          <button type="button" disabled={query.isFetching} onClick={() => query.refetch()} className="st-hand st-button st-button-quiet">{query.isRefetching ? "Checking…" : "Check again"}</button>
-        </div>
-        <p role="status" className="text-[15px]">{news()}</p>
+    <>
+      <p role="status">{says}</p>
+      {again ? <button type="button" disabled={query.isFetching} onClick={() => query.refetch()} className="st-hand">{query.isRefetching ? "Checking…" : "Check again"}</button> : null}
+    </>
+  );
+}
+
+/** The board itself: every pin on its own paper, newest first, from everyone or from those you follow. */
+export default function Board({ joinedAt, following, lastVisit, now, settled, followsAny, onWrite, onPeople, onPage, onOpen, again, children }) {
+  const query = useBoard(joinedAt, following), posts = postsOf(query);
+  if (query.isPending) return <Strip role="status">Reading the board…</Strip>;
+  if (query.isError && !query.data) return <Leaf className="st-big-leaf"><Trouble busy={query.isFetching} onRetry={() => query.refetch()} /></Leaf>;
+  return (
+    <section aria-label={following ? "Following" : "Everyone"}>
+      {!posts.length && !query.hasNextPage ? (
+        <Leaf of="nothing" className="st-big-leaf">
+          <p>{following ? "Pins from people you follow go here, with your own." : "Nothing is pinned up yet."}</p>
+          <button type="button" onClick={following ? onPeople : onWrite} className="st-hand st-button st-button-primary self-start">{following ? "Find someone to follow" : "Put up the first pin"}</button>
+        </Leaf>
+      ) : (
+        <Hung>
+          {following ? null : <Welcome key="welcome" settled={settled} following={followsAny} pinned={posts.some(({ mine }) => mine)} onPage={onPage} onPeople={onPeople} onWrite={onWrite} />}
+          {posts.map((post) => <Paper key={post.id} post={post} now={now} fresh={Boolean(lastVisit) && post.postedAt > lastVisit && !post.mine} onOpen={onOpen} />)}
+        </Hung>
+      )}
+      <div className="st-cork-end">
+        {query.hasNextPage
+          ? <button type="button" disabled={query.isFetchingNextPage} onClick={() => query.fetchNextPage()} className="st-hand st-button">{query.isFetchingNextPage ? "Reading…" : "Older pins"}</button>
+          : posts.length ? <Strip>That’s everything. {GOODBYE[dayPart(new Date(now))]}</Strip> : null}
+        {again ? <button type="button" disabled={query.isFetching} onClick={() => query.refetch()} className="st-hand st-button">{query.isRefetching ? "Checking…" : "Check again"}</button> : null}
+        {query.isFetchNextPageError ? <Strip role="alert">Those didn’t load. Try again.</Strip> : null}
       </div>
-      {following || !query.data ? null : <Welcome settled={settled} following={followsAny} pinned={posts.some(({ mine }) => mine)} onPage={onPage} onPeople={onPeople} onWrite={onWrite} />}
-      <Posts query={query} lastVisit={lastVisit} now={now} empty={empty} {...actions} />
+      {children}
     </section>
   );
 }

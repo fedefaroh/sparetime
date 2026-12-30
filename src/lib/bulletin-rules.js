@@ -25,7 +25,7 @@ export const reasonLabel = (id) => REASONS.find((reason) => reason.id === id)?.l
 
 export const PRIVACY = [
   ["Without an account", "Everything you do on Bulletin stays in this browser. Nothing is sent anywhere, and nobody else can see it."],
-  ["With an account, what everyone can see", "Your handle, display name, picture and page, your pins and answers, and who you follow and who follows you. Everyone on Bulletin can read these."],
+  ["With an account, what everyone can see", "Your handle, display name and picture, everything you put on your page, your pins and answers, and who you follow and who follows you. Everyone on Bulletin can read these."],
   ["What nobody else on Bulletin sees", "Your pocket, who you’ve blocked, and your email."],
   ["What is kept to make it work", "Your email and password are looked after by Base44, which Sparetime is built on. Bulletin also keeps when you last visited, so it can show you where you left off, and the reports you make."],
   ["Reports", "A report goes to whoever runs Sparetime, with a copy of the words you reported. The person you report is never told who did it, and the desk where reports are read doesn’t show it either."],

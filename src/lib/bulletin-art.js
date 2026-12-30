@@ -5,6 +5,8 @@ import { makePen } from "./pixel-pen.js";
 export const PICTURE = 48;
 export const BOARD = { width: 320, height: 88 };
 export const TILE = 32;
+/** The grays Bulletin draws its older pictures in, now that everything round them is gray. */
+export const GRAYS = { ink: "#121212", soft: "#525252", faint: "#8a8a8a", paper: "#efefef", surface: "#fafafa" };
 const wobble = (n) => Math.abs((Math.sin(n * 127.1) * 43758.5453) % 1); // the same "random" number for the same n
 /** The pen, with ovals in ink unless told otherwise. */
 const penFor = (ctx, palette) => {

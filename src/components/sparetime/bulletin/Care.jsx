@@ -39,10 +39,10 @@ function ReportForm({ kind, id, name, care, handle, onDone, onCancel }) {
           </label>
         ))}
       </fieldset>
-      {reason === "danger" ? <p role="alert" className="rounded-[var(--st-radius)] border border-[var(--st-border-strong)] p-3 text-[15px] leading-snug">If someone is in danger right now, call your local emergency number first. This is read by a person, but not at every hour.</p> : null}
+      {reason === "danger" ? <p role="alert" className="border-l border-[var(--st-ink)] py-1 pl-3 text-[15px] leading-snug">If someone is in danger right now, call your local emergency number first. This is read by a person, but not at every hour.</p> : null}
       <div className="space-y-1.5">
         <label htmlFor={`note-${kind}-${id}`} className="block text-[15px]">Anything to add? You don’t have to.</label>
-        <textarea id={`note-${kind}-${id}`} rows={2} maxLength={NOTE_LENGTH} value={note} onChange={(event) => setNote(event.target.value)} className="block w-full border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-3 py-2 text-[16px]" />
+        <textarea id={`note-${kind}-${id}`} rows={2} maxLength={NOTE_LENGTH} value={note} onChange={(event) => setNote(event.target.value)} className="block w-full border border-[var(--st-border-strong)] bg-transparent px-3 py-2 text-[16px]" />
       </div>
       <label className="st-hand flex min-h-[2.5rem] items-center gap-3 text-[15px]">
         <input type="checkbox" checked={blockToo} onChange={(event) => setBlockToo(event.target.checked)} className="h-5 w-5 shrink-0 accent-[var(--st-ink)]" />
@@ -101,7 +101,7 @@ export default function Care({ kind, id, person, care, onClose }) {
         event.stopPropagation();
         onClose();
       }}
-      className="space-y-3 rounded-[var(--st-radius)] border border-[var(--st-border-strong)] bg-[var(--st-surface)] p-4 text-[var(--st-ink)] focus:outline-none"
+      className="space-y-3 border-y border-[var(--st-ink)] py-4 text-[var(--st-ink)] focus:outline-none"
     >
       {step === "menu" ? (
         <div className="flex flex-wrap gap-2">
@@ -117,7 +117,7 @@ export default function Care({ kind, id, person, care, onClose }) {
           ? sure(`Hide ${name}?`, "Their pins and answers go away for you. You can bring them back any time, from “Blocked and hidden” at the bottom of Bulletin.", "Hide", () => care.onBlock(person.handle, true))
           : sure(`Block ${name}?`, "You won’t see each other anywhere on Bulletin, and neither of you follows the other any more. They aren’t told. You can undo it any time.", "Block", () => care.onBlock(person.handle, true))
       ) : null}
-      {step === "down" ? sure(kind === "page" ? `Clear ${name}’s page?` : "Take this down?", kind === "page" ? "Their name, about, signature and away message are emptied. They keep their handle and picture." : "Nobody else will see it. Whoever wrote it will see that it was taken down.", kind === "page" ? "Clear it" : "Take it down", async () => { const result = await care.onSettle({ kind, id, down: true }); if (!result.problem) onClose(); return result; }) : null}
+      {step === "down" ? sure(kind === "page" ? `Clear ${name}’s page?` : "Take this down?", kind === "page" ? "Everything they wrote about themselves is emptied, and their picture goes if they drew it. They keep their handle." : "Nobody else will see it. Whoever wrote it will see that it was taken down.", kind === "page" ? "Clear it" : "Take it down", async () => { const result = await care.onSettle({ kind, id, down: true }); if (!result.problem) onClose(); return result; }) : null}
       {step === "done" ? <div className="flex flex-wrap items-center justify-between gap-3"><p role="status" className="text-[15px] leading-snug">{said}</p><button type="button" onClick={onClose} className="st-hand st-button st-button-quiet">Close</button></div> : null}
       <p role="alert" className="text-[15px] empty:hidden">{problem}</p>
     </div>

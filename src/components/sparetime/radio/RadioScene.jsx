@@ -8,7 +8,7 @@ import { DIAL_END } from "@/lib/radio-stations";
 const FRAME = 100; // ms
 
 /** The radio and the place its station comes from. It moves only while it plays, and never with reduced motion. */
-export default function RadioScene({ station, playing, position, between, moment }) {
+export default function RadioScene({ station, playing, position, between, moment, inks = null }) {
   const { reduceMotion } = useSparetime();
   const canvasRef = useRef(null);
   const time = useRef(0);
@@ -17,7 +17,7 @@ export default function RadioScene({ station, playing, position, between, moment
     const ctx = canvasRef.current.getContext("2d");
     const still = reduceMotion || !playing;
     const draw = () =>
-      drawRadio(ctx, readPalette(), { station: station.id, on: playing, between, position: position / DIAL_END, level: still ? 0.5 : radioLevel(), moment }, time.current);
+      drawRadio(ctx, inks ?? readPalette(), { station: station.id, on: playing, between, position: position / DIAL_END, level: still ? 0.5 : radioLevel(), moment }, time.current);
     draw();
     if (still) return undefined;
     const timer = setInterval(() => {
@@ -25,7 +25,7 @@ export default function RadioScene({ station, playing, position, between, moment
       draw();
     }, FRAME);
     return () => clearInterval(timer);
-  }, [station, playing, position, between, moment, reduceMotion]);
+  }, [station, playing, position, between, moment, reduceMotion, inks]);
 
   return (
     <canvas
