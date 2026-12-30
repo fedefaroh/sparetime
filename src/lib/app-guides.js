@@ -119,7 +119,7 @@ export const APP_GUIDES = {
     goesWith: { chess: "For when you have longer.", hangman: "Set a word for the person beside you." },
   },
   radio: {
-    steps: ["Choose a station, or turn the dial.", "Close the window and it keeps playing.", "Set the sleep timer if you’re drifting off."],
+    steps: ["Press Play, then press a station’s name, drag the needle or turn the Tuning knob.", "Go home, or into another app, and it keeps playing. At home it’s the radio on the sill.", "If you’re drifting off, press 15, 30 or 60 under the glass. The glass says when it’ll stop."],
     goesWith: { notes: "Something to do while it plays.", "pixel-draw": "Something to do with your hands." },
   },
   video: {

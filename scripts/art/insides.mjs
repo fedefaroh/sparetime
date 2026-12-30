@@ -209,9 +209,15 @@ export const INSIDES = {
     p.wash(0, 0, W, H, 0.97); "XOXXOOOXX".split("").forEach((mark, i) => { const x = 27 + (i % 3) * 24, y = 7 + ((i / 3) | 0) * 24; box(p, x, y, 21, 21, PAPER, SOFT); if (mark === "O") ring(p, x + 10, y + 10, 6, INK, 2); else for (let t = 0; t < 12; t += 1) { p.rect(x + 4 + t, y + 4 + t, 2, 2, INK); p.rect(x + 15 - t, y + 4 + t, 2, 2, INK); } });
   },
   radio(p) {
-    p.wash(0, 0, W, 40, (x, y) => 0.05 + y / 260); const r = seeded(3); for (let i = 0; i < 16; i += 1) p.set(r() * W, r() * 22, r() > 0.5 ? PAPER : MID); p.disc(22, 11, 5, PAPER); p.disc(24, 9, 4, 30);
-    for (let x = 0; x < W; x += 1) { const t = Math.round(32 + Math.sin(x * 0.08) * 3); p.rect(x, t, 1, 40 - t, 52); } mast(p, 90, 34, 24, SOFT); for (const n of [5, 9, 13]) for (const s of [-1, 1]) for (let a = -0.6; a <= 0.6; a += 0.1) p.set(90 + s * Math.cos(a) * n, 8 + Math.sin(a) * n, PALE);
-    p.rect(0, 40, W, 44, PAPER); p.rect(0, 40, W, 1, INK); p.rect(8, 46, 40, 3, INK); lines(p, 8, 53, [58], SOFT); box(p, 8, 60, 84, 12); for (let x = 12; x < 90; x += 4) p.rect(x, 67 - (x % 3 === 0 ? 3 : 0), 1, x % 3 === 0 ? 5 : 2, DIM); p.rect(55, 58, 2, 16, INK); p.disc(106, 66, 8, INK); play(p, 104, 62, 8, PAPER);
+    // The set on its ledge, with a station's hill and mast outside.
+    p.wash(0, 0, W, 80, (x, y) => 0.05 + y / 260); const r = seeded(3); for (let i = 0; i < 16; i += 1) p.set(r() * W, r() * 22, r() > 0.5 ? PAPER : MID); p.disc(22, 12, 5, PAPER); p.disc(24, 10, 4, 30);
+    for (let x = 0; x < W; x += 1) { const t = Math.round(30 + Math.sin(x * 0.08) * 3); p.rect(x, t, 1, 80 - t, 52); } mast(p, 66, 33, 23, SOFT); for (const n of [5, 9, 13]) for (const s of [-1, 1]) for (let t = -0.6; t <= 0.6; t += 0.1) p.set(66 + s * Math.cos(t) * n, 9 + Math.sin(t) * n, PALE);
+    p.rect(0, 80, W, 4, PALE); p.rect(0, 80, W, 1, INK);
+    box(p, 7, 36, 108, 44, MID); p.rect(8, 37, 106, 1, PALE); p.line(104, 35, 97, 15, PALE); p.disc(97, 14, 1, PAPER);
+    p.rect(11, 41, 24, 35, INK); for (let x = 14; x < 34; x += 4) p.rect(x, 43, 2, 33, SOFT);
+    box(p, 38, 41, 73, 18, PAPER); p.rect(41, 44, 26, 3, INK); p.rect(42, 53, 65, 1, INK); for (let i = 0; i < 10; i += 1) p.rect(42 + i * 7, i % 2 ? 53 : 50, 1, 4, INK); p.rect(69, 48, 2, 10, INK);
+    for (const [x, a] of [[45, -0.8], [104, 0.6]]) { p.disc(x, 68, 7, INK); p.disc(x, 68, 5, PALE); p.line(x, 68, x + Math.round(Math.sin(a) * 4), 68 - Math.round(Math.cos(a) * 4), INK); }
+    for (let i = 0; i < 3; i += 1) key(p, 55 + i * 6, 63, 7, 11, i === 1); p.rect(76, 63, 20, 11, INK); for (const x of [83, 87]) p.rect(x, 66, 2, 5, PAPER);
   },
   video(p) {
     p.wash(0, 0, W, H, 0.97); for (let i = 0; i < 4; i += 1) { const x = 6 + (i % 2) * 57, y = 5 + (i >> 1) * 40; p.wash(x, y, 53, 28, (a, b) => 0.3 + b / 120); for (let a = 0; a < 53; a += 1) { const t = Math.round(20 + Math.sin(a * 0.12 + i * 2) * 4); p.rect(x + a, y + t, 1, 28 - t, DIM); } p.disc(x + 26, y + 13, 7, PAPER); play(p, x + 24, y + 9, 8, INK); p.rect(x, y + 31, 30 - i * 3, 1, INK); }
