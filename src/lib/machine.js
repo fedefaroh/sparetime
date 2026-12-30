@@ -26,7 +26,7 @@ export const LAYOUTS = ["pocket", "page", "stage", "room"];
 // The Program Library, in its fixed default order.
 export const PROGRAM_META = [
   { id: "notes", category: "everyday", layout: "room" },
-  { id: "calendar", category: "everyday", layout: "pocket" },
+  { id: "calendar", category: "everyday", layout: "room" },
   { id: "clock", category: "everyday", layout: "pocket" },
   { id: "calculator", category: "everyday", layout: "pocket" },
   { id: "internet", category: "everyday", layout: "page" },

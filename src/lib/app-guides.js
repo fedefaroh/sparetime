@@ -91,7 +91,7 @@ export const APP_GUIDES = {
     goesWith: { calendar: "For words that belong to a day.", radio: "Rain and a piano to write to." },
   },
   calendar: {
-    steps: ["Choose a day.", "Write on it. It saves as you type.", "Look for a small square to see which days have something on them."],
+    steps: ["Press a day on the calendar, and its leaf comes up.", "Write on the lines. It saves as you type.", "Press the month’s name for the whole year, or Find to look for a word you wrote."],
     goesWith: { notes: "For words that don’t belong to a day.", clock: "For things that have to ring." },
   },
   clock: {

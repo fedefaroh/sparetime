@@ -20,6 +20,7 @@ const APPS = {
   calendar: {
     saves: "What you write on each day",
     releases: [
+      release("3.0", "2026-12-30", "A calendar on the kitchen wall, with a picture for every month of the year.", "The day you choose hangs on a leaf of its own, and you write straight onto its lines.", "Days gone are crossed off, today is ringed, and the moon is on its real dates. Everything you’d written is where it was."),
       release("2.0", "2026-12-26", "Write on any day, past or future.", "Go straight to any month of any year.", "Find a note by a word in it, and see what you wrote on this day in earlier years."),
       release("1.1", "2026-12-22", LOOK),
       release("1.0", "2026-12-20", FIRST),

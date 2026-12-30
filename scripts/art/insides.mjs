@@ -237,9 +237,16 @@ export const INSIDES = {
     }
   },
   calendar(p) {
-    p.wash(0, 0, W, H, 0.97); p.rect(6, 6, 34, 3, INK); p.rect(74, 7, 3, 1, INK); p.rect(80, 7, 3, 1, INK);
-    for (let i = 0; i < 7; i += 1) p.rect(8 + i * 11, 15, 5, 1, SOFT); for (let i = 2; i < 33; i += 1) { const x = 6 + (i % 7) * 11, y = 20 + ((i / 7) | 0) * 12, n = String(i - 1); const today = n === "18"; if (today) p.rect(x - 1, y - 2, 10, 9, INK); text(p, x + (n.length > 1 ? 0 : 2), y, n, today ? PAPER : DIM); if ([4, 11, 22, 26].includes(i)) p.rect(x + 2, y + 7, 3, 1, INK); }
-    p.rect(87, 0, 1, H, SOFT); p.rect(92, 9, 22, 2, INK); for (let i = 0; i < 3; i += 1) { box(p, 92, 18 + i * 17, 25, 13, PAPER, SOFT); lines(p, 95, 22 + i * 17, [16, 11 + i * 2], DIM, 4); }
+    // The kitchen wall: December's page under its picture, and the day on its leaf.
+    p.wash(0, 0, W, 58, 0.62); p.rect(0, 58, W, 26, SOFT); p.rect(0, 57, W, 2, PALE); p.rect(0, 59, W, 1, DIM); for (let x = 6; x < W; x += 9) p.rect(x, 60, 1, 24, MID);
+    for (const s of [-1, 1]) p.line(39, 2, 39 + s * 9, 6, INK); p.rect(77, 9, 2, 72, DIM); p.rect(8, 79, 70, 2, DIM); box(p, 5, 6, 72, 73);
+    p.rect(7, 8, 68, 27, 46); p.rect(7, 28, 68, 7, PAPER); const r = seeded(8); for (let i = 0; i < 22; i += 1) p.set(8 + r() * 66, 9 + r() * 18, PAPER);
+    for (const x of [13, 58]) { p.rect(x, 22, 11, 7, MID); p.rect(x + 2, 24, 2, 2, PAPER); p.rect(x + 7, 24, 2, 2, PAPER); for (let j = 0; j < 4; j += 1) p.rect(x - 1 + j, 21 - j, 13 - j * 2, 1, PAPER); }
+    for (let j = 0; j < 18; j += 1) p.rect(41 - (j >> 1), 12 + j, (j >> 1) * 2 + 1, 1, INK); p.rect(40, 30, 3, 2, INK); p.rect(40, 11, 3, 1, PAPER); p.rect(41, 10, 1, 3, PAPER); for (const [x, y] of [[41, 17], [39, 21], [43, 23], [37, 27], [41, 27], [45, 28]]) p.set(x, y, PAPER);
+    p.rect(6, 36, 70, 1, INK); for (let x = 9; x < 74; x += 4) p.rect(x, 35, 1, 4, INK); p.rect(28, 41, 26, 2, INK); p.rect(8, 45, 66, 1, SOFT);
+    for (let i = 2; i < 33; i += 1) { const x = 9 + (i % 7) * 9, y = 48 + ((i / 7) | 0) * 5, on = i === 25; if (on) p.rect(x - 1, y - 1, 8, 5, INK); p.rect(x + 1, y, i > 10 ? 4 : 2, 2, on ? PAPER : DIM); }
+    p.rect(117, 14, 2, 61, DIM); p.rect(86, 74, 32, 2, DIM); box(p, 83, 10, 34, 64); p.rect(82, 9, 36, 4, INK); text(p, 87, 17, "24", INK, 2); p.rect(103, 18, 11, 2, INK); p.rect(103, 23, 8, 1, DIM); p.rect(86, 30, 28, 1, INK);
+    lines(p, 86, 38, [28, 28, 28, 28], PALE, 7); lines(p, 87, 35, [21, 14], DIM, 7);
   },
   clock(p) {
     p.wash(0, 0, W, H, 0.97); p.rect(8, 7, 106, 42, INK); text(p, 17, 17, "11", PAPER, 4); text(p, 65, 17, "42", PAPER, 4); for (const y of [23, 32]) p.rect(54, y, 4, 4, PAPER);

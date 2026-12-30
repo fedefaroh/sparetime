@@ -307,6 +307,7 @@ const ENTRIES = [
     category: "everyday",
     blurb: "Any day, and what you wrote on it.",
     details: [
+      "It hangs on a kitchen wall, with a picture for each month and the moon on its real dates.",
       "Every day has room for as many notes as you like, whether it’s long gone or years away.",
       "Go straight to any month of any year, find a note by a word in it, and see what you wrote on this day in earlier years.",
       "It doesn’t remind you or count anything. What you write stays on this device, and goes into your backup.",
