@@ -31,10 +31,11 @@ const typing = () => document.activeElement?.matches("input, textarea") === true
  * is on, or `says` (words, or what gives them for the plan). `bell` going up rings whatever rings. With reduced motion nothing moves by itself.
  *
  * It can also be one screen of a program: `heading` is that screen's name and `goesTo` where its way back leads. `hour` is
- * for a room that's always in the same light. `onStep(plan)` gives what the way back and
+ * for a room that's always in the same light. With `foot` false it has no bottom rail, and the program puts those things somewhere of its own.
+ * One that's for writing gets `shrinks`: when a keyboard comes up on the screen it's made again in what's left, so the line being written can be seen. `onStep(plan)` gives what the way back and
  * Escape do first, or nothing when they leave.
  */
-export default function Room({ programId, title, planOf, draw, bell = 0, still = false, says, heading = title, goesTo = null, hour = null, onStep = null, onClose, children }) {
+export default function Room({ programId, title, planOf, draw, bell = 0, still = false, says, heading = title, goesTo = null, hour = null, foot = true, shrinks = false, onStep = null, onClose, children }) {
   useWholeScreen();
   const { reduceMotion } = useSparetime();
   const saves = useSaves();
@@ -57,7 +58,7 @@ export default function Room({ programId, title, planOf, draw, bell = 0, still =
       if (!w || !h) return;
       setSize((was) => {
         // A keyboard on the screen covers the room. It doesn't make it smaller.
-        if (was && was.w === w && (was.h === h || (h < was.h && typing()))) return was;
+        if (was && was.w === w && (was.h === h || (!shrinks && h < was.h && typing()))) return was;
         return { w, h };
       });
       if (typing()) document.activeElement.scrollIntoView({ block: "nearest" });
@@ -66,7 +67,7 @@ export default function Room({ programId, title, planOf, draw, bell = 0, still =
     observer.observe(stage);
     measure();
     return () => observer.disconnect();
-  }, []);
+  }, [shrinks]);
 
   const plan = useMemo(() => size && planOf(size.w, size.h), [size, planOf]);
   const room = useMemo(() => (plan && part ? draw(plan, part) : null), [plan, part, draw]);
@@ -162,7 +163,7 @@ export default function Room({ programId, title, planOf, draw, bell = 0, still =
         {room ? (
           <>
             <button type="button" onClick={close} aria-label={step ? "Back" : goesTo ? `Back to ${goesTo}` : back === "Home" ? `Close ${title}, back to Home` : `Close ${title}, back to where you were`} className="st-hand st-room-back" style={place(room.back)}>
-              {room.back.w < 30 ? <i aria-hidden="true" /> : <Cut>{back}</Cut>}
+              {room.back.w < 30 ? <i aria-hidden="true" /> : <Cut>{step ? "Back" : back}</Cut>}
             </button>
             {room.display ? (
               <p className="st-room-now" style={place(room.display)}>
@@ -172,10 +173,10 @@ export default function Room({ programId, title, planOf, draw, bell = 0, still =
               </p>
             ) : <p className="sr-only">{`${weekdayDate(now)}, ${shortTime(now)}`}</p>}
             <RoomScale.Provider value={plan.scale}>{children({ plan, place, room, part })}</RoomScale.Provider>
-            <div className="st-room-says st-room-foot" style={place({ x: 7, y: plan.h - PLINTH + 1, w: plan.w - 14, h: PLINTH - 1 })}>
+            {foot ? <div className="st-room-says st-room-foot" style={place({ x: 7, y: plan.h - PLINTH + 1, w: plan.w - 14, h: PLINTH - 1 })}>
               <RadioDock />
               <ClockDock onOpen={() => openFrom("clock", { focus: null }, { view: "timers" })} rest={<span className="st-room-word">{saves === false ? "This browser isn’t keeping your work" : typeof says === "function" ? says(plan) : says}</span>} />
-            </div>
+            </div> : null}
           </>
         ) : null}
       </div>

@@ -1,78 +1,36 @@
 import { useState } from "react";
+import { pageName } from "@/lib/journals";
 
-const BUTTON =
-  "st-hand inline-flex min-h-[2.75rem] items-center justify-center border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-3 text-sm hover:bg-[var(--st-paper-deep)] active:opacity-75";
+const day = (at) => new Date(at).toLocaleDateString("en-US", { month: "long", day: "numeric" });
 
-function formatTime(value) {
-  return new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-}
-
-export default function RecentlyDeleted({ notes, onBack, onRestore, onPurge }) {
-  const [confirmId, setConfirmId] = useState(null);
-
+/** What's in the basket. A page goes back where it was; only here can one be deleted for good, and it asks. */
+export default function RecentlyDeleted({ notes, onRestore, onPurge }) {
+  const [asking, setAsking] = useState(null);
   return (
-    <section aria-label="Recently Deleted" className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-3 border-b border-[var(--st-line)] p-2">
-        <button type="button" onClick={onBack} className={BUTTON}>
-          &larr; Back to notes
-        </button>
-        <h3 className="text-[14px] font-semibold">Recently Deleted</h3>
-      </div>
-
-      {notes.length === 0 ? (
-        <p className="p-4 text-sm text-[var(--st-ink-soft)]">No deleted notes.</p>
-      ) : (
-        <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          {notes.map((note) => {
-            const label = note.title.trim() || "Untitled";
-            return (
-              <li key={note.id} className="border-b border-[var(--st-line)] p-3">
-                <p className="truncate text-sm">{label}</p>
-                <p className="text-xs text-[var(--st-ink-soft)]">
-                  Deleted {formatTime(note.deletedAt)}
-                </p>
-                {note.body ? (
-                  <p className="mt-1 line-clamp-2 whitespace-pre-line text-xs text-[var(--st-ink-soft)]">
-                    {note.body}
-                  </p>
-                ) : null}
-
-                {confirmId === note.id ? (
-                  <div role="alertdialog" aria-label="Confirm permanent delete" className="mt-2 space-y-2">
-                    <p className="text-sm">
-                      Permanently delete “{label}”? This cannot be undone.
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setConfirmId(null);
-                          onPurge(note.id);
-                        }}
-                        className={BUTTON}
-                      >
-                        Delete permanently
-                      </button>
-                      <button type="button" onClick={() => setConfirmId(null)} className={BUTTON}>
-                        Cancel
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <button type="button" onClick={() => onRestore(note.id)} className={BUTTON}>
-                      Restore
-                    </button>
-                    <button type="button" onClick={() => setConfirmId(note.id)} className={BUTTON}>
-                      Delete permanently
-                    </button>
-                  </div>
-                )}
-              </li>
-            );
-          })}
+    <section aria-label="Recently Deleted" className="st-notes-sheet">
+      <h2>Recently Deleted</h2>
+      {notes.length ? (
+        <ul>
+          {notes.map((note) => (
+            <li key={note.id} className="border-t-2 border-[#0f0f0f2e] py-2">
+              <p className="font-bold [overflow-wrap:anywhere]">{pageName(note)}</p>
+              <p className="st-fine">Deleted {day(note.deletedAt)}</p>
+              {asking === note.id ? (
+                <div role="alertdialog" aria-label="Delete for good" className="st-notes-inks">
+                  <p className="w-full pt-2">Delete it for good? It can’t be brought back.</p>
+                  <button type="button" autoFocus onClick={() => setAsking(null)} className="st-hand st-notes-ink">Keep it</button>
+                  <button type="button" onClick={() => onPurge(note.id)} className="st-hand st-notes-ink">Delete for good</button>
+                </div>
+              ) : (
+                <div className="st-notes-inks">
+                  <button type="button" onClick={() => onRestore(note)} className="st-hand st-notes-ink">Put it back</button>
+                  <button type="button" onClick={() => setAsking(note.id)} className="st-hand st-notes-ink">Delete for good</button>
+                </div>
+              )}
+            </li>
+          ))}
         </ul>
-      )}
+      ) : <p>There’s nothing in here.</p>}
     </section>
   );
 }

@@ -30,6 +30,11 @@ export function downloadText(filename, text, type = "text/plain") {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
+/** Every page of a journal in one file, in the order they're given. */
+export function exportPages(name, notes) {
+  downloadText(noteFilename(name), [name, ...notes.map(noteText)].join("\n\n* * *\n\n"));
+}
+
 export function exportNote(note) {
   downloadText(noteFilename(note.title), noteText(note));
 }

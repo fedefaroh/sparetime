@@ -65,12 +65,12 @@ const LINES = {
   notes(read) {
     const raw = read(NOTES_KEY);
     if (raw === null) return "";
-    const notes = parseNotebook(raw)?.notes;
+    const { notes, journals } = parseNotebook(raw) ?? {};
     if (!notes) return UNREADABLE;
     const written = notes.filter((note) => `${note.title}${note.body}`.trim());
     const active = written.filter(isActive).length;
     const deleted = written.length - active;
-    return both(active > 0 && some(active, "note", "notes"), deleted > 0 && `${deleted} in Recently Deleted`);
+    return both([active > 0 && some(active, "note", "notes"), journals.length > 0 && some(journals.length, "journal", "journals")].filter(Boolean).join(", "), deleted > 0 && `${deleted} in Recently Deleted`);
   },
   calendar(read) {
     const raw = read(CALENDAR_KEY);

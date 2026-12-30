@@ -6,13 +6,19 @@
 // last-edited time, deletedAt when it sits in Recently Deleted) and the last
 // selected note, under NOTES_KEY. Notes saved before Recently Deleted existed
 // have no deletedAt and open as active notes.
+//
+// Journals are kept beside the notes: [{ id, name, cover, thing, paper, drawing?, createdAt, updatedAt }]. A note in one has
+// its id as `journal`; without that, or if the journal is gone, it is a loose page. A notebook is only written as
+// version 2 once it has a journal, so an older Sparetime leaves it alone instead of dropping them.
 import { useSyncExternalStore } from "react";
+import { cleanJournal, journalOf } from "./journals.js";
 
 export const NOTES_KEY = "sparetime.notes.v1";
 const BACKUP_PREFIX = "sparetime.notes.backup.";
 
 const INITIAL = {
   phase: "idle", // idle | ready | unreadable
+  journals: [],
   notes: [], // active and deleted notes together; deleted ones carry deletedAt
   selectedId: null,
   saveStatus: "idle", // idle | saved | failed
@@ -81,7 +87,7 @@ function onStorage(event) {
   const selectedId = data.notes.some((n) => n.id === state.selectedId && isActive(n))
     ? state.selectedId
     : (newestActive(data.notes)?.id ?? null);
-  set({ notes: data.notes, selectedId });
+  set({ notes: data.notes, journals: data.journals, selectedId });
 }
 
 function bindFlush() {
@@ -105,16 +111,26 @@ export function parseNotebook(raw) {
     return null;
   }
   if (!isValid(data)) return null;
-  if (data.version !== undefined && data.version !== 1) return null;
-  const notes = data.notes.map(({ id, title, body, updatedAt, deletedAt }) => ({
+  if (data.version !== undefined && data.version !== 1 && !(data.version === 2 && Array.isArray(data.journals))) return null;
+  const kept = new Map();
+  for (const one of data.version === 2 ? data.journals : []) {
+    const journal = cleanJournal(one);
+    if (!journal || kept.has(journal.id)) return null;
+    kept.set(journal.id, journal);
+  }
+  const notes = data.notes.map(({ id, title, body, updatedAt, deletedAt, journal }) => ({
     id,
     title,
     body,
     updatedAt,
     deletedAt: deletedAt ?? null,
+    ...(kept.has(journal) ? { journal } : null),
   }));
-  return { notes, selectedId: data.selectedId ?? null };
+  return { notes, journals: [...kept.values()], selectedId: data.selectedId ?? null };
 }
+
+/** A notebook as the text that's saved. */
+export const notebookText = (notes, selectedId, journals = []) => JSON.stringify(journals.length ? { version: 2, journals, notes, selectedId } : { version: 1, notes, selectedId });
 
 export function loadNotes() {
   if (state.phase !== "idle") return;
@@ -138,11 +154,11 @@ export function loadNotes() {
     set({ phase: "unreadable", raw });
     return;
   }
-  const { notes } = data;
+  const { notes, journals } = data;
   const selectedId = notes.some((n) => n.id === data.selectedId && isActive(n))
     ? data.selectedId
     : (newestActive(notes)?.id ?? null);
-  set({ phase: "ready", notes, selectedId });
+  set({ phase: "ready", notes, journals, selectedId });
 }
 
 export function retryLoad() {
@@ -151,13 +167,13 @@ export function retryLoad() {
   loadNotes();
 }
 
-function write(notes, selectedId) {
+function write(notes, selectedId, journals = state.journals) {
   if (readBlocked) {
     dirty = true;
     return false;
   }
   try {
-    window.localStorage.setItem(NOTES_KEY, JSON.stringify({ version: 1, notes, selectedId }));
+    window.localStorage.setItem(NOTES_KEY, notebookText(notes, selectedId, journals));
     dirty = false;
     return true;
   } catch {
@@ -177,14 +193,14 @@ function commit(notes, selectedId, quiet = false) {
 
 // Delete, restore and permanent delete change nothing on screen unless the
 // write succeeds, so the prior state stays visible on failure.
-function commitStrict(notes, selectedId) {
+function commitStrict(notes, selectedId, journals = state.journals) {
   if (state.phase !== "ready") return false;
   const wasDirty = dirty;
-  if (!write(notes, selectedId)) {
+  if (!write(notes, selectedId, journals)) {
     dirty = wasDirty; // nothing changed on screen, so nothing new is unsaved
     return false;
   }
-  set({ notes, selectedId, saveStatus: "saved" });
+  set({ notes, journals, selectedId, saveStatus: "saved" });
   return true;
 }
 
@@ -193,8 +209,9 @@ function makeId() {
   return `n-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export function createNote() {
-  const note = { id: makeId(), title: "", body: "", updatedAt: Date.now(), deletedAt: null };
+/** A new note, in a journal or loose. */
+export function createNote(journal = null) {
+  const note = { id: makeId(), title: "", body: "", updatedAt: Date.now(), deletedAt: null, ...(journal ? { journal } : null) };
   commit([note, ...state.notes], note.id);
   return note.id;
 }
@@ -238,6 +255,48 @@ export function purgeNote(id) {
   );
 }
 
+/** Forgets a page nothing was ever written on. */
+export function dropBlank(id) {
+  const note = state.notes.find((one) => one.id === id);
+  if (note && isActive(note) && !`${note.title}${note.body}`.trim()) commitStrict(state.notes.filter((one) => one.id !== id), state.selectedId === id ? null : state.selectedId);
+}
+
+/** Puts a note in another journal, or with the loose pages. Its words and its time stay as they are. */
+export function moveNote(id, journal) {
+  if (journal && !state.journals.some((one) => one.id === journal)) return false;
+  return commitStrict(
+    state.notes.map((note) => {
+      if (note.id !== id) return note;
+      const { journal: _left, ...rest } = note;
+      return journal ? { ...rest, journal } : rest;
+    }),
+    state.selectedId,
+  );
+}
+
+/** Makes a journal. Returns its id, or null if it couldn't be saved. */
+export function createJournal(look) {
+  const now = Date.now();
+  const journal = cleanJournal({ ...look, id: makeId(), createdAt: now, updatedAt: now });
+  return journal && commitStrict(state.notes, state.selectedId, [...state.journals, journal]) ? journal.id : null;
+}
+
+export function changeJournal(id, look) {
+  return commitStrict(state.notes, state.selectedId, state.journals.map((one) => (one.id === id ? cleanJournal({ ...one, ...look, id, updatedAt: Date.now() }) : one)));
+}
+
+/** Takes a journal off the desk. Its pages become loose ones, or go to Recently Deleted `withPages`; none is ever lost here. */
+export function removeJournal(id, withPages = false) {
+  const now = Date.now();
+  const notes = state.notes.map((note) => {
+    if (journalOf(note, state.journals) !== id) return note;
+    const { journal: _left, ...rest } = note;
+    return withPages && isActive(note) ? { ...rest, deletedAt: now } : rest;
+  });
+  const selected = notes.find((note) => note.id === state.selectedId);
+  return commitStrict(notes, selected && isActive(selected) ? selected.id : null, state.journals.filter((one) => one.id !== id));
+}
+
 // Explicit recovery: keep the unreadable text as a backup key, then start empty.
 export function startNewNotebook() {
   if (state.phase !== "unreadable") return false;
@@ -250,7 +309,7 @@ export function startNewNotebook() {
   } catch {
     return false;
   }
-  set({ phase: "ready", notes: [], selectedId: null, raw: null, saveStatus: "saved" });
+  set({ phase: "ready", notes: [], journals: [], selectedId: null, raw: null, saveStatus: "saved" });
   return true;
 }
 /** Drops this page's copy after the saved one was deleted, so it cannot be written back. */

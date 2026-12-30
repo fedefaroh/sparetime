@@ -6,6 +6,7 @@ import { LAMP, lookAt, openHouse, solve } from "../../src/lib/lamplight.js";
 import { HOUSES } from "../../src/lib/lamplight-houses.js";
 import { drawPlant, drawPot } from "../../src/lib/windowsill-draw.js";
 import { flying } from "../../src/lib/falcon-bird.js";
+import { coverPlan, drawJournal } from "../../src/lib/journal-art.js";
 import { Light } from "../../src/lib/night-drive-light.js";
 import { PixelBuffer, limb, mast, poly, ring, seeded, text } from "./kit.mjs";
 const W = 122, H = 84; // the inside of the window
@@ -207,9 +208,13 @@ export const INSIDES = {
     p.rect(0, 66, W, 18, INK); p.disc(61, 75, 6, PAPER); ring(p, 61, 75, 4, INK); p.wash(8, 69, 16, 12, 0.6); p.rect(8, 76, 16, 5, DIM); p.rect(98, 74, 14, 2, SOFT);
   },
   notes(p) {
-    p.wash(0, 0, W, H, 0.97); p.rect(0, 0, 38, H, 232); p.rect(38, 0, 1, H, SOFT); p.rect(0, 14, 38, 15, PALE); p.rect(0, 14, 2, 15, INK); key(p, 6, 3, 26, 7);
-    for (let i = 0; i < 4; i += 1) { p.rect(6, 18 + i * 15, [24, 18, 26, 20][i], 1, INK); p.rect(6, 22 + i * 15, [16, 20, 12, 17][i], 1, SOFT); }
-    p.rect(46, 9, 44, 3, INK); lines(p, 46, 19, [64, 58, 66, 40], DIM, 6); for (let i = 0; i < 3; i += 1) { box(p, 46, 46 + i * 10, 6, 6); p.rect(56, 48 + i * 10, [34, 42, 28][i], 1, DIM); } p.line(47, 49, 48, 50, INK); p.line(48, 50, 51, 46, INK); p.line(47, 59, 48, 60, INK); p.line(48, 60, 51, 56, INK);
+    // The desk, and two journals on it.
+    p.wash(0, 0, W, H, (x, y) => 0.44 + 0.1 * Math.sin(y * 0.55 + Math.sin(x * 0.05) * 2.4) + 0.12 * Math.max(0, 1 - Math.hypot(x - 60, y - 34) / 60));
+    for (const [x, look] of [[4, { cover: "ferns", thing: "moth" }], [63, { cover: "sky", thing: "moon" }]]) {
+      const book = drawJournal(56, 76, look), { label } = coverPlan(56, 76, look.thing);
+      book.pixels.forEach((v, n) => { const [a, b] = [x + (n % 56), 4 + Math.floor(n / 56)]; if (v === 1) p.set(a, b, 52); else if (v) p.shade(a, b, (v - 13) / 234); });
+      p.rect(x + label.x + 4, 4 + label.y + 11, label.w - 8, 2, INK); p.rect(x + label.x + 7, 4 + label.y + 16, label.w - 14, 2, INK);
+    }
   },
   calendar(p) {
     p.wash(0, 0, W, H, 0.97); p.rect(6, 6, 34, 3, INK); p.rect(74, 7, 3, 1, INK); p.rect(80, 7, 3, 1, INK);
