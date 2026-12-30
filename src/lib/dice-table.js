@@ -1,6 +1,6 @@
 // How dice move on the table: thrown, knocking into each other and the edge, and coming to
 // rest. What each die shows is settled before it is thrown; this only brings it to rest that
-// way up. Everything is in the table's own pixels, and nothing here draws.
+// way up. Everything is in the table's own measure, and nothing here draws.
 export const TABLE = { width: 240, height: 168, tray: 42 };
 export const HALF = 14; // half a die
 const REACH = 19; // how close two dice may come to each other's middle, and to the edge
@@ -9,15 +9,15 @@ const TAU = Math.PI * 2;
 const between = (random, low, high) => low + random() * (high - low);
 
 /** Where dice may land: the whole table, or the part above the tray for kept dice. */
-export const areaOf = (tray) => ({ left: EDGE + REACH, right: TABLE.width - EDGE - REACH, top: EDGE + REACH, bottom: TABLE.height - EDGE - REACH - (tray ? TABLE.tray - 4 : 0) });
-export const traySpot = (index, count) => ({ x: TABLE.width / 2 + (index - (count - 1) / 2) * 38, y: TABLE.height - TABLE.tray / 2 - 1 });
+export const areaOf = (tray, table = TABLE) => ({ left: EDGE + REACH, right: table.width - EDGE - REACH, top: EDGE + REACH, bottom: table.height - EDGE - REACH - (tray ? TABLE.tray - 4 : 0) });
+export const traySpot = (index, count, table = TABLE) => ({ x: table.width / 2 + (index - (count - 1) / 2) * Math.min(38, (table.width - 14) / count), y: table.height - TABLE.tray / 2 - 1 });
 
 /** Dice set down in tidy rows, as they wait or as they were left. */
-export function layOut(faces, tray) {
-  const { top, bottom } = areaOf(tray);
+export function layOut(faces, tray, table = TABLE) {
+  const { top, bottom } = areaOf(tray, table);
   const rows = faces.length > 3 ? [Math.ceil(faces.length / 2), Math.floor(faces.length / 2)] : [faces.length];
   const spots = rows.flatMap((across, row) => Array.from({ length: across }, (_, index) => ({
-    x: TABLE.width / 2 + (index - (across - 1) / 2) * 52,
+    x: table.width / 2 + (index - (across - 1) / 2) * 52,
     y: (top + bottom) / 2 + (row - (rows.length - 1) / 2) * 44,
   })));
   return faces.map((face, index) => ({ ...spots[index], z: 0, vx: 0, vy: 0, yaw: ((index * 7) % 5 - 2) * 0.09, spin: 0, tilt: 0, turns: 0, axis: 0, face, age: 1, life: 1, to: null }));
@@ -40,8 +40,8 @@ export function slideTo(die, spot) {
 
 const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 /** An empty place on the table for a die taken back out of the tray. */
-export function freeSpot(dice, index, tray) {
-  const { left, right, top, bottom } = areaOf(tray);
+export function freeSpot(dice, index, tray, table = TABLE) {
+  const { left, right, top, bottom } = areaOf(tray, table);
   const others = dice.filter((die, at) => at !== index).map((die) => die.to ?? die);
   let best = null;
   for (let y = top; y <= bottom; y += 6) for (let x = left; x <= right; x += 6) {
@@ -55,8 +55,8 @@ export function freeSpot(dice, index, tray) {
 export const isMoving = (die) => die.age < die.life || die.to !== null;
 
 /** Moves every die on by `dt` seconds. Returns how hard the hardest knock was, 0 to 1. */
-export function step(dice, dt, tray) {
-  const { left, right, top, bottom } = areaOf(tray);
+export function step(dice, dt, tray, table = TABLE) {
+  const { left, right, top, bottom } = areaOf(tray, table);
   let knock = 0;
   const loose = dice.filter((die) => die.age < die.life || (die.life !== 1 && !die.to && !die.kept));
   for (const die of dice) {
@@ -128,8 +128,8 @@ const FRAMES = {
 };
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
-/** The sides of a die that can be seen from above, each with its middle direction `n` and its two ways across, `u` and `v`. */
-export function sidesUp({ face, tilt, axis, yaw }) {
+/** The six sides of a die, each with its middle direction `n` and its two ways across, `u` and `v`. */
+export function sidesOf({ face, tilt, axis, yaw }) {
   const base = FRAMES[face ?? 1];
   const [kx, ky] = [Math.cos(axis), Math.sin(axis)];
   const [c, s] = [Math.cos(tilt), Math.sin(tilt)];
@@ -140,5 +140,7 @@ export function sidesUp({ face, tilt, axis, yaw }) {
     const [tx, ty, tz] = [x * c + ky * z * s + kx * along, y * c - kx * z * s + ky * along, z * c + (kx * y - ky * x) * s];
     return [tx * cy - ty * sy, tx * sy + ty * cy, tz];
   };
-  return Object.entries(FRAMES).map(([side, [u, v, n]]) => ({ side: Number(side), n: turn(n), u: turn(u), v: turn(v) })).filter(({ n }) => n[2] > 0.04);
+  return Object.entries(FRAMES).map(([side, [u, v, n]]) => ({ side: Number(side), n: turn(n), u: turn(u), v: turn(v) }));
 }
+/** The ones that can be seen from straight above. */
+export const sidesUp = (die) => sidesOf(die).filter(({ n }) => n[2] > 0.04);

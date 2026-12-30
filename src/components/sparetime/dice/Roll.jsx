@@ -1,5 +1,7 @@
 import { useState } from "react";
 import DiceTable from "@/components/sparetime/dice/DiceTable";
+import Says from "@/components/sparetime/dice/Says";
+import Cut from "@/components/sparetime/home/Cut";
 import { useThrow } from "@/hooks/useThrow";
 import { HISTORY_LIMIT, MAX_DICE, clearRolls, roll, setCount, total } from "@/lib/dice-logic";
 
@@ -7,73 +9,34 @@ const COUNTS = Array.from({ length: MAX_DICE }, (_, index) => index + 1);
 const rollOf = ({ rolls, count }) => (rolls[0]?.length === count ? rolls[0] : null);
 
 /** Plain dice: choose how many, throw them, keep any back, and see the total. */
-export default function Roll({ state, onChange }) {
+export default function Roll({ plan, part, place, state, onChange }) {
   const { throws, rolling, shown, start, settled } = useThrow(state);
   const [kept, setKept] = useState([]);
-  const dice = rollOf(state);
-  const last = rollOf(shown);
+  const dice = rollOf(state), last = rollOf(shown), wide = plan.shape === "wide", { board } = plan;
   const holding = Array.from({ length: state.count }, (_, index) => Boolean(last && kept[index]));
-  const canThrow = !holding.every(Boolean);
+  const canThrow = !holding.every(Boolean), some = holding.some(Boolean), clear = shown.rolls.length > 0 && !rolling;
   const next = () => {
     if (rolling || !canThrow) return;
     start();
     onChange(roll(state, undefined, holding));
   };
-  const some = holding.some(Boolean);
-
+  const before = shown.rolls.slice(last ? 1 : 0, 6).map(total);
+  const hint = !last ? "Hold the well to shake them, and let go to throw." : !canThrow ? "Every die is kept. Press one to let it go." : wide || !before.length ? "Press a die to keep it for the next roll." : `Before that: ${before.join(", ")}`;
   return (
-    <div className="grid items-start gap-6 window-wide:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-      <div className="space-y-4">
-        <div role="group" aria-label="Number of dice" className="grid grid-cols-6 gap-2">
-          {COUNTS.map((count) => (
-            <button
-              key={count}
-              type="button"
-              aria-pressed={state.count === count}
-              aria-disabled={rolling || undefined}
-              aria-label={`${count} ${count === 1 ? "die" : "dice"}`}
-              onClick={() => { if (rolling) return; setKept([]); onChange(setCount(state, count)); }}
-              className={`st-hand st-button px-0 ${state.count === count ? "st-on" : ""}`}
-            >
-              {count}
-            </button>
-          ))}
-        </div>
-        <DiceTable
-          dice={dice} kept={holding} count={state.count} throws={throws} rolling={rolling} canThrow={canThrow}
-          onThrow={next} onSettled={settled} onKeep={(index) => setKept((now) => Array.from({ length: state.count }, (_, at) => Boolean(now[at]) !== (at === index)))}
-        />
-        <p role="status" className="flex min-h-[2.75rem] items-baseline justify-center gap-3 text-center">
-          {rolling || !last ? (
-            <span className="text-[15px] text-[var(--st-ink-soft)]">{rolling ? "" : "Hold the table to shake them, and let go to throw."}</span>
-          ) : (
-            <>
-              <span className="text-[15px] text-[var(--st-ink-soft)]">Total</span>
-              <span className="font-display text-[2rem] leading-tight tabular-nums">{total(last)}</span>
-              <span className="sr-only">Rolled {last.join(", ")}</span>
-            </>
-          )}
-        </p>
-        <button type="button" aria-disabled={rolling || !canThrow || undefined} onClick={next} className="st-hand st-button st-button-primary w-full">{some ? "Roll the rest" : "Roll"}</button>
-        <p className="text-center text-sm text-[var(--st-ink-soft)]">{canThrow ? "Tap a die to keep it for the next roll." : "Every die is kept. Tap one to let it go."}</p>
+    <>
+      <DiceTable plan={plan} part={part} place={place} dice={dice} kept={holding} count={state.count} throws={throws} rolling={rolling} canThrow={canThrow} onThrow={next} onSettled={settled} onKeep={(index) => setKept((now) => Array.from({ length: state.count }, (_, at) => Boolean(now[at]) !== (at === index)))} />
+      <Says plan={plan} place={place} big={last && !rolling ? total(last) : null}>{rolling ? "" : hint}{last && !rolling ? <span className="sr-only">{` Rolled ${last.join(", ")}`}</span> : null}</Says>
+      <div role="group" aria-label="Number of dice" className="st-bench-keys" data-fill style={place(wide ? { x: board.x + 8, y: board.y + 8, w: board.w - 16, h: 26 } : { ...board, h: Math.min(26, board.h) })}>
+        {COUNTS.map((count) => <button key={count} type="button" aria-pressed={state.count === count} aria-disabled={rolling || undefined} aria-label={`${count} ${count === 1 ? "die" : "dice"}`} onClick={() => { if (rolling || count === state.count) return; setKept([]); onChange(setCount(state, count)); }} className="st-hand st-button">{count}</button>)}
       </div>
-
-      <section aria-labelledby="dice-recent" className="space-y-2">
-        <div className="flex min-h-[2.75rem] items-center justify-between gap-3">
-          <h3 id="dice-recent" className="st-title">Recent rolls</h3>
-          {shown.rolls.length > 0 && !rolling ? <button type="button" onClick={() => { setKept([]); onChange(clearRolls(state)); }} className="st-hand st-button st-button-quiet">Clear</button> : null}
-        </div>
-        {shown.rolls.length > 0 ? (
-          <ol className="text-[15px] tabular-nums">
-            {shown.rolls.map((dice, index) => (
-              <li key={shown.rolls.length - index} className="flex justify-between gap-3 border-b border-[var(--st-line)] py-2 last:border-b-0">
-                <span className="text-[var(--st-ink-soft)]">{dice.join(" + ")}</span>
-                <span className="font-semibold">{total(dice)}</span>
-              </li>
-            ))}
-          </ol>
-        ) : <p className="text-sm text-[var(--st-ink-soft)]">Your last {HISTORY_LIMIT} rolls will appear here.</p>}
-      </section>
-    </div>
+      {wide ? (
+        <section aria-labelledby="dice-recent" tabIndex={0} className="st-rolls" style={place({ x: board.x + 12, y: board.y + 42, w: board.w - 24, h: board.h - 50 })}>
+          <h2 id="dice-recent"><Cut>Your last rolls</Cut></h2>
+          {shown.rolls.length ? <ol>{shown.rolls.map((dice, index) => <li key={shown.rolls.length - index}><span>{dice.join(" + ")}</span><b>{total(dice)}</b></li>)}</ol> : <p>The last {HISTORY_LIMIT} are cut in here.</p>}
+        </section>
+      ) : null}
+      <div className="st-bench-keys" data-fill style={place(plan.keys[0])}><button type="button" data-ready={(!rolling && canThrow) || undefined} aria-disabled={rolling || !canThrow || undefined} onClick={next} className="st-hand st-button">{some ? "Roll the rest" : "Roll"}</button></div>
+      <div className="st-bench-keys" data-fill style={place(plan.keys[1])}><button type="button" aria-label="Clear your last rolls" aria-disabled={!clear || undefined} onClick={() => { if (!clear) return; setKept([]); onChange(clearRolls(state)); }} className="st-hand st-button">Clear</button></div>
+    </>
   );
 }

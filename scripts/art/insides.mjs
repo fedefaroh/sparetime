@@ -54,10 +54,18 @@ export const INSIDES = {
     for (let i = 0; i < 26; i += 1) { const x = 4 + (i % 13) * 9, y = i < 13 ? 66 : 75, on = [2, 4, 17].includes(i), out = [0, 8, 25].includes(i); if (out) p.rect(x + 1, y + 1, 5, 5, SOFT); else box(p, x, y, 7, 7, on ? INK : PAPER); if (!on && !out) p.rect(x + 3, y + 2, 1, 3, DIM); }
   },
   dice(p) {
-    p.wash(0, 0, W, H, 0.97); p.rect(4, 5, 74, 74, INK); p.wash(7, 8, 68, 68, 0.6); p.rect(7, 56, 68, 1, INK); p.wash(7, 57, 68, 19, 0.86);
-    const die = (x, y, pips) => { p.rect(x + 2, y + 2, 17, 17, DIM); box(p, x, y, 17, 17); for (const n of pips) p.rect(x + 3 + (n % 3) * 4, y + 3 + ((n / 3) | 0) * 4, 3, 3, INK); };
-    die(12, 14, [0, 2, 4, 6, 8]); die(50, 11, [2, 4, 6]); die(33, 34, [0, 8]); die(21, 58, [0, 2, 3, 5, 6, 8]); die(43, 58, [0, 2, 3, 5, 6, 8]);
-    for (let i = 0; i < 9; i += 1) { p.rect(84, 9 + i * 8, [16, 20, 14, 18, 12, 20, 16, 19, 13][i], 1, MID); p.rect(84, 13 + i * 8, 32, 1, PALE); if (i % 3 !== 1) text(p, 109, 7 + i * 8, ["12", "", "18", "25", "", "30", "24", "", "50"][i], INK); }
+    // The lookout table in the middle of The Point: two boats waiting off the headland, solid dice in the well, and the harbour on its board.
+    p.wash(0, 0, W, 16, (x, y) => 0.94 - y / 260); hill(p, 0, W, 14, 2, 0.6); p.wash(0, 16, W, 14, (x, y) => 0.5 - y / 200);
+    for (let i = 0; i < 16; i += 1) p.rect((i * 37) % W, 18 + ((i * 5) % 11), 5, 1, i % 3 ? SOFT : DIM);
+    poly(p, [[48, 21], [54, 14], [68, 14], [74, 21]], INK); p.rect(59, 3, 5, 12, INK); p.rect(60, 5, 3, 9, PAPER); p.rect(60, 8, 3, 2, INK); p.rect(60, 12, 3, 1, INK); p.rect(58, 4, 7, 1, INK);
+    for (const x of [24, 96]) { p.rect(x - 6, 25, 13, 1, INK); p.rect(x - 5, 26, 11, 2, INK); p.rect(x, 16, 1, 9, INK); for (let i = 0; i < 7; i += 1) p.rect(x - 1 - (i >> 1), 17 + i, (i >> 1) + 1, 1, PAPER); }
+    p.rect(0, 30, W, 10, PALE); p.rect(0, 30, W, 1, INK); p.rect(0, 39, W, 1, INK);
+    [4, 5, 6, 7, 8, 9, 10].forEach((n, i) => { const x = Math.round((i * W) / 7), on = i === 1 || i === 5; if (on) p.rect(x, 30, 18, 10, INK); text(p, x + (n > 9 ? 5 : 7), 33, String(n), on ? PAPER : INK); });
+    p.rect(0, 40, W, 44, 178); for (const y of [54, 70]) p.rect(0, y, W, 1, DIM); p.rect(3, 43, 72, 38, INK); p.rect(4, 44, 70, 36, PALE); p.rect(6, 46, 66, 32, INK); p.wash(7, 48, 64, 30, 0.3);
+    const die = (x, y, pips) => { p.rect(x + 17, y + 5, 6, 17, INK); p.rect(x, y, 18, 23, INK); p.rect(x + 1, y + 1, 16, 15, PAPER); p.rect(x + 1, y + 17, 16, 5, SOFT); for (const n of pips) p.rect(x + 3 + (n % 3) * 5, y + 3 + ((n / 3) | 0) * 4, 3, 3, INK); for (const at of [4, 11]) p.rect(x + at, y + 19, 3, 1, INK); };
+    die(14, 51, [0, 2, 4, 6, 8]); die(43, 53, [0, 2, 6, 8]);
+    p.rect(79, 43, 41, 38, INK); p.rect(80, 44, 39, 36, 226); p.rect(82, 62, 35, 1, SOFT);
+    for (const [y, n, boats] of [[46, "7", 4], [65, "4", 5]]) { text(p, 111, y, n, INK, 1); p.rect(83, y + 1, 14, 1, DIM); p.rect(83, y + 3, 9, 1, SOFT); for (let i = 0; i < 5; i += 1) { const x = 83 + i * 7; if (i < boats) { p.rect(x, y + 11, 5, 1, INK); p.rect(x + 1, y + 12, 3, 1, INK); p.rect(x + 2, y + 7, 1, 4, INK); p.rect(x + 1, y + 9, 1, 2, DIM); } else p.rect(x, y + 12, 5, 1, SOFT); } }
   },
   cards(p) {
     p.wash(0, 0, W, H, 0.4);
