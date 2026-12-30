@@ -1,6 +1,6 @@
 // The airfield as it's seen. Everything solid is exactly where blackout-airfield.js has it; the rest is only for looking at.
 import * as T from "three";
-import { BIG, EAVES, EDGE, HANGARS, HUT, LIGHT, NORTH, OVER, RUNWAY, SHED, SWITCH, TOWER, WAY, WRECK, boxes } from "./blackout-airfield.js";
+import { BIG, EAVES, EDGE, HANGARS, HUT, JOB, LIGHT, NORTH, OVER, RUNWAY, SHED, SWITCH, TOWER, WAY, WRECK, boxes } from "./blackout-airfield.js";
 import { wideOf, write } from "./high-street-letters.js";
 import { BRICK, Batch, CLOTH, FROST, PLANK, PLASTER, SHOPS, SLAB, STONE, TIN, grey, picture, surfaced } from "./blackout-make.js";
 import { crate, sky } from "./blackout-town.js";
@@ -22,10 +22,11 @@ export function buildAirfield(scene) {
   const sock = new T.Group(); sock.position.set(-3.4, TOWER.top + 3.3, TOWER.back + 0.6); { const s = new Batch(); for (let i = 0; i < 4; i++) s.rod([i * 0.5, -i * i * 0.05, 0], [(i + 1) * 0.5, -((i + 1) ** 2) * 0.05, 0], 0.27 - i * 0.04, i % 2 ? 0.35 : 1.1, { end: 0.86, seg: 8, pat: CLOTH }); sock.add(s.mesh(surfaced({ inside: true }))); } scene.add(sock);
   // Somebody who has been going round up there, looking for somewhere with its lights on.
   const plane = new T.Group(), body = new Batch(); light(body, 0, 0, -1, true); plane.add((() => { const m = body.mesh(surfaced({ inside: true }), { cast: false }); m.material.emissive = grey(0.16); return m; })()); for (const [x, y, z, s] of [[-5, 2.1, 0, 0.3], [5, 2.1, 0, 0.3], [0, 1.2, 3.5, 0.24], [0, 1, -2.4, 0.4]]) { const m = new T.Mesh(new T.BoxGeometry(s, s, s), new T.MeshBasicMaterial({ color: grey(1), fog: false })); m.position.set(x, y, z); plane.add(m); } plane.rotation.order = "YXZ"; plane.rotation.y = -PI / 2; plane.visible = false; scene.add(plane);
+  const search = searchlight(scene);
   return {
     ...sky(scene), lever,
     moon: { from: [-34, 50, -34], at: [0, 0, -64], reach: 70, far: 170 }, fog: [0.018, 42, 136], dim: 0.14,
-    tick(w, dt, calm) { sock.rotation.y = 0.5 + (calm ? 0 : sin(w.time * 0.7) * 0.2 + sin(w.time * 2.3) * 0.05); },
+    tick(w, dt, calm) { sock.rotation.y = 0.5 + (calm ? 0 : sin(w.time * 0.7) * 0.2 + sin(w.time * 2.3) * 0.05); search(w, dt, calm); },
     /** The power coming back: the runway from the middle outwards, then the hangars, and then you're seen from the air. */
     wake({ back, calm }) {
       const at = (wait) => { const t = back - wait; return t <= 0 ? 0 : t < 0.07 || (t > 0.14 && t < 0.19 && !calm) ? 0.5 : 1; }, on = (x) => at(1.5 + abs(x) * 0.035);
@@ -136,6 +137,28 @@ function floor(b) {
   for (let i = 0; i < 40; i++) { const x = (speck(i, 1) - 0.5) * 50, z = -36 - speck(i, 2) * 46; flat(x, x + 0.3 + speck(i, 3) * 1.2, z, z + 0.2 + speck(i, 4) * 0.8, 0.016 + i * 0.00005, 0.2, 0); } // oil, over the years
   const hard = (x, z) => (z < z1 + 0.5 && z > z0 - 0.5) || (z > -54.5 && z < -33.5 && x > -29.5 && x < 27.5) || abs(x) < 3.8 || (z < z0 && z > -110 && x > 11.5 && x < 30.5) || (x < -20.5 && z > -102 && z < z0) || (x < -10.6 && x > -30.6 && z > -35 && z < -12) || (x > 5 && x < 9.8 && z > -10);
   for (let i = 0; i < 1100; i++) { const x = (speck(i, 11) - 0.5) * 66, z = -1 - speck(i, 12) * 124; if (hard(x, z)) continue; for (let k = 0; k < 3; k++) { const h = 0.1 + speck(i, k + 13) * 0.2; b.cut([[-0.05, 0], [0.05, 0], [(k - 1) * 0.09, h]], z, z + 0.012, x + k * 0.07, "x", 0.6 + speck(i, k) * 0.25); } }
+}
+/** The searchlight, on its own stand on the tower's roof: the light on the ground, the light in the air, and the lamp itself. */
+function searchlight(scene) {
+  const { x, y, z, half } = JOB.sweep, long = 74, { top } = TOWER, stand = new Batch(), head = new T.Group(), h = new Batch();
+  for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const at = (t) => [x + i * (0.8 - t * 0.35), top + 0.2 + t * (y - top - 0.95), z + j * (0.8 - t * 0.35)]; stand.rod(at(0), at(1), 0.05, 0.55, { seg: 5 }); const [I, J] = i === j ? [-i, j] : [i, -j]; for (let k = 0; k < 3; k++) { const a = at(k / 3), t = (k + 1) / 3; stand.rod(a, [x + I * (0.8 - t * 0.35), top + 0.2 + t * (y - top - 0.95), z + J * (0.8 - t * 0.35)], 0.025, 0.42, { seg: 4 }); } }
+  stand.box(x - 0.6, x + 0.6, y - 0.8, y - 0.7, z - 0.6, z + 0.6, 0.6); for (const s of [-1, 1]) stand.box(x + s * 0.56 - 0.04, x + s * 0.56 + 0.04, y - 0.7, y + 0.1, z - 0.08, z + 0.08, 0.5);
+  const base = stand.mesh(surfaced()); base.frustumCulled = false; scene.add(base);
+  h.rod([0, 0, -0.45], [0, 0, 0.3], 0.44, 0.4, { seg: 14 }); h.rod([0, 0, 0.3], [0, 0, 0.4], 0.5, 0.9, { seg: 14 }); h.rod([0, 0, -0.62], [0, 0, -0.45], 0.24, 0.5, { seg: 10 }); head.add(h.mesh(surfaced(), { cast: false }));
+  const face = new T.Mesh(new T.CircleGeometry(0.43, 14), new T.MeshBasicMaterial({ color: grey(1), fog: false })); face.position.z = 0.42; head.add(face); head.position.set(x, y, z); scene.add(head);
+  const light = new T.SpotLight(0xffffff, 0, 150, half * 1.08, 0.18, 0); light.position.set(x, y, z); light.castShadow = true; light.shadow.mapSize.set(1024, 1024); light.shadow.camera.near = 4; light.shadow.bias = -0.0015; light.shadow.normalBias = 0.04; scene.add(light, light.target);
+  const shaft = new T.Mesh(new T.CylinderGeometry(0.4, Math.tan(half) * long, long, 28, 1, true).translate(0, -long / 2, 0).rotateX(-PI / 2), new T.ShaderMaterial({ blending: T.AdditiveBlending, transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { much: { value: 1 } },
+    vertexShader: `varying float far; varying vec3 n; varying vec3 v; void main() { far = clamp(position.z / ${long}., 0., 1.); vec4 p = modelViewMatrix * vec4(position, 1.); n = normalMatrix * normal; v = -p.xyz; gl_Position = projectionMatrix * p; }`,
+    fragmentShader: "uniform float much; varying float far; varying vec3 n; varying vec3 v; void main() { float soft = abs(dot(normalize(n), normalize(v))); gl_FragColor = vec4(vec3(much * .42 * soft * soft * pow(1. - far, .7) * smoothstep(1., 9., length(v))), 1.); }" })); shaft.position.set(x, y, z); shaft.frustumCulled = false; scene.add(shaft);
+  const map = picture(32, 32, (rect) => { for (let v = 0; v < 32; v++) for (let u = 0; u < 32; u++) rect(u, v, 1, 1, max(0, 1 - hypot(u - 15.5, v - 15.5) / 16) ** 2); }), glare = new T.Sprite(new T.SpriteMaterial({ map, blending: T.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); glare.position.set(x, y, z); scene.add(glare);
+  const to = new T.Vector3(...[JOB.sweep.route[0][0], 0, JOB.sweep.route[0][1]]);
+  return (w, dt, calm) => {
+    const s = w.sweep, on = Boolean(s?.on), back = w.back ? w.time - w.back : 0;
+    if (s) to.set(s.at[0], 0, s.at[1]); if (back) to.y += (calm ? 1 : min(1, back / 4)) * 60; // when it's all over somebody turns it up to the sky
+    light.target.position.copy(to); head.lookAt(to); shaft.lookAt(to);
+    light.intensity = on ? 5.5 : 0; light.castShadow = on; shaft.visible = on; shaft.material.uniforms.much.value = s?.in && !back ? 0.45 : 1; // less of it when you're the one it's on, so you can see out face.material.color.setScalar(on ? 1 : 0.03);
+    glare.visible = on; glare.scale.setScalar(s?.got ? 7 : s?.in ? 5 : 2.6);
+  };
 }
 /** The lamps down both sides of the runway, on past the fence and off into the dark. */
 function runway(scene) {

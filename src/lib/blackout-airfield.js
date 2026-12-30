@@ -97,15 +97,21 @@ export const LOOSE = [{ kind: "shotgun", x: 8.6, y: 0.95, z: -7.6 }, { kind: "sm
 /** Places to start again from, once you've got that far. */
 export const STARTS = [START, { x: -9.4, z: -32, yaw: 0 }, { x: -31, z: -50, yaw: 0 }, { x: -12, z: -84.4, yaw: 0 }];
 
+/** The searchlight on the tower. It goes along `route`, one end of the field to the other, first further out and then nearer in. `half` is how wide it opens, in radians. */
+export const JOB = {
+  more: [],
+  sweep: { x: 0, y: 11.6, z: -111, half: 0.075, r: 0.55, route: [[-27, -58], [27, -58], [27, -71], [-27, -71]] },
+};
+
 /** Everything the rules, the picture and the words need to know about being here. */
 export const AIRFIELD = {
-  id: "airfield", name: "the airfield", START, SWITCH, STARTS, CREW, LAMPS, LOOSE, boxes,
+  id: "airfield", name: "the airfield", START, SWITCH, STARTS, CREW, LAMPS, LOOSE, boxes, job: JOB,
   parts: [99, -35, -79],
   grid: { x: -35, z: -127, wide: 70, deep: 128 }, inside: (x, z) => Math.abs(x) <= EDGE - 0.3 && z <= -0.3 && z >= NORTH + 0.3, most: 26000, sky: 0.19, // nothing overhead at all
   flank: { x: 30, z: -3 }, see: "There! Out in the open!", floor: (x, z) => (z < -34 && z > -84 ? "stone" : HANGARS.some((h) => x > h.x0 && x < h.x1 && z > h.z0 && z < h.z1) || (Math.abs(x) < 4.6 && (z < -84 || z > -34)) ? "stone" : "grass"),
   rise: { y: 19, z: -101, late: true, look: 0.3 }, // out through the window, and up to look down on it
   words: {
-    go: "Get across the runway to the control tower.", near: "The switch is at the top of the control tower, up the stairs.", nearAt: -80,
+    go: "Get to the control tower. Cross between the light’s passes, or shoot it out.", near: "The switch is at the top of the control tower, up the stairs.", nearAt: -80,
     safe: "the last safe spot you got to", waits: "Nothing’s taking off just yet.", title: "The airfield has its lights back", text: "The runway’s lit, and somebody up there is waggling their wings.",
   },
 };

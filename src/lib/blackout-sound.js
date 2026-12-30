@@ -174,7 +174,12 @@ export function blackoutSound(e, w) {
   else if (e.type === "unlock") {
     click(now, 0.26, 1500);
     click(now + 0.16, 0.44, 800);
-  } else if (e.type === "stall") {
+  } else if (e.type === "caught") { // it stops on you, and hums
+    click(now, 0.5, 620);
+    tone(now + 0.05, 0.7, 118, 112, 0.3, 0, "triangle");
+  } else if (e.type === "sweep") click(now, 0.22, 480);
+  else if (e.type === "blind") tone(now + 0.08, 1.3, 120, 32, 0.4, 0, "triangle");
+  else if (e.type === "stall") {
     click(now, 0.4, 700);
     for (const [when, level] of [[0.1, 0.4], [0.5, 0.28], [1.05, 0.18]]) tone(now + when, 0.2, 70, 38, level, side(e.x, e.z));
   } else if (e.type === "power") { // the lever, the hum, and the windows one by one
