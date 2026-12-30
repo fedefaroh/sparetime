@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { OTHERS, countOf, createEverybody, othersLeft } from "../src/lib/blackout-everybody.js";
 import { clear, step } from "../src/lib/blackout-rules.js";
-import { ALL_LESSONS, ALL_WORTH, LESSONS, aboutOf, freshOf, stoppedWords, taskOf } from "../src/lib/blackout-words.js";
+import { ALL_WORTH, aboutOf, freshOf, stoppedWords, taskOf } from "../src/lib/blackout-words.js";
 import { parseBlackout, blackoutText, withLast } from "../src/lib/blackout-saved.js";
 
 const seeded = (n) => () => { n = (n + 0x6d2b79f5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -54,5 +54,5 @@ test("what there is to do can always be asked for, and somebody going down bring
   assert.notEqual(freshOf(w), before); assert.match(taskOf(w), / got .+ left\.$/);
   w.news = []; w.crew.slice(1).forEach((e) => { e.dead = 1; e.fall = [0, -1]; }); w.crew[0].dead = 0;
   assert.match(taskOf(w), /^One left/); assert.match(freshOf(w), /one$/);
-  assert.ok(ALL_LESSONS.length <= LESSONS.length && ALL_WORTH.length <= 6);
+  assert.ok(ALL_WORTH.length <= 6);
 });

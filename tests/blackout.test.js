@@ -8,7 +8,7 @@ import { blackoutSound, quietBlackout } from "../src/lib/blackout-sound.js";
 import { LAMPS, SWITCH } from "../src/lib/blackout-street.js";
 import { drawCabinet } from "../src/lib/blackout-cabinet.js";
 import { DEAD, EVERYBODY, MORNING, PLACES, SPOTS, createValley, scaleFor } from "../src/lib/blackout-valley.js";
-import { GUN_WORDS, LESSONS, clockOf, goalsOf, gunFacts, gunsOf, nearOf, stoppedWords, taskOf } from "../src/lib/blackout-words.js";
+import { GUN_WORDS, LESSONS, actionOf, clockOf, goalsOf, gunFacts, gunSays, gunsOf, hereOf, nearOf, stoppedWords, taskOf } from "../src/lib/blackout-words.js";
 import { SAVED_DATA } from "../src/lib/saved-data.js";
 
 const STILL = { mx: 0, my: 0, dyaw: 0, dpitch: 0, fire: 0, aim: false, run: 0, use: 0 };
@@ -179,9 +179,16 @@ test("the fuse board draws whatever's put on it, inside itself", () => {
 test("what's written says how to do it with keys and with thumbs", () => {
   const w = alone(createNight({ random: seeded(8) }));
   for (const { keys, thumbs, done } of LESSONS) {
-    assert.ok(keys && thumbs);
+    for (const [caps, does] of [...keys, ...(thumbs ?? [])]) assert.ok(caps.length && does.split(" ").length <= 3, "keys and a word or two, not a sentence");
     assert.equal(Boolean(done(w, new Set())), false);
   }
+  assert.deepEqual(actionOf("Hold E to mend the wire"), { hold: true, keys: "E", words: "Mend the wire" });
+  assert.deepEqual(actionOf("Mending it…"), { hold: false, keys: "", words: "Mending it…" });
+  // What the gun wants is written over the gun, and never where you're looking.
+  w.guns[0].ammo = 1;
+  assert.equal(gunSays(w, false), "R to reload");
+  assert.equal(hereOf(w, false), "");
+  w.guns[0].ammo = GUNS.rifle.mag;
   const { name, ammo, mag, other } = gunsOf(w);
   assert.ok(name && ammo === mag && other.includes(","));
 });
