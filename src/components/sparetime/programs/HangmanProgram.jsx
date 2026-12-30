@@ -1,48 +1,45 @@
-import { useEffect, useRef, useState } from "react";
-import Boxes from "@/components/sparetime/hangman/Boxes";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import RadioDock from "@/components/sparetime/RadioDock";
 import Play from "@/components/sparetime/hangman/Play";
-import SetWord from "@/components/sparetime/hangman/SetWord";
-import ProgramWindow from "@/components/sparetime/ProgramWindow";
+import Shed from "@/components/sparetime/hangman/Shed";
+import Slate from "@/components/sparetime/hangman/Slate";
+import Room from "@/components/sparetime/room/Room";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
+import { drawFieldRoom, drawShed, drawSlate, planField, planShed } from "@/lib/field-room";
 import { loadHangman, useHangmanStore } from "@/lib/hangman-store";
 
-const VIEWS = [["play", "Play"], ["boxes", "Word boxes"], ["set", "Set a word"]];
-
 /**
- * Hangman, out in a field: each letter found brings a crow, and each miss puts up another
- * piece of the scarecrow. The rules are in hangman-logic.js and the words in hangman-words.js.
- * The server can't know the saved game, so the window fills in on the device.
+ * Hangman, at the edge of a cornfield: each letter found is brought to the fence by a crow, and each miss puts up another
+ * piece of the scarecrow. The words are in crates in the shed, and there's a slate for setting one. The rules are in
+ * hangman-logic.js, the picture in scarecrow-field.js and where everything stands in field-room.js. The server can't know
+ * the saved game, so it fills in on the device.
  */
 export default function HangmanProgram() {
   const closeProgram = useCloseProgram();
   const { game, saved } = useHangmanStore();
-  const [view, setView] = useState("play");
-  const headingRef = useRef(null);
-  const bodyRef = useRef(null);
-  const moved = useRef(false);
+  const [view, setView] = useState("field"); // or "shed", or "slate"
+  const roomRef = useRef(null), from = useRef(null);
   useEffect(loadHangman, []);
+  const show = (next) => { from.current = view; setView(next); };
   useEffect(() => {
-    if (!moved.current) return;
-    moved.current = false;
-    bodyRef.current?.scrollTo({ top: 0 });
-    (headingRef.current ?? bodyRef.current?.querySelector('[aria-label="The word"]'))?.focus({ preventScroll: true });
+    if (!from.current || view === "slate") return;
+    const back = { shed: "[data-shed]", slate: "[aria-label='The word']" }[from.current];
+    roomRef.current?.querySelector(view === "shed" ? ".st-crate[aria-pressed='true']" : back)?.focus({ preventScroll: true });
   }, [view]);
-  const show = (next) => {
-    moved.current = true;
-    setView(next);
-  };
 
+  const round = game?.round, box = game?.box ?? "any";
+  const used = useMemo(() => Object.fromEntries((round?.guessed ?? []).map((letter) => [letter, round.word.includes(letter)])), [round]);
+  const draw = useCallback((plan, part) => (view === "field" ? drawFieldRoom(plan, part, used) : view === "shed" ? drawShed(plan, part, box) : drawSlate(plan, part)), [view, used, box]);
   return (
-    <ProgramWindow title="Hangman" bodyRef={bodyRef} onClose={closeProgram} desktopWidth="48rem">
-      {game ? (
-        <div className="mx-auto w-full max-w-[42rem] space-y-5 text-[16px] leading-relaxed">
-          <nav aria-label="Hangman" className="flex flex-wrap gap-x-5 border-b border-[var(--st-line)]">
-            {VIEWS.map(([id, name]) => <button key={id} type="button" aria-current={view === id ? "page" : undefined} onClick={() => (view === id ? null : show(id))} className="st-hand st-view-tab">{name}</button>)}
-          </nav>
-          {saved ? null : <p role="status">This device isn’t saving, so your words last only until you leave.</p>}
-          {view === "play" ? <Play game={game} onSetWord={() => show("set")} /> : view === "boxes" ? <Boxes game={game} headingRef={headingRef} onPlay={() => show("play")} /> : <SetWord headingRef={headingRef} onPlay={() => show("play")} />}
+    <Room programId="hangman" title="Hangman" planOf={view === "field" ? planField : planShed} draw={draw} foot={false} shrinks={view === "slate"} onStep={() => (view === "field" ? null : () => show("field"))} onClose={closeProgram}>
+      {({ plan, place, part }) => (game ? (
+        <div ref={roomRef} className="st-vera st-hangman" data-shape={plan.shape}>
+          {plan.docks ? <div className="st-notes-desk-docks" style={place(plan.docks)}><RadioDock /></div> : null}
+          {view === "field" ? <Play plan={plan} place={place} part={part} game={game} onShed={() => show("shed")} onSlate={() => show("slate")} />
+            : view === "shed" ? <Shed plan={plan} place={place} game={game} onField={() => show("field")} /> : <Slate plan={plan} place={place} onField={() => show("field")} />}
+          {saved ? null : <p role="alert" className="st-vera-unsaved">This device isn’t saving, so your words last only until you leave.</p>}
         </div>
-      ) : <div />}
-    </ProgramWindow>
+      ) : null)}
+    </Room>
   );
 }

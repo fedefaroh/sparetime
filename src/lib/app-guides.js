@@ -7,7 +7,7 @@ export const APP_GUIDES = {
     goesWith: { mothlight: "A slower flight, after dark.", dice: "Another one that takes a few minutes." },
   },
   hangman: {
-    steps: ["Choose a box of words.", "Guess a letter, on screen or with your keyboard.", "Stuck? Ask for the clue. It costs one piece of the scarecrow."],
+    steps: ["Go to the shed and choose a crate of words, and how hard.", "Guess a letter: press its tag, or type it.", "Stuck? Ask for the clue. It costs one piece of the scarecrow."],
     goesWith: { "tic-tac-toe": "Another quick one for two at one screen.", internet: "More of the valley the words come from." },
   },
   dice: {

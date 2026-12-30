@@ -39,12 +39,19 @@ export const INSIDES = {
     p.rect(4, 70, 22, 11, DIM); p.rect(29, 70, 52, 11, INK); text(p, 33, 73, "12", PAPER); p.rect(84, 70, 34, 11, PAPER); middle(p, 73, "FLAP", INK, 1, 101);
   },
   hangman(p) {
-    p.wash(0, 0, W, H, 0.97); hill(p, 0, W, 50, 3, 0.62); p.rect(0, 56, W, 28, PAPER); p.rect(0, 55, W, 1, INK);
-    for (let x = 4; x < W; x += 9) p.rect(x, 44, 2, 11, DIM); p.rect(0, 47, W, 1, DIM); p.rect(0, 51, W, 1, DIM);
-    p.rect(60, 16, 3, 39, INK); p.rect(44, 25, 35, 2, INK); poly(p, [[51, 24], [72, 24], [69, 40], [54, 40]], DIM); p.disc(61, 17, 5, PALE); ring(p, 61, 17, 5, INK); p.rect(53, 12, 17, 2, INK); p.rect(57, 6, 9, 6, INK); p.set(59, 17, INK); p.set(63, 17, INK);
-    for (const [x, y] of [[20, 40], [98, 40]]) { p.disc(x, y, 2, INK); p.rect(x + 2, y - 1, 2, 1, INK); p.line(x - 2, y + 1, x - 5, y + 3, INK); }
-    ["H", "A", "", "V", "E", "", "T"].forEach((c, i) => { const x = 20 + i * 12; p.rect(x, 71, 9, 1, INK); text(p, x + 2, 60, c, INK, 2); });
-    for (let i = 0; i < 13; i += 1) key(p, 9 + i * 8, 76, 6, 5, i % 5 === 1);
+    // The cornfield: three pieces of him up, a word half found on the fence with its crows, and the letters on their nails.
+    p.wash(0, 0, W, 52, (x, y) => 0.95 - y / 420); hill(p, 0, W, 27, 3, 0.6); hill(p, 0, W, 33, 1, 0.3); mast(p, 101, 28, 22, INK);
+    const random = seeded(7); for (let y = 34; y < 52; y += 1) for (let x = 0; x < W; x += 1) p.shade(x, y, 0.66 - (y - 34) / 130);
+    for (let i = 0; i < 150; i += 1) { const x = (random() * W) | 0, y = 34 + ((random() * 16) | 0); p.rect(x, y, 1, 3, i % 3 ? DIM : PAPER); }
+    p.rect(55, 16, 2, 34, INK); p.rect(38, 17, 36, 2, INK); poly(p, [[47, 17], [65, 17], [68, 39], [44, 39]], INK); p.rect(38, 16, 12, 5, INK);
+    for (let y = 18; y < 38; y += 3) for (let x = 47 + (y % 2) * 2; x < 66; x += 4) p.rect(x, y, 2, 2, DIM);
+    for (const [dx, dy] of [[-5, -1], [-6, 1], [-5, 3]]) p.line(38, 18, 38 + dx, 18 + dy, INK);
+    p.disc(56, 10, 6, INK); p.disc(56, 10, 5, PAPER); for (const x of [53, 58]) p.rect(x, 8, 2, 2, INK); p.rect(53, 12, 6, 1, INK);
+    p.rect(0, 50, W, 4, SOFT); p.rect(0, 50, W, 1, INK); p.rect(0, 54, W, 1, INK); p.rect(0, 55, W, 6, DIM);
+    "CR  E".split("").forEach((c, i) => { const x = 23 + i * 16; p.rect(x + 1, 50, 14, 14, INK); box(p, x, 48, 14, 14); if (c === " ") p.rect(x + 3, 58, 8, 1, MID); else text(p, x + 4, 50, c, INK, 2); });
+    for (const x of [26, 90]) { p.rect(x, 44, 6, 3, INK); p.rect(x + 5, 42, 3, 3, INK); p.set(x + 8, 43, INK); p.set(x - 1, 45, INK); p.rect(x + 2, 47, 1, 1, INK); }
+    p.rect(0, 63, W, 21, 190); p.rect(0, 63, W, 1, INK); for (let x = 14; x < W; x += 19) p.rect(x, 64, 1, 20, SOFT);
+    for (let i = 0; i < 26; i += 1) { const x = 4 + (i % 13) * 9, y = i < 13 ? 66 : 75, on = [2, 4, 17].includes(i), out = [0, 8, 25].includes(i); if (out) p.rect(x + 1, y + 1, 5, 5, SOFT); else box(p, x, y, 7, 7, on ? INK : PAPER); if (!on && !out) p.rect(x + 3, y + 2, 1, 3, DIM); }
   },
   dice(p) {
     p.wash(0, 0, W, H, 0.97); p.rect(4, 5, 74, 74, INK); p.wash(7, 8, 68, 68, 0.6); p.rect(7, 56, 68, 1, INK); p.wash(7, 57, 68, 19, 0.86);
