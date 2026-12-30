@@ -1,6 +1,6 @@
 // The forest as it's seen. Everything solid is exactly where blackout-forest.js has it; the rest is only for looking at.
 import * as T from "three";
-import { BENCH, CABIN, EDGE, FELL, HUT, NORTH, POLES, ROCKS, SLEDGE, SWITCH, beyond, boxes, rideAt, trees } from "./blackout-forest.js";
+import { BENCH, CABIN, EDGE, FELL, HUT, JOB, NORTH, POLES, ROCKS, SLEDGE, SWITCH, beyond, boxes, rideAt, trees } from "./blackout-forest.js";
 import { BARK, Batch, CLOTH, DRIFT, PLANK, SHOPS, SLAB, STONE, TIN, grey, picture, surfaced } from "./blackout-make.js";
 import { sky } from "./blackout-town.js";
 const { PI, abs, cos, hypot, max, min, sin } = Math;
@@ -19,11 +19,12 @@ export function buildForest(scene) {
   for (const { lot, far } of lots.values()) { const m = lot.mesh(surfaced(), { cast: !far }); m.geometry.computeBoundingSphere(); scene.add(m); }
   const g = new Batch(); floor(g); const ground = g.mesh(surfaced(), { cast: false }); ground.frustumCulled = false; scene.add(ground);
   const strung = lamps(scene), panes = windows(scene), herd = deer(scene), flakes = falling(scene);
+  const breaks = cuts(scene);
   const lever = new T.Group(); lever.position.set(SWITCH.x + 0.22, 1.28, SWITCH.z + 0.03); lever.add(new Batch().rod([0, 0, 0], [0, 0.34, 0.06], 0.022, 0.4).rod([0, 0.3, 0.05], [0, 0.44, 0.075], 0.04, 1.3).mesh(surfaced())); scene.add(lever);
   return {
     ...sky(scene), lever,
     moon: { from: [30, 52, -22], at: [0, 0, -64], reach: 70, far: 170 }, fog: [0.02, 18, 80], dim: 0.3, home: 0, // the snow gives back what light there is
-    tick(w, dt, calm) { flakes(w, calm); },
+    tick(w, dt, calm) { flakes(w, calm); breaks(w, calm); },
     /** The power coming back: a lamp on each pole, from the hut back down the line, and who was standing there all along. */
     wake({ back, calm }) {
       const on = (i) => { const t = back - 1.2 - (POLES.length - 1 - i) * 0.34; return t <= 0 ? 0 : t < 0.07 || (t > 0.14 && t < 0.19 && !calm) ? 0.5 : 1; };
@@ -83,10 +84,33 @@ function fence(b) {
   for (const s of [-1, 1]) { run((u) => [s * (EDGE + 0.05), -u], -NORTH); run((u) => [s * (1.95 + u), 0.05], EDGE - 1.95); run((u) => [s * u, NORTH - 0.05], EDGE); b.rod([s * 2, 0, 0.1], [s * 2, 2.8, 0.1], 0.14, 0.45, { seg: 7, pat: BARK }); for (const y of [0.3, 1.1, 1.9]) b.rod([s * 0.03, y, 0.15], [s * 1.85, y, 0.15], 0.045, 0.5, { seg: 5 }); b.rod([s * 0.05, 0.3, 0.17], [s * 1.8, 1.9, 0.17], 0.035, 0.5, { seg: 5 }); }
 }
 function wire(b, p, q, sag) { const n = 9, at = (t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t - sin(t * PI) * sag, p[2] + (q[2] - p[2]) * t]; for (let i = 0; i < n; i++) b.rod(at(i / n), at((i + 1) / n), 0.016, 0.3, { seg: 3 }); }
+/** The spans that might be the ones that are cut. Each is there both ways, whole and on the ground, and whichever it is tonight is the one that's seen. */
+const MAYBE = JOB.breaks.flat();
+function cuts(scene) {
+  const spans = MAYBE.map((i) => {
+    const p = POLES[i], n = POLES[i + 1], whole = new Batch(), cut = new Batch();
+    for (const s of [-1, 1]) {
+      wire(whole, [p.x + s * 0.62, 6, p.z], [n.x + s * 0.62, 6, n.z], 0.45);
+      // One end hangs off this pole and trails away over the snow, and the other's come down at the next.
+      const fall = (at, way, k) => { const [x, z] = [at.x + s * 0.62, at.z], pts = [[x, 6, z], [x + 0.05, 4, z + way * 0.22], [x - 0.04, 2, z + way * 0.42], [x + 0.03, 0.5, z + way * 0.6]]; for (let j = 0; j < 26; j++) pts.push([x + 0.03 + (sin(j * 0.42 + k) - sin(k)) * 0.3 * min(1, j / 6), 0.05, z + way * (0.72 + j * 0.12 + sin(j * 0.84 + k) * 0.05)]); for (let j = 0; j < pts.length - 1; j++) cut.rod(pts[j], pts[j + 1], 0.017, 0.09, { seg: 4 }); const e = pts.at(-1); for (let j = 0; j < 4; j++) cut.rod(e, [e[0] + (speck(j, k) - 0.5) * 0.22, 0.12 + speck(j, k + 3) * 0.12, e[2] + way * (0.08 + speck(j, 5) * 0.1)], 0.008, 0.9, { seg: 3 }); };
+      fall(p, -1, s + 2 + i); fall(n, 1, s + 7 + i);
+    }
+    // The box on the pole, hanging open, where the two ends go.
+    cut.box(p.x - 0.13, p.x + 0.13, 1.56, 1.96, p.z + 0.13, p.z + 0.2, 0.12); cut.box(p.x - 0.36, p.x - 0.13, 1.56, 1.96, p.z + 0.2, p.z + 0.22, 0.9); for (const s of [-1, 1]) cut.rod([p.x + s * 0.06, 1.66, p.z + 0.2], [p.x + s * 0.06, 1.86, p.z + 0.2], 0.022, 1.3, { seg: 6 });
+    const a = whole.mesh(surfaced(), { cast: false }), c = cut.mesh(surfaced()); a.frustumCulled = c.frustumCulled = false; scene.add(a, c); return { i, a, c };
+  });
+  const mark = new T.Mesh(new T.BoxGeometry(0.09, 0.09, 0.09), new T.MeshBasicMaterial({ color: grey(1) })), glow = new T.PointLight(0xffffff, 0, 7, 1.2); scene.add(mark, glow);
+  return (w, calm) => {
+    const { breaks = [], at = null, sparkAt = -9 } = w.mend ?? {}, next = w.back ? null : w.mend?.next;
+    for (const { i, a, c } of spans) { const b = breaks.find((one) => one.pole === i), off = Boolean(b && !b.done), t = b?.done ? w.time - b.doneAt : 9; a.visible = !off; c.visible = off; a.position.y = calm || t > 1.2 ? 0 : -0.5 * (1 - t / 1.2) ** 2 * Math.abs(cos(t * 11)); }
+    mark.visible = Boolean(next); if (next) { mark.position.set(next.x, 1.36, next.z + 0.24); mark.rotation.y = calm ? 0 : w.time * 1.5; }
+    const lit = at && w.time - sparkAt < 0.3; glow.intensity = lit ? (calm ? 2 : 5 * (1 - (w.time - sparkAt) / 0.3)) : 0; if (at) glow.position.set(at.x, 1.8, at.z + 0.6);
+  };
+}
 /** The line itself: poles, two wires, and a dead lamp on each. */
 function line(b) {
   POLES.forEach(({ x, z }, i) => {
-    b.rod([x, 0, z], [x, 6.4, z], 0.14, 0.44, { end: 0.75, seg: 8, pat: BARK }); b.rod([x, 0, z], [x, 0.14, z], 0.5, SNOW * 0.95, { end: 0.4, seg: 8, pat: DRIFT }); b.box(x - 0.75, x + 0.75, 5.75, 5.87, z - 0.06, z + 0.06, 0.4, PLANK); b.box(x - 0.75, x + 0.75, 5.87, 5.91, z - 0.06, z + 0.06, SNOW, DRIFT); for (const s of [-1, 1]) { b.rod([x + s * 0.62, 5.87, z], [x + s * 0.62, 6.05, z], 0.05, 1.1, { seg: 6 }); const n = POLES[i + 1]; if (n) wire(b, [x + s * 0.62, 6, z], [n.x + s * 0.62, 6, n.z], 0.45); }
+    b.rod([x, 0, z], [x, 6.4, z], 0.14, 0.44, { end: 0.75, seg: 8, pat: BARK }); b.rod([x, 0, z], [x, 0.14, z], 0.5, SNOW * 0.95, { end: 0.4, seg: 8, pat: DRIFT }); b.box(x - 0.75, x + 0.75, 5.75, 5.87, z - 0.06, z + 0.06, 0.4, PLANK); b.box(x - 0.75, x + 0.75, 5.87, 5.91, z - 0.06, z + 0.06, SNOW, DRIFT); for (const s of [-1, 1]) { b.rod([x + s * 0.62, 5.87, z], [x + s * 0.62, 6.05, z], 0.05, 1.1, { seg: 6 }); const n = POLES[i + 1]; if (n && !MAYBE.includes(i)) wire(b, [x + s * 0.62, 6, z], [n.x + s * 0.62, 6, n.z], 0.45); }
     b.rod([x, 4.05, z], [x - 0.85, 4.25, z], 0.03, 0.35, { seg: 5 }); b.rod([x - 0.85, 4.05, z], [x - 0.85, 4.27, z], 0.26, 0.35, { end: 0.25, seg: 9 }); b.box(x - 0.15, x - 0.1, 1.7, 1.95, z - 0.1, z + 0.1, 0.95);
   });
   const { x, z } = POLES.at(-1); for (const s of [-1, 1]) { wire(b, [x + s * 0.62, 6, z], [s * 0.6 + 0.6, HUT.high + 1.6, HUT.front - 0.1], 0.2); wire(b, [POLES[0].x + s * 0.62, 6, POLES[0].z], [POLES[0].x + s * 0.62 - 1, 6.4, 14], 0.5); }

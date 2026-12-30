@@ -177,6 +177,11 @@ export function blackoutSound(e, w) {
   } else if (e.type === "caught") { // it stops on you, and hums
     click(now, 0.5, 620);
     tone(now + 0.05, 0.7, 118, 112, 0.3, 0, "triangle");
+  } else if (e.type === "spark") for (const [when, level] of [[0, 0.16], [0.05, 0.1], [0.13, 0.13]]) noise(now + when, 0.035, 4200, level, 0, "bandpass");
+  else if (e.type === "mended") { // it goes tight, and rings
+    click(now, 0.34, 1300);
+    tone(now + 0.04, 1.1, 196, 194, 0.2, 0, "triangle");
+    tone(now + 0.04, 0.7, 392, 389, 0.08);
   } else if (e.type === "sweep") click(now, 0.22, 480);
   else if (e.type === "blind") tone(now + 0.08, 1.3, 120, 32, 0.4, 0, "triangle");
   else if (e.type === "stall") {

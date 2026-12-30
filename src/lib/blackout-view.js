@@ -126,6 +126,7 @@ export function createView(canvas, w0) {
       if (event.type === "land" && !calm) dipT = max(dipT, event.hard);
       if (event.type === "theirs") { streak(event.from, event.at, 1); if (event.normal) { puff(event.at, event.normal, 6, 0.65); hole(event.at, event.normal); } theirs.position.set(...event.from); theirGlow = 1; }
       if (event.type === "smash") puff(event.at, event.n, 16, 0.95, 2.8);
+      if (event.type === "spark") puff(event.at, [0, 0.3, 0.5], 9, 1, 2.2);
       if (event.type === "lamp") puff(event.at, [0, 0.4, 0], 22, 1, 3.4);
       if (event.type === "hurt" && !calm) shake = 1;
     },
@@ -173,7 +174,7 @@ export function createView(canvas, w0) {
       for (let i = lines.length - 1; i >= 0; i--) { const l = lines[i]; l.t += dt * 160; l.m.visible = true; if (l.t > l.d) { scene.remove(l.m); spare.push(l.m); l.m.rotation.set(0, 0, 0); lines.splice(i, 1); } else l.m.position.lerpVectors(l.a, l.b, min(1, (l.t + l.long / 2) / l.d)); }
       const hours = w.hours?.shown ?? w.time / HOUR, long = w.morning || w.hours, since = long || w.fuse ? w.power : w.back, back = since ? w.time - since + (w.hours && !w.back ? 2.4 : 0) : 0, dawn = long ? min(1, max(0, (hours - 4.5) / 1.6)) ** 1.5 : 0; // the big switch, thrown for a moment, brings it all on at once
       const when = long ? hours : 20.87 + (back > 1 ? (back - 1) * 0.02 : 0); town.day.material.opacity = dawn; town.day.visible = dawn > 0; town.moonFace.visible = dawn < 0.35; scene.fog.color.setScalar(max(haze, dawn * 0.3)); town.wake({ back, when, calm }); town.tick?.(w, dt, calm); // ten to nine, when it all went off
-      { const p = w.pulling && !w.pump ? w.pulling.pull / PULL : 0; town.lever.rotation.x = 0.35 - (since ? 1 - p * p : w.atPump ? 0 : w.use * w.use) * 2.5; }
+      { const p = w.pulling && !w.pump ? w.pulling.pull / PULL : 0; town.lever.rotation.x = 0.35 - (since ? 1 - p * p : w.atPump || w.mend?.at ? 0 : w.use * w.use) * 2.5; }
       home.intensity = min(long ? 0.5 : 0.9, max(0, back - 0.6) * 0.28) * (town.home ?? 1) + dawn * 0.9; home.position.set(-6, 20 - dawn * 9, 14 + dawn * 22); night.intensity = (town.dim ?? 0.12) + min(long ? 0.2 : 0.3, max(0, back - 0.6) * 0.1) * (town.home ?? 1) + dawn * 0.45;
       // The gun: out to one side, up to your eye, down when you run, and off to the side to load.
       const quick = 1 - exp(-dt * 12);

@@ -391,6 +391,46 @@ test("the airfield: the fence stops people and not shots", () => {
   assert.ok(w.x < 34);
 });
 
+test("the forest: the line's cut in three places, and it takes all three before the switch works", () => {
+  const nights = new Set();
+  for (let seed = 1; seed < 60; seed += 1) nights.add(createNight({ random: seeded(seed), place: "forest" }).mend.breaks.map(({ pole }) => pole).join());
+  assert.equal(nights.size, 12, "every set of three there could be");
+  const w = alone(createNight({ random: seeded(3), place: "forest" }));
+  const { breaks } = w.mend;
+  const put = ({ x, z }) => Object.assign(w, { x, z: z + 0.9, vx: 0, vz: 0, yaw: 0, hp: 100, state: "play" });
+  run(w, 0.1);
+  assert.match(taskOf(w), /cut in three places/);
+  assert.ok(goalsOf(w)[0].z > breaks[0].z, "it points along the line, and not to the break");
+  put(MAPS.forest.SWITCH);
+  assert.ok(!run(w, 2, { use: 1 }).some(({ type }) => type === "power"));
+  assert.match(nearOf(w, false), /still cut/);
+  assert.match(taskOf(w), /passed a break/);
+  // Letting go keeps what you've done of it, and starting brings somebody to look.
+  put(breaks[0]);
+  const heard = run(w, 4, { use: 1 });
+  assert.ok(heard.some(({ type }) => type === "spark") && heard.some(({ type }) => type === "come"));
+  const { full } = breaks[0];
+  assert.ok(full > 0.4 && full < 0.6);
+  w.crew = [];
+  w.wave = [];
+  run(w, 1);
+  assert.equal(breaks[0].full, full);
+  assert.match(nearOf(w, false), /go on mending/);
+  for (const b of breaks) {
+    put(b);
+    for (let i = 0; i < 100 && !b.done; i += 1) {
+      run(w, 0.1, { use: 1 });
+      w.crew = [];
+    }
+    assert.ok(b.done);
+  }
+  again(w);
+  w.crew = [];
+  assert.ok(breaks.every(({ done }) => done), "going down never cuts it again");
+  Object.assign(w, { x: 1.3, z: -124.2 });
+  assert.ok(run(w, 2, { use: 1 }).some(({ type }) => type === "power"));
+});
+
 test("the forest: nothing's lying across the line, all the way up to the hut", () => {
   for (let z = -3; z > -118; z -= 0.25) {
     const x = rideAt(z);

@@ -47,6 +47,13 @@ export function taskOf(w) {
     if (w.z < w.place.words.nearAt) return w.place.words.near;
     return w.sweep.on ? w.place.words.go : "The light’s out, and they all know. Get to the control tower.";
   }
+  if (w.mend) {
+    const left = w.mend.breaks.filter((b) => !b.done), { next } = w.mend;
+    if (!left.length) return w.place.words.near;
+    if (next?.passed) return "You’ve passed a break. It’s back down the line.";
+    if (next) return "There’s the wire, on the ground. Mend it at the pole.";
+    return left.length === 3 ? w.place.words.go : `${left.length === 2 ? "Two breaks" : "One break"} left. Follow the line.`;
+  }
   if (w.fuse) {
     if (w.power) return "They’re all coming. Get back down the street.";
     if (!w.fuse.got) return "Find the fuse. It’s in a shop with a light on.";
@@ -83,6 +90,8 @@ export function nearOf(w, touching) {
     if (open && w.atSwitch) return w.busy ? "Not while they’re after you" : w.use > 0 ? "Putting it back on…" : `${use} to throw the switch`;
   }
   if (w.sweep?.near) return "The light’s coming";
+  if (w.mend?.at) return w.mend.busy ? `Mending it, ${Math.floor(w.mend.at.full * 10) * 10}%` : w.mend.at.full ? `${use} to go on mending it` : `${use} to mend the wire`;
+  if (w.mend && w.atSwitch && w.mend.breaks.some((b) => !b.done)) return "Nothing in it. The line’s still cut";
   if (w.atPump) return w.use > 0 ? "Turning it over…" : !w.pump.started && w.busy ? "Not while they’re after you" : `${use} to start the pump`;
   if (w.pump && w.atSwitch) return w.pump.full < 1 ? "Nothing in it until there’s pressure" : w.use > 0 ? "Putting it back on…" : `${use} to throw the switch`;
   if (w.atSwitch && !w.power && !w.search) {
@@ -115,6 +124,10 @@ export function goalsOf(w) {
     return read || w.search.seen.includes(w.search.room) ? w.job.rooms.filter(({ number }) => roomsLeft(w).includes(number)) : [w.job.book];
   }
   if (w.pump) return [w.pump.full < 1 ? w.pump.at : SWITCH];
+  if (w.mend) { // it points on up the line, from pole to pole, until there's a break to go to
+    const left = w.mend.breaks.filter((b) => !b.done), { next } = w.mend;
+    return !left.length ? [SWITCH] : [next ?? w.job.poles.find(({ z }) => z < w.z - 4) ?? SWITCH];
+  }
   if (!w.fuse) return [SWITCH];
   if (w.power) return [{ x: 0, z: w.job.home + 2 }];
   if (w.fuse.got) return [SWITCH];

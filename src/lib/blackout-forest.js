@@ -82,15 +82,21 @@ export const trees = [], beyond = [];
   }
   for (const { x, z, r } of trees) box(x - r, x + r, 0, 4, z - r, z + r, 0.4, "tree"); }
 
+/** The line's cut in three places, one in each stretch of it: after any one of these poles, by number. `hunt` is who comes with a light once you start on the first, the second and the third, and how long that takes them. */
+export const JOB = {
+  more: [], poles: POLES, breaks: [[2, 3], [5, 6], [8, 9, 10]],
+  hunt: [[[2, "lamp"], [6, "steady"], [9, "rush"]], [[1.5, "lamp"], [5, "lamp"], [8, "steady"], [10, "round"]], [[1.5, "lamp"], [4, "lamp"], [7, "rush"], [9, "steady"], [12, "lamp"]]],
+};
+
 /** Everything the rules, the picture and the words need to know about being here. */
 export const FOREST = {
-  id: "forest", name: "the forest", START, SWITCH, STARTS, CREW, LAMPS: [], LOOSE, boxes,
+  id: "forest", name: "the forest", START, SWITCH, STARTS, CREW, LAMPS: [], LOOSE, boxes, job: JOB,
   parts: [99, -41, -84],
   grid: { x: -31, z: -129, wide: 62, deep: 130 }, inside: (x, z) => Math.abs(x) <= EDGE - 0.3 && z <= -0.3 && z >= NORTH + 0.3, most: 26000, sky: 0.13, // the moon, on snow
   unlit: 0.15, flank: { x: 27, z: -3 }, see: "There! Behind the trees!", floor: (x, z) => (Math.abs(x) < HUT.x && z < HUT.front) || (x > CABIN.x0 && x < CABIN.x1 && z > CABIN.z0 && z < CABIN.z1) ? "stone" : "snow",
   rise: { y: 3.5, z: -114.6, late: true, look: 0.06 },
   words: {
-    go: "Follow the power line through the trees. Your torch gives you away.", near: "The switch is in the hut where the line ends, on the back wall.", nearAt: -94,
+    go: "The line’s cut in three places. Follow it, and mend each one.", near: "The line’s whole again. The switch is in the hut where it ends.", nearAt: -94,
     safe: "the last safe spot you got to", waits: "Nothing out here but trees.", title: "The forest has its lights back", text: "There’s a lamp on every pole, and the deer have come out to look.",
   },
 };
