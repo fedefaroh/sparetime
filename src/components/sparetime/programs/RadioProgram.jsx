@@ -1,22 +1,32 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import ClockDock from "@/components/sparetime/ClockDock";
 import ShareToBulletin from "@/components/sparetime/ShareToBulletin";
-import ProgramWindow from "@/components/sparetime/ProgramWindow";
-import RadioScene from "@/components/sparetime/radio/RadioScene";
+import Cut from "@/components/sparetime/home/Cut";
+import Knob from "@/components/sparetime/radio/Knob";
 import SleepTimer from "@/components/sparetime/radio/SleepTimer";
-import StationList from "@/components/sparetime/radio/StationList";
+import { StationKeys, StationNames } from "@/components/sparetime/radio/StationNames";
 import TuningDial from "@/components/sparetime/radio/TuningDial";
+import VolumeKnob from "@/components/sparetime/radio/VolumeKnob";
+import Room from "@/components/sparetime/room/Room";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
-import { recallRadio, selectStation, setRadioVolume, toggleRadio, tuneBetween, useRadio } from "@/lib/playback";
-import { DIAL_GAP, STATIONS, readDial, stationIndex } from "@/lib/radio-stations";
+import { useOpenFrom } from "@/hooks/useOpenFrom";
+import { radioLevel, recallRadio, selectStation, toggleRadio, tuneBetween, useRadio } from "@/lib/playback";
+import { drawRadioRoom, needleAt, planRadio } from "@/lib/radio-room";
+import { DIAL_END, DIAL_GAP, STATIONS, readDial, stationIndex } from "@/lib/radio-stations";
+
+const ROUND = 30; // how far along the scale one whole turn of the tuning knob goes: three stations
+const clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
 /**
- * Radio: ten stations on one dial, made live as they play. Closing the window leaves it
- * playing; the control in the status bar takes over.
+ * Radio: ten stations on one dial, made live as they play. The set stands in front of a window, and outside it is wherever
+ * the station comes from. Leaving keeps it playing; at home it's the radio on the sill.
  */
 export default function RadioProgram() {
   const closeProgram = useCloseProgram();
+  const openFrom = useOpenFrom("radio");
   const radio = useRadio();
-  const [turning, setTurning] = useState(null); // where the dial is while it is being dragged
+  const [turning, setTurning] = useState(null); // where the needle is while it's being moved
+  const hand = useRef(0); // where the tuning knob has it, before it's rounded
   useEffect(recallRadio, []);
 
   const index = stationIndex(radio.stationId);
@@ -35,47 +45,51 @@ export default function RadioProgram() {
     tuneBetween(false);
   };
 
-  const status = radio.interrupted ? "Paused while something else plays" : radio.playing ? "Playing" : radio.used ? "Paused" : "Ready to play";
+  const { stationId: station, playing: on, moment } = radio;
+  const draw = useCallback((plan, part) => drawRadioRoom(plan, part, { station, on, between, moment, live: radioLevel }), [station, on, between, moment]);
+  const status = radio.interrupted ? "Paused while something else plays" : on ? "Playing" : radio.used ? "Paused" : "Ready to play";
+  const trouble = radio.error ?? radio.notice;
+  const line = trouble ?? (between ? (on ? "Static." : "Nothing here.") : radio.interrupted ? `${status}.` : moment ?? radio.station.about);
 
   return (
-    <ProgramWindow title="Radio" onClose={closeProgram}>
-      <div className="mx-auto w-full max-w-[40rem] space-y-4">
-        <RadioScene station={radio.station} playing={radio.playing} position={position} between={between} moment={radio.moment} />
+    <Room programId="radio" title="Radio" planOf={planRadio} draw={draw} foot={false} onClose={closeProgram}>
+      {({ plan, place }) => {
+        const { scale } = plan, from = needleAt(plan, 0) * scale, span = plan.span * scale, every = span / (STATIONS.length - 1);
+        return (
+          <div className="st-set" data-lit={on || undefined} data-shape={plan.shape} data-names={plan.names} data-tight={plan.tight || undefined}>
+            {plan.docks ? <div className="st-notes-desk-docks" style={place(plan.docks)}><ClockDock onOpen={() => openFrom("clock", { focus: null }, { view: "timers" })} rest={null} /></div> : null}
+            <div className="st-set-share" style={place(plan.share)}><ShareToBulletin from="radio" label={plan.wide ? undefined : "Share"} share={{ kind: "radio", id: station, title: "", text: "" }} /></div>
 
-        <section aria-label="Now playing" className="space-y-3">
-          <div className="flex items-start gap-3">
-            <div className="min-w-0 flex-1">
-              <h3 className="font-display text-[1.375rem] leading-tight">{between ? "Between stations" : radio.station.name}</h3>
-              <p className="mt-0.5 min-h-[2.6em] text-[15px] leading-snug text-[var(--st-ink-soft)]">{between ? "Static." : radio.moment ?? radio.station.about}</p>
-            </div>
-            <button type="button" onClick={toggleRadio} className="st-hand st-button st-button-primary min-w-[6rem] shrink-0">
-              {radio.playing ? "Pause" : "Play"}
+            <section aria-label="Now playing" className="st-set-says" style={place(plan.head)}>
+              <h2>{between ? "Between stations" : radio.station.name}</h2>
+              <p>{line}</p>
+              <small data-stops={radio.sleepAt ? true : undefined}>{radio.sleepAt ? `Stops at ${clock(radio.sleepAt)}` : between ? "" : `Good for ${radio.station.use.toLowerCase()}`}</small>
+              <p role="status" className="sr-only">{radio.station.name}. {status}.{radio.sleepAt ? ` Radio stops at ${clock(radio.sleepAt)}.` : ""}</p>
+              {trouble ? <p role="alert" className="sr-only">{trouble}</p> : null}
+            </section>
+            <div className="st-set-band" style={place(plan.band)}><TuningDial position={position} index={index} from={from} span={span} onTurn={turn} onSettle={settle} /></div>
+            {plan.over ? <StationNames currentId={station} from={from} every={every} onChoose={settle} style={place(plan.over)} /> : null}
+            {plan.under ? <StationNames under currentId={station} from={from} every={every} onChoose={settle} style={place(plan.under)} /> : null}
+            {plan.keys ? <StationKeys currentId={station} onChoose={settle} style={place(plan.keys)} /> : null}
+
+            <div className="st-set-turner" style={place(plan.volume)}><VolumeKnob volume={radio.volume} /><span aria-hidden="true"><Cut>Volume</Cut></span></div>
+            <SleepTimer minutes={radio.sleepMinutes} style={place(plan.sleep)} />
+            <button type="button" onClick={toggleRadio} data-down={on || undefined} className="st-hand st-button st-set-play" style={place(plan.play)}>
+              <i aria-hidden="true" data-mark={on ? "pause" : "play"} />{on ? "Pause" : "Play"}
             </button>
+            {/* The other hold on the same needle. The scale is the one for the keyboard and for reading aloud. */}
+            <div className="st-set-turner" aria-hidden="true" style={place(plan.tuning)}>
+              <Knob
+                angle={(position / ROUND) * 360}
+                onHold={() => { hand.current = position; }}
+                onTurn={(by) => { hand.current = Math.min(DIAL_END, Math.max(0, hand.current + (by / 360) * ROUND)); turn(Math.round(hand.current)); }}
+                onLetGo={() => settle(readDial(hand.current).index)}
+              />
+              <span><Cut>Tuning</Cut></span>
+            </div>
           </div>
-          <TuningDial position={position} index={index} onTurn={turn} onSettle={settle} />
-          <p role="status" className="sr-only">{radio.station.name}. {status}.</p>
-          {radio.error || radio.notice ? <p role="alert" className="text-sm">{radio.error ?? radio.notice}</p> : null}
-        </section>
-
-        <div className="grid gap-x-6 gap-y-2 border-y border-[var(--st-line)] py-3 window-wide:grid-cols-2">
-          <label className="flex min-h-[var(--st-touch)] items-center gap-3 text-[15px]">
-            Volume
-            <input
-              type="range"
-              min={0}
-              max={100}
-              step={5}
-              value={Math.round(radio.volume * 100)}
-              onChange={(event) => setRadioVolume(Number(event.target.value) / 100)}
-              className="st-hand h-11 min-w-0 flex-1 accent-[var(--st-ink)]"
-            />
-          </label>
-          <SleepTimer minutes={radio.sleepMinutes} endsAt={radio.sleepAt} />
-        </div>
-
-        <ShareToBulletin from="radio" share={{ kind: "radio", id: radio.stationId, title: "", text: "" }} />
-        <StationList currentId={radio.stationId} onChoose={(id) => settle(stationIndex(id))} />
-      </div>
-    </ProgramWindow>
+        );
+      }}
+    </Room>
   );
 }

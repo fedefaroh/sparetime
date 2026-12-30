@@ -373,7 +373,8 @@ const ENTRIES = [
     blurb: "Ten quiet stations to leave on.",
     details: [
       "Ten stations: rain and a piano, a night train, waves, a café, a fire, a summer field and more. Each is made live as it plays, so nothing loops.",
-      "It keeps playing when you close the window, with a pause button at the bottom of the screen.",
+      "The window behind the set looks out on wherever the station comes from.",
+      "It keeps playing when you leave. At home it’s the radio on the windowsill.",
       "Your last station and volume are remembered on this device.",
     ],
   },

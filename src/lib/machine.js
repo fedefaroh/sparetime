@@ -53,7 +53,7 @@ export const PROGRAM_META = [
   { id: "chess", category: "play", layout: "stage", description: "Play the computer or a friend." },
   { id: "roundhouse", category: "play", layout: "stage", description: "Six fighters, best of three rounds." },
   { id: "signal-room", category: "play", layout: "page" },
-  { id: "radio", category: "listen", layout: "pocket" },
+  { id: "radio", category: "listen", layout: "room" },
   { id: "video", category: "listen", layout: "stage" },
   { id: "bulletin", category: "together", layout: "room", description: "Leave a note, and see what others left." },
   { id: "more-programs", category: "system", layout: "room", description: "Find and install programs for Sparetime." },

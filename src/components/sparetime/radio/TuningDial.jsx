@@ -1,11 +1,14 @@
 import { useRef } from "react";
 import { DIAL_END, DIAL_GAP, STATIONS, readDial } from "@/lib/radio-stations";
 
+const HAND = 44; // how wide a finger's hold on the needle is, in CSS pixels
+
 /**
- * The dial. Dragging it passes through static between stations and settles on the nearest
- * one when let go. Keys, and anything else that nudges it, go from station to station.
+ * The scale and its needle. Dragging passes through static between stations and settles on the nearest one when let go.
+ * Keys, and anything else that nudges it, go from station to station. `from` is where the first station is and `span` how
+ * far it is to the last, in CSS pixels.
  */
-export default function TuningDial({ position, index, onTurn, onSettle }) {
+export default function TuningDial({ position, index, from, span, onTurn, onSettle }) {
   const held = useRef(false);
   const go = (next) => onSettle(Math.min(STATIONS.length - 1, Math.max(0, next)));
   const letGo = (event) => {
@@ -15,10 +18,8 @@ export default function TuningDial({ position, index, onTurn, onSettle }) {
   };
 
   return (
-    <div className="flex items-center gap-2">
-      <button type="button" aria-label="Previous station" disabled={index === 0} onClick={() => go(index - 1)} className="st-hand st-button px-3">
-        <span aria-hidden="true">&larr;</span>
-      </button>
+    <>
+      <button type="button" aria-label="Previous station" disabled={index === 0} onClick={() => go(index - 1)} className="st-hand st-set-step"><i aria-hidden="true" /></button>
       <input
         type="range"
         min={0}
@@ -42,11 +43,11 @@ export default function TuningDial({ position, index, onTurn, onSettle }) {
           if (held.current) onTurn(value);
           else go(value > index * DIAL_GAP ? index + 1 : index - 1);
         }}
-        className="st-hand block h-11 min-w-0 flex-1 accent-[var(--st-ink)]"
+        className="st-hand st-set-scale"
+        style={{ left: from - HAND / 2, width: span + HAND, "--hand": `${HAND}px` }}
       />
-      <button type="button" aria-label="Next station" disabled={index === STATIONS.length - 1} onClick={() => go(index + 1)} className="st-hand st-button px-3">
-        <span aria-hidden="true">&rarr;</span>
-      </button>
-    </div>
+      <i aria-hidden="true" className="st-set-needle" style={{ left: from + (position / DIAL_END) * span }} />
+      <button type="button" aria-label="Next station" disabled={index === STATIONS.length - 1} onClick={() => go(index + 1)} className="st-hand st-set-step"><i aria-hidden="true" /></button>
+    </>
   );
 }
