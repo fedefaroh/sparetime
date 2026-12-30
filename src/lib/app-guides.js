@@ -15,7 +15,7 @@ export const APP_GUIDES = {
     goesWith: { "tic-tac-toe": "Roll to see who goes first.", radio: "Something low to play to." },
   },
   cards: {
-    steps: ["Choose a game at the top. Solitaire is dealt and ready.", "Drag a card, or press it and then press where it goes.", "Stuck? Press Hint or Undo. There’s no limit on either."],
+    steps: ["Choose a game at the top. Solitaire is dealt and ready, and Rules opens the case to show how it goes.", "Drag a card, or press it and then press where it goes.", "Stuck? Press Hint or Undo. There’s no limit on either."],
     goesWith: { radio: "Something low to play to.", dice: "More for a quiet table." },
   },
   lamplight: {
