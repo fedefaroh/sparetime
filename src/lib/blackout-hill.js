@@ -1,6 +1,6 @@
 // The mast as it's seen, and the valley under it. Everything solid is exactly where blackout-mast.js has it; the rest is only for looking at.
 import * as T from "three";
-import { DISHES, EDGE, HALL, HOLDS, MAST, NORTH, PLOUGH, REELS, ROCKS, SHED, SWITCH, TANKS, VAN, boxes } from "./blackout-mast.js";
+import { DISHES, EDGE, HALL, HOLDS, LANDINGS, MAST, NORTH, PLOUGH, REELS, ROCKS, SHED, SWITCH, TANKS, VAN, boxes } from "./blackout-mast.js";
 import { Batch, CLOTH, DRIFT, PLANK, PLASTER, SHOPS, SLAB, SLAT, STONE, TIN, grey, picture, surfaced } from "./blackout-make.js";
 import { crate, sky } from "./blackout-town.js";
 const { PI, abs, cos, exp, hypot, max, min, sin } = Math;
@@ -13,21 +13,24 @@ export function buildHill(scene, wet, before = []) {
   const b = new Batch();
   for (const q of boxes) if (HOW[q.kind]) b.box(q.x0, q.x1, q.y0, q.y1, q.z0, q.z1, q.tone, HOW[q.kind]); else LEFT[q.kind]?.(b, q);
   fence(b); hall(b); shed(b); rocks(b); mast(b); for (const at of HOLDS) held(b, at); for (const d of DISHES) dish(b, d); for (const r of REELS) reel(b, r); for (const t of TANKS) tank(b, t);
+  for (const at of LANDINGS) landing(b, at); for (const at of HOLDS) cable(b, at);
   const mesh = b.mesh(surfaced()); mesh.frustumCulled = false; scene.add(mesh);
   const g = new Batch(); floor(g); const ground = g.mesh(surfaced(), { cast: false }); ground.frustumCulled = false; scene.add(ground);
-  const below = valley(before), panes = windows(scene), blown = wind(scene), beacons = tops(scene);
+  const below = valley(before), panes = windows(scene), blown = wind(scene), beacons = tops(scene), works = stretches(scene);
+  let up = [];
   scene.add(below.g);
   const lever = new T.Group(); lever.position.set(SWITCH.x + 0.3, 13.28, SWITCH.z + 0.02); lever.add(new Batch().rod([0, 0, 0], [0, 0.34, 0.06], 0.022, 0.4).rod([0, 0.3, 0.05], [0, 0.44, 0.075], 0.04, 1.3).mesh(surfaced())); scene.add(lever);
   return {
     ...sky(scene), lever, valley: below.g,
     moon: { from: [34, 54, -30], at: [0, 0, -58], reach: 68, far: 170 }, fog: [0.016, 75, 210], dim: 0.2, home: 0.12,
-    tick(w, dt, calm) { blown(w, calm); },
+    tick(w, dt, calm) { blown(w, calm); up = w.raise ? w.raise.upAt.map((at) => w.time - at) : []; works(w, up, calm); },
     /** The power coming back: the mast from the bottom up, the station, and then all the way down the road. */
     wake({ back, calm }) {
-      const at = (wait) => { const t = back - wait; return t <= 0 ? 0 : t < 0.07 || (t > 0.14 && t < 0.19 && !calm) ? 0.5 : 1; };
-      beacons.forEach(({ bulb, glow }, i) => { const on = at(1 + i * 0.45); bulb.material.color.setScalar(max(0.1, on)); glow.material.opacity = on * 0.75; glow.visible = on > 0; });
-      panes.forEach((m, i) => m.material.color.setScalar(max(0.05, at(2.2 + i * 0.12) * 0.95)));
-      below.wake(back);
+      const at = (wait, early = 0) => { const t = Math.max(back - wait, early); return t <= 0 ? 0 : t < 0.07 || (t > 0.14 && t < 0.19 && !calm) ? 0.5 : 1; };
+      // Each landing brings its own lamp on, further up, before the last switch does the rest.
+      beacons.forEach(({ bulb, glow }, i) => { const on = at(1 + i * 0.45, (up[i] ?? 0) - 0.1); bulb.material.color.setScalar(max(0.1, on)); glow.material.opacity = on * 0.75; glow.visible = on > 0; });
+      panes.forEach((m, i) => m.material.color.setScalar(max(0.05, at(2.2 + i * 0.12, (up[0] ?? 0) - 0.6 - i * 0.1) * 0.95)));
+      below.wake(back, up);
     },
   };
 }
@@ -61,6 +64,7 @@ const LEFT = {
   landing(b, q) { b.box(q.x0, q.x1, q.y1 - 0.06, q.y1, q.z0, q.z1, 0.7, SLAT); b.box(q.x0, q.x1, q.y0 - 0.04, q.y1 - 0.06, q.z0, q.z0 + 0.06, 0.45); b.box(q.x0, q.x1, q.y0 - 0.04, q.y1 - 0.06, q.z1 - 0.06, q.z1, 0.45); },
   grating(b, q) { b.box(q.x0, q.x1, q.y1 - 0.06, q.y1, q.z0, q.z1, 0.66, SLAT); for (let x = q.x0; x <= q.x1; x += 1.15) b.box(x - 0.04, x + 0.04, q.y0 - 0.06, q.y1 - 0.06, q.z0, q.z1, 0.4); },
   rail(b, q) { const across = q.x1 - q.x0 > q.z1 - q.z0, x = (q.x0 + q.x1) / 2, z = (q.z0 + q.z1) / 2; for (const y of [q.y1 - 0.03, q.y1 - 0.5]) b.rod(across ? [q.x0, y, z] : [x, y, q.z0], across ? [q.x1, y, z] : [x, y, q.z1], 0.022, 0.85, { seg: 5 }); for (const t of across ? [[q.x0 + 0.03, z], [q.x1 - 0.03, z]] : [[x, q.z0 + 0.03], [x, q.z1 - 0.03]]) b.rod([t[0], q.y0 + 0.1, t[1]], [t[0], q.y1, t[1]], 0.02, 0.7, { seg: 4 }); },
+  plate(b, q) { const across = q.x1 - q.x0 > q.z1 - q.z0, L = across ? q.x1 - q.x0 : q.z1 - q.z0; for (let i = 0; i < 3; i++) { const a = (i * L) / 3, c = a + L / 3 - 0.015, t = 0.42 + speck(i, q.x0 + q.y0) * 0.16, y = q.y1 - speck(i, q.z0 + q.y0) * 0.07; if (across) b.box(q.x0 + a, q.x0 + c, q.y0 + 0.02, y, q.z0, q.z1, t, TIN); else b.box(q.x0, q.x1, q.y0 + 0.02, y, q.z0 + a, q.z0 + c, t, TIN); } },
   leg(b, q) { const x = (q.x0 + q.x1) / 2, z = (q.z0 + q.z1) / 2; b.box(q.x0, q.x1, 0, q.y1, q.z0 + 0.11, q.z1 - 0.11, 0.5); b.box(q.x0 + 0.11, q.x1 - 0.11, 0, q.y1, q.z0, q.z1, 0.5); b.box(x - 0.5, x + 0.5, 0, 0.35, z - 0.5, z + 0.5, 0.6, STONE); },
   metal(b, q) { const f = q.z1, x = SWITCH.x, y = q.y0; b.box(q.x0, q.x1, y, y + 2.05, q.z0, f - 0.02, 0.5); b.box(q.x0 - 0.05, q.x1 + 0.05, y + 2.05, y + 2.13, q.z0, f + 0.08, 0.7); b.box(q.x0 + 0.08, q.x1 - 0.08, y + 0.7, y + 1.95, f - 0.02, f, 0.2); for (const o of [-0.5, -0.14]) { b.rod([x + o, y + 1.66, f], [x + o, y + 1.66, f + 0.04], 0.14, 0.95, { seg: 12 }); b.mid(x + o, y + 1.7, f + 0.045, 0.014, 0.1, 0.01, 0.05, 0, 0, 0, -0.6); } for (let i = 0; i < 4; i++) b.box(x - 0.58 + i * 0.14, x - 0.49 + i * 0.14, y + 1, y + 1.25, f, f + 0.03, 0.8); b.box(x + 0.17, x + 0.43, y + 1.02, y + 1.88, f, f + 0.03, 0.72); },
 };
@@ -97,6 +101,38 @@ function mast(b) {
   b.rod([0, TOP - 1, z], [0, TOP + 5, z], 0.09, 0.6, { end: 0.4, seg: 6 }); for (let k = 0; k < 4; k++) b.rod([-0.7, TOP + 0.6 + k, z], [0.7, TOP + 0.6 + k, z], 0.03, 0.6, { seg: 4 });
   for (const [y, s, turn] of [[19.5, 1, 0.6], [23, -1, -0.5], [27, 1, 2.4]]) { const w = wideAt(y); bowl(b, [s * (w + 0.5), y, z + 0.3], 0.95, [sin(turn), 0.05, cos(turn)]); b.rod([s * w * 0.9, y, z], [s * (w + 0.5), y, z + 0.3], 0.06, 0.45); }
   b.rod([half - 0.5, 12, z - half + 0.2], [0.5, 40, z - 0.5], 0.05, 0.25, { seg: 5 }); // the cable, going on up
+}
+/** What's on a landing: a box on the inside post, with its switch and a column for how far it's got, and a lamp out on an arm. */
+const facing = ({ post: [x, z], y, turn }) => (side, high, out) => [x + sin(turn) * out + cos(turn) * side, y + high, z + cos(turn) * out - sin(turn) * side];
+function landing(b, at) {
+  const { turn, lamp: [x, y, z] } = at, put = facing(at), slab = (side, high, out, w, h, d, t, pat) => b.mid(...put(side, high, out), w, h, d, t, pat, 0, turn);
+  b.rod(put(0, 0, 0), put(0, 1.72, 0), 0.05, 0.4, { seg: 6 }); slab(0, 1.3, 0.12, 0.42, 0.62, 0.16, 0.5); slab(0, 1.63, 0.14, 0.48, 0.04, 0.24, 0.75); slab(0.09, 1.3, 0.205, 0.16, 0.5, 0.012, 0.72); slab(-0.12, 1.3, 0.205, 0.09, 0.5, 0.012, 0.08);
+  b.rod(put(-0.12, 0.98, 0.1), put(-0.12, 0.05, 0.03), 0.02, 0.2, { seg: 5 });
+  const s = Math.sign(x), t = Math.sign(z - MAST.z), H = MAST.half + 0.25; b.rod([s * H, y - 0.5, MAST.z + t * H], [x, y + 0.16, z], 0.045, 0.5, { seg: 5 }); b.rod([s * H, y - 1.4, MAST.z + t * H], [x - s * 0.4, y - 0.05, z - t * 0.4], 0.03, 0.42, { seg: 5 }); b.rod([x, y + 0.02, z], [x, y + 0.24, z], 0.36, 0.35, { seg: 10, end: 0.3 });
+}
+/** The cable from a corner of the yard, over the snow to the foot of the mast, and the post it's plugged into. */
+function cable(b, [x, z]) {
+  const s = Math.sign(x), t = Math.sign(z - MAST.z), end = [s * 3.9, MAST.z + t * 3.7], px = x - s * 0.55; let was = [px - s * 0.2, 1.3, z];
+  b.rod([px, 1.2, z], [px, 2.05, z], 0.05, 0.5, { seg: 6 }); b.box(px - 0.17, px + 0.17, 1.5, 1.92, z - 0.15, z + 0.15, 0.62); b.box(px - 0.2, px + 0.2, 1.92, 1.96, z - 0.18, z + 0.18, 0.85);
+  for (const p of [[x - s * 1.05, 0.9, z], [x - s * 1.25, 0.06, z]]) { b.rod(was, p, 0.035, 0.1, { seg: 5 }); was = p; }
+  for (let i = 1; i <= 16; i++) { const k = i / 16, slack = sin(k * PI) * sin(k * 9 + x) * 0.9, p = [was[0], 0.05, was[2]]; p[0] = x - s * 1.25 + (end[0] - x + s * 1.25) * k; p[2] = z + (end[1] - z) * k + slack; b.rod(was, p, 0.035, 0.1, { seg: 5 }); was = p; }
+  b.rod(was, [end[0], 1.4, end[1]], 0.035, 0.12, { seg: 5 });
+}
+/** The parts of all that which change: the switches, the columns, the lamps on their arms, and the little one on each post that says its cable's in. */
+function stretches(scene) {
+  const bulb = (at, w, h, d, turn = 0) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshBasicMaterial({ color: grey(0.05) })); m.position.set(...at); m.rotation.y = turn; scene.add(m); return m; };
+  const all = LANDINGS.map((at) => { const put = facing(at), light = new T.PointLight(0xffffff, 0, 34, 1.1); light.position.set(at.lamp[0], at.lamp[1] - 0.15, at.lamp[2]); scene.add(light); const lever = new T.Group(); lever.position.set(...put(0.09, 1.28, 0.21)); lever.rotation.order = "YXZ"; lever.rotation.y = at.turn; lever.add(new Batch().rod([0, 0, 0], [0, 0.2, 0.05], 0.016, 0.3).rod([0, 0.17, 0.045], [0, 0.26, 0.065], 0.03, 1.3).mesh(surfaced())); scene.add(lever);
+    return { light, lever, lamp: bulb([at.lamp[0], at.lamp[1] - 0.06, at.lamp[2]], 0.34, 0.12, 0.34), column: [0, 1, 2, 3, 4].map((i) => bulb(put(-0.12, 1.1 + i * 0.1, 0.215), 0.06, 0.065, 0.02, at.turn)) }; });
+  const posts = HOLDS.map(([x, z]) => bulb([x - Math.sign(x) * 0.55, 2.05, z], 0.16, 0.16, 0.16));
+  return (w, up, calm) => {
+    const r = w.raise; if (!r) return;
+    all.forEach(({ light, lever, lamp, column }, n) => {
+      const t = up[n] ?? 0, k = n >= r.n ? 0 : calm ? 1 : t < 0.08 || (t > 0.16 && t < 0.24) ? 0.45 : 1, live = r.n === n && r.on, full = n < r.n ? 1 : r.n === n ? r.full : 0;
+      light.intensity = k * 10 * (w.back ? max(0.35, 1 - (w.time - w.back) / 3) : 1); lamp.material.color.setScalar(max(0.05, k)); lever.rotation.x = 0.35 - (n < r.n || live ? 1 : r.at && r.n === n ? w.use * w.use : 0) * 2.1;
+      column.forEach((m, i) => { const on = full >= (i + 1) / 5 - 1e-6, next = live && !on && full >= i / 5; m.material.color.setScalar(on ? 1 : next ? (calm ? 0.45 : 0.3 + 0.3 * sin(w.time * 7)) : r.n === n && !live && !i ? 0.8 : 0.05); }); // one's lit on the box that's waiting for you
+    });
+    posts.forEach((m, k) => { const pulled = r.feed === k; m.scale.setScalar(pulled ? 1.7 : 1); m.material.color.setScalar(w.back || r.n >= LANDINGS.length ? 0.9 : pulled ? (calm || Math.floor(w.time * 5) % 2 ? 1 : 0.05) : r.on ? 0.75 : 0.06); });
+  };
 }
 /** The mast's own lamps, one above another, for anybody flying. */
 function tops(scene) {
@@ -147,8 +183,10 @@ function valley(before) {
   // The lamps along the roads, and the farms. They're on nobody's switch but this one.
   roads.forEach((r, k) => { let gone = k ? 16 : 0; for (let i = 1; i < r.length; i++) { const l = hypot(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1]); gone += l; if (i % 2 === 0) dot("road", r[i][0] + 4, high(...r[i]) + 5, r[i][1], 2.6 + (k ? 1.4 : 0) + (gone / 340) * 1.8, 0.75); } });
   for (let i = 0; i < 46; i++) { const x = (speck(i, 31) - 0.5) * 1200, z = 150 + speck(i, 32) * 640; if (Object.values(WHERE).some(([a, c]) => hypot(a - x, (c - z) * 1.6) < 110)) continue; for (let k = 0; k < 1 + (i % 3); k++) dot("road", x + k * 6, high(x, z) + 3, z + k * 2, 3.6 + speck(i, 33) * 2.6, 0.6 + speck(i, k) * 0.35); }
+  // Farms on the sides of the hill you can see from each landing, and the lanes between them.
+  LANDINGS.forEach(({ turn }, n) => { let from = null; for (let i = 0; i < 9; i++) { const a = turn + (speck(i, n + 40) - 0.5) * 1.5, d = 330 + i * 62 + speck(i, n + 50) * 40, x = sin(a) * d, z = MAST.z + cos(a) * d, wait = 0.5 + i * 0.28; for (let k = 0; k < 5 + (i % 3) * 2; k++) dot(n, x + (speck(k, i + n * 9) - 0.5) * 46, high(x, z) + 3 + (k % 3) * 2.5, z + (speck(i + n * 9, k) - 0.5) * 26, wait + k * 0.05, 0.6 + speck(i, k) * 0.4); if (from) for (let k = 1; k < 9; k++) { const X = from[0] + ((x - from[0]) * k) / 9, Z = from[1] + ((z - from[1]) * k) / 9 + sin(k) * 6; dot(n, X, high(X, Z) + 5, Z, wait - 0.25 + k * 0.025, 0.55); } from = [x, z]; } });
   const geo = new T.BufferGeometry(); geo.setAttribute("position", new T.Float32BufferAttribute(dots.flatMap(({ x, y, z }) => [x, y, z]), 3)); geo.setAttribute("color", new T.Float32BufferAttribute(new Float32Array(dots.length * 3), 3));
   const lights = new T.Points(geo, new T.PointsMaterial({ size: 2, sizeAttenuation: false, vertexColors: true, fog: false, depthWrite: false, depthTest: false, alphaTest: 0.5 })); lights.renderOrder = -1.5; lights.frustumCulled = false; g.add(lights);
   let was = -1;
-  return { g, wake(back) { if (back === was || (was > 9 && back > 9)) return; was = back; const { color } = geo.attributes; dots.forEach(({ id, wait, v }, i) => { const on = id === "road" ? back > wait : before.includes(id), k = on ? v : 0.012; color.setXYZ(i, k, k, k); }); color.needsUpdate = true; for (const { id, one } of pools) { const on = before.includes(id); one.visible = on; one.material.color.setScalar(on ? 0.12 : 0); } } };
+  return { g, wake(back, up) { const now = back + up.reduce((sum, t, i) => sum + min(t, 5) + i * 0.001, 0); if (now === was || (was > 9 && back > 9)) return; was = back > 9 ? back : now; const { color } = geo.attributes; dots.forEach(({ id, wait, v }, i) => { const on = id === "road" ? back > wait : typeof id === "number" ? (up[id] ?? 0) > wait : before.includes(id), k = on ? v : 0.012; color.setXYZ(i, k, k, k); }); color.needsUpdate = true; for (const { id, one } of pools) { const on = before.includes(id); one.visible = on; one.material.color.setScalar(on ? 0.12 : 0); } } };
 }

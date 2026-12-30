@@ -14,7 +14,7 @@ export const PLACES = [
   { id: "hotel", name: "The hotel", what: "Find out from the front desk which rooms to search, find the key, and get into the boiler room.", ready: true },
   { id: "airfield", name: "The airfield", what: "Over the runway with a searchlight going back and forth, and up the control tower.", ready: true },
   { id: "forest", name: "The forest", what: "No lamps at all, and the line’s cut in three places. Mend each one before the torches get to you.", ready: true },
-  { id: "mast", name: "The mast", what: "Past the station on top of the hill, and up the mast to the last switch.", ready: true },
+  { id: "mast", name: "The mast", what: "Bring it up a landing at a time, and keep them off the cables.", ready: true },
 ];
 /** The other thing to do from here: keep the lights on until six. It's the clock, at the end of the High Street. */
 export const MORNING = "morning";
