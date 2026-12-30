@@ -182,6 +182,9 @@ export function blackoutSound(e, w) {
     click(now, 0.34, 1300);
     tone(now + 0.04, 1.1, 196, 194, 0.2, 0, "triangle");
     tone(now + 0.04, 0.7, 392, 389, 0.08);
+  } else if (e.type === "raise") { // the switch goes over, and it starts to climb
+    click(now, 0.46, 860);
+    tone(now + 0.06, 2.4, 58, 116, 0.26, 0, "triangle");
   } else if (e.type === "sweep") click(now, 0.22, 480);
   else if (e.type === "blind") tone(now + 0.08, 1.3, 120, 32, 0.4, 0, "triangle");
   else if (e.type === "stall") {

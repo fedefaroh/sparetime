@@ -54,6 +54,13 @@ export function taskOf(w) {
     if (next) return "There’s the wire, on the ground. Mend it at the pole.";
     return left.length === 3 ? w.place.words.go : `${left.length === 2 ? "Two breaks" : "One break"} left. Follow the line.`;
   }
+  if (w.raise) {
+    const { n, on, started, tripped } = w.raise;
+    if (tripped) return "They’ve pulled a cable. Throw the switch again.";
+    if (on) return ["The first stretch is coming up. Keep them off the cables.", "The second’s coming up. Keep them off the cables.", "The last stretch. Keep them off the cables."][n];
+    if (n) return ["One’s lit. The next switch is on the landing above.", "Two are lit. The next switch is on the landing above.", "All three are lit. The last switch is at the top."][n - 1];
+    return started ? "Go back up, and throw the first switch again." : w.z < w.place.words.nearAt ? w.place.words.near : w.place.words.go;
+  }
   if (w.fuse) {
     if (w.power) return "They’re all coming. Get back down the street.";
     if (!w.fuse.got) return "Find the fuse. It’s in a shop with a light on.";
@@ -77,7 +84,7 @@ export function nearOf(w, touching) {
   if (w.hours && close(w).length) return `${touching ? "Use" : "E"} to push them off`;
   if (w.box) return `${touching ? "Use" : "E"} to fill your pockets`;
   if (w.hours && w.atSwitch && !w.power) return w.hours.ready ? w.use > 0 ? "Every light there is…" : `${use} to put every light on` : "Too hot to throw again until it strikes";
-  if (w.pulling) return w.pump ? "Somebody’s at the pump!" : "Somebody’s at the switch!";
+  if (w.pulling) return w.raise ? "Somebody’s at a cable!" : w.pump ? "Somebody’s at the pump!" : "Somebody’s at the switch!";
   if (w.behind) return `${touching ? "Use" : "E"} to take them down quietly`;
   if (w.byFuse) return `${touching ? "Use" : "E"} to take the fuse`;
   if (w.search) {
@@ -94,6 +101,8 @@ export function nearOf(w, touching) {
   if (w.mend && w.atSwitch && w.mend.breaks.some((b) => !b.done)) return "Nothing in it. The line’s still cut";
   if (w.atPump) return w.use > 0 ? "Turning it over…" : !w.pump.started && w.busy ? "Not while they’re after you" : `${use} to start the pump`;
   if (w.pump && w.atSwitch) return w.pump.full < 1 ? "Nothing in it until there’s pressure" : w.use > 0 ? "Putting it back on…" : `${use} to throw the switch`;
+  if (w.raise?.at) return w.use > 0 ? "Bringing it up…" : `${use} to throw the switch`;
+  if (w.raise && w.atSwitch) return w.raise.n < 3 ? "Nothing in it until the landings are lit" : w.use > 0 ? "Putting it all back on…" : `${use} to throw the last switch`;
   if (w.atSwitch && !w.power && !w.search) {
     if (w.fuse && !w.fuse.got) return "There’s no fuse in it";
     if (!w.morning && w.busy) return "Not while they’re after you";
@@ -128,6 +137,7 @@ export function goalsOf(w) {
     const left = w.mend.breaks.filter((b) => !b.done), { next } = w.mend;
     return !left.length ? [SWITCH] : [next ?? w.job.poles.find(({ z }) => z < w.z - 4) ?? SWITCH];
   }
+  if (w.raise) return [w.raise.feed !== null ? w.job.feeds[w.raise.feed] : w.job.landings[w.raise.n] ?? SWITCH];
   if (!w.fuse) return [SWITCH];
   if (w.power) return [{ x: 0, z: w.job.home + 2 }];
   if (w.fuse.got) return [SWITCH];

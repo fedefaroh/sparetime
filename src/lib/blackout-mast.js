@@ -66,6 +66,24 @@ export const STAIRS = []; // each step, for the picture: { x0, x1, z0, z1, y, si
   for (const a of [-1, 1]) for (const c of [-1, 1]) box(a * (H + 0.1), a * (H + 0.4), 0, floor + 3, Z + c * (H + 0.1), Z + c * (H + 0.4), 0.4, "leg");
   box(-0.75, 0.75, floor, floor + 2.1, Z - H + 0.05, Z - H + 0.5, 0.6, "metal"); }
 
+/** The three landings, each at its own corner: the switch on the inside post, the lamp out on its arm, and sheets of iron tied to the rail to get down behind. */
+export const LANDINGS = [[1, -1], [-1, -1], [-1, 1]].map(([s, t], i) => {
+  const { half: H, wide, rise, z } = MAST, y = (i + 1) * rise, mid = H - wide / 2, out = H + 0.07;
+  box(s * (H - wide), s * out, y, y + 0.98, z + t * H, z + t * out, 0.45, "plate"); box(s * H, s * out, y, y + 0.98, z + t * (H - wide), z + t * out, 0.45, "plate");
+  return { x: s * mid, z: z + t * mid, y, post: [s * (H - wide), z + t * (H - wide)], turn: Math.atan2(s, t), lamp: [s * (H + 1.5), y + 2.7, z + t * (H + 1.5)] };
+});
+/** The mast's own job: a switch on each landing, one after another, and a cable from each corner of the yard that has to stay in while they come up. */
+const JOB = {
+  more: [], landings: LANDINGS, feeds: HOLDS.map(([x, z]) => ({ x, z })), long: { easy: 18, fair: 20, hard: 21 }, most: { easy: 4, fair: 5, hard: 5 },
+  ways: [[26, -72], [-26, -72], [26, -111], [-26, -111], [8, -64]],
+  come: [ // when, who, from which way, and whether they're after a cable
+    [[0.02, "rush", 2, true], [0.08, "steady", 0], [0.3, "round", 3, true], [0.52, "rush", 0, true], [0.56, "lamp", 4]],
+    [[0.02, "rush", 3, true], [0.06, "steady", 1], [0.22, "rush", 1, true], [0.42, "round", 2, true], [0.46, "lamp", 4], [0.62, "rush", 0, true]],
+    [[0.02, "rush", 1, true], [0.05, "rush", 0, true], [0.1, "steady", 4], [0.3, "round", 3, true], [0.36, "rush", 2, true], [0.5, "lamp", 4], [0.62, "rush", 1, true], [0.66, "round", 0, true]],
+  ],
+  comeHard: [[[0.32, "rush", 1, true], [0.6, "steady", 4]], [[0.24, "round", 0, true], [0.66, "rush", 3, true]], [[0.4, "steady", 4], [0.72, "rush", 3, true]]],
+};
+
 /** The crew's lamps. Each can be shot out. The last one hangs down the middle of the mast, and lights whoever's on the stairs. */
 export const LAMPS = [[1.8, 2.5, -24, 13], [-7, 2.5, -40, 12], [-7, 2.95, -53, 11, 3.5], [5.6, 2.95, -52.4, 11, 3.5], [9.8, 2.5, -72, 13], [-7.4, 2.5, -88, 12], [0, 6.4, -95, 13, 11.84]].map(([x, y, z, r, hang]) => ({ x, y, z, r, hang }));
 /** Where the crew are, and what they're like. `to` is the other end of a walk. Everybody who was left came up here. */
@@ -100,10 +118,11 @@ export const HILL = {
   parts: [99, -37, -74],
   grid: { x: -31, z: -115, wide: 62, deep: 116 }, inside: (x, z) => Math.abs(x) <= EDGE - 0.3 && z <= -0.3 && z >= NORTH + 0.3, most: 26000, sky: 0.13,
   flank: { x: 26, z: -3 }, see: "There! Don’t let them near the mast!",
+  job: JOB,
   floor: (x, z, y = 0) => (y > 0.1 ? "metal" : (Math.abs(x) < HALL.x && z < HALL.front && z > HALL.back) || (x > SHED.x0 && x < SHED.x1 && z > SHED.z0 && z < SHED.z1) ? "stone" : "snow"),
   rise: { y: 54, z: -8, late: true, look: 0.36 }, // out over the rail and the station, to the edge, with all of it below
   words: {
-    go: "Get past the station to the foot of the mast.", near: "The switch is up the mast. The stairs start at the near right corner.", nearAt: -72,
+    go: "Get past the station to the foot of the mast.", near: "The first switch is on the first landing. The stairs start at the near right corner.", nearAt: -72,
     safe: "the last safe spot you got to", waits: "It’s cold up here, but it’ll keep.", title: "The mast has its lights back", text: "You can see it from anywhere. What’s still dark down there is waiting for you.",
     all: { title: "The valley has its lights back", text: "That’s every window, all the way down to the river. The night’s done." }, // once you've been everywhere else
   },

@@ -42,7 +42,7 @@ const wordsOf = (w, lesson, touching) => ({
   dark: Boolean(w.morning && !w.power && !w.back),
   near: nearOf(w, touching),
   pulling: Boolean(w.pulling),
-  stalled: Boolean(w.pump?.started && !w.pump.on && !w.back),
+  stalled: Boolean(((w.pump?.started && !w.pump.on) || w.raise?.tripped) && !w.back),
   light: lightOf(w),
   about: aboutOf(w),
   said: saidOf(w),

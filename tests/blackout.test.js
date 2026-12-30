@@ -466,7 +466,47 @@ test("the mast: you can climb it, and its switch only works from the top", () =>
     assert.ok(Math.hypot(x - w.x, z - w.z) <= 0.3, `stuck on the way to ${x}, ${z}`);
   }
   assert.ok(Math.abs(w.y - 12) < 0.05);
+  assert.ok(!run(w, 4, { use: 1 }).some(({ type }) => type === "power"), "not until the landings are lit");
+  assert.match(nearOf(w, false), /until the landings are lit/);
+  w.raise.n = 3;
   assert.ok(run(w, 4, { use: 1 }).some(({ type }) => type === "power"));
+});
+
+test("the mast: a landing at a time, and they come for the cables", () => {
+  const w = alone(createNight({ random: seeded(8), place: "mast" }));
+  const { landings, feeds } = MAPS.mast.job;
+  const put = ({ x, y, z }) => Object.assign(w, { x, y, z, vx: 0, vz: 0, vy: 0, hp: 100, state: "play" });
+  put({ ...landings[1] });
+  run(w, 2, { use: 1 });
+  assert.ok(!w.raise.on, "the second does nothing before the first");
+  put(landings[0]);
+  run(w, 1.2, { use: 1 });
+  assert.ok(w.raise.on && w.wave.length);
+  assert.match(taskOf(w), /cables/);
+  // Left alone, one of them gets to a cable and pulls it, and what was there halves.
+  const heard = [];
+  for (let i = 0; i < 80 && w.raise.on; i += 1) {
+    put(landings[0]);
+    heard.push(...run(w, 0.25));
+    if (w.pulling) assert.deepEqual(goalsOf(w), [feeds[w.raise.feed]]);
+  }
+  assert.ok(heard.some(({ type }) => type === "stall") && w.raise.tripped && w.raise.n === 0);
+  for (const [n, at] of landings.entries()) {
+    put(at);
+    for (let i = 0; i < 400 && w.raise.n === n; i += 1) {
+      w.crew = [];
+      w.wave = [];
+      run(w, 0.1, { use: w.raise.on ? 0 : 1 });
+    }
+    assert.equal(w.raise.n, n + 1);
+    assert.ok(Math.abs(w.y - at.y) < 0.05, "standing on it");
+    Object.assign(w, { state: "down", hp: 0 });
+    again(w);
+    assert.equal(w.raise.n, n + 1, "going down never puts it out");
+    run(w, 0.5);
+    assert.ok(Math.abs(w.y - at.y) < 0.05, "and you get up on it");
+  }
+  assert.deepEqual(goalsOf(w), [MAPS.mast.SWITCH]);
 });
 
 test("the orchard: left alone they shut the pump off, and what's lit stays lit", () => {
