@@ -59,7 +59,7 @@ export const APP_GUIDES = {
     goesWith: { radio: "Something quiet to think to.", "tic-tac-toe": "For when a whole game is too long." },
   },
   roundhouse: {
-    steps: ["Pick a fighter, and who you’re up against.", "Move with the arrow keys and hold Down to block. A strikes, S throws, and D is your special. On a phone, use the buttons under the ring.", "Strikes beat throws, throws beat blocks, and blocks beat strikes. Win two rounds."],
+    steps: ["Go in by the door for how you want to fight, then choose who you are and who you’re up against.", "Move with the arrow keys and hold Down to block. A strikes, S throws, and D is your special. On a phone, use the buttons under the picture.", "Strikes beat throws, throws beat blocks, and blocks beat strikes. Win two rounds."],
     goesWith: { falcon: "Another test of timing.", chess: "A slower fight for two." },
   },
   exchange: {

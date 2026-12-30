@@ -96,7 +96,7 @@ const APPS = {
       release("1.0", "2026-12-24", FIRST),
     ],
   },
-  roundhouse: { saves: "Your choices and each fighter's record", releases: [release("1.1", "2026-12-26", "Gloves, canvas, and a bell for each round."), release("1.0", "2026-12-24", FIRST)] },
+  roundhouse: { saves: "Your choices and each fighter's record", releases: [release("2.0", "2026-12-30", "An old engine shed at night, with three doors: one for each way to fight.", "Six bays to choose from, with somebody waiting in each.", "The fight’s on the turntable, and the other four watch.", "Every fighter is drawn again, and fights as they always did.", "Names, bars and keys each have their own place. Your record is kept."), release("1.1", "2026-12-26", "Gloves, canvas, and a bell for each round."), release("1.0", "2026-12-24", FIRST)] },
   exchange: {
     saves: "Your simulated market",
     releases: [release("2.0", "2026-12-26", "A trading floor, with a board, a morning paper and a bell.", "Nothing moves until you ring the bell.", "Stories in the paper are settled a few days later, and that’s what moves the prices.", "Some companies pay you for holding them.", "Your market carries on from the day it was on."), release("1.1", "2026-12-24", "Selected buttons are easy to read."), release("1.0", "2026-12-22", FIRST)],

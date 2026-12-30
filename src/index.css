@@ -1921,6 +1921,199 @@ input.st-night-name { filter: url("#st-cut"); }
 .st-dark-short .st-fuseboard h2 { font-size: 20px; }
 @media (max-width: 374px) { .st-fuse { padding: 4px 6px 5px 28px; font-size: 15px; } .st-fuse-main { padding-left: 38px; font-size: 18px; } .st-fuse-row .st-fuse { font-size: 14.5px; } .st-shed-room button span { padding-inline: 4px; font-size: 13.5px; white-space: nowrap; } }
 /* The night. Only what you need, at the edges, and gone again when you don't. */
+/* Roundhouse: the shed is the picture, and everything to press is a plate cast into the girder along its foot. */
+.st-hall, .st-ring { position: relative; display: flex; width: 100%; height: 100%; flex-direction: column; background: #0a0a0a; }
+.st-hall-picture, .st-ring-picture { position: relative; min-height: 0; flex: 1; overflow: hidden; }
+.st-hall-picture > canvas { max-width: none; position: absolute; left: 0; top: 0; }
+.st-ring-picture > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.st-bay { position: absolute; border-radius: 0; }
+.st-dark .st-bay:focus-visible { outline-offset: -5px; }
+.st-girder { flex: none; }
+.st-girder .st-fuse { justify-content: center; padding: 4px 14px 5px; text-align: center; }
+.st-girder .st-fuse[data-on="true"], .st-girder .st-fuse-main { color: #0a0a0a; }
+.st-girder .st-fuse-main { font-size: 23px; }
+.st-plates { display: flex; gap: 8px; }
+.st-plates > .st-fuse { min-width: 0; flex: 1 1 auto; }
+/* Everything on the iron keeps to the same two halves and the same middle: you on the left, them on the right. */
+.st-hall, .st-ring { --edge: max(28px, calc(50% - 720px)); --gap: 10px; }
+.st-front-yard { image-rendering: pixelated; transition: transform 0.95s cubic-bezier(0.6, 0, 0.8, 0.4); }
+.st-front-dark { position: absolute; inset: 0; background: #0a0a0a; opacity: 0; transition: opacity 0.45s 0.48s; pointer-events: none; }
+.st-front-dark[data-on] { opacity: 1; }
+.st-front-girder { display: grid; grid-template-columns: 150px 150px minmax(0, 1fr) 310px; align-items: stretch; gap: var(--gap); padding: 32px var(--edge) 22px; }
+.st-front-girder .st-fuse { min-height: 62px; }
+.st-front-words { display: grid; align-content: center; padding: 6px 18px 8px; color: #dedede; line-height: 1.3; }
+.st-front-words b { color: #fff; font-family: var(--font-display); font-size: 19px; font-weight: 750; line-height: 1.2; }
+.st-hall-girder { display: grid; grid-template-columns: minmax(0, 1fr) minmax(330px, 0.9fr) minmax(0, 1fr); align-items: stretch; gap: calc(var(--gap) * 2); padding: 32px var(--edge) 22px; }
+.st-hall-go, .st-hall-levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
+.st-hall-go { grid-template-rows: 58px 48px; }
+.st-hall-go > .st-fuse-main { grid-column: span 2; }
+.st-hall-levels, .st-hall-note, .st-hall-go > [role="status"] { grid-column: 1 / -1; }
+.st-hall-note { display: grid; padding: 4px 10px; color: #dedede; place-items: center; }
+.st-who { display: grid; width: 100%; grid-template-rows: auto auto minmax(2.6em, auto); align-content: center; padding: 10px 20px 11px; color: #dedede; font-size: 15px; line-height: 1.3; text-align: left; }
+.st-who-tag { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 650; }
+.st-who-tag i { width: 9px; height: 9px; border: 1.5px solid #9a9a9a; border-radius: 50%; }
+.st-who[data-on] .st-who-tag { color: #fff; }
+.st-who[data-on] .st-who-tag i { border-color: #fff; background: #fff; }
+.st-who-tag em { margin-left: auto; font-style: normal; font-weight: 500; }
+.st-who-name { display: flex; align-items: baseline; gap: 10px; }
+.st-who-name b { color: #fff; font-family: var(--font-display); font-size: 27px; font-weight: 750; line-height: 1.15; }
+.st-dark-wide .st-who[data-right] { text-align: right; }
+.st-dark-wide .st-who[data-right] .st-who-tag, .st-dark-wide .st-who[data-right] .st-who-name { flex-direction: row-reverse; }
+.st-ring { --mid: 92px; }
+.st-ring-beam { display: grid; flex: none; grid-template-columns: minmax(0, 1fr) var(--mid) minmax(0, 1fr); gap: 22px; padding: 11px var(--edge) 29px; }
+.st-ring-end { display: grid; min-width: 0; grid-template-rows: 26px 20px 8px; gap: 7px; }
+.st-ring-name { display: flex; min-width: 0; align-items: center; justify-content: space-between; font-family: var(--font-display); font-size: 23px; font-weight: 750; line-height: 1; white-space: nowrap; }
+[data-right] > .st-ring-name { flex-direction: row-reverse; }
+.st-ring-lamps { display: flex; gap: 7px; }
+[data-right] .st-ring-lamps { flex-direction: row-reverse; }
+.st-ring-lamps i { width: 16px; height: 16px; border: 2px solid #050505; border-radius: 50%; outline: 1.5px solid #8a8a8a; outline-offset: -1px; background: #1a1a1a; }
+.st-ring-lamps i[data-on] { outline-color: #fff; background: #fff; }
+.st-ring-health, .st-ring-charge { position: relative; padding: 0; }
+.st-ring-health i, .st-ring-health b, .st-ring-charge b { position: absolute; top: 0; right: 0; bottom: 0; }
+.st-ring-health i, .st-ring-health b { width: 100%; max-width: var(--left); }
+.st-ring-health i { background: #7a7a7a; transition: max-width 0.5s 0.35s; }
+.st-ring-health b { background: #f4f4f4; }
+.st-ring-charge b { background: #8a8a8a; }
+.st-ring-charge[data-ready] b { background: #f4f4f4; }
+[data-right] > .st-ring-health i, [data-right] > .st-ring-health b, [data-right] > .st-ring-charge b { right: auto; left: 0; }
+.st-girder .st-ring-clock { display: grid; min-height: 0; padding: 4px 0 6px; align-content: center; justify-items: center; gap: 7px; }
+.st-ring-clock b { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 0.9; }
+.st-ring-clock > span { display: flex; gap: 4px; }
+.st-ring-clock > span[data-off] { visibility: hidden; }
+.st-ring-clock i { width: 4px; height: 11px; background: currentcolor; }
+.st-ring-says { position: absolute; top: 22px; right: 12px; left: 12px; font-family: var(--font-display); font-size: 40px; font-weight: 800; line-height: 1.1; text-align: center; text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000; }
+.st-ring-says span { display: block; margin-top: 4px; font-family: var(--font-body, inherit); font-size: 16px; font-weight: 600; }
+.st-ring-stopped { flex: none; } /* the picture makes room for it, so nobody is ever stood behind it */
+.st-ring-board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: var(--mid); padding: 30px var(--edge) 20px; }
+.st-ring-words { display: grid; align-content: center; padding: 5px 18px 7px; }
+.st-ring-words h2 { font-family: var(--font-display); font-size: 25px; font-weight: 750; line-height: 1.1; }
+.st-ring-words p { color: #dedede; }
+.st-ring-board .st-plates { gap: var(--gap); }
+.st-ring-board .st-plates > .st-fuse { min-height: 62px; flex: 1 1 0; }
+.st-ring-pads { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--mid); padding: 30px var(--edge) 18px; }
+.st-ring-half { display: grid; gap: var(--gap); }
+.st-ring-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.st-ring-three { grid-template-columns: 3fr 3fr 6.2fr; }
+.st-girder .st-ring-pad { min-height: 52px; gap: 10px; padding-inline: 6px; touch-action: none; }
+.st-girder .st-ring-pad[data-down="true"] span { translate: 0 1px; }
+.st-ring-moving { display: flex; align-items: center; justify-content: center; gap: 9px; padding: 2px 6px; color: #dedede; font-family: var(--font-display); font-size: 16px; font-weight: 700; line-height: 1.1; }
+.st-dark-wide .st-ring-half:has(> .st-ring-moving:first-child) { grid-template-columns: 1.4fr 1fr 1fr 1.5fr; }
+.st-dark-wide .st-ring-half:has(> .st-ring-moving:last-child) { grid-template-columns: 1fr 1fr 1.5fr 1.4fr; }
+.st-how-wall { position: absolute; left: 0; top: 0; max-width: none; }
+.st-how-scroll { position: relative; min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: #8f8f8f transparent; scrollbar-width: thin; }
+.st-how { display: grid; min-height: 100%; align-content: center; gap: 24px 48px; padding: 26px max(24px, calc(50% - 560px)); font-size: 16px; }
+.st-how h2 { font-family: var(--font-display); font-size: 30px; font-weight: 750; line-height: 1.1; }
+.st-how h3 { margin-bottom: 8px; font-family: var(--font-display); font-size: 20px; font-weight: 750; }
+.st-how-rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 18px 24px; }
+.st-how-rules canvas { display: block; max-width: 100%; border: 2px solid #050505; outline: 2px solid #6e6e6e; margin: 2px 2px 12px; }
+.st-how-rules b { font-family: var(--font-display); font-size: 19px; }
+.st-how-rules p, .st-how dd, .st-how div > p { color: #dedede; }
+.st-how table { width: 100%; margin-bottom: 12px; text-align: left; font-size: 15.5px; }
+.st-how th { padding: 3px 12px 3px 0; font-weight: 650; }
+.st-how td { padding: 3px 12px 3px 0; color: #dedede; }
+.st-how dl > div { display: grid; grid-template-columns: 4.2rem 1fr; padding: 3px 0; }
+.st-how dt { font-weight: 700; }
+.st-dark-wide .st-how { grid-template-columns: 1fr 1fr; }
+.st-dark-wide .st-how > :nth-child(-n + 2) { grid-column: 1 / -1; }
+.st-how-girder { padding: 30px 24px 18px; }
+.st-how-girder .st-fuse { min-width: 150px; }
+.st-dark-tall .st-hall, .st-dark-tall .st-ring { --edge: 14px; --gap: 8px; }
+.st-dark-tall .st-front-girder { grid-template-columns: 1fr 1.35fr 1.5fr; padding-block: 28px 16px; }
+.st-dark-tall .st-front-words { min-height: 66px; order: -1; grid-column: 1 / -1; padding-inline: 14px; }
+.st-dark-tall .st-front-girder .st-fuse { min-height: 54px; padding-inline: 6px; font-size: 16px; }
+.st-dark-tall .st-girder .st-fuse-main { font-size: 21px; }
+.st-dark-tall .st-hall-girder { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gap); padding-block: 28px 16px; }
+.st-dark-tall .st-hall-go { order: 2; grid-column: 1 / -1; grid-template-rows: auto auto; }
+.st-dark-tall .st-hall-go > .st-hall-levels, .st-dark-tall .st-hall-go > .st-hall-note { order: -1; }
+.st-dark-tall .st-hall-go .st-fuse { min-height: 46px; }
+.st-dark-tall .st-hall-go > .st-fuse { min-height: 54px; }
+.st-dark-tall .st-hall-note { min-height: 46px; }
+.st-dark-tall .st-who { min-height: 116px; grid-template-rows: auto auto minmax(3.9em, auto); align-content: start; padding: 9px 13px; font-size: 14px; }
+.st-dark-tall .st-who-tag { font-size: 13.5px; }
+.st-dark-tall .st-who-name { gap: 7px; }
+.st-dark-tall .st-who-name b { font-size: 21px; }
+.st-dark-tall .st-ring { --mid: 60px; }
+.st-dark-tall .st-ring-beam { gap: 12px; padding-top: 10px; }
+.st-dark-tall .st-ring-end { grid-template-rows: 22px 18px 8px; }
+.st-dark-tall .st-ring-name { font-size: 18px; }
+.st-dark-tall .st-ring-lamps { gap: 5px; }
+.st-dark-tall .st-ring-lamps i { width: 14px; height: 14px; }
+.st-dark-tall .st-ring-clock b { font-size: 27px; }
+.st-dark-tall .st-ring-says { top: 16px; font-size: 30px; }
+.st-dark-tall .st-ring-board { grid-template-columns: minmax(0, 1fr); gap: var(--gap); padding-block: 28px 16px; }
+.st-dark-tall .st-ring-pads { gap: 20px; padding-block: 28px 16px; }
+.st-dark-tall .st-ring-half { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.st-dark-tall .st-ring-three > :last-child { grid-column: 1 / -1; }
+.st-dark-tall .st-girder .st-ring-pad { min-height: 66px; font-size: 16px; }
+.st-dark-tall .st-ring-pad:has(kbd) { flex-direction: column; gap: 5px; }
+/* Two on one keyboard: each side the same block, strike and throw, then the special, then how to move. */
+.st-dark-tall .st-ring-half:has(.st-ring-moving) > [data-does="special"], .st-dark-tall .st-ring-moving { grid-column: 1 / -1; }
+.st-dark-tall .st-ring-half:has(.st-ring-moving) > .st-ring-pad { min-height: 58px; }
+.st-dark-tall .st-ring-moving { order: 1; flex-direction: row; }
+@media (min-width: 640px) { .st-dark-tall .st-hall, .st-dark-tall .st-ring { --edge: 24px; --gap: 10px; } .st-dark-tall .st-who { font-size: 16px; grid-template-rows: auto auto minmax(2.6em, auto); min-height: 0; padding: 14px 18px; } }
+@media (max-width: 374px) { .st-dark-tall .st-girder .st-fuse { padding-inline: 3px; font-size: 14px; } .st-dark-tall .st-girder .st-fuse-main { font-size: 18px; } .st-dark-tall .st-ring-pads { gap: 14px; } .st-dark-tall .st-ring-name { font-size: 16px; } .st-dark-tall .st-ring-beam { gap: 9px; } .st-dark-tall .st-ring { --mid: 52px; } }
+@media (max-height: 700px) { .st-dark-tall .st-who { min-height: 0; grid-template-rows: auto auto; padding-block: 6px 7px; } .st-dark-tall .st-who-what, .st-dark-tall .st-who-tag em { display: none; } .st-dark-tall .st-girder .st-ring-pad { min-height: 56px; } }
+.st-dark-short .st-hall, .st-dark-short .st-ring { --edge: 14px; --gap: 7px; }
+.st-dark-short .st-girder .st-fuse { min-height: 44px; padding: 2px 8px 3px; font-size: 14.5px; }
+.st-dark-short .st-girder .st-fuse-main { font-size: 18px; }
+.st-dark-short .st-front-girder { grid-template-columns: 90px 120px minmax(0, 1fr) 170px; padding-block: 23px 9px; }
+.st-dark-short .st-front-words { padding: 2px 14px 3px; font-size: 14px; line-height: 1.2; }
+.st-dark-short .st-front-words b { font-size: 16px; }
+.st-dark-short .st-hall-girder { grid-template-columns: minmax(0, 1fr) 282px minmax(0, 1fr); gap: 12px; padding-block: 23px 9px; }
+.st-dark-short .st-hall-go { grid-template-rows: 44px 44px; }
+.st-dark-short .st-who { grid-template-rows: auto auto; padding: 5px 14px 6px; font-size: 13.5px; line-height: 1.2; }
+.st-dark-short .st-who-tag { font-size: 13px; }
+.st-dark-short .st-who-name b { font-size: 19px; }
+.st-dark-short .st-ring { --mid: 60px; }
+.st-dark-short .st-ring-beam { gap: 14px; padding: 6px var(--edge) 23px; }
+.st-dark-short .st-ring-end { grid-template-rows: 18px 13px 5px; gap: 5px; }
+.st-dark-short .st-ring-name { font-size: 17px; }
+.st-dark-short .st-ring-lamps i { width: 13px; height: 13px; }
+.st-dark-short .st-girder .st-ring-clock { min-height: 0; padding: 0; gap: 4px; }
+.st-dark-short .st-ring-clock b { font-size: 23px; }
+.st-dark-short .st-ring-clock i { height: 8px; }
+.st-dark-short .st-ring-says { top: 8px; font-size: 26px; }
+.st-dark-short .st-ring-pads, .st-dark-short .st-ring-board { gap: 34px; padding-block: 23px 8px; }
+.st-dark-short .st-ring-pads:has(kbd) .st-cap { min-width: 20px; height: 20px; font-size: 12px; }
+.st-dark-short .st-girder .st-ring-pad { gap: 6px; padding-inline: 3px; }
+.st-dark-short .st-ring-half:has(> .st-ring-moving) > * { gap: 4px; padding-inline: 2px; font-size: 12.5px; }
+.st-dark-short .st-ring-half:has(> .st-ring-moving) .st-cap { min-width: 17px; height: 18px; padding-inline: 3px; font-size: 11px; }
+.st-dark-short .st-ring-words { padding: 2px 14px 3px; }
+.st-dark-short .st-ring-words h2 { font-size: 20px; }
+.st-dark-short .st-ring-board .st-plates > .st-fuse { min-height: 48px; }
+.st-dark-short .st-how-girder { padding: 22px 12px 8px; }
+/* A small window that's still wider than it's high: the picture says it, so the words go before the plates do. */
+@media (max-width: 699px) {
+  .st-dark-wide .st-hall, .st-dark-wide .st-ring { --edge: 10px; --gap: 6px; --mid: 52px; }
+  .st-dark-wide .st-front-girder { grid-template-columns: 1fr 1.4fr 1.6fr; }
+  .st-dark-wide .st-front-words { position: absolute; width: 1px; height: 1px; overflow: hidden; padding: 0; clip-path: inset(50%); }
+  .st-dark-wide .st-hall-girder { grid-template-columns: minmax(0, 1fr) minmax(0, 2.3fr) minmax(0, 1fr); gap: 8px; }
+  .st-dark-wide .st-who { grid-template-rows: auto auto; padding: 5px 9px; }
+  .st-dark-wide .st-who-name { font-size: 0; }
+  .st-dark-wide .st-who-name b { font-size: 16px; }
+  .st-dark-wide .st-who-what, .st-dark-wide .st-who-tag em { display: none; }
+  .st-dark-wide .st-girder .st-fuse { padding-inline: 4px; font-size: 13px; }
+  .st-dark-wide .st-girder .st-fuse-main { font-size: 17px; }
+  .st-dark-wide .st-hall-note { font-size: 13px; line-height: 1.2; text-align: center; }
+  .st-dark-wide .st-ring-beam { gap: 10px; }
+  .st-dark-wide .st-ring-name { font-size: 16px; }
+  .st-dark-wide .st-ring-clock b { font-size: 22px; }
+  .st-dark-wide .st-ring-pads, .st-dark-wide .st-ring-board { gap: 14px; }
+  .st-dark-wide .st-ring-half { gap: 4px; }
+  .st-dark-wide .st-girder .st-ring-pad, .st-dark-wide .st-ring-moving { flex-direction: column; gap: 3px !important; padding: 5px 1px 6px; font-size: 11.5px !important; }
+  .st-dark-wide .st-ring-pads .st-cap { min-width: 18px; height: 18px; padding-inline: 3px; font-size: 11px; }
+}
+@media (min-width: 1500px) and (min-height: 760px) {
+  .st-ring { --mid: 112px; }
+  .st-ring-end { grid-template-rows: 32px 26px 10px; }
+  .st-ring-name { font-size: 30px; }
+  .st-ring-lamps i { width: 20px; height: 20px; }
+  .st-ring-clock b { font-size: 44px; }
+  .st-ring-says { top: 34px; font-size: 58px; }
+  .st-ring-says span { font-size: 21px; }
+  .st-girder .st-ring-pad { min-height: 58px; font-size: 18px; }
+}
+[data-reduce-motion="true"] .st-ring-health i, [data-reduce-motion="true"] .st-front-yard, [data-reduce-motion="true"] .st-front-dark { transition: none; }
 .st-blackout-game { position: absolute; inset: 0; display: flex; flex-direction: column; background: #0a0a0a; }
 .st-blackout-field { position: relative; flex: 1; min-height: 0; overflow: hidden; outline: none; touch-action: none; }
 .st-blackout-picture { position: absolute; inset: 0; }

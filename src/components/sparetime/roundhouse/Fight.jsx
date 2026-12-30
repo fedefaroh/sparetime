@@ -1,78 +1,68 @@
-import GameOverlay from "@/components/sparetime/game/GameOverlay";
+import { useRef } from "react";
 import FightControls from "@/components/sparetime/roundhouse/FightControls";
+import Girder, { Stopped } from "@/components/sparetime/roundhouse/Girder";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
+import { useEscape } from "@/components/sparetime/sportsground/useYard";
+import { useSize } from "@/hooks/use-size";
 import { useRoundhouse } from "@/hooks/useRoundhouse";
-import { VIEW } from "@/lib/roundhouse-draw";
 import { ROUNDS_TO_WIN, findFighter } from "@/lib/roundhouse-engine";
 
-function Corner({ id, health, charge, wins, right }) {
-  const { name } = findFighter(id);
-  const bar = { marginLeft: right ? 0 : "auto" };
+/** One end of the beam: who it is and a lamp for each round they've won, then what they've left, and under it how near their special is. */
+function End({ id, name, health, charge, wins, right }) {
+  const { special } = findFighter(id);
   return (
-    <div className="min-w-0 flex-1 space-y-1">
-      <div className={`flex items-center gap-2 ${right ? "flex-row-reverse" : ""}`}>
-        <span className="font-display text-[1.1rem] leading-none">{name}</span>
-        <span className="flex gap-1" role="img" aria-label={`${wins} of ${ROUNDS_TO_WIN} rounds won`}>
-          {Array.from({ length: ROUNDS_TO_WIN }, (_, i) => (
-            <span key={i} className={`h-2.5 w-2.5 rounded-full border border-[var(--st-ink)] ${i < wins ? "bg-[var(--st-ink)]" : ""}`} />
-          ))}
-        </span>
+    <div className="st-ring-end" data-right={right ? "true" : undefined}>
+      <div className="st-ring-name">
+        <span>{name}</span>
+        <span className="st-ring-lamps" role="img" aria-label={`${wins} of ${ROUNDS_TO_WIN} rounds won`}>{Array.from({ length: ROUNDS_TO_WIN }, (_, i) => <i key={i} data-on={i < wins ? "true" : undefined} />)}</span>
       </div>
-      <div role="meter" aria-label={`${name} health`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={health} className="h-4 w-full border border-[var(--st-ink)] bg-[var(--st-surface)] p-px">
-        <div className="h-full bg-[var(--st-ink)]" style={{ ...bar, width: `${health}%` }} />
-      </div>
-      <div role="meter" aria-label={`${name} special`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={charge} className="h-2 w-full border border-[var(--st-border-strong)]">
-        <div className={`h-full ${charge === 100 ? "bg-[var(--st-ink)]" : "bg-[var(--st-ink-faint)]"}`} style={{ ...bar, width: `${charge}%` }} />
-      </div>
+      <div role="meter" aria-label={`${name} health`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={health} className="st-well st-ring-health" style={{ "--left": `${health}%` }}><i /><b /></div>
+      <div role="meter" aria-label={`${name}, ${special.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={charge} className="st-well st-ring-charge" data-ready={charge === 100 ? "true" : undefined}><b style={{ width: `${charge}%` }} /></div>
     </div>
   );
 }
 
 function announce({ phase, round, winner, roundWinner }, names) {
-  if (phase === "intro") return `Round ${round}`;
-  if (phase === "outro") return roundWinner === null ? "Drawn round" : `${names[roundWinner]} takes the round`;
-  if (phase === "over") return winner === null ? "Drawn match" : `${names[winner]} wins`;
+  if (phase === "intro") return `Round ${["one", "two", "three", "four", "five"][round - 1]}`;
+  if (phase === "outro") return roundWinner === null ? "Nobody’s round" : `${names[roundWinner]}’s round`;
+  if (phase === "over") return winner === null ? "Nobody wins" : `${names[winner]} wins`;
   return "";
 }
 
-/** One match on screen. `result` is what the panel says and offers once it ends. */
+/** One match, on the turntable. `result` is what the girder says and offers once it ends. */
 export default function Fight({ fighter, opponent, level, stage, onOver, result, onQuit }) {
   const { reduceMotion } = useSparetime();
-  const game = useRoundhouse({ fighter, opponent, level, still: reduceMotion, onOver });
+  const boxRef = useRef(null);
+  const size = useSize(boxRef);
+  const game = useRoundhouse({ fighter, opponent, level, still: reduceMotion, size, onOver });
   const { ui, paused } = game;
+  const over = ui.phase === "over";
+  useEscape(() => (over ? onQuit() : paused ? game.resume() : game.pause()));
   const pair = (text) => text.split(",").map(Number);
   const [health, charge, wins] = [ui.health, ui.charge, ui.wins].map(pair);
   const names = [fighter, opponent].map((id) => findFighter(id).name);
   if (names[0] === names[1]) names.splice(0, 2, `White ${names[0]}`, `Black ${names[1]}`);
-  const said = announce(ui, names);
-  const over = ui.phase === "over";
+  const touching = window.matchMedia("(pointer: coarse)").matches;
+  const friend = !level;
+  const stopped = (paused && !over) || (over && result);
 
   return (
-    <div className="mx-auto w-full space-y-3" style={{ maxWidth: "min(52rem, max(20rem, calc((100dvh - 23rem) * 2.37)))" }}>
-      <div className="flex items-start gap-3">
-        <Corner id={fighter} health={health[0]} charge={charge[0]} wins={wins[0]} />
-        <div className="flex w-[4.75rem] shrink-0 flex-col items-center gap-1">
-          <p className="font-display text-[1.6rem] leading-none tabular-nums"><span className="sr-only">Seconds left: </span>{ui.seconds}</p>
-          <button type="button" disabled={paused || over} onClick={game.pause} className="st-hand st-button st-button-quiet">Pause</button>
-        </div>
-        <Corner id={opponent} health={health[1]} charge={charge[1]} wins={wins[1]} right />
+    <section aria-label={`${names[0]} against ${names[1]}`} className="st-ring">
+      <Girder edge={false} className="st-ring-beam">
+        <End id={fighter} name={names[0]} health={health[0]} charge={charge[0]} wins={wins[0]} />
+        <button type="button" aria-label={paused ? "Carry on" : "Stop"} aria-disabled={over || undefined} onClick={() => (over ? null : paused ? game.resume() : game.pause())} className="st-hand st-fuse st-ring-clock">
+          <b><span className="sr-only">Seconds left: </span>{ui.seconds}</b>
+          <span aria-hidden="true" data-off={stopped ? "true" : undefined}><i /><i /></span>
+        </button>
+        <End id={opponent} name={names[1]} health={health[1]} charge={charge[1]} wins={wins[1]} right />
+      </Girder>
+      <div ref={boxRef} className="st-ring-picture">
+        <canvas ref={game.canvasRef} role="img" aria-label={`${names[0]} in white against ${names[1]} in black`} />
+        <p role="status" className="st-ring-says">{over && result ? "" : announce(ui, names)}{ui.phase === "intro" && stage && !over ? <span>{stage}</span> : null}</p>
       </div>
-      <div className="relative overflow-hidden rounded-[var(--st-radius-lg)] border border-[var(--st-border-strong)]">
-        <canvas
-          ref={game.canvasRef}
-          width={VIEW.width * 2}
-          height={VIEW.height * 2}
-          role="img"
-          aria-label={`${names[0]} in white against ${names[1]} in black`}
-          className="block w-full"
-          style={{ aspectRatio: `${VIEW.width} / ${VIEW.height}` }}
-        />
-        <p role="status" className="pointer-events-none absolute inset-x-0 top-[10%] text-center font-display text-[clamp(1.4rem,5vw,2.4rem)] leading-none text-[#171717]">{over && result ? "" : said}</p>
-        {paused && !over ? <GameOverlay title="Paused" actions={[{ label: "Resume", onClick: game.resume }, { label: "Leave fight", onClick: onQuit }]} /> : null}
-        {over && result ? <GameOverlay title={result.title} actions={result.actions}>{result.text ? <p className="text-[15px]">{result.text}</p> : null}</GameOverlay> : null}
-      </div>
-      <FightControls game={game} disabled={paused || over} friend={!level} special={findFighter(fighter).special.name} ready={charge[0] === 100} />
-      {stage ? <p className="text-center text-sm text-[var(--st-ink-soft)]">{stage}</p> : null}
-    </div>
+      {stopped ? null : <FightControls game={game} disabled={over} fighter={fighter} opponent={opponent} friend={friend} touching={touching} ready={charge.map((one) => one === 100)} />}
+      {paused && !over ? <Stopped title="Stopped" text={stage ?? `${names[0]} against ${names[1]}.`} actions={[{ label: "Carry on", onClick: game.resume }, { label: "Back to the bays", onClick: onQuit }]} /> : null}
+      {over && result ? <Stopped title={result.title} text={result.text} actions={result.actions} /> : null}
+    </section>
   );
 }
