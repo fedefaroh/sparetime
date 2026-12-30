@@ -10,8 +10,8 @@ function Schedule({ block, now, web }) {
     const [, to, name, about] = rows[at];
     return (
       <div className="st-site-box">
-        <p className="text-sm text-[var(--st-ink-soft)]">On the air now, until {hourText(to).toLowerCase().replace(/([ap])m$/, (part) => part.toUpperCase())}</p>
-        <p className="mt-1 text-[17px] font-semibold">{name}</p>
+        <p className="st-site-soft">On the air now, until {hourText(to).toLowerCase().replace(/([ap])m$/, (part) => part.toUpperCase())}</p>
+        <p className="st-site-first">{name}</p>
         <p>{about}</p>
       </div>
     );
@@ -31,15 +31,15 @@ function Schedule({ block, now, web }) {
 const KINDS = {
   heading: ({ block }) => <h4 className="st-site-heading">{block.text}</h4>,
   quote: ({ block, web }) => (
-    <blockquote className="border-l-2 border-[var(--st-border-strong)] pl-4">
-      <p className="text-[17px] leading-snug">“<Words text={block.text} web={web} />”</p>
-      <footer className="mt-1 text-sm text-[var(--st-ink-soft)]">{block.cite}</footer>
+    <blockquote className="st-site-quote">
+      <p className="st-site-large">“<Words text={block.text} web={web} />”</p>
+      <footer className="st-site-soft">{block.cite}</footer>
     </blockquote>
   ),
   card: ({ block }) => (
-    <figure className="border border-dashed border-[var(--st-border-strong)] px-4 py-3">
-      <figcaption className="text-sm text-[var(--st-ink-soft)]">{block.label}</figcaption>
-      <p className="st-site-typed mt-1.5 break-words text-[17px]">{block.text}</p>
+    <figure className="st-site-card">
+      <figcaption className="st-site-soft">{block.label}</figcaption>
+      <p className="st-site-typed st-site-large break-words">{block.text}</p>
     </figure>
   ),
   sign: ({ block }) => <p className="st-site-typed st-site-box">{block.text}</p>,
@@ -54,8 +54,8 @@ const KINDS = {
   today: ({ block, now }) =>
     now && (
       <div className={`st-site-box ${block.tag ? "st-site-tag" : ""}`}>
-        <p className="text-sm text-[var(--st-ink-soft)]">{block.label}</p>
-        <p className={`mt-1 text-[17px] leading-snug ${block.sign ? "st-site-typed" : ""}`}>{forToday(block.days, now)}</p>
+        <p className="st-site-soft">{block.label}</p>
+        <p className={`st-site-large ${block.sign ? "st-site-typed" : ""}`}>{forToday(block.days, now)}</p>
       </div>
     ),
   hours: ({ block, now }) => {

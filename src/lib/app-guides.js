@@ -99,7 +99,7 @@ export const APP_GUIDES = {
     goesWith: { notes: "Somewhere to keep the answer.", exchange: "For working out what you can afford." },
   },
   internet: {
-    steps: ["Start at the directory and choose a place.", "Follow the links, or type an address or a word to look for.", "Keep the pages you want to find again."],
+    steps: ["Press a place on the map, or drag the cord to its socket on the board.", "Follow the links, or type an address or a word to look for. Touch the pictures too.", "Press Keep to put a page in the drawer, and Kept pages to find it again."],
     goesWith: { "signal-room": "The story behind Alder Street’s missing noon.", radio: "Leave a station on while you wander." },
   },
   "pixel-draw": {

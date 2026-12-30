@@ -338,6 +338,7 @@ const ENTRIES = [
     blurb: "A small web of its own, to wander through.",
     details: [
       "There is a radio station on a hill, a reading room that's open late, and a shop full of clocks, and they all know each other. Every place is invented, and it doesn't reach the real internet.",
+      "You get about by plugging a cord into a board, or by pressing a name. Some pages aren't in the directory, and those you find yourself.",
     ],
   },
   {

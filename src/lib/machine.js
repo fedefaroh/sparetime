@@ -29,7 +29,7 @@ export const PROGRAM_META = [
   { id: "calendar", category: "everyday", layout: "room" },
   { id: "clock", category: "everyday", layout: "room" },
   { id: "calculator", category: "everyday", layout: "room" },
-  { id: "internet", category: "everyday", layout: "page" },
+  { id: "internet", category: "everyday", layout: "room" },
   { id: "exchange", category: "everyday", layout: "room", description: "Simulated markets around the world, with charts and play money." },
   { id: "pixel-draw", category: "make", layout: "room" },
   { id: "pattern-maker", category: "make", layout: "room" },

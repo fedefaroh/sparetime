@@ -132,7 +132,7 @@ test("internet: only pages that are there come out of what was saved", () => {
 
 test("internet: it's a small web of its own; nothing in it reaches the real one", () => {
   for (const page of all) assert.ok(!/https?:|www\.|\.com\b/.test(everyWord(page).join(" ")), page.id);
-  for (const file of ["Bar", "Blocks", "Directory", "Link", "Results", "SitePage", "SitePicture"]) {
+  for (const file of ["Bar", "Blocks", "Cord", "Directory", "Drawer", "Link", "Results", "SitePage", "SitePicture"]) {
     const source = readFileSync(new URL(`../src/components/sparetime/internet/${file}.jsx`, import.meta.url), "utf8");
     assert.ok(!/fetch\(|iframe|target=/.test(source), file);
   }
