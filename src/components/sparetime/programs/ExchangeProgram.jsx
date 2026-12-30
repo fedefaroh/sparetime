@@ -7,6 +7,7 @@ import Account from "@/components/sparetime/exchange/Account";
 import Chart from "@/components/sparetime/exchange/Chart";
 import Clocks from "@/components/sparetime/exchange/Clocks";
 import Keys from "@/components/sparetime/exchange/Keys";
+import Rail from "@/components/sparetime/exchange/Rail";
 import Quotes from "@/components/sparetime/exchange/Quotes";
 import ScreenHead from "@/components/sparetime/exchange/ScreenHead";
 import Slip from "@/components/sparetime/exchange/Slip";
@@ -19,10 +20,10 @@ import { useTicker } from "@/hooks/useTicker";
 import { dollars, freeIn, isWaiting, madeBy, pictureOf, signed } from "@/lib/exchange-account";
 import { catchUp, loadAccount, moveTrade, useAccount } from "@/lib/exchange-account-saved";
 import { drawHall, planHall } from "@/lib/exchange-hall";
-import { loadFloor, setDrawings, setFloor, useFloor } from "@/lib/exchange-floor-saved";
+import { BOARDS, loadFloor, setDrawings, setFloor, useFloor } from "@/lib/exchange-floor-saved";
 import { instrumentById, marketById, statusOf } from "@/lib/exchange-markets";
 import { companyById } from "@/lib/exchange-simulation";
-import { loadExchange, useExchangeStore } from "@/lib/exchange-store";
+import { loadExchange, useExchangeStore, watch } from "@/lib/exchange-store";
 import { HOUR } from "@/lib/wood";
 
 const NONE = [];
@@ -30,8 +31,9 @@ const NONE = [];
 /**
  * Sparetime Exchange: a trading hall. Four cities, currencies, goods and coins trade by the clock, at prices worked out here
  * (exchange-prices.js), on a chart that can be read, marked and drawn on. The valley's own small market, which moves only when
- * its bell is rung, is on paper of its own. A trading account holds play money: orders are written on a slip in the tray where
- * the board was, trades are drawn on the chart, and the portfolio is a sheet like the valley's. What's being looked at is kept in the address, so a refresh stays on it.
+ * its bell is rung, has a room of its own. A trading account holds play money: orders are written on a slip in the tray where
+ * the board was, trades are drawn on the chart, and your account is a screen on the same bench, with your trades and money in trays below. A rail says which
+ * of these you're at, and another what the board is showing: the watch list, the markets or your trades. What's being looked at is kept in the address, so a refresh stays on it.
  */
 export default function ExchangeProgram() {
   const close = useCloseProgram(), navigate = useNavigate(), openFrom = useOpenFrom("exchange"), search = useSearch({ strict: false });
@@ -59,7 +61,9 @@ export default function ExchangeProgram() {
   const show = (next) => navigate({ to: "/program/$programId", params: { programId: "exchange" }, search: next, replace: true, state: true });
   const open = (id) => { setCalled(null); setTool(null); setChosen(null); setMoving(null); setFloor({ shown: id }); show({ view: "chart" }); };
   // A city's clock brings its prices up and lights their heading until something's opened. A slip lying over the board is put away first, with what's written on it kept.
-  const goTo = (id) => { if (slip) show({ view: "chart" }); setCalled({ id }); };
+  const goTo = (id) => { if (slip) show({ view: "chart" }); setFloor({ board: "markets" }); setCalled({ id }); };
+  const turnTo = (board) => { if (slip) show({ view: "chart" }); setCalled(null); setFloor({ board }); };
+  const keepAnEye = (id) => setFloor(({ watching }) => ({ watching: watching.includes(id) ? watching.filter((one) => one !== id) : [...watching, id] }));
   useEffect(() => {
     if (called) boardRef.current?.querySelector(`[data-market="${called.id}"]`)?.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
   }, [called, slip, reduceMotion]);
@@ -78,6 +82,7 @@ export default function ExchangeProgram() {
   const step = (plan) => {
     if (slip) return () => show({ view: "chart" });
     if (company) return () => show({ view: valleyView });
+    if (valleyView && valleyView !== "valley") return () => show({ view: "valley" }); // the paper and your book go back on the counter
     if (plan.wide) return view === "sheet" ? () => show({}) : null;
     return view === "board" ? null : () => show({});
   };
@@ -85,9 +90,10 @@ export default function ExchangeProgram() {
   const ready = Boolean(floor && valley && counted && now !== null), atFirst = useRef(false);
   useEffect(() => {
     const row = boardRef.current?.querySelector(".st-quote[aria-current]");
-    if (!ready || atFirst.current || !row) return;
-    atFirst.current = true;
-    row.closest("section").scrollIntoView({ block: "nearest" });
+    if (!ready || atFirst.current) return;
+    atFirst.current = true; // only as it opens; after that it stays where it's been left
+    if (!row) return;
+    (row.closest("section") ?? row).scrollIntoView({ block: "nearest" });
   }, [ready, view]);
   // What the chart shows of your trades: the lines of what's open, waiting or being written, and arrows where each began and ended.
   const mine = useMemo(() => (instrument && account ? account.trades.filter(({ of }) => of === instrument.id) : []), [instrument, account]);
@@ -116,24 +122,27 @@ export default function ExchangeProgram() {
       {({ plan, place, part }) => {
         if (!ready) return null;
         const paper = HOUR[part].paper, status = statusOf(marketById(instrument.market), now);
-        const watched = floor.watching.includes(instrument.id);
+        const watched = floor.watching.includes(instrument.id), tab = floor.board ?? (floor.watching.length + valley.watchlist.length ? "watching" : "markets");
+        const at = booked ? "account" : valleyView ? "valley" : view === "board" && !plan.wide ? "board" : "chart";
         return (
           <div className="st-trade-hall" data-short={plan.bench?.mode === "one" || undefined} style={{ "--paper": `rgb(${paper} ${paper} ${paper})` }}>
             {plan.docks ? <div className="st-notes-desk-docks" style={place(plan.docks)}><RadioDock /><ClockDock onOpen={() => openFrom("clock", { focus: null }, { view: "timers" })} rest={null} /></div> : null}
             {plan.clocks.length ? <Clocks plan={plan} place={place} now={now} onMarket={goTo} /> : null}
-            {booked ? <Account account={account} saved={banked} now={now} onOpened={() => { if (["buy", "sell"].includes(search.slip)) show({ view: "chart", slip: search.slip }); }} onTrade={openTrade} style={place(plan.area)} /> : null}
-            {valleyView ? <Valley market={valley} saved={saved} view={valleyView} companyId={company} onShow={show} style={place(plan.area)} /> : null}
+            {plan.rail ? <Rail label="Exchange" items={plan.wide ? [["chart", "Chart"], ["account", "Your account"], ["valley", "The valley"]] : [["board", "Board"], ["chart", "Chart"], ["account", "Account"], ["valley", "Valley"]]} at={at} style={place(plan.rail)} onChange={(id) => show(id === "board" ? {} : { view: id })} /> : null}
+            {plan.tabs ? <Rail label="On the board" items={BOARDS} at={slip ? null : tab} style={place(plan.tabs)} onChange={turnTo} /> : null}
+            {booked ? <Account account={account} valley={valley} onBook={() => show({ view: "book" })} saved={banked} now={now} onOpened={() => { if (["buy", "sell"].includes(search.slip)) show({ view: "chart", slip: search.slip }); }} onTrade={openTrade} area={plan.area} scale={plan.scale} style={place(plan.area)} /> : null}
+            {valleyView ? <Valley market={valley} saved={saved} view={valleyView} companyId={company} still={reduceMotion} part={part} area={plan.area} scale={plan.scale} onShow={show} style={place(plan.area)} /> : null}
             {plan.bench && view !== "sheet" ? (
               <>
                 <div className="st-hall-screen" style={place(plan.bench.screen)}>
-                  <ScreenHead instrument={instrument} now={now} bar={pointed} frame={floor.frame} status={status} watched={watched} kept={kept} onWatch={() => setFloor({ watching: watched ? floor.watching.filter((id) => id !== instrument.id) : [...floor.watching, instrument.id] })} onDeal={plan.wide ? deal : null} />
+                  <ScreenHead instrument={instrument} now={now} bar={pointed} frame={floor.frame} status={status} watched={watched} kept={kept} whole={plan.wide} onWatch={() => keepAnEye(instrument.id)} onDeal={plan.wide ? deal : null} />
                   <Chart instrument={instrument} floor={floor} drawings={drawings} tool={tool} chosen={chosen} now={now} open={status.open} unit={plan.scale / 2} onTool={setTool} onChoose={setChosen} onDrawings={keep} onPoint={setPointed} lines={lines} deals={deals} goTo={past} onLine={pull} />
                 </div>
                 {plan.bench.keys ? <Keys bench={plan.bench} place={place} floor={floor} tool={tool} canRub={drawings.length > 0} onFloor={setFloor} onTool={(id) => { setTool(id); setChosen(null); }} onRub={rub} onDeal={deal} /> : null}
               </>
             ) : null}
             {plan.slip ? <Slip instrument={instrument} trade={trade} side={side} order={writing} account={account} trades={mine.filter(({ end }) => !end)} status={status} now={now} moving={pulled?.id === trade?.id ? pulled : null} headed={Boolean(plan.bench)} style={place(plan.slip)} onOrder={setOrder} onSide={deal} onPlaced={(id) => { setOrder(BLANK); show({ view: "chart", slip: id }); }} onTrade={openTrade} onAccount={() => show({ view: "account" })} onAgain={() => deal(trade.side)} /> : null}
-            {plan.board ? <Quotes ref={boardRef} now={now} called={called?.id} shown={view !== "sheet" && plan.bench ? instrument.id : null} watching={floor.watching} valley={valley} account={account} on={booked ? "account" : trade?.id ?? null} onAccount={() => show({ view: "account" })} onTrade={openTrade} place={place(plan.board)} onOpen={open} onValley={() => show({ view: "valley" })} onCompany={(id) => show({ view: "valley", company: id })} /> : null}
+            {plan.board ? <Quotes ref={boardRef} tab={tab} company={company} onWatch={keepAnEye} onWatchLocal={(id) => watch(id, !valley.watchlist.includes(id))} onMarkets={() => turnTo("markets")} now={now} called={called?.id} shown={view !== "sheet" && plan.bench ? instrument.id : null} watching={floor.watching} valley={valley} account={account} on={booked ? "account" : trade?.id ?? null} onAccount={() => show({ view: "account" })} onTrade={openTrade} place={place(plan.board)} onOpen={open} onValley={() => show({ view: "valley" })} onCompany={(id) => show({ view: "valley", company: id })} /> : null}
           </div>
         );
       }}

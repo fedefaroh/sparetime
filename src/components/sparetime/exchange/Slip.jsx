@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import Choice from "@/components/sparetime/exchange/Choice";
 import { momentSaid, number, sizeSaid } from "@/components/sparetime/exchange/order";
 import { whenNext } from "@/components/sparetime/exchange/status";
-import { WHY, dollars, freeIn, isOpen, isWaiting, madeBy, partOf, rateOf, signed, usual, wouldMake } from "@/lib/exchange-account";
+import { LEAST, WHY, dollars, freeIn, isOpen, isWaiting, madeBy, partOf, rateOf, signed, usual, wouldMake } from "@/lib/exchange-account";
 import { closeTrade, moveTrade, placeOrder } from "@/lib/exchange-account-saved";
 import { priced, quoteOf } from "@/lib/exchange-prices";
 
@@ -9,9 +10,6 @@ const PARTS = [[0.05, "5%"], [0.1, "10%"], [0.25, "25%"], [1, "All"]];
 
 const share = (free, part) => (part === 1 ? free : Math.floor(free * part)); // whole dollars, or everything
 
-function Choice({ label, options, value, onChange }) {
-  return <div role="group" aria-label={label} className="st-bench-keys" data-fill="true">{options.map(([id, name]) => <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)} className="st-hand st-button">{name}</button>)}</div>;
-}
 /** A price that can be there or not: a stop, or a target. */
 function Line({ name, value, says, error, onAdd, onDrop, onType, onDone }) {
   const id = `slip-${name.toLowerCase().replace(/ /g, "-")}`;
@@ -52,12 +50,13 @@ function Order({ instrument, side, order, account, trades, status, now, onOrder,
         <input id="slip-put" inputMode="decimal" autoComplete="off" maxLength={14} value={order.put} onChange={(event) => change({ put: event.target.value })} />
         <small>{put > 0 ? `${sizeSaid(instrument, put / (entry * rateOf(instrument.id, now)))}, ` : ""}{dollars(free)} free</small>
       </div>
-      <Choice label="How much of what’s free" options={PARTS} value={PARTS.find(([part]) => put === share(free, part))?.[0]} onChange={(part) => change({ put: String(share(free, part)) })} />
+      <Choice label="How much of what’s free" options={PARTS} value={put > 0 ? PARTS.find(([part]) => put === share(free, part))?.[0] : null} onChange={(part) => change({ put: String(share(free, part)) })} />
+      {free < LEAST ? <p className="st-order-error">All your money is in trades. Close one, or take back an order, to begin another.</p> : null}
       <Choice label="When" options={[["now", status.open ? "Now" : "When it opens"], ["at", "At a price"]]} value={at === null ? "now" : "at"} onChange={(when) => change({ at: when === "now" ? null : price.toFixed(instrument.places) })} />
       {order.at === null ? null : <Line name="Price" value={order.at} says={`It’s ${priced(instrument, price)} now`} onType={(text) => change({ at: text })} onDrop={() => change({ at: null })} />}
       <Line name="Stop" value={order.stop} says={makes(order.stop)} onAdd={() => add("stop")} onDrop={() => change({ stop: null })} onType={(text) => change({ stop: text })} />
       <Line name="Target" value={order.target} says={makes(order.target)} onAdd={() => add("target")} onDrop={() => change({ target: null })} onType={(text) => change({ target: text })} />
-      <div className="st-order-foot"><button type="submit" className="st-hand st-button st-order-hand">{at !== null ? `${verb} at ${at > 0 ? priced(instrument, at) : "a price"}` : status.open ? `${verb} at ${priced(instrument, price)}` : `${verb} when it opens`}</button></div>
+      <div className="st-order-foot"><button type="submit" disabled={free < LEAST} className="st-hand st-button st-order-hand">{at !== null ? `${verb} at ${at > 0 ? priced(instrument, at) : "a price"}` : status.open ? `${verb} at ${priced(instrument, price)}` : `${verb} when it opens`}</button></div>
       <p role="status" className="st-order-error">{error}</p>
     </form>
   );
@@ -90,7 +89,7 @@ function Trade({ trade, instrument, status, now, moving, onAccount, onAgain }) {
           {waiting && trade.at === null ? <p>It’s dealt at the first price when the market opens.</p> : null}
         </>
       )}
-      <button type="button" onClick={onAccount} className="st-hand st-order-more">See your portfolio</button>
+      <button type="button" onClick={onAccount} className="st-hand st-order-more">See your account</button>
       <p role="status" className="st-order-error">{error}</p>
     </div>
   );

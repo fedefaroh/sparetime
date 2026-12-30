@@ -43,14 +43,25 @@ const over = (account) => account.past + account.trades.reduce((sum, { end }) =>
 export const freeIn = (account) => cents(account.began + over(account) - account.trades.reduce((sum, { put, end }) => sum + (end ? 0 : put), 0));
 export const worthOf = (account, now) => cents(account.began + over(account) + account.trades.reduce((sum, trade) => sum + (isOpen(trade) ? madeBy(trade, now) : 0), 0));
 
-/** What the account was worth at `count` moments since it was opened: [{ t, worth }]. */
-export function worthSince(account, now, count = 80) {
-  const long = Math.max(1, now - account.opened), many = Math.max(2, Math.min(count, Math.ceil(long / MINUTE) + 1));
+/** What the account was worth at a moment in the past. */
+export function worthAt(account, t) {
+  const made = account.trades.reduce((sum, trade) => (!trade.start || trade.start.t > t ? sum : sum + (trade.end && trade.end.t <= t ? trade.end.made : madeAt(trade, quoteOf(trade.of, t).price, rateOf(trade.of, t)))), 0);
+  return cents(account.began + account.past + made);
+}
+/** What it was worth at up to `count` moments since `since`, or since it was opened: [{ t, worth }]. */
+export function worthSince(account, now, count = 80, since = 0) {
+  const from = Math.min(now, Math.max(account.opened, since)), long = Math.max(1, now - from), many = Math.max(2, Math.min(count, Math.ceil(long / MINUTE) + 1));
   return Array.from({ length: many }, (_, i) => {
-    const t = i === many - 1 ? now : Math.round(account.opened + (long * i) / (many - 1));
-    const made = account.trades.reduce((sum, trade) => (!trade.start || trade.start.t > t ? sum : sum + (trade.end && trade.end.t <= t ? trade.end.made : madeAt(trade, quoteOf(trade.of, t).price, rateOf(trade.of, t)))), 0);
-    return { t, worth: cents(account.began + account.past + made) };
+    const t = i === many - 1 ? now : Math.round(from + (long * i) / (many - 1));
+    return { t, worth: worthAt(account, t) };
   });
+}
+/** Where the account's money is: what's free, promised to orders, and in each market. Parts of the whole, largest first. */
+export function spreadOf(account, now) {
+  const all = new Map([["Free", freeIn(account)]]), add = (name, much) => all.set(name, (all.get(name) ?? 0) + much);
+  for (const trade of account.trades) if (!trade.end) add(isWaiting(trade) ? "Waiting orders" : marketById(instrumentById(trade.of).market).name, trade.put + madeBy(trade, now));
+  const whole = [...all.values()].reduce((sum, much) => sum + much, 0);
+  return [...all].filter(([, much]) => much > 0).map(([name, much]) => ({ name, much: cents(much), part: much / whole })).sort((a, b) => b.much - a.much);
 }
 
 // ---- What the prices did to a trade ----
