@@ -1931,10 +1931,24 @@ input.st-night-name { filter: url("#st-cut"); }
 .st-blackout-hud { position: absolute; inset: 0; pointer-events: none; font-size: 16px; font-weight: 600; line-height: 1.25; text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000; }
 .st-blackout-compass { position: absolute; top: 10px; left: 50%; width: 340px; height: 50px; margin-left: -170px; }
 .st-blackout-compass[data-over] { display: none; }
-.st-blackout-task { position: absolute; top: 68px; right: 16px; left: 16px; opacity: 0; font-size: 17px; text-align: center; transition: opacity 0.35s; }
-.st-blackout-task[data-on] { opacity: 1; }
-.st-blackout-low { position: absolute; top: calc(50% + 122px); right: 12%; left: 12%; display: grid; gap: 6px; text-align: center; }
-.st-blackout-low .st-blackout-grip { font-size: 15px; }
+/* Nothing's written in the middle. Over it is what's out there, under it what you can do, and in the two corners you and what you carry. */
+.st-blackout-top { position: absolute; top: 66px; right: 16px; left: 16px; display: grid; justify-items: center; gap: 7px; text-align: center; }
+.st-blackout-task { max-width: 34em; font-size: 17px; text-wrap: balance; animation: st-blackout-in 0.25s; }
+.st-blackout-task[data-urgent] { font-family: var(--font-display); font-size: 19px; font-weight: 750; }
+.st-blackout-said { color: #e2e2e2; font-size: 15px; }
+.st-blackout-rising { display: flex; align-items: center; gap: 10px; font-size: 15px; line-height: 1; }
+.st-blackout-rising i, .st-blackout-fill { --full: 0; position: relative; display: block; width: 132px; height: 8px; background: #161616; box-shadow: 0 0 0 1px #8a8a8a, 0 0 0 2px #000; }
+.st-blackout-rising i::before, .st-blackout-fill::before { content: ""; position: absolute; inset: 1px auto 1px 1px; width: calc((100% - 2px) * var(--full)); background: #fff; }
+.st-blackout-here { position: absolute; bottom: 18px; left: 50%; display: grid; width: min(24rem, 44%); justify-items: center; gap: 9px; translate: -50% 0; text-align: center; }
+.st-blackout-act { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 17px; line-height: 1.15; }
+.st-blackout-act b { font-weight: 650; }
+.st-blackout-learn { gap: 22px; }
+.st-blackout-learn > span { display: flex; align-items: center; gap: 4px; }
+.st-blackout-learn b { margin-left: 5px; white-space: nowrap; }
+.st-blackout-fill { width: 172px; opacity: min(1, var(--full) * 60); }
+.st-cap { display: inline-grid; min-width: 24px; height: 24px; flex: none; place-items: center; padding: 0 6px 2px; border: 1px solid #a8a8a8; border-bottom-width: 3px; border-radius: 4px; background: #141414; box-shadow: 0 0 0 1px #000; color: #fff; font-family: var(--font-display); font-size: 14px; font-weight: 700; line-height: 1; text-shadow: none; white-space: nowrap; }
+.st-cap[data-on] { border-color: #6d6d6d; background: #f0f0f0; color: #0a0a0a; }
+@keyframes st-blackout-in { from { opacity: 0; } }
 .st-blackout-cross i { position: absolute; top: 50%; left: 50%; width: 3px; height: 12px; margin: -6px -1.5px; background: #fff; box-shadow: 0 0 0 1.5px #000; }
 .st-blackout-cross::after { content: ""; position: absolute; top: 50%; left: 50%; width: 3px; height: 3px; margin: -1.5px; background: #fff; box-shadow: 0 0 0 1.5px #000; }
 .st-blackout-cross i:nth-child(1) { translate: 0 calc(-1 * var(--gap)); }
@@ -1951,16 +1965,18 @@ input.st-night-name { filter: url("#st-cut"); }
 .st-blackout-from g { opacity: 0; }
 .st-blackout-from path { fill: #fff; }
 .st-blackout-from path:first-child { stroke: #000; stroke-width: 1.6; stroke-linejoin: round; }
-.st-blackout-light { position: absolute; bottom: 16px; left: 18px; display: flex; align-items: flex-end; gap: 3px; font-size: 14px; line-height: 1; }
-.st-blackout-light i { width: 5px; height: 6px; background: #2c2c2c; box-shadow: 0 0 0 1px #000, 0 0 0 2px #8a8a8a; margin-right: 2px; }
-.st-blackout-light i:nth-child(2) { height: 10px; }
-.st-blackout-light i:nth-child(3) { height: 14px; }
-.st-blackout-light i:first-child, .st-blackout-light[data-light="1"] i:nth-child(2), .st-blackout-light[data-light="2"] i { background: #fff; }
-.st-blackout-light span { margin-left: 5px; }
-.st-blackout-about { flex-direction: column; align-items: flex-start; bottom: 40px; }
-.st-blackout-light.st-blackout-about.st-blackout-others { bottom: 40px; }
-.st-blackout-about b { font-weight: inherit; }
-.st-dark-wide .st-blackout-about { flex-direction: row; gap: 10px; bottom: 16px; }
+.st-blackout-you { position: absolute; bottom: 16px; left: 18px; display: grid; gap: 10px; font-size: 15px; line-height: 1; }
+.st-blackout-you p { display: flex; align-items: center; gap: 9px; }
+.st-blackout-bars { display: flex; width: 24px; align-items: flex-end; justify-content: center; gap: 3px; }
+.st-blackout-bars i { width: 5px; height: 6px; background: #2c2c2c; box-shadow: 0 0 0 1px #000, 0 0 0 2px #8a8a8a; }
+.st-blackout-bars i:nth-child(2) { height: 10px; }
+.st-blackout-bars i:nth-child(3) { height: 14px; }
+.st-blackout-bars i:first-child, .st-blackout-light[data-light="1"] i:nth-child(2), .st-blackout-light[data-light="2"] i { background: #fff; }
+.st-blackout-torch { color: #cfcfcf; }
+.st-blackout-torch[data-on], .st-blackout-torch[data-wanted] { color: #fff; }
+.st-blackout-you .st-blackout-about { flex-direction: column; align-items: flex-start; gap: 5px; }
+.st-blackout-about b { font-weight: inherit; white-space: nowrap; }
+.st-blackout-about b:first-child { font-family: var(--font-display); font-size: 19px; font-weight: 750; }
 .st-blackout-note { position: absolute; bottom: 14px; left: 18px; display: flex; align-items: flex-end; gap: 12px; }
 .st-blackout-note canvas { width: 75px; height: 138px; flex: none; image-rendering: pixelated; }
 .st-blackout-note p { max-width: 230px; padding-bottom: 5px; font-size: 15px; text-wrap: balance; }
@@ -1971,8 +1987,8 @@ input.st-night-name { filter: url("#st-cut"); }
 .st-dark-tall .st-blackout-note p { max-width: 210px; font-size: 14px; }
 .st-dark-tall .st-blackout-note b, .st-dark-short .st-blackout-note b { font-size: 16px; }
 .st-dark-wide [data-touch] .st-blackout-note { left: 188px; }
-.st-blackout-gun { position: absolute; right: 18px; bottom: 14px; display: grid; justify-items: end; gap: 6px; }
-.st-blackout-name { opacity: 0; font-size: 15px; transition: opacity 0.3s; }
+.st-blackout-gun { position: absolute; right: 18px; bottom: 16px; display: grid; justify-items: end; gap: 6px; }
+.st-blackout-name { display: flex; min-height: 24px; align-items: center; gap: 8px; opacity: 0; font-size: 15px; transition: opacity 0.3s; }
 .st-blackout-name[data-on] { opacity: 1; }
 /* A round for each one in it, and a gap where one was. */
 .st-blackout-rounds { display: flex; align-items: flex-end; gap: 9px; }
@@ -1984,22 +2000,32 @@ input.st-night-name { filter: url("#st-cut"); }
 .st-blackout-rounds b { min-width: 1.3em; font-family: var(--font-display); font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 0.85; text-align: right; }
 .st-blackout-rounds[data-low] b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .st-blackout-rounds small { min-width: 1.6em; margin-left: -1px; padding-left: 8px; border-left: 1px solid #8a8a8a; font-size: 14px; font-variant-numeric: tabular-nums; line-height: 1; text-align: right; }
-.st-blackout-carried { display: flex; align-items: flex-end; gap: 14px; }
+.st-blackout-carried { display: flex; align-items: center; gap: 16px; }
+.st-blackout-slot { display: flex; align-items: center; gap: 7px; }
+.st-blackout-slot[data-none] .st-cap { opacity: 0.5; }
+.st-blackout-slot .st-cap { min-width: 20px; height: 20px; padding: 0 4px 1px; border-bottom-width: 2px; font-size: 13.5px; }
 .st-gun-mark { fill: #8f8f8f; }
 .st-gun-mark[data-on] { fill: #fff; }
 .st-blackout-bottles { display: flex; gap: 6px; }
 .st-blackout-bottles i { position: relative; width: 6px; height: 11px; background: #e4e4e4; box-shadow: 0 0 0 1px #000; }
 .st-blackout-bottles i::before { content: ""; position: absolute; top: -5px; left: 2px; width: 2px; height: 5px; background: #e4e4e4; box-shadow: 0 0 0 1px #000; }
+.st-blackout-bottles i[data-gone], .st-blackout-bottles i[data-gone]::before { background: #333; }
 .st-blackout-stop { position: absolute; top: 8px; right: 8px; display: flex; width: 44px; height: 44px; align-items: center; justify-content: center; gap: 5px; }
 .st-blackout-stop i { width: 5px; height: 17px; background: #fff; box-shadow: 0 0 0 1px #000; }
 .st-blackout-tell { position: absolute; top: 4px; left: 20%; width: 60%; height: 56px; }
 .st-dark-tall .st-blackout-compass { width: 255px; height: 37.5px; margin-left: -127.5px; }
-.st-dark-tall .st-blackout-task { top: 58px; font-size: 16px; }
-.st-dark-tall .st-blackout-low { top: min(50% + 100px, 100% - 122px); right: 14px; left: 14px; }
+.st-dark-tall .st-blackout-top { top: 54px; gap: 6px; }
+.st-dark-tall .st-blackout-task { font-size: 16px; }
+.st-dark-tall .st-blackout-here { bottom: 108px; width: calc(100% - 28px); }
+.st-dark-tall .st-blackout-you { left: 14px; }
+.st-dark-tall .st-blackout-gun { right: 14px; }
+.st-dark-tall .st-blackout-carried { gap: 12px; }
 .st-dark-tall .st-blackout-from { width: 250px; height: 250px; margin: -125px; }
-.st-dark-short .st-blackout-low { top: calc(50% + 78px); right: 26%; left: 26%; font-size: 15px; }
+.st-dark-short .st-blackout-here { bottom: 14px; }
+.st-dark-short .st-blackout-act { font-size: 15.5px; }
 .st-dark-short .st-blackout-compass { width: 255px; height: 37.5px; margin-left: -127.5px; top: 6px; }
-.st-dark-short .st-blackout-task { top: 46px; font-size: 15px; }
+.st-dark-short .st-blackout-top { top: 44px; gap: 4px; }
+.st-dark-short .st-blackout-task { font-size: 15px; }
 .st-dark-short .st-blackout-from { width: 210px; height: 210px; margin: -105px; }
 /* Two thumbs: under the picture on a phone held upright, and over the corners of it any other way. */
 .st-blackout-thumbs { display: flex; align-items: stretch; justify-content: space-between; gap: 12px; }
@@ -2019,9 +2045,12 @@ input.st-night-name { filter: url("#st-cut"); }
 .st-dark-wide .st-blackout-left { max-width: 156px; }
 .st-dark-wide .st-blackout-stick { min-height: 150px; }
 .st-dark-wide [data-touch] .st-blackout-gun { right: 226px; }
-.st-dark-wide [data-touch] .st-blackout-light { left: 188px; }
+.st-dark-wide [data-touch] .st-blackout-you { left: 188px; }
+.st-dark-wide [data-touch] .st-blackout-here { bottom: 92px; }
+@media (max-width: 374px) { .st-dark-tall .st-blackout-compass { width: 230px; height: 34px; margin-left: -115px; } .st-dark-tall .st-blackout-stop { right: 0; } .st-dark-tall .st-blackout-top { top: 48px; gap: 3px; } .st-dark-tall .st-blackout-task, .st-dark-tall .st-blackout-act { font-size: 15px; } .st-dark-tall .st-blackout-said { font-size: 14px; } .st-dark-tall .st-blackout-here { bottom: 92px; } }
 @media (max-width: 374px) { .st-blackout-pads { grid-template-columns: repeat(3, 54px); } .st-pad { font-size: 14px; } }
-[data-reduce-motion="true"] .st-blackout-task, [data-reduce-motion="true"] .st-blackout-name { transition: none; }
+[data-reduce-motion="true"] .st-blackout-name { transition: none; }
+[data-reduce-motion="true"] .st-blackout-task { animation: none; }
 /* Plot: the picture, what's written on it, and everything you can press round it. */
 .st-plot { container-type: inline-size; width: 100%; max-width: 76rem; margin-inline: auto; }
 .st-plot-game { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Carried, Here, You } from "@/components/sparetime/blackout/Around";
 import { COMPASS_HIGH, drawCompass, wayTo } from "@/components/sparetime/blackout/Compass";
 import Controls from "@/components/sparetime/blackout/Controls";
 import FuseBoard from "@/components/sparetime/blackout/FuseBoard";
-import GunMark from "@/components/sparetime/blackout/GunMark";
 import GunWall from "@/components/sparetime/blackout/GunWall";
 import ShotNote from "@/components/sparetime/blackout/ShotNote";
 import Thumbs from "@/components/sparetime/blackout/Thumbs";
@@ -15,9 +15,10 @@ import { createEverybody } from "@/lib/blackout-everybody";
 import { DARK, again, arm, clamp, createMorning, createNight, step } from "@/lib/blackout-rules";
 import { keepNight } from "@/lib/blackout-saved";
 import { blackoutSound, quietBlackout } from "@/lib/blackout-sound";
-import { LESSONS, LIGHT, aboutOf, freshOf, goalsOf, gunsOf, lessonsOf, lightOf, nearOf, saidOf, YARD_LESSONS, stoppedWords, taskOf } from "@/lib/blackout-words";
+import { LESSONS, YARD_LESSONS, aboutOf, freshOf, goalsOf, gunSays, gunsOf, hereOf, lessonsOf, lightOf, nearOf, risingOf, saidOf, stoppedWords, taskOf, wantsTorch, warnOf } from "@/lib/blackout-words";
 
 const RATE = 120; // steps a second
+const LEARN = 7; // seconds a lesson stays if you don't do it
 export const newNight = (mode, { hard, kit }, place, before) => (mode === "dead" ? createDead({ hard, kit }) : mode === "everybody" ? createEverybody({ hard, kit }) : mode === "morning" ? createMorning({ hard, kit }) : createNight({ hard, place, before, kit }));
 const COMPASS_WIDE = 170;
 const CURVE = "M -21 -32 Q 0 -44 21 -32 L 19 -28 Q 0 -39 -19 -28 Z"; // over the middle, pointing at whoever hit you once it's turned
@@ -41,12 +42,17 @@ const wordsOf = (w, lesson, touching) => ({
   fresh: w.all ? freshOf(w) : taskOf(w),
   dark: Boolean(w.morning && !w.power && !w.back),
   near: nearOf(w, touching),
-  pulling: Boolean(w.pulling),
+  here: hereOf(w, touching),
+  warn: warnOf(w),
+  gun: gunSays(w, touching),
+  torch: w.torch,
+  wanted: wantsTorch(w),
+  rising: risingOf(w)?.name ?? "",
   stalled: Boolean(((w.pump?.started && !w.pump.on) || w.raise?.tripped) && !w.back),
   light: lightOf(w),
   about: aboutOf(w),
   said: saidOf(w),
-  lesson: w.back ? "" : lessonsOf(w)[lesson]?.[touching ? "thumbs" : "keys"] ?? "",
+  lesson: (!w.back && !warnOf(w) && lessonsOf(w)[lesson]?.[touching ? "thumbs" : "keys"]) || null,
   note: w.yard?.note ?? null,
   crouch: w.crouch,
   over: Boolean(w.back),
@@ -73,7 +79,9 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
   const crossRef = useRef(null);
   const markRef = useRef(null);
   const fromRef = useRef(null);
-  const learnt = useRef({ at: mode === "yard" ? (all.knows ? YARD_LESSONS.length - 1 : 0) : (mode === "dead" ? all.dead : mode === "everybody" ? all.last : all.knows) ? LESSONS.length : 0, did: new Set() });
+  const fillRef = useRef(null); // how far through holding something down you are
+  const risingRef = useRef(null);
+  const learnt = useRef({ at: mode === "yard" ? (all.knows ? YARD_LESSONS.length - 1 : 0) : all.knows ? LESSONS.length : 0, long: 0, did: new Set() });
   const [ready, setReady] = useState("no"); // "no", "yes", or "never" when the browser won't draw it
   const [shown, setShown] = useState(stopped ? "paused" : "play"); // "play", "paused", "down", "lost" or "done"
   const [round, setRound] = useState(0); // the picture's made again after the browser takes it away
@@ -169,6 +177,8 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
       mark.style.opacity = hit ? Math.min(1, 1.6 * (1 - (w.time - hit.at) / 2.4)).toFixed(2) : 0;
       if (hit) mark.setAttribute("transform", `rotate(${((wayTo(w, hit) * 180) / Math.PI).toFixed(1)})`);
     });
+    fillRef.current.style.setProperty("--full", w.back || w.state === "down" ? 0 : Math.min(1, w.use).toFixed(3));
+    risingRef.current?.style.setProperty("--full", (risingOf(w)?.full ?? 0).toFixed(3));
     drawCompass(compassRef.current.getContext("2d"), COMPASS_WIDE, w, goalsOf(w));
   }, [reduceMotion]);
 
@@ -181,7 +191,7 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
 
   const latest = useRef({});
   useEffect(() => {
-    latest.current = { stop, pause, wall: () => { stop("paused"); setPage("guns"); }, onDone, onSet, knows: all.knows, touching };
+    latest.current = { stop, pause, wall: () => { stop("paused"); setPage("guns"); }, onDone, onSet, knows: all.knows, touching, loose: !touching && hands.grip === "loose" };
   });
   useEffect(() => {
     if (!playing) return undefined;
@@ -222,8 +232,13 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
       }
       const wall = w.events.some((event) => event.type === "rack");
       w.events.length = 0;
-      while (lessonsOf(w)[learning.at]?.done(w, learning.did)) learning.at += 1;
-      if (!w.game && learning.at === LESSONS.length && !latest.current.knows) {
+      // One after another: each is done with once you've done it, has nothing to say on a phone, or has had its few seconds.
+      for (let one = lessonsOf(w)[learning.at]; one; one = lessonsOf(w)[learning.at]) {
+        if (!one.done(w, learning.did) && (latest.current.touching ? one.thumbs : one.keys) && (one.stay || learning.long < LEARN)) break;
+        learning.at += 1;
+        learning.long = 0;
+      }
+      if (!w.yard && learning.at >= LESSONS.length && !latest.current.knows) {
         latest.current.knows = true;
         latest.current.onSet({ knows: true });
       }
@@ -231,6 +246,7 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
       markRef.current.dataset.down = String(marked.long > 0.2);
       paint(dt);
       const next = wordsOf(w, learning.at, latest.current.touching);
+      if (next.lesson && !next.here && !latest.current.loose) learning.long += dt; // only while it can be seen
       setWords((was) => (same(was, next) ? was : next));
       if (w.state === "done" && !done) {
         done = true;
@@ -285,41 +301,30 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
     done: mode === "everybody" ? [{ label: "Go again", onClick: afresh }, guns, valley, home] : [valley, { label: mode !== "night" ? "Another night" : "Play it again", onClick: afresh }, guns, home],
   };
   const { title, text } = shown === "play" ? {} : stoppedWords(night.current, shown);
-  const urgent = words.dark || words.pulling || words.stalled;
+  const urgent = words.dark || words.warn || words.stalled;
+  const hint = touching || words.over || hands.grip === "held" || (hands.grip === "never" && !freed) ? "" : hands.grip === "never" ? "Take the mouse to an edge to keep turning" : "Click to hold the mouse";
+  const task = words.warn || words.task;
   return (
     <div className="st-blackout-game" data-touch={touching ? "true" : undefined} data-stopped={playing ? undefined : "true"}>
       <div ref={fieldRef} tabIndex={0} role="group" aria-label={`${first.place.name.replace("the", "The")} at night, seen through your own eyes`} {...hands.turnProps} className={`st-blackout-field ${playing && !touching && hands.grip !== "loose" ? "st-blackout-on" : ""}`}>
         <div ref={hostRef} className="st-blackout-picture" />
         <div aria-hidden="true" className="st-blackout-hud" hidden={ready !== "yes" || !playing}>
           <canvas ref={compassRef} width={COMPASS_WIDE} height={COMPASS_HIGH} className="st-blackout-compass" data-over={words.over ? "true" : undefined} />
-          <p className="st-blackout-task" data-on={words.task && !words.note && (telling || urgent) ? "true" : undefined}>{words.task}</p>
+          <div className="st-blackout-top">
+            {task && !words.note && (telling || urgent) ? <p key={task} className="st-blackout-task" data-urgent={words.warn ? "true" : undefined}>{task}</p> : null}
+            {words.rising ? <p className="st-blackout-rising"><span>{words.rising}</span><i ref={risingRef} /></p> : null}
+            {words.said ? <p className="st-blackout-said">{words.said}</p> : null}
+          </div>
           <div ref={crossRef} className="st-blackout-cross"><i /><i /><i /><i /></div>
           <div ref={markRef} className="st-blackout-mark" />
           <svg ref={fromRef} viewBox="-50 -50 100 100" className="st-blackout-from">{[0, 1, 2].map((i) => <g key={i}><path d={CURVE} /><path d={CURVE} /></g>)}</svg>
-          <div className="st-blackout-low">
-            {words.said ? <p>{words.said}</p> : null}
-            {words.near ? <p className="st-blackout-near">{words.near}</p> : words.lesson ? <p className="st-blackout-lesson">{words.lesson}</p> : null}
-            {touching || hands.grip === "held" || (hands.grip === "never" && !freed) ? null : <p className="st-blackout-grip">{hands.grip === "never" ? "This window can’t hold the mouse. Take it to an edge to keep turning." : "Click to hold the mouse."}</p>}
-          </div>
           {words.over ? null : (
             <>
-              {words.about && first.all ? <p className="st-blackout-light st-blackout-about st-blackout-others"><b>{words.about}</b></p> : null}
-              {words.about && !first.all ? <p className="st-blackout-light st-blackout-about">{words.about.split(", ").map((part) => <b key={part}>{part}</b>)}</p> : first.yard ? <ShotNote note={words.note} /> : <p className="st-blackout-light" data-light={words.light}><i /><i /><i /><span>{LIGHT[words.light]}</span></p>}
-              <div className="st-blackout-gun">
-                <p className="st-blackout-name" data-on={naming && !words.near ? "true" : undefined}>{words.name}</p>
-                <p className="st-blackout-carried">
-                  {words.bottles ? <span className="st-blackout-bottles">{Array.from({ length: words.bottles }, (_, i) => <i key={i} />)}</span> : null}
-                  <GunMark kind={words.rest} />
-                  <GunMark kind={words.kind} on />
-                </p>
-                <p className="st-blackout-rounds" data-low={words.ammo <= words.mag * 0.25 ? "true" : undefined}>
-                  <span style={{ "--all": words.mag, "--left": words.ammo }} data-many={words.mag > 24 ? "true" : undefined} />
-                  <b>{words.ammo}</b>
-                  {words.spare === null ? null : <small>{words.spare}</small>}
-                </p>
-              </div>
+              {first.yard ? <ShotNote note={words.note} /> : <You light={words.light} torch={words.torch} wanted={words.wanted} about={words.about} touching={touching} plain={mode === "dead"} />}
+              <Carried words={words} naming={naming} touching={touching} />
             </>
           )}
+          <Here line={words.here} lesson={!touching && hands.grip === "loose" ? null : words.lesson} hint={hint} fillRef={fillRef} />
         </div>
         {ready === "no" && shown === "play" ? <p className="st-blackout-wait">One moment…</p> : null}
       </div>

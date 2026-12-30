@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { BLAZE, HOURS, ROUNDS, createDead, leftOf } from "../src/lib/blackout-dead.js";
 import { again, arm, clear, field, nextBy, step } from "../src/lib/blackout-rules.js";
 import { blackoutText, parseBlackout, withDead } from "../src/lib/blackout-saved.js";
-import { DEAD_LESSONS, LESSONS, aboutOf, goalsOf, gunsOf, nearOf, stoppedWords, taskOf } from "../src/lib/blackout-words.js";
+import { aboutOf, goalsOf, gunsOf, nearOf, stoppedWords, taskOf } from "../src/lib/blackout-words.js";
 
 const seeded = (n) => () => {
   n = (n + 0x6d2b79f5) | 0;
@@ -155,7 +155,6 @@ test("Dead Hours: the mornings are kept, and there's as much to learn as there i
   assert.equal(all.dead, 0);
   assert.equal(parseBlackout(blackoutText(withDead(all))).dead, 1);
   assert.equal(parseBlackout('{"version":1,"dead":"lots","mornings":2}').dead, 0);
-  assert.ok(DEAD_LESSONS.length <= LESSONS.length);
   const { start, boxes } = night().place.dead;
   assert.ok(boxes.every(([x, y, z]) => y > 0.9 && clear(x, y + 0.3, z, x, y + 0.6, z)));
   assert.equal(start.z, -35.5);

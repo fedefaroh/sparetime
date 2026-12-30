@@ -77,14 +77,53 @@ const roomsLeft = ({ search: { maybe, seen, room } }) => (seen.includes(room) ? 
 /** What brings that line back in Last One Up: somebody going down, or there being only one of them left. */
 export const freshOf = (w) => `${w.tells}${othersLeft(w) === 1 && !w.news.length ? " one" : ""}`;
 
+/** What can't wait. It takes the place of the job, under the strip. */
+export function warnOf(w) {
+  if (w.back || w.state === "down") return "";
+  if (w.pulling) return w.raise ? "Somebody’s at a cable!" : w.pump ? "Somebody’s at the pump!" : "Somebody’s at the switch!";
+  return w.sweep?.near ? "The light’s coming" : "";
+}
+/** What the gun in your hands wants, which is written over it. */
+export function gunSays(w, touching) {
+  if (w.back || w.state === "down") return "";
+  if (w.reload) return "Reloading";
+  const { ammo, spare } = held(w);
+  if (spare === 0 && !ammo) return w.guns[1 - w.slot].ammo + w.guns[1 - w.slot].spare ? `Nothing left in it. ${touching ? "Swap" : "Q"} for the other` : "Nothing left. Find a box";
+  if (ammo <= gunOf(w).mag * 0.25 && spare !== 0) return touching ? "Press Reload" : "R to reload";
+  return "";
+}
+const noTorch = (w) => Boolean(w.place.unlit && !w.torched && !w.near && (w.place.unlit === true ? w.shine < 0.06 : w.shine < w.place.unlit && w.time < 25));
+/** Whether it's dark enough that you'd want your torch, and you haven't found it yet. */
+export const wantsTorch = (w) => !w.back && w.state !== "down" && noTorch(w);
+/** One of these lines as something to press: "Hold E to mend the wire" is { hold, keys: "E", words: "Mend the wire" }. Any other is only words. */
+export function actionOf(line) {
+  const said = /^(?:Nothing left in it\. )?(Hold )?(E|Use|R|Q|Swap|F) (?:to|for) (.+)$/.exec(line);
+  if (!said) return { hold: false, keys: "", words: line };
+  const [, hold, keys, does] = said;
+  return { hold: Boolean(hold), keys, words: does === "the other" ? "Nothing left" : does[0].toUpperCase() + does.slice(1) };
+}
+/** What you could do with whatever's in front of you, and nothing about your gun or your torch, which have places of their own. */
+export function hereOf(w, touching) {
+  if (warnOf(w)) return "";
+  const line = nearOf(w, touching);
+  return line === gunSays(w, touching) || /torch/i.test(line) ? "" : line;
+}
+/** Something that's filling up while you keep them off it: { name, full }. */
+export function risingOf(w) {
+  if (w.back) return null;
+  if (w.pump?.started && w.pump.full < 1) return { name: "Pressure", full: w.pump.full };
+  if (w.raise?.started && w.raise.n < 3 && (w.raise.on || w.raise.tripped)) return { name: ["First stretch", "Second stretch", "Last stretch"][w.raise.n], full: w.raise.full };
+  return null;
+}
+
 /** What you could do right here. `use` and `load` are what to press. */
 export function nearOf(w, touching) {
   if (w.back || w.state === "down") return "";
-  const [use, load] = touching ? ["Hold Use", "Reload"] : ["Hold E", "R"];
+  const use = touching ? "Hold Use" : "Hold E", gun = gunSays(w, touching);
   if (w.hours && close(w).length) return `${touching ? "Use" : "E"} to push them off`;
   if (w.box) return `${touching ? "Use" : "E"} to fill your pockets`;
   if (w.hours && w.atSwitch && !w.power) return w.hours.ready ? w.use > 0 ? "Every light there is…" : `${use} to put every light on` : "Too hot to throw again until it strikes";
-  if (w.pulling) return w.raise ? "Somebody’s at a cable!" : w.pump ? "Somebody’s at the pump!" : "Somebody’s at the switch!";
+  if (w.pulling) return warnOf(w);
   if (w.behind) return `${touching ? "Use" : "E"} to take them down quietly`;
   if (w.byFuse) return `${touching ? "Use" : "E"} to take the fuse`;
   if (w.search) {
@@ -96,8 +135,8 @@ export function nearOf(w, touching) {
     if (w.time - bareAt < 2.2) return bare % 2 ? "Nothing but coats" : "Nothing but hangers";
     if (open && w.atSwitch) return w.busy ? "Not while they’re after you" : w.use > 0 ? "Putting it back on…" : `${use} to throw the switch`;
   }
-  if (w.sweep?.near) return "The light’s coming";
-  if (w.mend?.at) return w.mend.busy ? `Mending it, ${Math.floor(w.mend.at.full * 10) * 10}%` : w.mend.at.full ? `${use} to go on mending it` : `${use} to mend the wire`;
+  if (w.sweep?.near) return warnOf(w);
+  if (w.mend?.at) return w.mend.busy ? "Mending it…" : w.mend.at.full ? `${use} to go on mending it` : `${use} to mend the wire`;
   if (w.mend && w.atSwitch && w.mend.breaks.some((b) => !b.done)) return "Nothing in it. The line’s still cut";
   if (w.atPump) return w.use > 0 ? "Turning it over…" : !w.pump.started && w.busy ? "Not while they’re after you" : `${use} to start the pump`;
   if (w.pump && w.atSwitch) return w.pump.full < 1 ? "Nothing in it until there’s pressure" : w.use > 0 ? "Putting it back on…" : `${use} to throw the switch`;
@@ -108,12 +147,10 @@ export function nearOf(w, touching) {
     if (!w.morning && w.busy) return "Not while they’re after you";
     return w.use > 0 ? "Putting it back on…" : `${use} to ${w.morning ? "put it back on" : w.fuse ? "put the fuse in" : "throw the switch"}`;
   }
-  if (w.reload) return "Reloading";
+  if (w.reload) return gun;
   if (w.yard?.byGuns) return `${touching ? "Use" : "E"} to change guns`;
-  const { kind, ammo, spare } = held(w);
-  if (spare === 0 && !ammo) return w.guns[1 - w.slot].ammo + w.guns[1 - w.slot].spare ? `Nothing left in it. ${touching ? "Swap" : "Q"} for the other` : "Nothing left. Find a box";
-  if (ammo <= gunOf(w).mag * 0.25 && spare !== 0) return touching ? `Press ${load}` : `${load} to reload`;
-  if (w.place.unlit && !w.torched && !w.near && (w.place.unlit === true ? w.shine < 0.06 : w.shine < w.place.unlit && w.time < 25)) return touching ? "Torch lights the way" : "F for your torch";
+  if (gun) return gun;
+  if (noTorch(w)) return touching ? "Torch lights the way" : "F for your torch";
   return w.near ? `${touching ? "Use" : "E"} to take the ${GUNS[w.near.kind].name.toLowerCase()}` : "";
 }
 
@@ -143,7 +180,8 @@ export function goalsOf(w) {
   if (w.fuse.got) return [SWITCH];
   return w.job.fuses.filter((at) => at.z === w.fuse.z || !w.looked?.includes(at.z)); // a shop you've been in and found nothing in isn't one of them
 }
-export const saidOf = (w) => w.says.filter((one) => w.time - one.at < 2.4).slice(-2).map((one) => `“${one.text}”`).join("  ");
+/** The last thing anybody shouted, for as long as it takes to read. */
+export const saidOf = (w) => { const one = w.says.at(-1); return one && w.time - one.at < 2.4 ? `“${one.text}”` : ""; };
 
 /** The gun in your hands and the one you aren't holding. */
 export function gunsOf(w) {
@@ -151,40 +189,22 @@ export function gunsOf(w) {
   return { name: GUNS[have.kind].name, ammo: have.ammo, mag: fitted(have.kind, have.fit).mag, other: `${GUNS[other.kind].name}, ${other.ammo}`, rest: other.kind, spare: have.spare ?? null, bottles: !w.yard && (w.job || w.game) ? w.bottles : null };
 }
 
-/** One thing to learn at a time. Each goes once it's been done. */
+/** What there is to learn, one after another, as keys and a word or two: each goes once you've done it, or after a few seconds. What's worth knowing besides is in How to Play.
+ *  A phone's buttons already say what they do, so there it's only what your thumbs are for. */
 export const LESSONS = [
-  { keys: "W A S D to walk, and the mouse to look", thumbs: "Left thumb to walk. Drag the picture to look round.", done: (w) => w.stride > 3 },
-  { keys: "G to throw a bottle. They go to see what it was, and it’ll break a lamp.", thumbs: "Throw a bottle and they go to see what it was. It’ll break a lamp.", done: (w, did) => !w.job || w.fired > 0 || did.has("throw") },
-  { keys: "C to get down, and nobody hears you. Come up behind them and press E.", thumbs: "Down, and nobody hears you. Come up behind them and press Use.", done: (w, did) => !w.job || w.fired > 0 || did.has("hush") },
-  { keys: "Right-click to aim. Click to shoot.", thumbs: "Aim, then Shoot. Drag from Shoot to turn as you fire.", done: (w, did) => w.fired > 0 && did.has("aim") },
-  { keys: "Space to jump. It gets you over walls and onto crates.", thumbs: "Jump gets you over walls and onto crates.", done: (w, did) => did.has("jump") },
-  { keys: "Q to change guns", thumbs: "Swap changes guns.", done: (w, did) => did.has("swap") },
-  { keys: "C to get down behind something. Aim from there and you look over it.", thumbs: "Down gets you behind something. Aim from there and you look over it.", done: (w) => w.crouch },
+  { keys: [[["W", "A", "S", "D"], "Walk"], [["Mouse"], "Look"]], thumbs: [[["Left thumb"], "Walk"], [["Drag"], "Look"]], done: (w) => w.stride > 3 },
+  { keys: [[["Right-click"], "Aim"], [["Click"], "Shoot"]], done: (w, did) => w.fired > 0 && did.has("aim") },
+  { keys: [[["C"], "Get down"], [["Space"], "Jump"]], done: (w, did) => w.crouch || did.has("jump") },
+  { keys: [[["Shift"], "Run"], [["T"], "What to do"]], done: (w) => w.run > 0.8 },
 ];
-
-/** What there is to learn that's only so in Dead Hours. */
-export const DEAD_LESSONS = [
-  { keys: "Aim for the head. Rounds run out.", thumbs: "Aim for the head. Rounds run out.", done: (w) => w.downs > 1 },
-  { keys: "If they get close, E pushes them off", thumbs: "If they get close, Use pushes them off", done: (w, did) => did.has("shove") || w.hours.n > 0 },
-  { keys: "The strip points to boxes of rounds", thumbs: "The strip points to boxes of rounds", done: (w, did) => did.has("stock") || w.hours.n > 1 },
-  { keys: "G throws a bottle, and they go to the noise", thumbs: "Throw a bottle, and they go to the noise", done: (w, did) => did.has("throw") || w.hours.n > 2 },
-  { keys: "Too many? Get to the switch in the yard", thumbs: "Too many? Get to the switch in the yard", done: (w, did) => did.has("power") || w.hours.n > 3 },
-];
-/** And in Last One Up. */
-export const ALL_LESSONS = [
-  { keys: "Everybody’s after everybody. You know them by their hats.", thumbs: "Everybody’s after everybody. You know them by their hats.", done: (w) => w.time > 7 },
-  { keys: "Bright marks on the strip are shots. Go and see, or don’t.", thumbs: "Bright marks on the strip are shots. Go and see, or don’t.", done: (w) => w.shots.length > 0 && w.time > 14 },
-  { keys: "Keep to the dark. C gets you down, and nobody hears you.", thumbs: "Keep to the dark. Down, and nobody hears you.", done: (w) => w.crouch || w.time > 45 },
-];
-/** And in the yard. Somebody who's played before starts at the last of them. */
+/** And in the yard, where the gun wall is always one press away. */
 export const YARD_LESSONS = [
-  { keys: "Right-click to aim. Click to shoot.", thumbs: "Aim, then Shoot", done: (w, did) => w.fired > 0 && did.has("aim") },
-  { keys: "Q to change guns", thumbs: "Swap changes guns.", done: (w, did) => did.has("swap") },
-  { keys: "E, wherever you are, for any gun on the wall", thumbs: "Use, wherever you are, for any gun on the wall", done: (w, did) => did.has("rack") },
+  { keys: [[["Right-click"], "Aim"], [["Click"], "Shoot"]], done: (w, did) => w.fired > 0 && did.has("aim") },
+  { keys: [[["E"], "Change guns"]], thumbs: [[["Use"], "Change guns"]], stay: true, done: (w, did) => did.has("rack") },
 ];
-export const lessonsOf = (w) => (w.yard ? YARD_LESSONS : w.hours ? DEAD_LESSONS : w.all ? ALL_LESSONS : LESSONS);
+export const lessonsOf = (w) => (w.yard ? YARD_LESSONS : LESSONS);
 /** What time it is and how many are about, where the other nights say how well you're hidden. */
-export const aboutOf = (w) => (w.pump?.started && w.pump.full < 1 && !w.back ? `Pressure, ${Math.floor(w.pump.full * 100)}%` : w.all ? (w.back ? "" : `${countOf(othersLeft(w))} left`) : !w.hours ? "" : w.hours.phase === "out" ? `${HOURS[w.hours.n]}, ${leftOf(w)} about` : w.back ? "" : `Quiet until, ${HOURS[w.hours.n].toLowerCase()}`);
+export const aboutOf = (w) => (w.all ? (w.back ? "" : `${countOf(othersLeft(w))} left`) : !w.hours ? "" : w.hours.phase === "out" ? `${HOURS[w.hours.n]}, ${leftOf(w)} about` : w.back ? "" : `Quiet until ${HOURS[w.hours.n].toLowerCase()}`);
 
 /** What it says when it stops: { title, text }. */
 export function stoppedWords(w, shown) {
@@ -225,6 +245,7 @@ export const THUMBS = [["Left thumb", "Walk. Push it all the way to run."], ["Dr
 export const WORTH = [
   "The strip at the top points to where you’re going. When you’re hit, a thick mark on it and a curve round the middle show where from.",
   "Aim beside a corner and you lean out. Get down behind something, aim, and you come up just far enough to see over.",
+  "Get down and nobody hears you. Come up behind somebody, press Use, and they go quietly. A bottle sends them to the noise, and breaks a lamp.",
   "In the dark they lose you. Your torch and your shots tell them where you are.",
   "If you’re hit, get behind something for a few seconds and you’ll be all right.",
 ];
