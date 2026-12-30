@@ -145,6 +145,8 @@ const inOrder = (a, b) => a.createdAt - b.createdAt;
 export const notesOn = (notes, day) => notes.filter((note) => note.day === day).sort(inOrder);
 /** { day: how many notes are on it } */
 export const countDays = (notes) => notes.filter(isWritten).reduce((days, { day }) => ({ ...days, [day]: (days[day] ?? 0) + 1 }), {});
+/** { day: the first line of the first note on it } */
+export const firstWords = (notes) => notes.filter(isWritten).sort(inOrder).reduceRight((days, { day, text }) => ({ ...days, [day]: text.trim().split("\n")[0].slice(0, 80) }), {});
 /** What was written on this date in earlier years, the latest year first. */
 export const earlierYears = (notes, day) => notes.filter((note) => isWritten(note) && note.day < day && note.day.slice(5) === day.slice(5)).sort((a, b) => (a.day === b.day ? inOrder(a, b) : a.day < b.day ? 1 : -1));
 /** Every note holding all the words: { ahead } from today on, soonest first, and { before }, latest first. */

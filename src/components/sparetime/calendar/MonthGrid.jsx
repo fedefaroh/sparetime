@@ -1,6 +1,9 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import Mark from "@/components/sparetime/calendar/Mark";
 import { dayKey, longDay, moveDay, readDay } from "@/lib/calendar-days";
 import { WEEKDAYS, buildWeeks } from "@/lib/calendar-grid";
+import { drawMoon, drawRing, drawStroke } from "@/lib/calendar-room";
+import { moonsIn } from "@/lib/moon-days";
 
 const KEYS = {
   ArrowLeft: { days: -1 },
@@ -10,19 +13,24 @@ const KEYS = {
   PageUp: { months: -1 },
   PageDown: { months: 1 },
 };
+const MOONS = Object.fromEntries(["new", "first", "full", "last"].map((phase) => [phase, [() => drawMoon(phase, 3), () => drawMoon(phase)]]));
+const MOON_NAMES = { new: "new moon", first: "first quarter moon", full: "full moon", last: "last quarter moon" };
+const ring = () => drawRing(), smallRing = () => drawRing(20, 15), stroke = () => drawStroke();
 
 /**
- * One month. Every day can be chosen. One day takes the Tab key and the arrows move from
- * there, a day or a week at a time, into the next month too. Page Up and Page Down move a
- * month, with Shift a year. A day with something written on it carries a small square.
+ * One month, as squares on the page. Every day can be chosen. One day takes the Tab key and the arrows move from there, a
+ * day or a week at a time, into the next month too. Page Up and Page Down move a month, with Shift a year. `written` is
+ * what's on each day: its words are read in the square when there's room (`words`), and a pencil mark stands for them when there isn't.
  */
-export default function MonthGrid({ month, chosen, today, counts, onChoose }) {
-  const weeks = buildWeeks(month.year, month.month);
+export default function MonthGrid({ month, chosen, today, counts, written, words, scale, height, onChoose }) {
+  const weeks = buildWeeks(month.year, month.month).filter((week) => week.some((day) => day !== null));
+  const moons = useMemo(() => moonsIn(month.year, month.month), [month.year, month.month]);
   const tableRef = useRef(null);
   const followRef = useRef(false); // the last move came from the keyboard here
   const inside = readDay(chosen);
   const shown = inside.year === month.year && inside.month === month.month;
   const stop = shown ? chosen : dayKey(month.year, month.month, 1);
+  const thisMonth = today.startsWith(dayKey(month.year, month.month, 1).slice(0, 8));
 
   useEffect(() => {
     if (!followRef.current) return;
@@ -47,35 +55,38 @@ export default function MonthGrid({ month, chosen, today, counts, onChoose }) {
   };
 
   return (
-    <table ref={tableRef} role="grid" aria-label="Days" onKeyDown={onKeyDown} className="w-full table-fixed border-collapse text-center">
+    <table ref={tableRef} role="grid" aria-label="Days" onKeyDown={onKeyDown} className="st-wall-days" data-words={words || undefined} style={{ "--lines": height / weeks.length / scale >= 31 ? 2 : 1 }}>
       <thead>
         <tr>
-          {WEEKDAYS.map((day) => (
-            <th key={day.full} scope="col" abbr={day.full} className="py-1.5 text-[13px] font-normal text-[var(--st-ink-soft)]">{day.short}</th>
-          ))}
+          {WEEKDAYS.map((day) => <th key={day.full} scope="col" abbr={day.full}>{day.short}</th>)}
         </tr>
       </thead>
       <tbody>
         {weeks.map((week, w) => (
-          <tr key={w}>
+          <tr key={w} style={{ height: height / weeks.length }}>
             {week.map((day, d) => {
-              if (day === null) return <td key={d} className="h-11" />;
+              if (day === null) return <td key={d} />;
               const key = dayKey(month.year, month.month, day);
-              const [on, now, count] = [key === chosen, key === today, counts[key] ?? 0];
+              const [on, now, count, moon] = [key === chosen, key === today, counts[key] ?? 0, moons[day]];
               return (
-                <td key={d} className="h-11 p-0.5" aria-selected={on}>
+                <td key={d} aria-selected={on}>
                   <button
                     type="button"
                     data-day={key}
                     data-weekday={d}
                     tabIndex={key === stop ? 0 : -1}
                     aria-current={now ? "date" : undefined}
-                    aria-label={`${longDay(key)}${now ? ", today" : ""}${count ? `, ${count} ${count === 1 ? "note" : "notes"}` : ""}`}
+                    aria-label={`${longDay(key)}${now ? ", today" : ""}${moon ? `, ${MOON_NAMES[moon]}` : ""}${count ? `, ${count} ${count === 1 ? "note" : "notes"}` : ""}`}
                     onClick={() => onChoose(key)}
-                    className={`st-hand relative flex h-full w-full items-center justify-center rounded-[var(--st-radius)] border text-[15px] tabular-nums ${on ? "st-on" : `hover:bg-[var(--st-hover)] ${now ? "border-[var(--st-ink)] font-semibold" : "border-transparent"}`}`}
+                    className="st-hand st-wall-day"
+                    data-on={on || undefined}
                   >
-                    {day}
-                    {count ? <span aria-hidden="true" className="absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 bg-current" /> : null}
+                    <b>
+                      {now ? <Mark draw={words ? ring : smallRing} scale={scale} /> : thisMonth && key < today ? <Mark draw={stroke} scale={scale} /> : null}
+                      <span>{day}</span>
+                    </b>
+                    {moon ? <Mark draw={MOONS[moon][words ? 1 : 0]} scale={scale} className="st-wall-moon" /> : null}
+                    {count ? words ? <small aria-hidden="true">{written[key]}</small> : <i aria-hidden="true" className="st-wall-pencil" /> : null}
                   </button>
                 </td>
               );

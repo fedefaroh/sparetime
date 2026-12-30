@@ -3,8 +3,11 @@ import test from "node:test";
 import { backupData, readBackup, backupText, restoreBackup, reviewBackup } from "../src/lib/backup.js";
 import { dayKey, howFar, longDay, moveDay, readDay } from "../src/lib/calendar-days.js";
 import { buildWeeks } from "../src/lib/calendar-grid.js";
-import { CALENDAR_KEY, calendarText, countDays, earlierYears, findNotes, notesOn, parseCalendar } from "../src/lib/calendar-store.js";
+import { drawMonth } from "../src/lib/calendar-pictures.js";
+import { drawCalendarRoom, planCalendar } from "../src/lib/calendar-room.js";
+import { CALENDAR_KEY, calendarText, countDays, earlierYears, findNotes, firstWords, notesOn, parseCalendar } from "../src/lib/calendar-store.js";
 import { whatIsWaiting } from "../src/lib/home-waiting.js";
+import { moonsIn, phaseAt } from "../src/lib/moon-days.js";
 import { savedWork } from "../src/lib/saved-work.js";
 
 const note = (id, day, text, at = 1) => ({ id, day, text, createdAt: at, updatedAt: at });
@@ -90,4 +93,50 @@ test("your work and home: Calendar says what is there, and only speaks up for to
   const programs = [{ id: "calendar", name: "Calendar" }];
   assert.equal(whatIsWaiting("morning", programs, read(note("a", today, "x"))).line, "A note for today.");
   assert.equal(whatIsWaiting("morning", programs, read(note("a", moveDay(today, { days: 1 }), "x"))), null);
+});
+
+test("your words: the first line of a day's first note is what its square shows", () => {
+  const notes = [note("a", "2026-12-26", "Second", 2), note("b", "2026-12-26", "  First\nand more", 1), note("c", "2026-12-27", "   ")];
+  assert.deepEqual(firstWords(notes), { "2026-12-26": "First" });
+});
+
+test("moon: phases fall when they really do, and nothing is claimed far away", () => {
+  // Published times (UTC), months counted from January 2000's new moon.
+  for (const [k, when] of [[321.5, "2026-01-03T10:03Z"], [323, "2026-02-17T12:01Z"], [333.5, "2026-12-24T01:28Z"], [0, "2000-01-06T18:14Z"]]) assert.ok(Math.abs(phaseAt(k) - Date.parse(when)) < 15 * 60000, `${when}: ${new Date(phaseAt(k)).toISOString()}`);
+  for (let month = 0; month < 12; month += 1) assert.ok([4, 5].includes(Object.keys(moonsIn(2026, month)).length), String(month));
+  assert.deepEqual([moonsIn(50, 1), moonsIn(9999, 11)], [{}, {}]);
+});
+
+const SIZES = [[320, 568], [391, 806], [480, 330], [600, 900], [768, 1024], [844, 390], [932, 430], [1024, 700], [1280, 720], [1280, 800], [1920, 1080]];
+test("calendar room: at every size the month and the day hang inside the wall, apart, with squares big enough to press", () => {
+  for (const [W, H] of SIZES) {
+    const plan = planCalendar(W, H), { cal, leaf, grid, day, scale } = plan, size = `${W}x${H}`;
+    const within = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
+    for (const part of [cal, leaf]) assert.ok(within(part, { x: 0, y: 0, w: plan.w, h: plan.h }), size);
+    assert.ok(cal.x + cal.w <= leaf.x || cal.y + cal.h <= leaf.y, `${size}: apart`);
+    assert.ok(within(grid, cal) && within(day, leaf), `${size}: on their paper`);
+    assert.ok((grid.w / 7) * scale >= 40 && (grid.h / 6) * scale >= 32, `${size}: ${(grid.w / 7) * scale} by ${(grid.h / 6) * scale}`);
+    if (plan.picture) assert.ok(within(plan.picture, cal) && plan.picture.y + plan.picture.h <= plan.page.y, `${size}: picture`);
+  }
+});
+
+test("calendar room: twelve pictures, each its own and always the same, in few enough grays", () => {
+  const seen = new Set();
+  for (let month = 0; month < 12; month += 1) {
+    const { pixels } = drawMonth(month, 300, 112);
+    assert.deepEqual(pixels, drawMonth(month, 300, 112).pixels);
+    assert.ok(new Set(pixels).size <= 16, `${month}: ${new Set(pixels).size}`);
+    seen.add(pixels.join());
+  }
+  assert.equal(seen.size, 12);
+});
+
+test("calendar room: only the pencil moves, and not with reduced motion", () => {
+  const plan = planCalendar(1280, 800), room = drawCalendarRoom(plan, "day", 4);
+  const shot = (n, still) => { const target = new Uint32Array(room.width * room.height); room.frame(target, n, { still }); return target; };
+  assert.deepEqual(shot(0, true), shot(26, true));
+  const [a, b] = [shot(0, false), shot(26, false)];
+  assert.notDeepEqual(a, b);
+  a.forEach((gray, i) => { const x = i % room.width; if (x < plan.cal.x + plan.cal.w || x >= plan.leaf.x) assert.equal(gray, b[i]); });
+  assert.equal(drawCalendarRoom(planCalendar(391, 806), "day", 4).steady, true);
 });

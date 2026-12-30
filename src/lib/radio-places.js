@@ -4,17 +4,17 @@ import { PixelBuffer, seeded } from "./pixel-buffer.js";
 import { Light } from "./night-drive-light.js";
 
 const TAU = Math.PI * 2;
-const mix = (a, b, t) => a + (b - a) * Math.max(0, Math.min(1, t));
+export const mix = (a, b, t) => a + (b - a) * Math.max(0, Math.min(1, t));
 /** The same uneven number for the same n, from 0 to 1. */
-const odd = (n) => { const s = Math.sin(n * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
-const roll = (x, seed) => Math.sin(x * 0.021 + seed) * 0.6 + Math.sin(x * 0.047 + seed * 2.3) * 0.3 + Math.sin(x * 0.013 + seed * 5.1) * 0.4;
-const sky = (l, top, foot, to) => l.rect(0, 0, l.width, l.height, (x, y) => mix(top, foot, y / to));
-const land = (l, base, high, seed, tone, fade = 0) => { for (let x = 0; x < l.width; x += 1) { const y = Math.round(base - roll(x, seed) * high); l.rect(x, y, 1, l.height - y, (a, b) => tone - Math.min(fade, (b - y) * 0.004)); } };
-const stars = (l, count, foot, seed) => { const r = seeded(seed); for (let i = 0; i < count; i += 1) l.set(r() * l.width, r() * foot, 0.45 + r() * 0.5); };
-const moon = (l, x, y, r, sunk = 0) => { l.glow(x, y, r * 6, 0.3); l.disc(x, y, r, 0.97); if (sunk) l.disc(x + sunk, y - sunk * 0.5, r - 1, 0.16); else { l.disc(x - r * 0.3, y - r * 0.2, r * 0.2, 0.84); l.disc(x + r * 0.35, y + r * 0.3, r * 0.26, 0.86); } };
+export const odd = (n) => { const s = Math.sin(n * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
+export const roll = (x, seed) => Math.sin(x * 0.021 + seed) * 0.6 + Math.sin(x * 0.047 + seed * 2.3) * 0.3 + Math.sin(x * 0.013 + seed * 5.1) * 0.4;
+export const sky = (l, top, foot, to) => l.rect(0, 0, l.width, l.height, (x, y) => mix(top, foot, y / to));
+export const land = (l, base, high, seed, tone, fade = 0) => { for (let x = 0; x < l.width; x += 1) { const y = Math.round(base - roll(x, seed) * high); l.rect(x, y, 1, l.height - y, (a, b) => tone - Math.min(fade, (b - y) * 0.004)); } };
+export const stars = (l, count, foot, seed) => { const r = seeded(seed); for (let i = 0; i < count; i += 1) l.set(r() * l.width, r() * foot, 0.45 + r() * 0.5); };
+export const moon = (l, x, y, r, sunk = 0) => { l.glow(x, y, r * 6, 0.3); l.disc(x, y, r, 0.97); if (sunk) l.disc(x + sunk, y - sunk * 0.5, r - 1, 0.16); else { l.disc(x - r * 0.3, y - r * 0.2, r * 0.2, 0.84); l.disc(x + r * 0.35, y + r * 0.3, r * 0.26, 0.86); } };
 /** Someone, standing, with their feet at y. */
-const someone = (l, x, y, tall, tone) => { const k = tall / 26; l.disc(x, y - tall + 3 * k, 3 * k, tone); for (let j = 0; j < 12 * k; j += 1) l.rect(x - (3 + Math.min(2, j / 4)) * k, y - tall + 7 * k + j, (7 + Math.min(4, j / 2)) * k, 1, tone); l.rect(x - 3 * k, y - 8 * k, 3 * k, 8 * k, tone); l.rect(x + k, y - 8 * k, 3 * k, 8 * k, tone); };
-const pine = (l, x, y, tall, tone) => { for (let j = 0; j < tall; j += 1) { const half = ((j % Math.max(4, tall / 5)) * 0.35 + j * 0.24); l.rect(Math.round(x - half), Math.round(y - tall + j), Math.max(1, Math.round(half * 2)), 1, tone); } };
+export const someone = (l, x, y, tall, tone) => { const k = tall / 26; l.disc(x, y - tall + 3 * k, 3 * k, tone); for (let j = 0; j < 12 * k; j += 1) l.rect(x - (3 + Math.min(2, j / 4)) * k, y - tall + 7 * k + j, (7 + Math.min(4, j / 2)) * k, 1, tone); l.rect(x - 3 * k, y - 8 * k, 3 * k, 8 * k, tone); l.rect(x + k, y - 8 * k, 3 * k, 8 * k, tone); };
+export const pine = (l, x, y, tall, tone) => { for (let j = 0; j < tall; j += 1) { const half = ((j % Math.max(4, tall / 5)) * 0.35 + j * 0.24); l.rect(Math.round(x - half), Math.round(y - tall + j), Math.max(1, Math.round(half * 2)), 1, tone); } };
 
 const PLACES = {
   // A wet street from upstairs, with other people's windows lit.
