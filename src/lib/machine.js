@@ -38,7 +38,7 @@ export const PROGRAM_META = [
   { id: "music-box", category: "make", layout: "page", description: "Paper strips to punch, and a crank to play them." },
   { id: "tic-tac-toe", category: "play", layout: "pocket" },
   { id: "mothlight", category: "play", layout: "stage" },
-  { id: "falcon", category: "play", layout: "stage", description: "Fly through an ever-tightening sky." },
+  { id: "falcon", category: "play", layout: "stage", description: "Let it off your glove and down the valley." },
   { id: "hangman", category: "play", layout: "page", description: "Find the word before the scarecrow is finished." },
   { id: "dice", category: "play", layout: "page", description: "Throw some dice, or play one of four small games." },
   { id: "cards", category: "play", layout: "stage", description: "Solitaire, Crazy Eights and Rummy, with one deck." },

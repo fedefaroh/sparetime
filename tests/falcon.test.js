@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { GROUND, flap, newGame, step } from "../src/lib/falcon-engine.js";
+import { BIRD_X, GROUND, flap, lookAhead, newGame, step } from "../src/lib/falcon-engine.js";
+import { createSky, flightPlan, lightAt, perchPlan } from "../src/lib/falcon-sky.js";
 
 const middle = () => 0.5;
 
@@ -46,4 +47,44 @@ test("flying into a pipe ends the flight", () => {
   assert.ok(hit);
   assert.equal(game.score, 0);
   assert.ok(game.bird.y + 12 < GROUND, "it was the pipe, not the ground");
+});
+
+const PICTURES = [[640, 352], [960, 480], [422, 156], [196, 330], [160, 220], [384, 440], [240, 127]];
+
+test("a wider picture shows more of the way without changing it", () => {
+  const numbers = () => { let n = 1; return () => { n = (n * 16807) % 2147483647; return n / 2147483647; }; };
+  const [near, wide] = [newGame(numbers()), newGame(numbers())];
+  const [a, b] = [numbers(), numbers()];
+  const seen = [new Map(), new Map()];
+  for (let i = 0; i < 3000; i += 1) {
+    [near, wide].forEach((game, k) => {
+      game.bird.y = 320;
+      step(game, k ? b : a, k ? { from: -400, to: 1300 } : undefined);
+      for (const { n, gapTop, gapBottom } of game.pipes) seen[k].set(n, [gapTop, gapBottom]);
+    });
+  }
+  assert.ok(near.score > 20);
+  assert.equal(near.score, wide.score);
+  for (const [n, gap] of seen[0]) assert.deepEqual(seen[1].get(n), gap, `gap ${n}`);
+});
+
+test("there's as much to see ahead in any picture, and the falcon starts on the glove with room for its name", () => {
+  for (const [w, h] of PICTURES) {
+    const plan = flightPlan(w, h), { name, fist, k } = perchPlan(w, h);
+    assert.ok((w - plan.birdX) / plan.s >= 343, `${w} by ${h} ahead`);
+    assert.ok(Math.abs(plan.x(BIRD_X) - plan.birdX) < 0.01 && plan.ground <= h);
+    assert.ok(name.x >= 0 && name.x + name.w <= w && name.y >= 0, `${w} by ${h} name`);
+    const head = fist.y - 98 * k;
+    assert.ok(head > 0, `${w} by ${h} head`);
+    assert.ok(name.y + name.h < head || name.x > fist.x + 27 * k, `${w} by ${h}: the name's clear of its beak`);
+    const game = newGame(middle);
+    lookAhead(game, middle, plan.view);
+    assert.ok(createSky(w, h).paint("flight", { game, hour: 1 }).level.every(Number.isFinite));
+  }
+});
+
+test("the day goes round: light at noon, dark at night, and no jump anywhere", () => {
+  assert.ok(lightAt(1).top > lightAt(0).top && lightAt(3).top < lightAt(2).top);
+  assert.deepEqual(lightAt(4), lightAt(0));
+  for (let hour = 0; hour < 4; hour += 0.01) assert.ok(Math.abs(lightAt(hour).low - lightAt(hour + 0.01).low) < 0.02);
 });

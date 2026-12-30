@@ -2754,3 +2754,28 @@ p + .st-sport-sides { margin-top: 10px; }
 @keyframes st-sport-flash { from { opacity: 0.42; } to { opacity: 0; } }
 .st-sport[data-reduce-motion="true"] .st-sport-stand { animation: none; }
 @media (prefers-reduced-motion: reduce) { .st-sport-stand { animation: none; } }
+
+/* Falcon: a leather strap along the foot, the same three pieces in the same places from the glove to the air and back. */
+.st-falcon-picture { cursor: pointer; touch-action: none; }
+.st-strap { display: grid; grid-template-columns: 150px minmax(0, 1fr) 310px; align-items: stretch; gap: 14px; padding: 34px var(--edge) 22px; }
+.st-strap .st-fuse { min-height: 62px; }
+.st-strap-words { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 18px; padding: 5px 20px 7px; color: #dedede; line-height: 1.3; }
+.st-strap-words > p:first-child { display: grid; }
+.st-strap-words b { color: #fff; font-family: var(--font-display); font-size: 21px; font-weight: 750; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.st-strap-words[data-count] > p:first-child { display: flex; align-items: baseline; gap: 12px; }
+.st-strap-words[data-count] > p:first-child b { font-size: 38px; line-height: 1; }
+.st-strap-best { display: grid; justify-items: end; }
+.st-strap-words > [role="status"]:not(:first-child) { grid-column: 1 / -1; font-size: 14px; line-height: 1.25; }
+.st-girder .st-strap-flap { gap: 14px; touch-action: none; }
+.st-strap-flap[data-down] span { translate: 0 1px; }
+@media (pointer: coarse) { .st-strap-flap .st-cap { display: none; } }
+.st-dark-tall .st-strap { grid-template-columns: 1fr 2fr; gap: 10px; padding-block: 30px 16px; }
+.st-dark-tall .st-strap-words { min-height: 66px; order: -1; grid-column: 1 / -1; padding-inline: 14px; }
+.st-dark-tall .st-strap-words:not([data-count]) span { font-size: 15px; }
+.st-dark-tall .st-strap .st-fuse { min-height: 64px; }
+.st-dark-short .st-strap { grid-template-columns: 90px minmax(0, 1fr) 190px; gap: 9px; padding-block: 25px 9px; }
+.st-dark-short .st-strap-words { padding: 1px 14px 2px; font-size: 14px; line-height: 1.2; }
+.st-dark-short .st-strap-words b { font-size: 17px; }
+.st-dark-short .st-strap-words[data-count] > p:first-child b { font-size: 28px; }
+@media (max-width: 899px) { .st-dark-wide .st-strap { grid-template-columns: 100px minmax(0, 1fr) 190px; } }
+@media (max-width: 699px) { .st-dark-wide .st-strap { grid-template-columns: 70px minmax(0, 1fr) 120px; } .st-dark-wide .st-strap-words:not([data-count]) p:first-child span { display: none; } .st-dark-wide .st-strap-flap .st-cap { display: none; } }

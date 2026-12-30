@@ -67,6 +67,7 @@ const APPS = {
   falcon: {
     saves: "Your best score",
     releases: [
+      release("2.0", "2026-12-30", "It wakes on your glove at dawn, and comes back to it.", "A valley to fly down, from morning to night.", "A pennant on the rock that ended your best flight.", "It flies as it always did, and your best is kept."),
       release("1.1", "2026-12-25", "Pause and carry on. Falcon also pauses when you leave the window.", "Space works as soon as you start.", "Falcon faces the way it flies."),
       release("1.0", "2026-12-22", FIRST),
     ],

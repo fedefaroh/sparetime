@@ -28,10 +28,10 @@ const ENTRIES = [
     name: "Falcon",
     icon: "/icons/falcon.svg",
     category: "play",
-    blurb: "An endless flight through an ever-tightening sky.",
+    blurb: "Let it off your glove and down the valley.",
     note: "Free",
     details: [
-      "One small bird, a dark sky and a long row of pillars. There is no end to reach, only a little further than last time.",
+      "A falcon wakes on your glove. Let it go and it flies down a valley of tall rocks, from dawn into the night. There is no end to reach, only a little further than last time.",
       "Your best score is kept on this device.",
     ],
   },

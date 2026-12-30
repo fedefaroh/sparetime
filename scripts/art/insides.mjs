@@ -5,6 +5,8 @@ import { CARD_W, drawCard } from "./deck.mjs";
 import { LAMP, lookAt, openHouse, solve } from "../../src/lib/lamplight.js";
 import { HOUSES } from "../../src/lib/lamplight-houses.js";
 import { drawPlant, drawPot } from "../../src/lib/windowsill-draw.js";
+import { flying } from "../../src/lib/falcon-bird.js";
+import { Light } from "../../src/lib/night-drive-light.js";
 import { PixelBuffer, limb, mast, poly, ring, seeded, text } from "./kit.mjs";
 const W = 122, H = 84; // the inside of the window
 const [INK, DIM, MID, SOFT, PALE, PAPER] = [13, 84, 122, 163, 204, 247];
@@ -20,11 +22,16 @@ const MOTH = ["##...##", "###.###", "#######", ".#####.", ".##.##.", ".#...#."];
 
 export const INSIDES = {
   falcon(p) {
-    p.wash(0, 0, W, H, (x, y) => 0.06 + (y / H) * 0.16);
-    for (const [x, top, gap] of [[18, 30, 34], [62, 18, 32], [104, 38, 30]]) for (const [y, h] of [[0, top], [top + gap, H]]) { p.rect(x, y, 14, h, DIM); p.rect(x, y, 2, h, MID); }
-    for (const [x, y] of [[17, 27], [17, 64], [61, 15], [61, 50], [103, 35], [103, 68]]) p.rect(x, y, 16, 3, SOFT);
-    poly(p, [[38, 42], [46, 40], [42, 31], [51, 39], [57, 41], [52, 43], [44, 45]], PAPER); p.set(53, 41, INK);
-    middle(p, 5, "7", PAPER, 2, 48);
+    // The valley at dawn, two rocks to get through, and the strap along the foot.
+    const q = new Light(W, 64);
+    q.rect(0, 0, W, 64, (x, y) => 0.2 + (y / 64) * 0.34 + 0.5 * Math.max(0, 1 - Math.hypot(x - 74, y - 48) / 52) ** 2); q.disc(74, 48, 8, 0.99);
+    for (const [base, size, turn, tone] of [[48, 5, 1, 0.36], [56, 4, 4, 0.13]]) for (let x = 0; x < W; x += 1) q.rect(x, Math.round(base + Math.sin(x * 0.07 + turn) * size), 1, 64, tone);
+    for (const [x, top, gap] of [[58, 15, 32], [102, 27, 28]]) for (const [y, h, cap] of [[0, top, top - 3], [top + gap, 64, top + gap]]) { q.rect(x, y, 14, h, (a, b) => ((b + a * 0.4) % 6 < 1.4 ? 0.36 : 0.22)); q.rect(x, y, 1, h, 0.75); q.rect(x - 2, cap, 18, 3, 0.05); q.rect(x - 2, cap, 18, 1, 0.9); }
+    const { light, x, y } = flying(0.78, 0.8, -0.16);
+    light.level.forEach((v, n) => v >= 0 && q.set(30 - x + (n % light.width), 33 - y + Math.floor(n / light.width), v));
+    q.level.forEach((v, n) => p.shade(n % W, Math.floor(n / W), Math.max(0, Math.min(1, v))));
+    p.wash(0, 64, W, 20, 0.26); p.rect(0, 64, W, 1, INK); for (let a = 1; a < W; a += 5) p.rect(a, 66, 3, 1, PALE);
+    p.rect(4, 70, 22, 11, DIM); p.rect(29, 70, 52, 11, INK); text(p, 33, 73, "12", PAPER); p.rect(84, 70, 34, 11, PAPER); middle(p, 73, "FLAP", INK, 1, 101);
   },
   hangman(p) {
     p.wash(0, 0, W, H, 0.97); hill(p, 0, W, 50, 3, 0.62); p.rect(0, 56, W, 28, PAPER); p.rect(0, 55, W, 1, INK);
