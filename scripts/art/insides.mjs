@@ -109,11 +109,16 @@ export const INSIDES = {
     p.rect(8, 5, 46, 5, INK); p.rect(9, 6, 38, 3, PAPER); p.rect(68, 5, 46, 5, INK); p.rect(85, 6, 28, 3, PAPER);
   },
   exchange(p) {
-    p.wash(0, 0, W, H, 0.97); p.rect(5, 6, 74, 48, INK);
-    for (const y of [17, 29, 41]) for (let x = 8; x < 77; x += 3) p.set(x, y, DIM);
-    const points = [40, 36, 38, 30, 33, 26, 29, 21, 24, 16, 18, 12]; points.slice(1).forEach((y, i) => { for (const d of [0, 1]) p.line(9 + i * 6, points[i] + 5 + d, 15 + i * 6, y + 5 + d, PAPER); });
-    [["+2", 20], ["-1", 14], ["+4", 22], ["+1", 17]].forEach(([n, w], i) => { p.rect(85, 8 + i * 12, w, 1, INK); p.rect(85, 11 + i * 12, w - 6, 1, SOFT); text(p, 109, 7 + i * 12, n, INK); });
-    lines(p, 5, 60, [70, 62, 34], SOFT); key(p, 84, 60, 32, 10, true); middle(p, 63, "BUY", PAPER, 1, 100);
+    // The hall: a chart with a trade on it, two of the clocks, and the order slip in its tray.
+    p.wash(0, 0, W, H, (x, y) => 0.5 + 0.08 * Math.sin(y * 0.6 + Math.sin(x * 0.06) * 2));
+    for (const [x, lit, hands] of [[11, true, [[0, -5], [4, 2]]], [31, false, [[-3, -3], [0, 5]]], [51, false, [[5, 0], [-2, -4]]], [71, true, [[-4, 3], [1, -6]]]]) { p.disc(x, 11, 9, INK); p.disc(x, 11, 7, lit ? PAPER : DIM); for (const [a, b] of hands) p.line(x, 11, x + a, 11 + b, lit ? INK : PALE); }
+    p.rect(3, 23, 77, 58, INK);
+    for (const y of [36, 50, 64]) for (let x = 5; x < 79; x += 3) p.set(x, y, 52);
+    [[66, 58], [60, 63], [63, 52], [54, 57], [57, 47], [49, 53], [52, 60], [58, 50], [51, 42], [44, 48], [47, 38], [40, 45], [44, 35]].forEach(([o, c], i) => { const x = 7 + i * 5, top = Math.min(o, c), rose = c < o; p.rect(x + 1, top - 3, 1, Math.abs(o - c) + 6, rose ? PAPER : SOFT); p.rect(x, top, 3, Math.abs(o - c), rose ? PAPER : MID); });
+    for (let x = 4; x < 79; x += 6) { p.rect(x, 29, 4, 1, PALE); p.rect(x, 72, 4, 1, PALE); }
+    for (let i = 0; i < 4; i += 1) p.rect(43 - i, 63 + i, i * 2 + 1, 1, PAPER); p.rect(42, 67, 3, 3, PAPER);
+    p.rect(84, 3, 35, 78, INK); p.rect(86, 6, 31, 73, PAPER); for (let x = 86; x < 117; x += 4) p.rect(x, 5, 2, 2, PAPER);
+    p.rect(89, 11, 18, 3, INK); key(p, 89, 19, 12, 9); key(p, 102, 19, 12, 9, true); lines(p, 89, 34, [25, 25, 17], SOFT); p.rect(89, 53, 25, 1, INK); p.rect(89, 49, 13, 2, INK); key(p, 89, 63, 25, 11, true); p.rect(95, 68, 13, 1, PAPER);
   },
   bulletin(p) {
     p.wash(0, 0, W, H, 0.36); for (let y = 2; y < H; y += 5) for (let x = (y % 2) * 2 + 1; x < W; x += 5) p.set(x, y, DIM);

@@ -1,95 +1,137 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import Board from "@/components/sparetime/exchange/Board";
-import Book from "@/components/sparetime/exchange/Book";
-import Company from "@/components/sparetime/exchange/Company";
-import Floor from "@/components/sparetime/exchange/Floor";
-import Paper from "@/components/sparetime/exchange/Paper";
-import ProgramWindow from "@/components/sparetime/ProgramWindow";
+import ClockDock from "@/components/sparetime/ClockDock";
+import RadioDock from "@/components/sparetime/RadioDock";
+import { useSparetime } from "@/components/sparetime/SparetimeProvider";
+import Account from "@/components/sparetime/exchange/Account";
+import Chart from "@/components/sparetime/exchange/Chart";
+import Clocks from "@/components/sparetime/exchange/Clocks";
+import Keys from "@/components/sparetime/exchange/Keys";
+import Quotes from "@/components/sparetime/exchange/Quotes";
+import ScreenHead from "@/components/sparetime/exchange/ScreenHead";
+import Slip from "@/components/sparetime/exchange/Slip";
+import { BLANK, number } from "@/components/sparetime/exchange/order";
+import Valley from "@/components/sparetime/exchange/Valley";
+import Room from "@/components/sparetime/room/Room";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
-import { companyById, money } from "@/lib/exchange-simulation";
-import { letDaysPass, loadExchange, ringBell, useExchangeStore } from "@/lib/exchange-store";
-import { bellSound } from "@/lib/game-sounds";
+import { useOpenFrom } from "@/hooks/useOpenFrom";
+import { useTicker } from "@/hooks/useTicker";
+import { dollars, freeIn, isWaiting, madeBy, pictureOf, signed } from "@/lib/exchange-account";
+import { catchUp, loadAccount, moveTrade, useAccount } from "@/lib/exchange-account-saved";
+import { drawHall, planHall } from "@/lib/exchange-hall";
+import { loadFloor, setDrawings, setFloor, useFloor } from "@/lib/exchange-floor-saved";
+import { instrumentById, marketById, statusOf } from "@/lib/exchange-markets";
+import { companyById } from "@/lib/exchange-simulation";
+import { loadExchange, useExchangeStore } from "@/lib/exchange-store";
+import { HOUR } from "@/lib/wood";
 
-const VIEWS = [["board", "The board"], ["paper", "The paper"], ["book", "Your book"]];
+const NONE = [];
 
 /**
- * Sparetime Exchange: a small trading floor, with ten invented companies and play money. One
- * thing is shown at a time: the board, the morning paper, your book, or a company. The day
- * ends when the bell is rung, and nothing moves until then. What is shown is kept in the
- * address, so a refresh stays on it. The market's rules are in exchange-simulation.js.
+ * Sparetime Exchange: a trading hall. Four cities, currencies, goods and coins trade by the clock, at prices worked out here
+ * (exchange-prices.js), on a chart that can be read, marked and drawn on. The valley's own small market, which moves only when
+ * its bell is rung, is on paper of its own. A trading account holds play money: orders are written on a slip in the tray where
+ * the board was, trades are drawn on the chart, and the portfolio is a sheet like the valley's. What's being looked at is kept in the address, so a refresh stays on it.
  */
 export default function ExchangeProgram() {
-  const closeProgram = useCloseProgram();
-  const navigate = useNavigate();
-  const search = useSearch({ strict: false });
-  const { market, saved } = useExchangeStore();
-  const [rungAt, setRungAt] = useState(null);
-  const [note, setNote] = useState("");
-  const headingRef = useRef(null);
-  const bodyRef = useRef(null);
-  const moved = useRef(null); // where the focus goes once the next view is up: "heading", or a row on the board
-  useEffect(loadExchange, []);
+  const close = useCloseProgram(), navigate = useNavigate(), openFrom = useOpenFrom("exchange"), search = useSearch({ strict: false });
+  const { reduceMotion } = useSparetime();
+  const { market: valley, saved } = useExchangeStore(), { floor, saved: kept } = useFloor(), { ready: counted, account, saved: banked } = useAccount();
+  const now = useTicker(reduceMotion ? 5000 : 1000);
+  const [tool, setTool] = useState(null);
+  const [chosen, setChosen] = useState(null);
+  const [pointed, setPointed] = useState(null);
+  const [moving, setMoving] = useState(null); // a drawing being dragged, before it's put down
+  const [order, setOrder] = useState(BLANK); // the slip being written
+  const [pulled, setPulled] = useState(null); // a trade's line being dragged: { id, part, p }
+  const boardRef = useRef(null);
+  useEffect(() => { loadExchange(); loadFloor(); loadAccount(); }, []);
+  useEffect(() => { if (now !== null) catchUp(now); }, [now, counted]);
 
-  const company = typeof search.company === "string" ? companyById(search.company) : null;
-  const view = search.view === "paper" || search.view === "book" ? search.view : "board";
-  const at = company ? company.id : view;
+  const company = typeof search.company === "string" && companyById(search.company) ? search.company : null;
+  const valleyView = ["valley", "paper", "book"].includes(search.view) ? search.view : company ? "valley" : null;
+  const trade = account?.trades.find(({ id }) => id === search.slip) ?? null, side = account && ["buy", "sell"].includes(search.slip) ? search.slip : null;
+  const booked = search.view === "account", slip = !valleyView && !booked && Boolean(trade ?? side);
+  const view = valleyView || booked ? "sheet" : slip ? "slip" : search.view === "chart" ? "chart" : "board";
+  const planOf = useCallback((w, h) => planHall(w, h, w >= 940 && view === "board" ? "chart" : view), [view]);
+
+  const show = (next) => navigate({ to: "/program/$programId", params: { programId: "exchange" }, search: next, replace: true, state: true });
+  const open = (id) => { setTool(null); setChosen(null); setMoving(null); setFloor({ shown: id }); show({ view: "chart" }); };
+  const goTo = (id) => boardRef.current?.querySelector(`[data-market="${id}"]`)?.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+
+  /** Buying and selling need an account, so the first press opens one and then comes back to the slip. */
+  const deal = (which) => { setTool(null); show(account ? { view: "chart", slip: which } : { view: "account", slip: which }); };
+  const openTrade = (one) => {
+    setTool(null); setChosen(null); setMoving(null);
+    setFloor({ shown: one.of, ...(one.end ? { frame: pictureOf(one, now).frame } : {}) });
+    show({ view: "chart", slip: one.id });
+  };
+
+  const instrument = floor ? instrumentById(floor.shown) : null, drawings = moving ?? (floor?.drawings[instrument.id] ?? NONE);
+  const keep = (next, dragging) => { if (dragging) setMoving(next); else { setMoving(null); setDrawings(instrument.id, next); } };
+  const rub = () => { const id = chosen ?? drawings.at(-1)?.id; keep(drawings.filter((one) => one.id !== id)); setChosen(null); };
+  const step = (plan) => {
+    if (slip) return () => show({ view: "chart" });
+    if (company) return () => show({ view: valleyView });
+    if (plan.wide) return view === "sheet" ? () => show({}) : null;
+    return view === "board" ? null : () => show({});
+  };
+  // The board begins where what's on the screen is.
+  const ready = Boolean(floor && valley && counted && now !== null), atFirst = useRef(false);
   useEffect(() => {
-    if (!moved.current) return;
-    const to = moved.current;
-    moved.current = null;
-    bodyRef.current?.scrollTo({ top: 0 });
-    const row = to === "heading" ? null : bodyRef.current?.querySelector(`[data-company="${to}"]`);
-    (row ?? headingRef.current)?.focus({ preventScroll: !row });
-  }, [at]);
+    const row = boardRef.current?.querySelector(".st-quote[aria-current]");
+    if (!ready || atFirst.current || !row) return;
+    atFirst.current = true;
+    row.closest("section").scrollIntoView({ block: "nearest" });
+  }, [ready, view]);
+  // What the chart shows of your trades: the lines of what's open, waiting or being written, and arrows where each began and ended.
+  const mine = useMemo(() => (instrument && account ? account.trades.filter(({ of }) => of === instrument.id) : []), [instrument, account]);
+  const deals = useMemo(() => mine.filter(({ start }) => start).map((one) => ({ side: one.side, a: one.start, b: one.end })), [mine]);
+  const writing = instrument && account ? (order.of === instrument.id ? order : { ...BLANK, of: instrument.id, put: String(Math.floor(freeIn(account) / 10)) }) : BLANK;
+  const lines = now === null ? NONE : mine.filter(({ end }) => !end).flatMap((one) => {
+    const on = trade?.id === one.id, where = (part) => (pulled?.id === one.id && pulled.part === part ? pulled.p : one[part]);
+    return [
+      isWaiting(one) ? { part: "at", p: where("at"), text: `${one.side === "buy" ? "Buy" : "Sell"} ${dollars(one.put)}`, moves: true } : { part: "entry", p: one.start.p, text: `${one.side === "buy" ? "Bought" : "Sold"} ${signed(madeBy(one, now))}`, moves: false },
+      { part: "stop", p: where("stop"), text: "Stop", moves: true }, { part: "target", p: where("target"), text: "Target", moves: true },
+    ].map((line) => ({ ...line, id: one.id, on }));
+  }).concat(side ? [["at", side === "buy" ? "Buy here" : "Sell here"], ["stop", "Stop"], ["target", "Target"]].map(([part, text]) => ({ id: "slip", part, p: writing[part] === null ? null : number(writing[part]), text, moves: true, on: true })) : []).filter(({ p }) => p > 0);
+  const pull = (line, p, done) => {
+    if (p === null) { if (line.id !== "slip") openTrade(account.trades.find(({ id }) => id === line.id)); return; }
+    if (line.id === "slip") { setOrder({ ...writing, [line.part]: p.toFixed(instrument.places) }); return; }
+    if (!done) { setPulled({ id: line.id, part: line.part, p }); return; }
+    setPulled(null);
+    moveTrade(line.id, { [line.part]: p }, Date.now()); // one dropped on the wrong side goes back to where it was
+  };
+  const past = useMemo(() => (trade?.end ? { id: trade.id, t: trade.end.t } : null), [trade]);
 
-  if (!market) return <ProgramWindow title="Sparetime Exchange" onClose={closeProgram}><div /></ProgramWindow>;
-
-  const show = (next, focus = "heading") => {
-    moved.current = focus;
-    setNote("");
-    navigate({ to: "/program/$programId", params: { programId: "exchange" }, search: next, replace: true, state: true });
-  };
-  const openCompany = (id) => show(view === "board" ? { company: id } : { view, company: id });
-  const ring = () => {
-    bellSound();
-    setRungAt(Date.now());
-    ringBell();
-    setNote("");
-  };
-  const pass = () => {
-    bellSound();
-    setRungAt(Date.now());
-    const stopped = letDaysPass();
-    setNote(stopped ? `Stopped for news of ${companyById(stopped).name}.` : "Five days went by.");
-  };
+  const heading = booked ? "Exchange, your account" : valleyView ? "Exchange, the valley’s market" : view === "chart" && instrument ? `Exchange, ${instrument.name}` : "Exchange";
 
   return (
-    <ProgramWindow title="Sparetime Exchange" bodyRef={bodyRef} onClose={closeProgram} desktopWidth="48rem">
-      <div className="mx-auto w-full max-w-[42rem] space-y-6 text-[16px] leading-relaxed">
-        {at === "board" ? <Floor market={market} rungAt={rungAt} /> : null}
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={ring} className="st-hand st-button st-button-primary">Ring the bell</button>
-            <button type="button" onClick={pass} className="st-hand st-button st-button-quiet">Let five days pass</button>
-            <p role="status" className="w-full text-[15px] window-mid:ml-auto window-mid:w-auto window-mid:text-right"><b className="font-semibold">Day {market.day}</b> · {money(market.cash)} to spend{note ? <span className="block text-[var(--st-ink-soft)]">{note}</span> : null}</p>
+    <Room programId="exchange" title="Sparetime Exchange" heading={heading} planOf={planOf} draw={drawHall} foot={false} onStep={step} onClose={close}>
+      {({ plan, place, part }) => {
+        if (!ready) return null;
+        const paper = HOUR[part].paper, status = statusOf(marketById(instrument.market), now);
+        const watched = floor.watching.includes(instrument.id);
+        return (
+          <div className="st-trade-hall" data-short={plan.bench?.mode === "one" || undefined} style={{ "--paper": `rgb(${paper} ${paper} ${paper})` }}>
+            {plan.docks ? <div className="st-notes-desk-docks" style={place(plan.docks)}><RadioDock /><ClockDock onOpen={() => openFrom("clock", { focus: null }, { view: "timers" })} rest={null} /></div> : null}
+            {plan.clocks.length ? <Clocks plan={plan} place={place} now={now} onMarket={goTo} /> : null}
+            {booked ? <Account account={account} saved={banked} now={now} onOpened={() => { if (["buy", "sell"].includes(search.slip)) show({ view: "chart", slip: search.slip }); }} onTrade={openTrade} style={place(plan.area)} /> : null}
+            {valleyView ? <Valley market={valley} saved={saved} view={valleyView} companyId={company} onShow={show} style={place(plan.area)} /> : null}
+            {plan.bench && view !== "sheet" ? (
+              <>
+                <div className="st-hall-screen" style={place(plan.bench.screen)}>
+                  <ScreenHead instrument={instrument} now={now} bar={pointed} frame={floor.frame} status={status} watched={watched} kept={kept} onWatch={() => setFloor({ watching: watched ? floor.watching.filter((id) => id !== instrument.id) : [...floor.watching, instrument.id] })} onDeal={plan.wide ? deal : null} />
+                  <Chart instrument={instrument} floor={floor} drawings={drawings} tool={tool} chosen={chosen} now={now} open={status.open} unit={plan.scale / 2} onTool={setTool} onChoose={setChosen} onDrawings={keep} onPoint={setPointed} lines={lines} deals={deals} goTo={past} onLine={pull} />
+                </div>
+                {plan.bench.keys ? <Keys bench={plan.bench} place={place} floor={floor} tool={tool} canRub={drawings.length > 0} onFloor={setFloor} onTool={(id) => { setTool(id); setChosen(null); }} onRub={rub} onDeal={deal} /> : null}
+              </>
+            ) : null}
+            {plan.slip ? <Slip instrument={instrument} trade={trade} side={side} order={writing} account={account} trades={mine.filter(({ end }) => !end)} status={status} now={now} moving={pulled?.id === trade?.id ? pulled : null} headed={Boolean(plan.bench)} style={place(plan.slip)} onOrder={setOrder} onSide={deal} onPlaced={(id) => { setOrder(BLANK); show({ view: "chart", slip: id }); }} onTrade={openTrade} onAccount={() => show({ view: "account" })} onAgain={() => deal(trade.side)} /> : null}
+            {plan.board ? <Quotes ref={boardRef} now={now} shown={view !== "sheet" && plan.bench ? instrument.id : null} watching={floor.watching} valley={valley} account={account} on={booked ? "account" : trade?.id ?? null} onAccount={() => show({ view: "account" })} onTrade={openTrade} place={place(plan.board)} onOpen={open} onValley={() => show({ view: "valley" })} onCompany={(id) => show({ view: "valley", company: id })} /> : null}
           </div>
-          <nav aria-label="Exchange" className="flex flex-wrap gap-x-5 border-b border-[var(--st-line)]">
-            {VIEWS.map(([id, name]) => <button key={id} type="button" aria-current={!company && view === id ? "page" : undefined} onClick={() => (id === at ? null : show(id === "board" ? {} : { view: id }))} className="st-hand st-view-tab">{name}</button>)}
-          </nav>
-        </div>
-        {saved ? null : <p role="status">This device isn’t saving, so this market lasts only until you leave.</p>}
-        {company ? (
-          <Company market={market} company={company} headingRef={headingRef} onBack={() => show(view === "board" ? {} : { view }, view === "board" ? company.id : "heading")} />
-        ) : view === "paper" ? (
-          <Paper market={market} headingRef={headingRef} onCompany={openCompany} />
-        ) : view === "book" ? (
-          <Book market={market} headingRef={headingRef} onCompany={openCompany} />
-        ) : (
-          <Board market={market} onCompany={openCompany} onPaper={() => show({ view: "paper" })} />
-        )}
-        <p className="border-t border-[var(--st-line)] pt-4 text-sm text-[var(--st-ink-soft)]">Play money, and invented companies. Nothing here follows a real market or teaches you how to use one.</p>
-      </div>
-    </ProgramWindow>
+        );
+      }}
+    </Room>
   );
 }

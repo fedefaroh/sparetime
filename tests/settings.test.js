@@ -59,7 +59,7 @@ test("your work: says what is there in plain words, in the library's order", () 
   });
   assert.deepEqual(found, {
     notes: "1 note and 1 in Recently Deleted",
-    exchange: "Your market, on day 4",
+    exchange: "The valley’s market, on day 4",
     "pixel-draw": "Your drawing",
     "tic-tac-toe": "A round in progress",
     falcon: "Your best flight",

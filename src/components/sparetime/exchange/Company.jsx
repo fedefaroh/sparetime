@@ -44,7 +44,7 @@ function Deal({ market, company }) {
 }
 
 /** One company: what it does, what is being said about it, its price, and buying or selling it. */
-export default function Company({ market, company, headingRef, onBack }) {
+export default function Company({ market, company, headingRef }) {
   const { id, name, sector, description, pays } = company;
   const { shares, averagePrice } = positionFor(market, id);
   const price = market.prices[id];
@@ -56,7 +56,6 @@ export default function Company({ market, company, headingRef, onBack }) {
   return (
     <article className="space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <button type="button" onClick={onBack} className="st-hand st-button st-button-quiet -ml-3">← Back</button>
         <button type="button" aria-pressed={watched} onClick={() => watch(id, !watched)} className={`st-hand st-button st-button-quiet ${watched ? "st-on" : ""}`}>{watched ? "Watching" : "Watch"}</button>
       </div>
       <header className="space-y-2">

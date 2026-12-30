@@ -6,6 +6,8 @@ import { ASIDE_PREFIX, CALENDAR_KEY, forgetCalendar } from "./calendar-store.js"
 import { CLOCK_KEY } from "./clock-core.js";
 import { forgetClock } from "./clock-store.js";
 import { EXCHANGE_KEY } from "./exchange-simulation.js";
+import { ACCOUNT_KEY, forgetAccount } from "./exchange-account-saved.js";
+import { FLOOR_KEY, forgetFloor } from "./exchange-floor-saved.js";
 import { forgetExchange } from "./exchange-store.js";
 import { HANGMAN_KEY } from "./hangman-logic.js";
 import { forgetHangman } from "./hangman-store.js";
@@ -44,7 +46,7 @@ export const SAVED_DATA = {
   roundhouse: { keys: ["sparetime.roundhouse.records"] },
   mothlight: { keys: ["sparetime.mothlight.records"] },
   "signal-room": { keys: ["sparetime.signalroom.log"] },
-  exchange: { keys: [EXCHANGE_KEY], forget: forgetExchange },
+  exchange: { keys: [EXCHANGE_KEY, FLOOR_KEY, ACCOUNT_KEY], forget: () => { forgetExchange(); forgetFloor(); forgetAccount(); } },
   bulletin: { keys: ["sparetime.bulletin.guest", "sparetime.bulletin.draft", "sparetime.bulletin.welcome"] },
 };
 
