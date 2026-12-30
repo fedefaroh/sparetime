@@ -42,7 +42,12 @@ export function taskOf(w) {
     if (!read) return "The boiler room’s locked. The book on the front desk says where the key is.";
     return left.length > 1 ? `The key’s in a wardrobe in room ${left.slice(0, -1).join(", ")} or ${left.at(-1)}.` : `It has to be room ${left[0]}.`;
   }
-  if (w.job) {
+  if (w.sweep) {
+    if (w.sweep.got) return "The light’s on you. Get behind something.";
+    if (w.z < w.place.words.nearAt) return w.place.words.near;
+    return w.sweep.on ? w.place.words.go : "The light’s out, and they all know. Get to the control tower.";
+  }
+  if (w.fuse) {
     if (w.power) return "They’re all coming. Get back down the street.";
     if (!w.fuse.got) return "Find the fuse. It’s in a shop with a light on.";
     return w.z < w.place.words.nearAt ? "The switch is against the far wall." : "Take the fuse to the yard at the top.";
@@ -77,12 +82,13 @@ export function nearOf(w, touching) {
     if (w.time - bareAt < 2.2) return bare % 2 ? "Nothing but coats" : "Nothing but hangers";
     if (open && w.atSwitch) return w.busy ? "Not while they’re after you" : w.use > 0 ? "Putting it back on…" : `${use} to throw the switch`;
   }
+  if (w.sweep?.near) return "The light’s coming";
   if (w.atPump) return w.use > 0 ? "Turning it over…" : !w.pump.started && w.busy ? "Not while they’re after you" : `${use} to start the pump`;
   if (w.pump && w.atSwitch) return w.pump.full < 1 ? "Nothing in it until there’s pressure" : w.use > 0 ? "Putting it back on…" : `${use} to throw the switch`;
   if (w.atSwitch && !w.power && !w.search) {
-    if (w.job && !w.fuse.got) return "There’s no fuse in it";
+    if (w.fuse && !w.fuse.got) return "There’s no fuse in it";
     if (!w.morning && w.busy) return "Not while they’re after you";
-    return w.use > 0 ? "Putting it back on…" : `${use} to ${w.morning ? "put it back on" : w.job ? "put the fuse in" : "throw the switch"}`;
+    return w.use > 0 ? "Putting it back on…" : `${use} to ${w.morning ? "put it back on" : w.fuse ? "put the fuse in" : "throw the switch"}`;
   }
   if (w.reload) return "Reloading";
   if (w.yard?.byGuns) return `${touching ? "Use" : "E"} to change guns`;
@@ -109,7 +115,7 @@ export function goalsOf(w) {
     return read || w.search.seen.includes(w.search.room) ? w.job.rooms.filter(({ number }) => roomsLeft(w).includes(number)) : [w.job.book];
   }
   if (w.pump) return [w.pump.full < 1 ? w.pump.at : SWITCH];
-  if (!w.job) return [SWITCH];
+  if (!w.fuse) return [SWITCH];
   if (w.power) return [{ x: 0, z: w.job.home + 2 }];
   if (w.fuse.got) return [SWITCH];
   return w.job.fuses.filter((at) => at.z === w.fuse.z || !w.looked?.includes(at.z)); // a shop you've been in and found nothing in isn't one of them

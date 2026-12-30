@@ -348,6 +348,40 @@ test("the airfield: you can climb the tower, and its switch only works from the 
   assert.match(stoppedWords(w, "done").title, /airfield/);
 });
 
+test("the airfield: the searchlight stops on you in the open, loses you behind something, and can be shot out", () => {
+  const night = (hard = "fair") => createNight({ random: seeded(5), place: "airfield", hard });
+  // Out in the open with the light held on you.
+  const w = night();
+  const far = w.crew.find(({ part }) => part === 1);
+  w.crew = [far];
+  Object.assign(far, { x: -20, z: -73, yaw: 0, to: undefined });
+  Object.assign(w, { x: -1, z: -56 });
+  Object.assign(w.sweep, { at: [-1, -56], pace: 0 });
+  assert.ok(run(w, 1).some(({ type }) => type === "caught"));
+  assert.match(taskOf(w), /Get behind something/);
+  assert.ok(lightAt(w, w.x, 1.2, w.z) > 0.8);
+  // Down behind the sandbags it can't reach you, and after a while it goes back to looking.
+  w.crew = [];
+  Object.assign(w, { x: -6, z: -51.2, crouch: true });
+  assert.ok(run(w, 6).some(({ type }) => type === "sweep"));
+  assert.ok(!w.sweep.got);
+  assert.match(taskOf(w), /between the light/);
+  // It goes the whole way round, and keeping still behind them you're never seen.
+  w.sweep.pace = 10;
+  assert.ok(!run(w, 20).some(({ type }) => type === "caught"));
+  // One shot puts it out for good, and everybody comes.
+  const v = night("easy");
+  Object.assign(v, { x: -12, z: -46, aim: 1 });
+  v.yaw = Math.atan2(v.x - v.sweep.x, v.z - v.sweep.z);
+  v.pitch = Math.atan2(v.sweep.y - v.eye, Math.hypot(v.x - v.sweep.x, v.z - v.sweep.z));
+  assert.ok(run(v, 0.2, { aim: true }, { tap: true }).some(({ type }) => type === "blind"));
+  assert.ok(!v.sweep.on && v.crew.every(({ state }) => state !== "calm"));
+  assert.ok(v.crew.some(({ state }) => state === "look"), "on Easy they don't all come at once");
+  assert.match(taskOf(v), /light’s out/);
+  again(v);
+  assert.ok(!v.sweep.on, "and it stays out");
+});
+
 test("the airfield: the fence stops people and not shots", () => {
   visit(MAPS.airfield);
   assert.equal(cast(33, 1.4, -20, 1, 0, 0, 10), null);

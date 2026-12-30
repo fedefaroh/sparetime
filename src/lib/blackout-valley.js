@@ -12,7 +12,7 @@ export const PLACES = [
   { id: "street", name: "The High Street", what: "Find the fuse, take it to the yard at the top, and get out again with the lights on.", ready: true },
   { id: "orchard", name: "The orchard", what: "Start the pump, keep them off it while the pressure builds, and throw the switch.", ready: true },
   { id: "hotel", name: "The hotel", what: "Find out from the front desk which rooms to search, find the key, and get into the boiler room.", ready: true },
-  { id: "airfield", name: "The airfield", what: "Over the runway, with not much to hide behind, and up the control tower.", ready: true },
+  { id: "airfield", name: "The airfield", what: "Over the runway with a searchlight going back and forth, and up the control tower.", ready: true },
   { id: "forest", name: "The forest", what: "No lamps at all. Follow the line through the trees, and watch for torches.", ready: true },
   { id: "mast", name: "The mast", what: "Past the station on top of the hill, and up the mast to the last switch.", ready: true },
 ];
