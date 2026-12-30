@@ -1471,22 +1471,6 @@ fieldset:disabled :is(.st-choices, .st-switch), .st-switch:has(:disabled) { opac
   color: var(--st-ink);
 }
 
-/* The viewfinder frame: always the dark display; the photo inside is never recolored. */
-.st-viewfinder {
-  border: 1px solid var(--st-line);
-  border-radius: var(--st-radius);
-  background-color: var(--st-display);
-  color: var(--st-display-text);
-}
-.st-viewfinder[data-inactive="true"]::before {
-  content: "";
-  position: absolute;
-  inset: 12px;
-  border: 1px solid color-mix(in srgb, var(--st-display-text) 18%, transparent);
-  border-radius: var(--st-radius-sm);
-  pointer-events: none;
-}
-
 /* ------------------------------------------------------------------ */
 /* The program window inside the Workspace.                            */
 /* ------------------------------------------------------------------ */

@@ -50,7 +50,6 @@ export const PROGRAM_AVAILABILITY = Object.freeze({
   roundhouse: INSTALLABLE,
   exchange: INSTALLABLE,
   mothlight: FREE_RELEASE,
-  "photo-booth": FREE_RELEASE,
   "pattern-maker": FREE_RELEASE,
   // Complete and free. The Third Channel article opens it without installing.
   "signal-room": Object.freeze({ ...FREE_RELEASE, opensUninstalled: true }),

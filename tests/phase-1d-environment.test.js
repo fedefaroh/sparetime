@@ -13,14 +13,14 @@ import { OPENED_IN_APP, openedFrom, planClose, switchedState } from "../src/lib/
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const isKnown = (id) => PROGRAM_META.some((meta) => meta.id === id);
 const ids = (list) => list.map((program) => program.id);
-const ALL_PAID = new Set(["signal-room", "mothlight", "photo-booth", "pattern-maker"]);
+const ALL_PAID = new Set(["signal-room", "mothlight", "pattern-maker"]);
 
 // ---------- Program Library ----------
 
 test("1D library: default order with every program visible", () => {
   assert.deepEqual(ids(libraryPrograms({ owned: ALL_PAID, testAccess: true })), [
     "notes", "calendar", "clock", "calculator", "internet",
-    "camera", "pixel-draw", "photo-booth", "pattern-maker",
+    "pixel-draw", "pattern-maker",
     "tic-tac-toe", "mothlight", "signal-room",
     "radio",
     "more-programs", "settings",
@@ -43,10 +43,10 @@ test("1D library: every program has a valid layout and category, and is register
 
 test("1D library: paid programs follow the existing rule (owned, or test access for test programs)", () => {
   const guest = ids(libraryPrograms());
-  assert.equal(guest.length, 11);
+  assert.equal(guest.length, 10);
   for (const id of ALL_PAID) assert.ok(!guest.includes(id), id);
   const testing = ids(libraryPrograms({ testAccess: true }));
-  assert.equal(testing.length, 14);
+  assert.equal(testing.length, 12);
   assert.ok(!testing.includes("signal-room"));
   assert.ok(ids(libraryPrograms({ owned: new Set(["signal-room"]) })).includes("signal-room"));
 });

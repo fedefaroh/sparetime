@@ -28,7 +28,6 @@ export const OUTCOME = Object.freeze({
 export const PROGRAM_CLASSES = Object.freeze({
   "signal-room": PROGRAM_CLASS.PREVIEW,
   mothlight: PROGRAM_CLASS.RESTRICTED,
-  "photo-booth": PROGRAM_CLASS.RESTRICTED,
   "pattern-maker": PROGRAM_CLASS.RESTRICTED,
   "window-test": PROGRAM_CLASS.DEVELOPMENT,
 });

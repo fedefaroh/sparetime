@@ -282,12 +282,6 @@ const ENTRIES = [
     ],
   },
   {
-    ...fromPaidCatalog("photo-booth"),
-    category: "make",
-    note: "Free",
-    details: ["Four timed black-and-white photos, stacked in one strip you can save. It uses your camera, and your photos stay on this device."],
-  },
-  {
     ...fromPaidCatalog("pattern-maker"),
     category: "make",
     note: "Free",
@@ -341,15 +335,6 @@ const ENTRIES = [
     blurb: "A small web of its own, to wander through.",
     details: [
       "There is a radio station on a hill, a reading room that's open late, and a shop full of clocks, and they all know each other. Every place is invented, and it doesn't reach the real internet.",
-    ],
-  },
-  {
-    ...fromDesktop("camera"),
-    category: "make",
-    blurb: "Take a photo and keep it.",
-    details: [
-      "Take one black-and-white, pixel-dithered photo at a time.",
-      "Photos are made on this device. Nothing is kept unless you download it.",
     ],
   },
   {

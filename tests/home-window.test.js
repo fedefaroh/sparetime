@@ -24,7 +24,7 @@ import * as ttt from "../src/lib/ttt-logic.js";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const ids = (list) => list.map((program) => program.id);
-const EVERYTHING = libraryPrograms({ installed: new Set(["signal-room", "mothlight", "photo-booth", "pattern-maker", "falcon", "hangman", "dice", "chess", "roundhouse", "exchange"]) });
+const EVERYTHING = libraryPrograms({ installed: new Set(["signal-room", "mothlight", "pattern-maker", "falcon", "hangman", "dice", "chess", "roundhouse", "exchange"]) });
 const SIZES = [[1068, 700], [2300, 1300], [768, 430], [375, 340], [320, 240], [420, 280]];
 
 // ---------- The view ----------

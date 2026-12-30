@@ -15,13 +15,12 @@ test("search finds apps by name, by what they do and by category, names first", 
   assert.deepEqual(find("chess"), ["chess"]);
   assert.deepEqual(find("  CHESS "), ["chess"]);
   for (const query of ["tic tac toe", "tic-tac-toe", "tictactoe"]) assert.deepEqual(find(query), ["tic-tac-toe"], query);
-  assert.ok(find("photo").includes("camera") && find("photo")[0] === "photo-booth");
   assert.ok(find("timer").includes("clock"));
   assert.ok(find("play").includes("falcon"));
 });
 
 test("every word has to match; nothing found is empty and an empty search is everything", () => {
-  assert.deepEqual(find("chess camera"), []);
+  assert.deepEqual(find("chess calculator"), []);
   assert.deepEqual(find("zzzz"), []);
   assert.deepEqual(find(""), APP_STORE_IDS);
   assert.deepEqual(find(" .- "), APP_STORE_IDS);

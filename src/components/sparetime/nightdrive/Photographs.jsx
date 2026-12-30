@@ -1,7 +1,7 @@
 import { dayText } from "@/components/sparetime/nightdrive/Earlier";
 import { Pick } from "@/components/sparetime/nightdrive/PartTiles";
 import Print from "@/components/sparetime/nightdrive/Print";
-import { exportMessage, savePhotoPng } from "@/lib/camera-image";
+import { exportMessage, savePhotoPng } from "@/lib/picture-export";
 import { showTones } from "@/lib/night-drive-light";
 import { printFile, printWords, unpack } from "@/lib/night-drive-prints";
 
