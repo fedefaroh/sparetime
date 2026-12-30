@@ -35,7 +35,7 @@ const APPS = {
       release("1.0", "2026-12-20", FIRST),
     ],
   },
-  calculator: { saves: "Your tape and the number in memory", releases: [release("2.0", "2026-12-26", "A roll of paper that keeps every sum, with room for a word beside each.", "Percent, a memory, a sign key and Undo.", "Split a bill, convert, and count the days between two dates.", "Soft key and paper sounds."), release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
+  calculator: { saves: "Your tape and the number in memory", releases: [release("3.0", "2026-12-30", "An old adding machine on a shop’s counter, with number wheels that turn and a handle to pull.", "The paper climbs out as your sums print, and the sum you’ve started stays pressed in.", "Split a bill, convert and count days from the things beside it, and watch the answer print. Your paper and memory are where they were."), release("2.0", "2026-12-26", "A roll of paper that keeps every sum, with room for a word beside each.", "Percent, a memory, a sign key and Undo.", "Split a bill, convert, and count the days between two dates.", "Soft key and paper sounds."), release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)] },
   internet: {
     saves: "The pages you keep, and which ones you’ve read",
     releases: [

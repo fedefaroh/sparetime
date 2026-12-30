@@ -327,8 +327,9 @@ const ENTRIES = [
   {
     ...fromDesktop("calculator"),
     category: "everyday",
-    blurb: "A desk calculator with a roll of paper.",
+    blurb: "An old adding machine with a roll of paper.",
     details: [
+      "It stands on the counter of a hardware shop. Its number wheels turn, its keys go down as you type, and it has a handle to pull.",
       "Every sum prints on the paper, and it’s still there tomorrow. Write a word beside one, or tear the roll off and start again. There’s a percent key, a memory for one number, and an Undo.",
       "Three helpers sit beside it: splitting a bill, converting kitchen measures, weights, distances and temperatures, and counting the days between two dates.",
       "Everything is worked out on this device, and what’s on the paper stays here.",
