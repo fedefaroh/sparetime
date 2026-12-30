@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useGameLoop } from "@/hooks/useGameLoop";
 import { fightSound } from "@/lib/game-sounds";
 import { createComputer } from "@/lib/roundhouse-computer";
-import { VIEW, addMarks, createView, drawFight } from "@/lib/roundhouse-draw";
-import { NO_INPUT, TICKS, createMatch, findFighter, step } from "@/lib/roundhouse-engine";
+import { addMarks, createView, drawFight } from "@/lib/roundhouse-draw";
+import { FIGHTERS, NO_INPUT, TICKS, createMatch, findFighter, step } from "@/lib/roundhouse-engine";
 import { FIRST_KEYS, SECOND_KEYS, SOLO_KEYS } from "@/lib/roundhouse-keys";
 
 /** The parts of a match the page shows around the ring. */
@@ -21,10 +21,10 @@ function readout(match) {
 }
 
 /** Runs one match: keys, buttons, the computer, the loop and the drawing. */
-export function useRoundhouse({ fighter, opponent, level, still, onOver }) {
+export function useRoundhouse({ fighter, opponent, level, still, size, onOver }) {
   const canvasRef = useRef(null);
   const [match] = useState(() => createMatch(fighter, opponent));
-  const [view] = useState(createView);
+  const [view] = useState(() => createView([fighter, opponent], FIGHTERS.map(({ id }) => id)));
   const [computer] = useState(() => (level ? createComputer(level) : null));
   const [ui, setUi] = useState(() => readout(match));
   const [paused, setPaused] = useState(false);
@@ -53,6 +53,18 @@ export function useRoundhouse({ fighter, opponent, level, still, onOver }) {
     return input;
   };
 
+  // The canvas has a pixel for each of the screen's, so the picture's own stay square however near the camera is.
+  const paint = () => {
+    const canvas = canvasRef.current;
+    if (canvas) drawFight(canvas.getContext("2d"), match, view, still);
+  };
+  useLayoutEffect(() => {
+    if (!size) return;
+    const sharp = Math.min(2, window.devicePixelRatio || 1);
+    Object.assign(canvasRef.current, { width: Math.round(size.width * sharp), height: Math.round(size.height * sharp) });
+    paint();
+  }, [size?.width, size?.height]); // eslint-disable-line react-hooks/exhaustive-deps -- only when there's more or less room
+
   useGameLoop({
     running: !paused && !over,
     onStep: () => {
@@ -63,11 +75,7 @@ export function useRoundhouse({ fighter, opponent, level, still, onOver }) {
       if (ended) onOver(ended.winner);
     },
     onDraw: () => {
-      const ctx = canvasRef.current?.getContext("2d");
-      if (ctx) {
-        ctx.setTransform(canvasRef.current.width / VIEW.width, 0, 0, canvasRef.current.height / VIEW.height, 0, 0);
-        drawFight(ctx, match, view, still);
-      }
+      paint();
       const next = readout(match);
       setUi((current) => (Object.keys(next).some((key) => next[key] !== current[key]) ? next : current));
     },

@@ -1,3 +1,9 @@
+import { frameFor } from "../src/lib/roundhouse-draw.js";
+import { wideOf } from "../src/lib/high-street-letters.js";
+import { ARRIVE, DOORS, NAME, arriving, createFront, frontPlan } from "../src/lib/roundhouse-front.js";
+import { MODES } from "../src/lib/roundhouse-records.js";
+import { POSES, paintFigure } from "../src/lib/roundhouse-figure.js";
+import { ARENA, hallPlan } from "../src/lib/roundhouse-shed.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createComputer, LEVELS } from "../src/lib/roundhouse-computer.js";
@@ -205,4 +211,56 @@ test("Roundhouse: five in a row meets each of the other five once", () => {
     assert.equal(new Set(order).size, 5);
     assert.ok(!order.includes(id));
   }
+});
+
+test("Roundhouse: whatever shape the screen is, both fighters are always in the picture", () => {
+  for (const aspect of [0.55, 0.8, 1.25, 1.6, 1.78, 2.4]) for (let a = RING.left; a <= RING.right; a += 26) for (let b = RING.left; b <= RING.right; b += 26) {
+    const { x, w, h, y } = frameFor([{ x: a }, { x: b }], aspect);
+    assert.ok(x >= 0 && x + w <= ARENA.width + 0.01, "never past the end of the shed");
+    assert.ok(Math.min(a, b) - x >= 20 && x + w - Math.max(a, b) >= 20, `${aspect}: ${a} and ${b}`);
+    assert.ok(ARENA.floor > y && ARENA.floor < y + h && Math.abs(w / h - aspect) < 0.001);
+  }
+});
+
+test("Roundhouse: there's a bay for each fighter, and none of them overlap", () => {
+  for (const [w, h, tall] of [[640, 310, false], [960, 450, false], [422, 132, false], [195, 250, true], [160, 168, true], [384, 350, true]]) {
+    const { bays } = hallPlan(w, h, tall);
+    assert.deepEqual(bays.map(({ id }) => id), FIGHTERS.map(({ id }) => id));
+    bays.forEach(({ arch: a }, i) => {
+      assert.ok(a.x >= 0 && a.x + a.w <= w && a.y > 0 && a.h > 30, `${w} by ${h}`);
+      for (const { arch: b } of bays.slice(i + 1)) assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
+    });
+  }
+});
+
+test("Roundhouse: everybody can be drawn doing everything, either way round, inside their own picture", () => {
+  for (const { id } of FIGHTERS) for (const shape of Object.values(POSES)) for (const tilt of [0, 1]) {
+    const { light } = paintFigure(id, shape, { side: tilt, face: tilt ? -1 : 1, tilt, scale: 1 });
+    const { width: w, height: h, level } = light;
+    assert.ok(level.some((v) => v >= 0));
+    for (let y = 0; y < h; y += 1) assert.ok(level[y * w] < 0 && level[y * w + w - 1] < 0, `${id} is cut off`);
+  }
+});
+
+test("Roundhouse: outside there's a door for each way to fight, with room for its words and the name above", () => {
+  assert.deepEqual(DOORS.map(([id]) => id), Object.keys(MODES));
+  for (const [w, h, tall] of [[640, 342, false], [960, 482, false], [422, 157, false], [512, 326, false], [320, 222, false], [240, 127, false], [196, 317, true], [160, 198, true], [384, 425, true]]) {
+    const { doors, name, big, wall, ground } = frontPlan(w, h, tall);
+    assert.ok(name.y >= 0 && name.x >= 0 && name.x + wideOf(NAME, big) <= w && name.y + 7 * big < wall, `${w} by ${h}`);
+    doors.forEach(({ arch, sign, words, hit }, i) => {
+      const s = frontPlan(w, h, tall).s;
+      for (const one of words) assert.ok(wideOf(one, s) <= sign.w - 2, `${one} at ${w}`);
+      assert.ok(sign.x >= 0 && sign.x + sign.w <= w && sign.y > wall && sign.y + sign.h <= arch.y && arch.y + arch.h === ground && ground < h);
+      if (i) assert.ok(doors[i - 1].sign.x + doors[i - 1].sign.w <= sign.x && doors[i - 1].hit.x + doors[i - 1].hit.w <= hit.x + 1);
+    });
+  }
+});
+
+test("Roundhouse: it's dark as you arrive, then the lamps and the letters come on, and a door opens on the light", () => {
+  assert.deepEqual(arriving(0), { lamps: [0, 0, 0], letters: 0 });
+  assert.deepEqual(arriving(ARRIVE.done), { lamps: [1, 1, 1], letters: NAME.length });
+  const { paint } = createFront(320, 180, false);
+  const light = (state) => paint(state, 0).level.reduce((sum, v) => sum + v, 0);
+  const [dark, lit, open] = [light({ ...arriving(0), open: [0, 0, 0] }), light({ ...arriving(9), open: [0, 0, 0] }), light({ ...arriving(9), open: [0, 1, 0] })];
+  assert.ok(dark < lit && lit < open);
 });
