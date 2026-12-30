@@ -44,6 +44,7 @@ export default function ExchangeProgram() {
   const [moving, setMoving] = useState(null); // a drawing being dragged, before it's put down
   const [order, setOrder] = useState(BLANK); // the slip being written
   const [pulled, setPulled] = useState(null); // a trade's line being dragged: { id, part, p }
+  const [called, setCalled] = useState(null); // the city whose clock was just pressed: { id }
   const boardRef = useRef(null);
   useEffect(() => { loadExchange(); loadFloor(); loadAccount(); }, []);
   useEffect(() => { if (now !== null) catchUp(now); }, [now, counted]);
@@ -56,8 +57,12 @@ export default function ExchangeProgram() {
   const planOf = useCallback((w, h) => planHall(w, h, w >= 940 && view === "board" ? "chart" : view), [view]);
 
   const show = (next) => navigate({ to: "/program/$programId", params: { programId: "exchange" }, search: next, replace: true, state: true });
-  const open = (id) => { setTool(null); setChosen(null); setMoving(null); setFloor({ shown: id }); show({ view: "chart" }); };
-  const goTo = (id) => boardRef.current?.querySelector(`[data-market="${id}"]`)?.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  const open = (id) => { setCalled(null); setTool(null); setChosen(null); setMoving(null); setFloor({ shown: id }); show({ view: "chart" }); };
+  // A city's clock brings its prices up and lights their heading until something's opened. A slip lying over the board is put away first, with what's written on it kept.
+  const goTo = (id) => { if (slip) show({ view: "chart" }); setCalled({ id }); };
+  useEffect(() => {
+    if (called) boardRef.current?.querySelector(`[data-market="${called.id}"]`)?.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  }, [called, slip, reduceMotion]);
 
   /** Buying and selling need an account, so the first press opens one and then comes back to the slip. */
   const deal = (which) => { setTool(null); show(account ? { view: "chart", slip: which } : { view: "account", slip: which }); };
@@ -128,7 +133,7 @@ export default function ExchangeProgram() {
               </>
             ) : null}
             {plan.slip ? <Slip instrument={instrument} trade={trade} side={side} order={writing} account={account} trades={mine.filter(({ end }) => !end)} status={status} now={now} moving={pulled?.id === trade?.id ? pulled : null} headed={Boolean(plan.bench)} style={place(plan.slip)} onOrder={setOrder} onSide={deal} onPlaced={(id) => { setOrder(BLANK); show({ view: "chart", slip: id }); }} onTrade={openTrade} onAccount={() => show({ view: "account" })} onAgain={() => deal(trade.side)} /> : null}
-            {plan.board ? <Quotes ref={boardRef} now={now} shown={view !== "sheet" && plan.bench ? instrument.id : null} watching={floor.watching} valley={valley} account={account} on={booked ? "account" : trade?.id ?? null} onAccount={() => show({ view: "account" })} onTrade={openTrade} place={place(plan.board)} onOpen={open} onValley={() => show({ view: "valley" })} onCompany={(id) => show({ view: "valley", company: id })} /> : null}
+            {plan.board ? <Quotes ref={boardRef} now={now} called={called?.id} shown={view !== "sheet" && plan.bench ? instrument.id : null} watching={floor.watching} valley={valley} account={account} on={booked ? "account" : trade?.id ?? null} onAccount={() => show({ view: "account" })} onTrade={openTrade} place={place(plan.board)} onOpen={open} onValley={() => show({ view: "valley" })} onCompany={(id) => show({ view: "valley", company: id })} /> : null}
           </div>
         );
       }}
