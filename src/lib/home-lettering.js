@@ -30,6 +30,9 @@ const vee = (wide, tall, lean) => ruled(wide, tall, (j) => [[Math.min(6, j * lea
 const roundO = ["....########....", "..############..", ".######..######.", ".#####....#####."];
 const bowlD = ["#############....", "###############..", "################.", "#####.....######.", "#####......######"];
 Object.assign(GLYPHS, {
+  c: [["....########....", "..############..", ".######..######.", ".#####....#####.", "#####......#####", ...fill(3, "#####..........."), "#####......#####", ".#####....#####.", ".######..######.", "..############..", "....########...."], 0],
+  x: [ruled(17, 13, (j) => [[j * 0.97, 6], [11 - j * 0.97, 6]]), 0],
+  E: [[...fill(4, "################"), ...fill(3, "#####..........."), ...fill(4, "##############.."), ...fill(3, "#####..........."), ...fill(4, "################")], 5],
   b: [[...fill(5, "#####..........."), ...bowl, ...fill(5, "#####......#####"), ...[...bowl].reverse()], 5],
   d: [[...fill(5, "...........#####"), ...mirror(bowl), ...fill(5, "#####......#####"), ...mirror([...bowl].reverse())], 5],
   f: [["....########", "...#########", "...#########", ...fill(2, "...#####...."), ...fill(3, "############"), ...fill(10, "...#####....")], 5],
@@ -47,8 +50,8 @@ Object.assign(GLYPHS, {
   T: [[...fill(4, "#################"), ...fill(14, "......#####......")], 5],
   Y: [vee(17, 18, 0.7), 5],
 });
-/** A word as a list of pixels from its top left corner, its width, and its height above the line it stands on. */
-export const spell = (word, gap) => {
+/** A word as a list of pixels from its top left corner, its width, and its height above the line it stands on. A `slim` one has two columns taken from the middle of each letter, for the narrowest phones. */
+export const spell = (word, gap, slim = false) => {
   const pixels = [];
   let x = 0;
   for (const letter of word) {
@@ -56,7 +59,8 @@ export const spell = (word, gap) => {
       x += gap < 2 ? 6 : 10;
       continue;
     }
-    const [rows, above] = GLYPHS[letter];
+    const [whole, above] = GLYPHS[letter], half = whole[0].length >> 1;
+    const rows = slim ? whole.map((row) => row.slice(0, half - 1) + row.slice(half + 1)) : whole;
     rows.forEach((row, j) => [...row].forEach((mark, i) => mark === "#" && pixels.push([x + i, 5 - above + j])));
     x += rows[0].length + gap;
   }

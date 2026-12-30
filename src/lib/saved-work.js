@@ -26,6 +26,9 @@ import { NIGHT_POST_KEY, doneCount, isSorted, isStarted as isUnderway, nightOf, 
 import { NIGHTS as POST_NIGHTS } from "./night-post-letters.js";
 import { LAMPLIGHT_KEY, isBegun, litCount, parseValley } from "./lamplight-saved.js";
 import { DICE_KEY, parseDice } from "./dice-logic.js";
+import { cleanAccount } from "./exchange-account.js";
+import { ACCOUNT_KEY } from "./exchange-account-saved.js";
+import { FLOOR_KEY, cleanFloor } from "./exchange-floor-saved.js";
 import { normalizeSimulation } from "./exchange-simulation.js";
 import { HANGMAN_KEY, isUnderWay, parseHangman } from "./hangman-logic.js";
 import { INTERNET_KEY, parseInternet } from "./internet-store.js";
@@ -210,9 +213,10 @@ const LINES = {
   },
   exchange(read) {
     const market = json(read(SAVED_DATA.exchange.keys[0]));
-    if (!market) return "";
-    const { day, transactions, watchlist } = normalizeSimulation(market);
-    return day > 1 || transactions.length || watchlist.length ? `Your market, on day ${day}` : "";
+    const { day, transactions, watchlist } = normalizeSimulation(market ?? {}), account = cleanAccount(json(read(ACCOUNT_KEY))), { watching, drawings } = cleanFloor(json(read(FLOOR_KEY)));
+    const kept = [account && "your trading account", (watching.length || Object.keys(drawings).length) && "your charts", market && (day > 1 || transactions.length || watchlist.length) && `the valley’s market, on day ${day}`].filter(Boolean);
+    const line = kept.length > 2 ? `${kept[0]}, ${kept[1]} and ${kept[2]}` : kept.join(" and ");
+    return line.replace(/^./, (letter) => letter.toUpperCase());
   },
 };
 

@@ -79,6 +79,8 @@ const left = {
     return kept > 0 && `${some(kept, "page")} kept.`;
   },
   exchange(read) {
+    const trades = list(open(read("sparetime.exchange.account")).trades).filter((trade) => isObject(trade) && isObject(trade.start) && !trade.end).length;
+    if (trades) return `${some(trades, "trade")} open.`;
     const { day } = open(read("sparetime.exchange.simulation"));
     return Number.isSafeInteger(day) && day > 1 && day < 1e5 && `Day ${day} on the floor.`;
   },

@@ -239,11 +239,12 @@ const ENTRIES = [
     name: "Sparetime Exchange",
     icon: "/icons/exchange.svg",
     category: "everyday",
-    blurb: "A small trading floor, with play money and a morning paper.",
+    blurb: "Simulated markets around the world, real charts and play money.",
     note: "Free",
     details: [
-      "Start with $10,000 of play money and ten invented companies. The paper has the news, and not all of it comes true. Nothing moves until you ring the bell.",
-      "Everything is fictional. No real money or real companies are involved.",
+      "Tokyo, Hong Kong, London and New York open and close on their own clocks. Follow a price on its chart, draw on it, and trade with play money. Your portfolio keeps the candles of every trade.",
+      "There’s a small market of the valley’s own as well, with a morning paper and a bell. Nothing in it moves until you ring it.",
+      "Every price is simulated and every company is invented. No real money is involved.",
     ],
   },
   {
