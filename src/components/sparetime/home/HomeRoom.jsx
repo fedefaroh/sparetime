@@ -1,10 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import ClockDock from "@/components/sparetime/ClockDock";
 import { useInstalledPrograms } from "@/components/sparetime/InstalledProgramsProvider";
 import { usePreferences } from "@/components/sparetime/PreferencesProvider";
 import CutFilter from "@/components/sparetime/room/CutFilter";
 import HomeDoor from "@/components/sparetime/home/HomeDoor";
-import HomeRadio, { radioLine } from "@/components/sparetime/home/HomeRadio";
+import HomeRadio from "@/components/sparetime/home/HomeRadio";
 import HomeShelf from "@/components/sparetime/home/HomeShelf";
 import { useComingIn } from "@/hooks/useComingIn";
 import { useMinute } from "@/hooks/useMinute";
@@ -12,13 +11,12 @@ import { getReady } from "@/hooks/useReadyPrograms";
 import { useSaves } from "@/hooks/useSaves";
 import { isProgramLaunchable } from "@/lib/availability";
 import { shortTime, weekdayDate } from "@/lib/clock-format";
-import { useClockStore } from "@/lib/clock-store";
 import { dayPart } from "@/lib/day-part";
 import { createRoom, drawRows, planOf } from "@/lib/home-room";
 import { FRAME_MS } from "@/lib/home-scene";
 import { isNoted, whatIsWaiting } from "@/lib/home-waiting";
 import { keepHome } from "@/lib/left-glass";
-import { greeting } from "@/lib/person";
+import { helloAt } from "@/lib/home-hello";
 import { DRAWING_KEY, isDrawing } from "@/lib/pixel-draw-store";
 import { radioLevel, recallRadio, toggleRadio, useRadio } from "@/lib/playback";
 import { STATIONS, stationIndex } from "@/lib/radio-stations";
@@ -47,12 +45,10 @@ export default function HomeRoom({ programs, lastId, rainFalling, arriving, retu
   const now = useMinute();
   const saves = useSaves();
   const radio = useRadio();
-  const { timers } = useClockStore();
   const part = now ? dayPart(now) : null;
   const [size, setSize] = useState(null);
   const [lampAsked, askLamp] = useState(left.lamp);
   const [blindDown, setBlindDown] = useState(left.blindTo === 1);
-  const [hint, setHint] = useState(null);
   const stageRef = useRef(null);
   const roomRef = useRef(null);
   const artRef = useRef(null);
@@ -74,13 +70,11 @@ export default function HomeRoom({ programs, lastId, rainFalling, arriving, retu
   const find = (id) => programs.find((program) => program.id === id);
   const hasRadio = isInstalled("radio");
   const tuner = hasRadio && radio.used;
-  const timing = isInstalled("clock") && timers.some(({ status }) => status === "running");
   const shown = programs.map(({ id }) => id).join();
   const lamp = lampAsked ?? (part === "evening" || part === "night");
   const today = now?.toDateString();
 
-  const foot = timing || saves === false;
-  const plan = useMemo(() => size && planOf(size.w, size.h, standing.length, foot), [size, standing.length, foot]);
+  const plan = useMemo(() => size && planOf(size.w, size.h, standing.length), [size, standing.length]);
   const room = useMemo(() => {
     if (!plan || !part) return null;
     const drawing = readStoredString(DRAWING_KEY) ?? "";
@@ -141,10 +135,6 @@ export default function HomeRoom({ programs, lastId, rainFalling, arriving, retu
   const layerRef = useComingIn({ arriving, returning, plan: room ? plan : null, stand: room?.stand, roomRef, onArrived });
 
   const place = ({ x, y, w, h }) => ({ position: "absolute", left: x * plan.scale, top: y * plan.scale, width: w * plan.scale, height: h * plan.scale });
-  const point = (program) => {
-    setHint(program ? `Open ${program.name}` : null);
-    getReady(program);
-  };
   const turnLamp = () => {
     left.lamp = !lamp;
     askLamp(!lamp);
@@ -161,7 +151,7 @@ export default function HomeRoom({ programs, lastId, rainFalling, arriving, retu
     const spot = room?.spots[id];
     if (!spot || !act) return null;
     const [x, y, w, h] = spot;
-    return <button key={id} type="button" aria-label={words} title={words} onClick={act} onPointerEnter={() => setHint(words)} onPointerLeave={() => setHint(null)} onFocus={() => setHint(words)} onBlur={() => setHint(null)} className="st-hand" style={place({ x, y, w, h })} {...more} />;
+    return <button key={id} type="button" aria-label={words} title={words} onClick={act} className="st-hand" style={place({ x, y, w, h })} {...more} />;
   };
   const opens = (spot, id, words) => {
     const program = find(id);
@@ -169,7 +159,7 @@ export default function HomeRoom({ programs, lastId, rainFalling, arriving, retu
   };
   const written = part ? isNoted(readStoredString) : false;
   const u = (plan?.scale ?? 2) / 2;
-  const rest = saves === false ? "This browser isn’t keeping your work" : tuner && radioLine(radio) ? (plan?.wide || !radio.playing ? radioLine(radio) : radio.station.name) : saves === null ? "" : plan && !plan.greet && part ? greeting(part, name) : "Your work is kept on this device";
+  const trouble = saves === false ? "This browser isn’t keeping your work." : tuner ? radio.error ?? null : null; // all that's worth saying instead of a greeting's second line
 
   return (
     <div ref={stageRef} className="st-room-stage" data-arriving={arriving ? "true" : undefined}>
@@ -198,16 +188,11 @@ export default function HomeRoom({ programs, lastId, rainFalling, arriving, retu
               {opens("plant", "windowsill", "Open Windowsill")}
             </div>
             {tuner ? <HomeRadio style={place({ x: room.spots.tuner[0], y: room.spots.tuner[1], w: room.spots.tuner[2], h: room.spots.tuner[3] })} room={room.spots.tuner[2] * plan.scale} onOpen={() => find("radio") && onOpen(find("radio"))} /> : null}
-            <HomeDoor plan={plan} place={place} face={face} part={part} name={name} where={where} start={find("radio") ?? standing[0] ?? find("more-programs") ?? programs[0]} onOpen={onOpen} onHint={point} />
+            <HomeDoor plan={plan} place={place} face={face} hello={helloAt(now, name)} trouble={trouble} where={where} start={find("radio") ?? standing[0] ?? find("more-programs") ?? programs[0]} onOpen={onOpen} onOpenClock={onOpenClock} onHint={getReady} />
           </>
         ) : null}
         {/* The programs are here from the first, so the one you came from can take the focus. */}
-        <HomeShelf plan={plan ?? FIRST} place={plan ? place : () => undefined} boards={boards} programs={programs} reduceMotion={!rainFalling} onOpen={onOpen} onHint={point} />
-        {plan ? (
-          <div className="st-room-says" data-quiet={plan.plinth ? undefined : "true"} style={place({ x: 7, y: plan.h - 13, w: plan.w - 14, h: 13 })}>
-            {hint ? <span aria-hidden="true">{hint}</span> : <ClockDock onOpen={onOpenClock} rest={<span>{rest}</span>} />}
-          </div>
-        ) : null}
+        <HomeShelf plan={plan ?? FIRST} place={plan ? place : () => undefined} boards={boards} programs={programs} reduceMotion={!rainFalling} onOpen={onOpen} onHint={getReady} />
       </div>
       {arriving ? <div ref={layerRef} aria-hidden="true" className="st-room-entrance" /> : null}
     </div>

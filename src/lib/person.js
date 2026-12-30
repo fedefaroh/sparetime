@@ -12,7 +12,8 @@ export function cleanName(raw) {
   return [...line].slice(0, NAME_LENGTH).join("").trim();
 }
 
-const withName = (text, name) => (name ? `${text.slice(0, -1)}, ${name}${text.at(-1)}` : text);
+/** A name before the full stop or question mark. */
+export const withName = (text, name) => (name ? `${text.slice(0, -1)}, ${name}${text.at(-1)}` : text);
 
 /** "Good evening." or "Good evening, Ada." */
 export const greeting = (part, name) => withName(GREETINGS[part], name);
