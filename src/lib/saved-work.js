@@ -38,7 +38,8 @@ import { PROGRAM_META, programEntry } from "./machine.js";
 import { MOTHLIGHT_RECORDS_KEY, parseRecords as parseFlights } from "./mothlight-records.js";
 import { NIGHTS } from "./mothlight-nights.js";
 import { NOTES_KEY, isActive, parseNotebook } from "./notes-store.js";
-import { parsePattern } from "./pattern-store.js";
+import { isPeggedPattern, parsePattern } from "./pattern-store.js";
+import { parseLine } from "./pegged.js";
 import { isDrawing } from "./pixel-draw-store.js";
 import { PLOT_KEY, parsePlot } from "./plot-saved.js";
 import { ROUNDHOUSE_KEY, parseRecords as parseFights } from "./roundhouse-records.js";
@@ -63,6 +64,8 @@ const json = (raw) => {
     return null;
   }
 };
+
+const onLine = (raw, isPiece) => (raw === null ? [] : parseLine(raw, isPiece));
 
 const LINES = {
   notes(read) {
@@ -99,16 +102,16 @@ const LINES = {
   },
   "pixel-draw"(read) {
     const raw = read(SAVED_DATA["pixel-draw"].keys[0]);
-    if (raw === null) return "";
-    if (!isDrawing(raw)) return UNREADABLE;
-    return raw.includes("1") ? "Your drawing" : "";
+    const pegs = onLine(read(SAVED_DATA["pixel-draw"].keys[1]), isDrawing);
+    if (!pegs || (raw !== null && !isDrawing(raw))) return UNREADABLE;
+    return both(raw?.includes("1") && "your drawing", pegs.length > 0 && `${pegs.length} on the line`);
   },
   "pattern-maker"(read) {
     const raw = read(SAVED_DATA["pattern-maker"].keys[0]);
-    if (raw === null) return "";
-    const pattern = parsePattern(raw);
-    if (!pattern) return UNREADABLE;
-    return pattern.cells.includes("1") ? "Your pattern" : "";
+    const pegs = onLine(read(SAVED_DATA["pattern-maker"].keys[1]), isPeggedPattern);
+    const pattern = raw === null ? { cells: "" } : parsePattern(raw);
+    if (!pegs || !pattern) return UNREADABLE;
+    return both(pattern.cells.includes("1") && "your pattern", pegs.length > 0 && `${pegs.length} on the line`);
   },
   "tic-tac-toe"(read) {
     const game = parseGame(read(TTT_KEY));

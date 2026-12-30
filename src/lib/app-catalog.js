@@ -285,7 +285,10 @@ const ENTRIES = [
     ...fromPaidCatalog("pattern-maker"),
     category: "make",
     note: "Free",
-    details: ["Draw on a small 8 by 8 tile and watch it repeat, mirror or rotate into a full pattern as you work."],
+    details: [
+      "A print room with an 8 by 8 block in its bed. Fill its squares, and the paper comes off the roller with your pattern all over it: repeated, mirrored or turned.",
+      "A piece of a drawing from Pixel Draw can be the block too. Finished patterns hang on a line, and they stay on this device.",
+    ],
   },
   {
     ...fromDesktop("notes"),
@@ -342,8 +345,8 @@ const ENTRIES = [
     category: "make",
     blurb: "Draw small pictures one pixel at a time.",
     details: [
-      "Draw on a 32 by 32 grid with a pencil, an eraser and nothing else to choose.",
-      "Your drawing is saved on this device.",
+      "The school’s art room, with a 32 by 32 page on the easel. There’s a pencil, an eraser, ink to fill a shape, and a folded sheet that draws both halves at once.",
+      "Finished drawings hang on a line to dry, and you can take any of them down again. They stay on this device.",
     ],
   },
   {

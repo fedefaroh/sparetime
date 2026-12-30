@@ -1545,11 +1545,7 @@ fieldset:disabled :is(.st-choices, .st-switch), .st-switch:has(:disabled) { opac
 .st-machine[data-layout="stage"] .st-window-content { margin-block: auto; }
 
 /* Stage sizing targets, always capped by the actual Workspace. */
-.st-pixel-stage { width: min(100%, calc(100dvh - 11rem)); }
-[data-window-wide="true"] .st-pixel-stage { width: min(72%, calc(100dvh - 11rem)); }
 /* Never narrower than its controls need: a phone on its side scrolls instead. */
-.st-pattern-stage { width: 100%; max-width: min(100%, max(34rem, calc((100dvh - 20rem) * 2 + 1rem))); }
-.st-pattern-stage > section { max-width: max(16.5rem, calc(100dvh - 20rem)); }
 
 /* Program interiors share the same controls: small corners, rounded fields. */
 .st-window-body button[class*="border"] { border-radius: var(--st-radius); }
@@ -3437,6 +3433,34 @@ p + .st-sport-sides { margin-top: 10px; }
 .st-till[data-shape="low"] .st-till-answer { min-height: 58px; }
 .st-home-room .st-till :is(.st-till-key, .st-till-roll button, .st-till-roll > div):focus-visible { outline: calc(var(--u) * 3px) solid #0f0f0f; outline-offset: calc(var(--u) * -4px); box-shadow: inset 0 0 0 calc(var(--u) * 5px) #f7f7f7; }
 .st-home-room .st-till .st-till-key:focus-visible { outline-offset: calc(var(--u) * 1px); z-index: 1; }
+
+/* Pixel Draw and Pattern Maker: the art room and the print room. The rooms draw the easel, the bed and the bench; the page, the block and what's stood about are laid exactly on them. */
+.st-making .st-making-keys { background: transparent; padding: 0; box-shadow: none; }
+.st-own-room .st-making .st-making-keys .st-button { border: calc(var(--u) * 2px) solid #0d0d0d; font-size: calc(var(--u) * 16px); white-space: nowrap; }
+.st-own-room .st-making:not([data-shape="wide"]) .st-making-keys .st-button { font-size: 15px; }
+.st-own-room .st-making[data-tight] .st-making-keys .st-button { font-size: 13.5px; letter-spacing: -0.01em; }
+.st-own-room .st-making .st-making-keys .st-button[aria-disabled] { color: #4f4f4f; cursor: default; }
+.st-making .st-vera-thing { touch-action: manipulation; }
+.st-making .st-vera-thing > span { gap: calc(var(--u) * 5px); }
+.st-making .st-vera-thing > span .st-vera-art { position: relative; flex: none; margin-top: calc(var(--u) * -3px); }
+.st-peg, .st-peg-more { display: block; }
+.st-peg-more { font-family: var(--font-display); font-size: calc(var(--u) * 16px); font-weight: 750; }
+@media (hover: hover) { .st-peg:hover { translate: 0 calc(var(--u) * 2px); } .st-peg-more:hover .st-cut { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; } }
+.st-piece-body { display: flex; min-height: 0; flex: 1; flex-direction: column; align-items: center; justify-content: space-evenly; gap: calc(var(--u) * 8px); padding-top: calc(var(--u) * 8px); container-type: size; }
+.st-piece-page { position: relative; width: min(100cqw, 100cqh - var(--u) * 62px); aspect-ratio: 1; flex: none; cursor: move; touch-action: none; outline: calc(var(--u) * 2px) solid #0f0f0f; }
+.st-piece-page > i { position: absolute; width: 25%; height: 25%; outline: calc(var(--u) * 2px) solid #f7f7f7; box-shadow: 0 0 0 calc(var(--u) * 4px) #0f0f0f; pointer-events: none; }
+.st-piece-keys { display: flex; width: 100%; flex: none; align-items: center; justify-content: center; gap: calc(var(--u) * 12px); }
+.st-piece-keys > div { display: flex; align-items: center; gap: 4px; font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.st-own-room .st-piece-keys .st-button { min-height: 44px; padding: 0 calc(var(--u) * 12px) 3px; font-size: 16px; white-space: nowrap; }
+.st-making[data-shape="low"] .st-piece { padding: 0 14px 6px 12px; }
+.st-making[data-shape="low"] .st-piece-keys { gap: 6px; }
+.st-own-room .st-making[data-shape="low"] .st-piece-keys .st-button { padding-inline: 8px; font-size: 15px; }
+.st-piece-none { display: grid; justify-items: start; gap: 14px; padding-top: 12px; font-size: calc(var(--u) * 16px); font-weight: 500; line-height: 1.4; }
+.st-making-trouble { display: flex; flex-wrap: wrap; align-content: flex-start; gap: calc(var(--u) * 12px); font-weight: 500; line-height: 1.4; }
+.st-making-trouble > p { width: 100%; }
+.st-own-room .st-making-trouble .st-button { flex: 1 1 auto; font-size: 16px; white-space: nowrap; }
+.st-home-room .st-making :is(.st-peg, .st-peg-more):focus-visible { outline: calc(var(--u) * 3px) solid #0f0f0f; outline-offset: calc(var(--u) * -3px); box-shadow: inset 0 0 0 calc(var(--u) * 5px) #f7f7f7; }
+.st-home-room .st-making [role="application"]:focus-visible { outline: calc(var(--u) * 3px) solid #0f0f0f; outline-offset: calc(var(--u) * 1px); box-shadow: none; }
 
 /* Calendar: printed on the calendar on the wall and the leaf beside it, so everything here is ink or pencil on their paper. */
 .st-kitchen { position: absolute; inset: 0; --pencil: #3d3d3d; }
