@@ -527,10 +527,11 @@ button.st-score-row:hover { background: var(--st-hover); }
 .st-own-room[data-kind="narrow"] .st-hall-city small { font-size: 11.5px; letter-spacing: -0.01em; }
 .st-quotes-board { display: flex; flex-direction: column; color: #f0f0f0; }
 .st-quote-yours { flex: none; background: #2e2e2e; box-shadow: inset 0 calc(var(--u) * 2px) 0 #4a4a4a, 0 calc(var(--u) * 2px) 0 #0a0a0a; }
-.st-quotes { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; color: #f0f0f0; scrollbar-color: #6b6b6b transparent; scrollbar-width: thin; }
+.st-quotes { position: relative; flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; color: #f0f0f0; scrollbar-color: #6b6b6b transparent; scrollbar-width: thin; }
 .st-quotes h2 { position: sticky; top: 0; z-index: 1; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; background: #2e2e2e; padding: calc(var(--u) * 7px) calc(var(--u) * 12px); font-family: var(--font-display); font-size: calc(var(--u) * 15px); font-weight: 750; line-height: 1.2; box-shadow: inset 0 calc(var(--u) * 2px) 0 #4a4a4a, 0 calc(var(--u) * 2px) 0 #0a0a0a; }
 .st-quotes h2 small { color: #cacaca; font-family: var(--font-body); font-size: calc(var(--u) * 13px); font-weight: 500; text-align: right; }
 .st-quotes section { scroll-margin-top: 0; }
+.st-quotes [data-called] :is(h2, h2 small) { background: #e6e6e6; color: #161616; }
 .st-quote { display: flex; width: 100%; min-height: calc(var(--u) * 52px); align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid #333; padding: calc(var(--u) * 5px) calc(var(--u) * 12px); text-align: left; line-height: 1.25; }
 .st-quote:hover { background: #262626; }
 .st-quote[aria-current] { background: #3a3a3a; box-shadow: inset calc(var(--u) * 4px) 0 0 #f2f2f2; }
@@ -864,6 +865,8 @@ button.st-score-row:hover { background: var(--st-hover); }
 .st-machine:is([data-layout="home"], [data-layout="room"]) { padding: 0; grid-template: minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: "work"; background-color: var(--st-view); }
 .st-room-stage { position: relative; width: 100%; height: 100%; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; background-color: var(--st-view); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 .st-room-stage[data-arriving] { overflow: hidden; }
+/* A room, a car or a ground never slides about behind its own frame, whatever in it is scrolled to: hidden can still be scrolled, clip cannot. */
+:is(.st-home-room, .st-wheel-stage, .st-dark-stage, .st-sport-stage) { overflow: clip !important; }
 .st-home-room { position: relative; overflow: hidden; color: #0f0f0f; transform-origin: 0 0; }
 .st-home-room:not([data-kind]) { opacity: 0; }
 .st-home-room > canvas { position: absolute; left: 0; top: 0; max-width: none; image-rendering: pixelated; }
@@ -884,7 +887,8 @@ button.st-score-row:hover { background: var(--st-hover); }
 /* The door: a greeting cut into its panel, and the key. */
 .st-hello { display: flex; height: 100%; flex-direction: column; gap: calc(var(--u) * 7px); overflow: hidden; pointer-events: auto; }
 .st-hello .st-cut { display: block; white-space: normal; }
-.st-hello h2 { font-family: var(--font-display); font-size: calc(var(--u) * 31px); font-weight: 800; line-height: 1.02; letter-spacing: 0; overflow-wrap: break-word; text-wrap: balance; }
+.st-hello h2 { font-family: var(--font-display); font-size: calc(var(--u) * 31px); font-weight: 800; line-height: 1.02; letter-spacing: 0; text-wrap: balance; }
+.st-hello[data-brief] h2 { overflow-wrap: break-word; }
 .st-hello h2 .st-cut { font-size: calc(1em * var(--fit, 1)); padding-bottom: 0.08em; }
 .st-hello p { font-size: calc(var(--u) * 16px); font-weight: 650; line-height: 1.25; text-wrap: pretty; }
 .st-hello[data-brief] p { display: none; }
@@ -974,7 +978,8 @@ button.st-score-row:hover { background: var(--st-hover); }
    from the same wood, and sentences are ink on pale boards, so the colors here are the wood's in Light and Dark. */
 .st-own-room { --st-ink: #0f0f0f; --st-ink-soft: #0f0f0f; --st-line: #00000059; --st-border-strong: #0d0d0d; --st-display: #171717; font-size: calc(var(--u) * 16px); font-weight: 500; line-height: 1.4; }
 .st-own-room:not([data-kind="wide"]) .st-room-now b { margin: auto; }
-.st-room-back { display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: calc(var(--u) * 17px); font-weight: 750; }
+/* The way back is above whatever a room puts on its walls, so nothing can lie over it. */
+.st-room-back { z-index: 4; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: calc(var(--u) * 17px); font-weight: 750; }
 .st-room-back i, .st-mark-back { display: block; width: calc(var(--u) * 10px); height: calc(var(--u) * 18px); background: #0f0f0f; clip-path: polygon(100% 0, 100% 24%, 80% 24%, 80% 36%, 60% 36%, 60% 44%, 45% 44%, 45% 56%, 60% 56%, 60% 64%, 80% 64%, 80% 76%, 100% 76%, 100% 100%, 60% 100%, 60% 88%, 40% 88%, 40% 76%, 20% 76%, 20% 60%, 0 60%, 0 40%, 20% 40%, 20% 24%, 40% 24%, 40% 12%, 60% 12%, 60% 0); }
 .st-own-room .st-button, .st-room-back { border-radius: 0; background-color: transparent; background-image: var(--wood); background-size: var(--wood-size); image-rendering: pixelated; box-shadow: inset 0 calc(var(--u) * 2px) 0 #ffffff70, inset calc(var(--u) * 2px) 0 0 #ffffff33, inset calc(var(--u) * -2px) 0 0 #00000038, inset 0 calc(var(--u) * -5px) 0 #0000006b; }
 .st-own-room .st-button { min-width: 44px; min-height: max(44px, calc(var(--u) * 46px)); border: calc(var(--u) * 2px) solid #0d0d0d; padding: 0 calc(var(--u) * 14px) calc(var(--u) * 3px); font-family: var(--font-display); font-size: calc(var(--u) * 17px); font-weight: 750; }
@@ -3123,6 +3128,8 @@ p + .st-sport-sides { margin-top: 10px; }
 
 /* Radio: a wooden set in front of a window. Its glass, scale, keys and knobs are laid exactly on the drawn set. */
 .st-set { position: absolute; inset: 0; --glass-ink: #c9c9c9; }
+:is(.st-set, .st-kitchen) { pointer-events: none; }
+:is(.st-set, .st-kitchen) > * { pointer-events: auto; }
 .st-set[data-lit] { --glass-ink: #0d0d0d; }
 .st-set-share .st-button { width: 100%; height: 100%; min-width: 0; min-height: 0; padding: 0 4px calc(var(--u) * 3px); font-size: calc(var(--u) * 15px); white-space: nowrap; }
 .st-set-share .st-button::after { content: ""; position: absolute; inset: -3px 0 -6px; }

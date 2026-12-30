@@ -20,7 +20,7 @@ const By = ({ percent }) => {
   return by === "0.00" ? <small>0.00%</small> : <small><span aria-hidden="true">{percent > 0 ? "▲" : "▼"} {by}%</span><span className="sr-only">{percent > 0 ? "up" : "down"} {by} percent</span></small>;
 };
 
-const Group = ({ id, name, says, children }) => <section aria-labelledby={`quotes-${id}`} data-market={id}><h2 id={`quotes-${id}`}>{name}<small>{says}</small></h2><ul>{children}</ul></section>;
+const Group = ({ id, name, says, called, children }) => <section aria-labelledby={`quotes-${id}`} data-market={id} data-called={called || undefined}><h2 id={`quotes-${id}`}>{name}<small>{says}</small></h2><ul>{children}</ul></section>;
 
 /** Your account, always in sight at the top of the board. */
 function Portfolio({ account, now, on, onAccount }) {
@@ -54,7 +54,7 @@ function Row({ id, now, on, onOpen }) {
 }
 
 /** The board: everything that's traded, by where, with the valley's own market last. */
-export default forwardRef(function Quotes({ now, shown, watching, valley, account, on, place, onOpen, onValley, onCompany, onAccount, onTrade }, ref) {
+export default forwardRef(function Quotes({ now, called, shown, watching, valley, account, on, place, onOpen, onValley, onCompany, onAccount, onTrade }, ref) {
   const trades = account ? [...newsOf(account), ...account.trades.filter(({ end }) => !end)] : [];
   return (
     <div className="st-quotes-board" style={place}>
@@ -63,7 +63,7 @@ export default forwardRef(function Quotes({ now, shown, watching, valley, accoun
       {trades.length ? <Group id="yours" name="Your trades" says="">{trades.map((trade) => <Deal key={trade.id} trade={trade} now={now} on={on === trade.id} onTrade={onTrade} />)}</Group> : null}
       {watching.length ? <Group id="watching" name="Watching" says="">{watching.map((id) => <Row key={id} id={id} now={now} on={id === shown} onOpen={onOpen} />)}</Group> : null}
       {MARKETS.map((market) => (
-        <Group key={market.id} id={market.id} name={market.name} says={whenNext(statusOf(market, now), now)}>
+        <Group key={market.id} id={market.id} name={market.name} says={whenNext(statusOf(market, now), now)} called={called === market.id}>
           {tradedOn(market.id).map(({ id }) => <Row key={id} id={id} now={now} on={id === shown} onOpen={onOpen} />)}
         </Group>
       ))}

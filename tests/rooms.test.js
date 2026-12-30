@@ -113,3 +113,20 @@ test("Settings: the chosen key of a few is a real radio button, and a switch a r
   assert.match(read("src/components/sparetime/settings/Choices.jsx"), /type="radio" name=\{name\} aria-label=\{option\.label\}/);
   assert.match(read("src/components/sparetime/settings/Choice.jsx"), /type="checkbox" role="switch"/);
 });
+
+test("rooms: nothing a room puts on its walls can lie over the way back", () => {
+  const css = read("src/index.css");
+  const height = Number(css.match(/^\.st-room-back \{ z-index: (\d+);/m)?.[1]);
+  assert.ok(height > 2, "the way back is above everything on the walls");
+  // Bringing something into view inside a room must never slide the room itself, and the way back with it, off the screen.
+  assert.match(css, /:is\(\.st-home-room, \.st-wheel-stage, \.st-dark-stage, \.st-sport-stage\) \{ overflow: clip !important; \}/);
+  // These two are as big as the whole room, so a press on a bare part of them has to go through.
+  assert.match(css, /:is\(\.st-set, \.st-kitchen\) \{ pointer-events: none; \}/);
+  assert.match(css, /:is\(\.st-set, \.st-kitchen\) > \* \{ pointer-events: auto; \}/);
+});
+
+test("rooms: a city's clock in the Exchange always brings its prices up", () => {
+  const hall = read("src/components/sparetime/programs/ExchangeProgram.jsx");
+  assert.match(hall, /const goTo = \(id\) => \{ if \(slip\) show\(\{ view: "chart" \}\); setCalled\(\{ id \}\); \};/);
+  assert.match(read("src/components/sparetime/exchange/Quotes.jsx"), /called=\{called === market\.id\}/);
+});
