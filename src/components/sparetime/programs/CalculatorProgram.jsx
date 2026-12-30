@@ -3,37 +3,55 @@ import Convert from "@/components/sparetime/calculator/Convert";
 import Days from "@/components/sparetime/calculator/Days";
 import Machine from "@/components/sparetime/calculator/Machine";
 import Split from "@/components/sparetime/calculator/Split";
-import ProgramWindow from "@/components/sparetime/ProgramWindow";
+import { Sheet } from "@/components/sparetime/calculator/Helper";
+import OnCounter from "@/components/sparetime/calculator/OnCounter";
+import { Hour } from "@/components/sparetime/bulletin/Drawn";
+import RadioDock from "@/components/sparetime/RadioDock";
+import Room from "@/components/sparetime/room/Room";
+import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
+import { drawBlocks, drawMachineSmall, drawScales, drawSpike } from "@/lib/calculator-pieces";
+import { drawCounter, planCounter } from "@/lib/calculator-room";
+import { useMinute } from "@/hooks/useMinute";
 import { CALCULATOR_KEY, deskText, parseDesk, press } from "@/lib/calculator-desk";
 import { keyToAction, valueOf } from "@/lib/calculator-engine";
 import { readStoredString, writeStoredString } from "@/lib/storage";
 import { keySound, paperSound } from "@/lib/system-sounds";
 
-const VIEWS = { sums: "Sums", split: "Split a bill", convert: "Convert", days: "Days between" };
+// What's on the counter: what it's called, the word cut into the edge under it, and how it's drawn.
+const VIEWS = [
+  { id: "sums", name: "Sums", label: "Sums", draw: drawMachineSmall },
+  { id: "split", name: "Split a bill", label: "Split", draw: drawSpike },
+  { id: "convert", name: "Convert", label: "Convert", draw: drawScales },
+  { id: "days", name: "Days between", label: "Days", draw: (w, h, part, today) => drawBlocks(w, h, { month: Math.floor(today / 100), day: today % 100 }, part) },
+];
 const never = () => () => {};
 
 /**
- * Calculator: a desk machine with a roll of paper, and three helpers. It opens ready to type.
- * The machine is in calculator-engine.js, the paper and memory in calculator-desk.js. The
- * server can't know what is saved, so the window fills in on the device.
+ * Calculator: the counter of the valley's hardware shop, with an old adding machine on it and three helpers beside it. It
+ * opens ready to type. The machine is in calculator-engine.js, the paper and memory in calculator-desk.js, and where
+ * everything stands in calculator-room.js. The server can't know what is saved, so it fills in on the device.
  */
 export default function CalculatorProgram() {
   const closeProgram = useCloseProgram();
-  const bodyRef = useRef(null);
   const onDevice = useSyncExternalStore(never, () => true, () => false);
   return (
-    <ProgramWindow title="Calculator" bodyRef={bodyRef} onClose={closeProgram}>
-      {onDevice ? <Desk bodyRef={bodyRef} /> : <div />}
-    </ProgramWindow>
+    <Room programId="calculator" title="Calculator" planOf={planCounter} draw={drawCounter} foot={false} onClose={closeProgram}>
+      {({ plan, place, part }) => (onDevice ? <Hour.Provider value={part}><Desk plan={plan} place={place} part={part} /></Hour.Provider> : null)}
+    </Room>
   );
 }
 
-function Desk({ bodyRef }) {
+function Desk({ plan, place, part }) {
+  const { reduceMotion } = useSparetime();
+  const date = useMinute() ?? new Date();
+  const [down, setDown] = useState(null); // the key the keyboard has just pressed
+  const lift = useRef(0);
   const [desk, setDesk] = useState(() => parseDesk(readStoredString(CALCULATOR_KEY)));
   const [view, setView] = useState("sums");
   const [saved, setSaved] = useState(true);
   const latest = useRef(desk);
+  const navRef = useRef(null);
 
   const act = useCallback((action) => {
     const now = latest.current;
@@ -69,27 +87,46 @@ function Desk({ bodyRef }) {
       if (!action || (event.key === "Enter" && event.target.closest("button"))) return;
       event.preventDefault();
       act(action);
+      setDown(action);
+      clearTimeout(lift.current);
+      lift.current = setTimeout(() => setDown(null), 110);
     };
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      clearTimeout(lift.current);
+      setDown(null);
+    };
   }, [act, view]);
 
   const value = valueOf(desk.machine);
   const start = value !== null && value > 0 && value < 1e9 ? value : null; // the display comes along
-  const show = (id) => {
-    setView(id);
-    bodyRef.current?.scrollTo({ top: 0 });
+  const { name } = VIEWS.find(({ id }) => id === view), away = () => {
+    setView("sums");
+    navRef.current.querySelector("button").focus({ preventScroll: true });
+  };
+  // Escape puts a helper's sheet away first, wherever the focus is. With none out, it leaves.
+  const putAway = (event) => {
+    if (event.key !== "Escape" || view === "sums" || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    event.stopPropagation();
+    away();
   };
   return (
-    <div className="st-calc-desk mx-auto w-full max-w-[26rem] space-y-4">
-      <nav aria-label="Calculator" className="flex flex-wrap gap-x-4 border-b border-[var(--st-line)]">
-        {Object.entries(VIEWS).map(([id, name]) => <button key={id} type="button" aria-current={view === id ? "page" : undefined} onClick={() => show(id)} className="st-hand st-view-tab !text-[15px]">{name}</button>)}
+    <div className="st-vera st-till" data-shape={plan.shape} data-tight={plan.tight || undefined} onKeyDown={putAway}>
+      {plan.docks ? <div className="st-notes-desk-docks" style={place(plan.docks)}><RadioDock /></div> : null}
+      <Machine desk={desk} plan={plan} place={place} down={down} quiet={reduceMotion} covered={view !== "sums"} onAction={act} />
+      {view === "sums" ? null : (
+        <Sheet plan={plan} place={place} title={name} onClose={away} key={view}>
+          {view === "split" ? <Split desk={desk} start={start} onAction={act} /> : null}
+          {view === "convert" ? <Convert desk={desk} start={start} wide={plan.shape !== "narrow"} onAction={act} /> : null}
+          {view === "days" ? <Days onAction={act} /> : null}
+        </Sheet>
+      )}
+      <nav ref={navRef} aria-label="On the counter">
+        {VIEWS.map((item, i) => <OnCounter key={item.id} {...item} draw={plan.shape === "wide" && !i ? null : item.draw} plan={plan} place={place} box={plan.bench[i]} held={item.id === view} part={part} today={date.getMonth() * 100 + date.getDate()} onOpen={() => setView(item.id)} />)}
       </nav>
-      {saved ? null : <p role="status" className="text-[15px]">This device isn’t saving, so the tape lasts only until you leave.</p>}
-      {view === "sums" ? <Machine desk={desk} onAction={act} /> : null}
-      {view === "split" ? <Split desk={desk} start={start} onAction={act} /> : null}
-      {view === "convert" ? <Convert desk={desk} start={start} onAction={act} /> : null}
-      {view === "days" ? <Days onAction={act} /> : null}
+      {saved ? null : <p role="status" className="st-vera-unsaved">This device isn’t saving, so the paper lasts only until you leave.</p>}
     </div>
   );
 }

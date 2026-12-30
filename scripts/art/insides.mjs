@@ -258,10 +258,17 @@ export const INSIDES = {
     p.rect(0, 72, W, 12, SOFT); p.rect(0, 71, W, 1, INK); p.rect(0, 72, W, 2, PALE); p.rect(3, 76, 26, 6, INK); p.rect(8, 78, 16, 2, PAPER); for (let i = 1; i < 4; i += 1) { p.rect(i * 30, 76, 1, 6, DIM); p.rect(8 + i * 30, 78, 16, 2, INK); }
   },
   calculator(p) {
-    p.wash(0, 0, W, H, 0.8); for (let x = 36; x < 86; x += 1) p.rect(x, 2 + (x % 4 < 2 ? x % 2 : 2 - (x % 2)), 1, 24, PAPER); p.rect(35, 3, 1, 23, SOFT); p.rect(86, 3, 1, 23, SOFT);
-    [["12+7", "19"], ["48/3", "16"], ["19+16", "35"]].forEach(([sum, answer], i) => { text(p, 39, 6 + i * 7, sum, MID); text(p, 83 - answer.length * 4, 6 + i * 7, answer, INK); });
-    box(p, 30, 26, 62, 57, PALE); p.rect(33, 29, 56, 12, INK); text(p, 74, 30, "35", PAPER, 2);
-    ["7", "8", "9", "x", "4", "5", "6", "-", "1", "2", "3", "+", "0", ".", "%", "="].forEach((c, i) => { const x = 34 + (i % 4) * 14, y = 44 + ((i / 4) | 0) * 9, on = i % 4 === 3; key(p, x, y, 12, 8, on); if (c === "%") { p.set(x + 4, y + 2, INK); p.line(x + 4, y + 5, x + 7, y + 2, INK); p.set(x + 7, y + 5, INK); } else text(p, x + 5, y + 2, c, on ? PAPER : INK); });
+    // The adding machine on the shop's counter: its paper, its wheels, its keys, and the bill, the scales and the day beside it.
+    p.rect(0, 0, W, 48, INK); for (let j = 0; j < 4; j += 1) for (let i = 0; i < 6; i += 1) { const x = 1 + i * 20 + (i > 2 ? 1 : 0), y = 1 + j * 12; p.rect(x, y, 18, 10, MID); p.rect(x, y, 18, 1, SOFT); p.rect(x + 5, y + 2, 8, 3, (i + j) % 3 ? SOFT : PALE); p.rect(x + 6, y + 7, 6, 2, INK); }
+    p.rect(0, 48, W, 25, SOFT); p.rect(0, 48, W, 2, PALE); p.rect(0, 50, W, 1, INK); for (let x = 8; x < W; x += 13) p.rect(x, 51, 1, 22, MID); p.rect(0, 72, W, 12, PALE); p.rect(0, 72, W, 1, INK); p.rect(0, 77, W, 1, INK); p.rect(0, 78, W, 6, SOFT);
+    box(p, 6, 24, 27, 27); for (let i = 0; i < 3; i += 1) { p.rect(9, 28 + i * 7, [10, 7, 12][i], 1, DIM); text(p, 23, 26 + i * 7, ["19", "16", "35"][i], INK); }
+    box(p, 3, 50, 33, 25, DIM); p.rect(4, 51, 31, 1, MID); p.rect(7, 54, 25, 6, INK); box(p, 7, 63, 25, 8, SOFT);
+    box(p, 34, 14, 46, 61, DIM); p.rect(35, 15, 44, 1, MID); p.rect(37, 17, 40, 13, INK); for (let i = 0; i < 5; i += 1) p.rect(38 + i * 8, 20, 7, 9, i > 2 ? PAPER : MID); text(p, 64, 22, "3", INK); text(p, 72, 22, "5", INK);
+    for (let j = 0; j < 5; j += 1) for (let i = 0; i < 5; i += 1) box(p, 37 + i * 8, 32 + j * 8, 8, 8, !j || i === 4 ? (j === 4 ? INK : SOFT) : i === 3 ? 52 : PAPER);
+    p.rect(81, 36, 4, 30, INK); p.rect(82, 36, 2, 30, PALE); p.disc(82, 35, 3, INK); p.disc(82, 35, 1, PALE); p.disc(82, 66, 3, INK); p.disc(82, 66, 1, SOFT);
+    p.rect(91, 57, 1, 14, INK); for (let i = 0; i < 3; i += 1) box(p, 86 + (i % 2), 60 + i * 3, 11, 4); p.rect(88, 71, 7, 3, INK);
+    p.rect(104, 59, 1, 13, INK); p.rect(100, 60, 9, 1, INK); for (const x of [100, 108]) { p.rect(x, 61, 1, 5, DIM); p.rect(x - 1, 66, 3, 2, INK); } p.rect(101, 71, 7, 3, INK);
+    box(p, 111, 62, 5, 8); box(p, 115, 62, 5, 8); p.rect(110, 69, 11, 5, INK);
   },
 };
 

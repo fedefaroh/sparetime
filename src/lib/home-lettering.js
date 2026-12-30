@@ -108,6 +108,8 @@ const DIGITS = [
   [...top, ...r(2, "###....###"), ".########.", ".########.", ...r(5, "###....###"), ...end],
   turn(six),
 ];
+/** One of the calendar's figures as rows, ten wide, or eight for a narrow place. */
+export const figureRows = (digit, slim = false) => (slim ? DIGITS[digit].map((row) => row.slice(0, 4) + row.slice(6)) : DIGITS[digit]);
 /** A number in the calendar's figures, centred on x. */
 export function figures(p, x, y, number, gray, k = 1) {
   const all = [...String(number)];

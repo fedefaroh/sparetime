@@ -134,6 +134,8 @@ One environment (`Machine.jsx`, driven by `Desktop.jsx`) for `/desktop` and ever
 
 **Clock** (`clock-room.js`, `clock-pieces.js`, `ClockProgram.jsx`, `clock/`; `clock-store.js` keeps everything): Vera's bench, where the valley's clocks are mended. One rule all through: what's in hand is large, with a plate under it for its words and keys; the rest of its kind stand on the shelves; and the four things to pick up wait along the bench, except the one in hand. Writing is done on paper over the shelves. The same drawing makes the large one and the small one, and all of them are true: hands, night faces, the alarm's arrow, and the sand, which is really as much as is left. It keeps time with reduced motion; only the pendulum rests. What rings is stopped on the plate, or anywhere else in Sparetime on a small board (`.st-chime`; `.st-ring` is Roundhouse's). When the plate's keys change, the second press of a quick double one is let go.
 
+**Calculator** (`calculator-room.js`, `calculator-pieces.js`, `CalculatorProgram.jsx`, `calculator/`; `calculator-engine.js` does the sums and `calculator-desk.js` keeps the paper): an adding machine on the counter of the valley's hardware shop. The room draws the machine and the wells its keys stand in; the caps, wheels, handle and paper are laid exactly in them. A cap goes down for the keyboard too, and the waiting sum's cap stays down and is lit. The wheels must hold the longest number at every size, and an error shuts them and is said in words. The paper is as long as what's on it. The bill on its spike, the scales and the day in blocks are the helpers, each written on a sheet over the keys, and the sheet never covers what has just printed. Escape puts a sheet away before it leaves.
+
 **Signal Room** (`signal-case.js`, `signal-tapes.js`, `signal-player.js`, `signal-log.js`): Radio is for leaving on, Signal Room is for leaning in. One complete case, solved by listening, with no account, timer or score. `signal-case.js` holds the words and the judging, and a wrong answer always says why. Every tape has a description for anyone who can't hear it. A clue has to be audible above 250 Hz, on a small speaker, and nothing in the picture may give an answer early.
 
 **Account** (`account.js`, `account.server.js`, `AccountSettings.jsx`): Settings > You holds the display name, then the account under it. The name can be anything and needs no account. The account is an email and a password in Base44's sign-in, and Sparetime never stores the password. An email never goes into an address. Deleting takes the account from the session, never from the browser, and leaves everything saved on the device. Nothing that works without an account may start to need one.
@@ -202,7 +204,7 @@ Defined per program in `src/lib/machine.js`:
 
 - **Home**: the room.
 - **Room** (App Store, Settings): the whole screen, with no header, library or status bar round it.
-- **Pocket** (Calculator, Tic-Tac-Toe): a surface up to 520px wide with a fine border, floating over the window from home at every size.
+- **Pocket** (Tic-Tac-Toe): a surface up to 520px wide with a fine border, floating over the window from home at every size.
 - **Page** (Internet, Signal Room): spacious content up to 60rem.
 - **Stage** (Camera, Photo Booth, Pixel Draw, Pattern Maker, Mothlight, High Street, Blackout, Plot, The Sports Ground, Video): the largest workspace; from 900 to 1279px wide the library becomes icon-only with every group open (names kept as accessible names and tooltips).
 

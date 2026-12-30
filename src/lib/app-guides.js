@@ -99,7 +99,7 @@ export const APP_GUIDES = {
     goesWith: { calendar: "For days, where this is for hours.", radio: "It has a sleep timer of its own." },
   },
   calculator: {
-    steps: ["Press the keys, or type. = or Enter prints the sum on the paper.", "Press an answer on the paper to use it again, or write a word beside it.", "Choose Split a bill, Convert or Days between at the top for some help."],
+    steps: ["Press the keys, or type. = or Enter prints the sum on the paper.", "Press an answer on the paper to use it again, or write a word beside it.", "Pick up the bill to split it, the scales to convert, or the blocks to count days."],
     goesWith: { notes: "Somewhere to keep the answer.", exchange: "For working out what you can afford." },
   },
   internet: {

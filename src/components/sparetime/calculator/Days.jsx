@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Answer, BOX, Field } from "@/components/sparetime/calculator/Helper";
+import { Answer, Field, LINE, Writing } from "@/components/sparetime/calculator/Helper";
 import { keyOf, longDay, readDay } from "@/lib/calendar-days";
 import { daysBetween, daysText, weeksText } from "@/lib/calculator-helpers";
 
@@ -17,10 +17,12 @@ export default function Days({ onAction }) {
   const away = !good || (from !== today && to !== today) ? "" : days === 0 ? "" : (from === today) === (days > 0) ? "from today" : "ago";
   const other = from === today ? to : from;
   return (
-    <section aria-label="Days between" className="space-y-5">
-      <Field label="From" id="days-from"><input id="days-from" type="date" min="0001-01-01" max="9999-12-31" value={from} onChange={(event) => setFrom(event.target.value)} className={BOX} /></Field>
-      <Field label="To" id="days-to"><input id="days-to" type="date" min="0001-01-01" max="9999-12-31" value={to} onChange={(event) => setTo(event.target.value)} className={BOX} /></Field>
-      {from === today ? null : <button type="button" onClick={() => setFrom(today)} className="st-hand st-button st-button-quiet -ml-2.5">Count from today</button>}
+    <>
+      <Writing>
+      <Field label="From" id="days-from"><input id="days-from" type="date" min="0001-01-01" max="9999-12-31" value={from} onChange={(event) => setFrom(event.target.value)} className={LINE} /></Field>
+      <Field label="To" id="days-to"><input id="days-to" type="date" min="0001-01-01" max="9999-12-31" value={to} onChange={(event) => setTo(event.target.value)} className={LINE} /></Field>
+      {from === today ? null : <button type="button" onClick={() => setFrom(today)} className="st-hand st-wall-word justify-self-start">Count from today</button>}
+      </Writing>
       <Answer
         value={good ? daysText(days) : null}
         line={good ? (days === 0 ? "They’re the same day." : [weeksText(days), away].filter(Boolean).join(" ") || "between them") : "Choose the two days."}
@@ -28,6 +30,6 @@ export default function Days({ onAction }) {
         printed={printed === sum && good}
         onPrint={() => { onAction({ type: "print", sum, answer: Math.abs(days) }); setPrinted(sum); }}
       />
-    </section>
+    </>
   );
 }
