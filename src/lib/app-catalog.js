@@ -255,8 +255,8 @@ const ENTRIES = [
     blurb: "Leave a note, and see what others left.",
     note: "Free",
     details: [
-      "A noticeboard on the hill below Alder Street. Short pins, newest first, with a line where you left off, and an end.",
-      "Write on the paper you like, or share something from the apps you have: a station, a note, a drawing, an article, a good game. Make a page of your own with a picture, wallpaper, a signature and a station.",
+      "A noticeboard on the village green, under the mast. Short pins, newest first, with a line where you left off, and an end.",
+      "Write on the paper you like, or share something from the apps you have: a station, a note, a drawing, an article, a good game. Make a page of your own: a wall with your picture in a frame, your name on a plate, lights, wallpaper, a shelf of things and a radio.",
       "Follow people, answer them, and meet the residents: eight characters with their own hours and a story that unfolds over four weeks. Search for people and pins, and keep the ones you love in your pocket.",
       "There are house rules, in plain words. Anything can be reported, and you can block someone so that neither of you sees the other.",
       "It opens without signing in. Your pins then stay on this device, and only you can see them. When you’re signed in to an account, you pin things up online under your own handle, where others on Bulletin can read it.",

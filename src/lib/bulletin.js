@@ -1,5 +1,6 @@
 // Bulletin's rules, shared by its screens and its server. No React.
 import { FIRST_PICTURE, PICTURE_IDS } from "./bulletin-pictures.js";
+import { FRAMES, KEEPSAKES, LIGHTS, PLATES, SHELF_ROOM } from "./bulletin-wall.js";
 import { PAGES, LISTED } from "./internet-pages.js";
 import { cleanName } from "./person.js";
 import { RESIDENT_HANDLES } from "./bulletin-residents.js";
@@ -11,6 +12,7 @@ export const POST_LENGTH = 300;
 export const ABOUT_LENGTH = 160;
 export const AWAY_LENGTH = 60;
 export const SIGNATURE_LENGTH = 60;
+export const FACT_LENGTH = 48;
 export const SHARED_TITLE = 100;
 export const SHARED_TEXT = 1200; // a shared note, longer than a post because it was already written
 export const PAGE = 20;
@@ -54,7 +56,9 @@ const cut = (text, most) => [...text].slice(0, most).join("").trim();
 export const cleanPost = (raw) =>
   String(raw ?? "").replace(/\r\n?/g, "\n").replace(/\t/g, " ").replace(INVISIBLE, (c) => (c === "\n" || c === "\u200d" ? c : "")).replace(/[^\S\n]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 export const cleanLine = (raw, most) => cut(String(raw ?? "").replace(/\s+/g, " ").replace(INVISIBLE, (c) => (c === "\u200d" ? c : "")), most);
-export const cleanPicture = (id) => (PICTURE_IDS.includes(id) ? id : FIRST_PICTURE);
+/** One of the pictures, or a drawing of someone's own: "drawing:" and its 256 hex digits. */
+export const cleanPicture = (id) => (PICTURE_IDS.includes(id) || drawnPicture(id) ? id : FIRST_PICTURE);
+export const drawnPicture = (id) => { const cells = /^drawing:([0-9a-f]{256})$/.exec(id ?? "")?.[1]; return cells && /[^0]/.test(cells) ? cells : null; };
 
 // What a post is written on, and what a page is papered with. The first of each is the plain one.
 export const PAPERS = [{ id: "plain", name: "Plain" }, { id: "lined", name: "Lined" }, { id: "squared", name: "Squared" }, { id: "typed", name: "Typed" }, { id: "night", name: "Night" }];
@@ -66,6 +70,29 @@ export const WALLPAPERS = [
 const oneOf = (list, id) => (list.some((one) => one.id === id) ? id : list[0].id);
 export const cleanPaper = (id) => oneOf(PAPERS, id);
 export const cleanWallpaper = (id) => oneOf(WALLPAPERS, id);
+
+// The rest of someone's page (bulletin-wall.js draws it): its frame, plate, lights, what's on the shelf, what holds up their pins, and a few things about them.
+export const HOLDS = [["tack", "Tack"], ["tape", "Tape"], ["nail", "Nail"], ["staples", "Staples"], ["clip", "Clip"], ["thread", "Thread"]].map(([id, name]) => ({ id, name }));
+export const FACTS = [["reading", "Reading"], ["listening", "Listening to"], ["lately", "Up to lately"], ["collects", "Collects"], ["goodat", "Good at"], ["always", "Always"], ["never", "Never"], ["ask", "Ask me about"], ["sound", "Favorite sound"], ["hour", "Best hour"], ["wishing", "Wishing for"], ["fixing", "Trying to fix"]].map(([id, name]) => ({ id, name }));
+export const FACTS_KEPT = 4;
+const FIRST_SHELF = ["books", "mug"]; // what's there until they put something else
+export const cleanKeeps = (raw) => (raw === undefined || raw === null ? FIRST_SHELF : [...new Set(Array.isArray(raw) ? raw : String(raw).split(","))].filter((id) => KEEPSAKES.some((one) => one.id === id)).slice(0, SHELF_ROOM));
+export function cleanFacts(raw) {
+  let facts = raw;
+  if (typeof raw === "string") {
+    try {
+      facts = JSON.parse(raw);
+    } catch {
+      facts = [];
+    }
+  }
+  if (!Array.isArray(facts)) return [];
+  return facts.map((one) => ({ about: one?.about, text: cleanLine(one?.text, FACT_LENGTH) })).filter(({ about, text }, i, all) => text && FACTS.some(({ id }) => id === about) && all.findIndex((other) => other.about === about && other.text) === i).slice(0, FACTS_KEPT);
+}
+/** How a page looks, from what was kept of it. A page from before any of this existed gets the first of each. */
+export const pageOf = ({ frame, plate, light, hold, keeps, facts }) => ({ frame: oneOf(FRAMES, frame), plate: oneOf(PLATES, plate), light: oneOf(LIGHTS, light), hold: oneOf(HOLDS, hold), keeps: cleanKeeps(keeps), facts: cleanFacts(facts) });
+/** The same, ready to be kept: lists as words. */
+const pageKept = (details) => { const page = pageOf(details); return { ...page, keeps: page.keeps.join(","), facts: page.facts.length ? JSON.stringify(page.facts) : "" }; };
 
 // The games whose results can be shared. Results live on each person's device, so they are
 // told, not proved: nothing on Bulletin ranks them.
@@ -123,7 +150,7 @@ export function markWords(text, words) {
   return text.split(new RegExp(`(${safe.join("|")})`, "gi")).filter(Boolean).map((part) => ({ text: part, hit: words.includes(part.toLowerCase()) }));
 }
 
-export const readDetails = ({ name, about, away, picture, signature, station, wallpaper }) => ({
+export const readDetails = ({ name, about, away, picture, signature, station, wallpaper, ...page }) => ({
   name: cleanName(String(name ?? "").replace(INVISIBLE, " ")),
   about: cleanLine(about, ABOUT_LENGTH),
   away: cleanLine(away, AWAY_LENGTH),
@@ -131,6 +158,7 @@ export const readDetails = ({ name, about, away, picture, signature, station, wa
   signature: cleanLine(signature, SIGNATURE_LENGTH),
   station: findStation(station) ? station : "",
   wallpaper: cleanWallpaper(wallpaper),
+  ...pageKept(page),
 });
 
 // ---- Times, in the reader's own day ----

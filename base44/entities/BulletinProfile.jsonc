@@ -16,7 +16,7 @@
     },
     "picture": {
       "type": "string",
-      "description": "Id of one of the pictures in src/lib/bulletin-pictures.js"
+      "description": "Id of one of the pictures in src/lib/bulletin-pictures.js, or \"drawing:\" and a drawing of their own as 256 hex digits"
     },
     "about": {
       "type": "string",
@@ -45,6 +45,30 @@
     "wallpaper": {
       "type": "string",
       "description": "Id of the wallpaper on their page"
+    },
+    "frame": {
+      "type": "string",
+      "description": "Id of the frame round their picture"
+    },
+    "plate": {
+      "type": "string",
+      "description": "Id of the plate their name is on"
+    },
+    "light": {
+      "type": "string",
+      "description": "Id of the lights on their wall"
+    },
+    "hold": {
+      "type": "string",
+      "description": "Id of what holds up their pins"
+    },
+    "keeps": {
+      "type": "string",
+      "description": "Ids of the things on their shelf, in order, separated by commas"
+    },
+    "facts": {
+      "type": "string",
+      "description": "A few things about them, as JSON: up to four of { about, text }"
     },
     "pinned_id": {
       "type": "string",

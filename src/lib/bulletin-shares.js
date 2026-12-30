@@ -101,7 +101,7 @@ function notes(read) {
 }
 
 /** 1,024 cells as 256 hex digits. */
-const packed = (cells) => Array.from({ length: 256 }, (_, i) => Number.parseInt([0, 1, 2, 3].map((k) => cells[i * 4 + k]).join(""), 2).toString(16)).join("");
+export const packed = (cells) => Array.from({ length: 256 }, (_, i) => Number.parseInt([0, 1, 2, 3].map((k) => cells[i * 4 + k]).join(""), 2).toString(16)).join("");
 /** Back to 1,024 cells of 0 or 1. */
 export const unpacked = (text) => [...text].flatMap((digit) => [...Number.parseInt(digit, 16).toString(2).padStart(4, "0")].map(Number));
 const MADE = {

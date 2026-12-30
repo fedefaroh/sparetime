@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { ENOUGH_REPORTS, FOR_GOOD, HOURLY_POSTS, PAGE, POST_LENGTH, VISIT_GAP, cleanPost, cleanShare, PAPER_IDS, SHARED_TEXT, markWords, nearestFirst, WALLPAPERS, cleanWallpaper, dayHeading, dayOf, newSince, postedTime, readHandle, readPost, seenFrom, startsDay } from "../src/lib/bulletin.js";
 import { BOARD, DARK_TILES, PICTURE, SCENE_IDS, TILE, TILE_IDS, drawBoard, drawExchange, drawPicture, drawTile } from "../src/lib/bulletin-art.js";
 import { DRAFT_KEY, EMPTY_DRAFT, parseDraft } from "../src/lib/bulletin-draft.js";
+import { PORTRAIT_IDS } from "../src/lib/bulletin-portraits.js";
 import { PICTURE_GROUPS, PICTURE_IDS } from "../src/lib/bulletin-pictures.js";
 import { COMMANDS, readLine } from "../src/lib/bulletin-line.js";
 import { RESIDENTS, RESIDENT_HANDLES, findResident, isOn, isResidentPin, residentPins, residentProfile } from "../src/lib/bulletin-residents.js";
@@ -172,9 +173,9 @@ function easel() {
 }
 
 test("bulletin: every picture is a scene of its own, and none that was released has gone", () => {
-  assert.deepEqual([...PICTURE_IDS].sort(), [...SCENE_IDS].sort());
-  assert.equal(PICTURE_IDS.length, 36);
-  assert.ok(PICTURE_GROUPS.every(({ pictures }) => pictures.length === 6));
+  assert.deepEqual([...PICTURE_IDS].sort(), [...SCENE_IDS, ...PORTRAIT_IDS].sort());
+  assert.equal(PICTURE_IDS.length, 60);
+  assert.ok(PICTURE_GROUPS.every(({ pictures }) => pictures.length === 6 || pictures.length === 8));
   for (const id of ["radio", "moth", "lamp", "cat", "mug", "moon", "house", "umbrella", "plant", "key", "boat", "cassette"]) assert.ok(PICTURE_IDS.includes(id), id);
   const seen = new Set();
   for (const id of SCENE_IDS) {

@@ -11,7 +11,7 @@ const online = {
   arrive: () => fns.logOnToBulletin(),
   board: (before, following = false) => fns.getBoard({ data: { before, following } }),
   profile: (handle, before) => fns.getBulletinProfile({ data: { handle, before } }),
-  save: ({ name, about, away, picture, signature, station, wallpaper }) => fns.saveBulletinProfile({ data: { name, about, away, picture, signature, station, wallpaper } }),
+  save: ({ name, about, away, picture, signature, station, wallpaper, frame, plate, light, hold, keeps, facts }) => fns.saveBulletinProfile({ data: { name, about, away, picture, signature, station, wallpaper, frame, plate, light, hold, keeps, facts } }),
   follows: () => fns.getFollows(),
   follow: (handle, on) => fns.followOnBulletin({ data: { handle, on } }),
   connections: (handle) => fns.getConnections({ data: { handle } }),

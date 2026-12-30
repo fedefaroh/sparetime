@@ -7,7 +7,7 @@ import { COMMANDS, readLine } from "@/lib/bulletin-line";
  * commands too. "/" reaches it from anywhere in the window. `onLine` returns what to say back;
  * `spot` is where the reader is, and `words` what is being looked for there.
  */
-export default function Line({ people, spot, words = "", onLine }) {
+export default function Line({ people, spot, words = "", hung = false, onLine }) {
   const [text, setText] = useState(words);
   const [said, setSaid] = useState("");
   const [help, setHelp] = useState(false);
@@ -48,9 +48,9 @@ export default function Line({ people, spot, words = "", onLine }) {
   };
 
   return (
-    <div role="search" className="st-display rounded-[var(--st-radius)] px-3 py-1.5">
-      <form onSubmit={send} className="flex items-center gap-2.5">
-        <label htmlFor="bulletin-line"><Search aria-hidden="true" className="h-5 w-5" /><span className="sr-only">Search people and pins</span></label>
+    <div role="search" data-hung={hung || undefined} className="st-line-slot">
+      <form onSubmit={send} className="st-line-form">
+        <label htmlFor="bulletin-line"><Search aria-hidden="true" className="h-[18px] w-[18px]" /><span className="sr-only">Search people and pins</span></label>
         <input
           id="bulletin-line"
           ref={inputRef}
@@ -61,7 +61,7 @@ export default function Line({ people, spot, words = "", onLine }) {
           autoCapitalize="none"
           spellCheck={false}
           enterKeyHint="search"
-          placeholder="Search people and pins"
+          placeholder={hung ? "Search" : "Search people and pins"}
           aria-describedby="bulletin-said"
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
@@ -75,21 +75,21 @@ export default function Line({ people, spot, words = "", onLine }) {
               setHelp(false);
             }
           }}
-          className="st-line-input min-h-[2.75rem] min-w-0 flex-1 bg-transparent text-[17px]"
+          className="st-line-input min-w-0 flex-1 bg-transparent"
         />
-        {text ? <button type="submit" className="st-hand st-button st-button-display">Search</button> : (
-          <button type="button" aria-expanded={help} aria-label="What else you can type" onClick={() => setHelp(!help)} className="st-hand st-button st-button-display w-11 px-0">?</button>
+        {text ? <button type="submit" className="st-hand">{hung ? "Go" : "Search"}</button> : (
+          <button type="button" aria-expanded={help} aria-label="What else you can type" onClick={() => setHelp(!help)} className="st-hand">?</button>
         )}
       </form>
-      <p id="bulletin-said" role="status" className="pb-2 text-[15px] leading-snug empty:hidden">{said}</p>
+      <p id="bulletin-said" role="status" className="st-line-said">{said}</p>
       {help ? (
-        <div className="space-y-2 border-t border-[var(--st-display-soft)] py-3 text-[15px] leading-snug">
+        <div className="st-line-help space-y-2">
           <p>If you like to type, this does more than search:</p>
           <dl className="space-y-1.5">
             {COMMANDS.map(({ say, does }) => (
               <div key={say} className="flex gap-3">
                 <dt className="w-28 shrink-0 font-mono text-[14px] font-semibold">{say}</dt>
-                <dd className="min-w-0 text-[var(--st-display-soft)]">{does}</dd>
+                <dd className="min-w-0 text-[var(--st-ink-soft)]">{does}</dd>
               </div>
             ))}
           </dl>

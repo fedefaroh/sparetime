@@ -31,7 +31,7 @@ function Case({ one, now, onSettle, onPause }) {
   const reasons = [...new Set(reports.map(({ reason }) => reason))].map((reason) => [reason, reports.filter((report) => report.reason === reason).length]);
   const notes = reports.map(({ note }) => note).filter(Boolean);
   return (
-    <li className="space-y-4 rounded-[var(--st-radius)] border border-[var(--st-border-strong)] bg-[var(--st-surface-2)] p-4">
+    <li className="space-y-4 border-t border-[var(--st-ink)] pt-4">
       <div>
         <p className="text-[16px] font-semibold">{WHAT[kind]}{person ? ` by @${person.handle}` : " by someone who has left"}, reported by {reports.length === 1 ? "one person" : `${reports.length} people`}</p>
         {gone ? <p className="mt-1 text-[15px]">They’ve already taken it down themself. These are the words as they were reported.</p> : null}
@@ -39,11 +39,11 @@ function Case({ one, now, onSettle, onPause }) {
         <ul className="mt-2 list-disc space-y-0.5 pl-5 text-[15px]">{reasons.map(([reason, count]) => <li key={reason}>{reasonLabel(reason)}{count > 1 ? ` (${count})` : ""}</li>)}</ul>
         {notes.map((note, index) => <p key={index} className="mt-2 break-words border-l border-[var(--st-border-strong)] pl-3 text-[15px]">“{note}”</p>)}
       </div>
-      {pin ? <Post post={pin} now={now} dated /> : <blockquote className="whitespace-pre-wrap break-words rounded-[2px] border border-[var(--st-border-strong)] bg-[var(--st-surface)] p-3 text-[16px] leading-relaxed">{said || "There were no words in it."}</blockquote>}
+      {pin ? <Post post={pin} now={now} dated /> : <blockquote className="whitespace-pre-wrap break-words border-l border-[var(--st-ink)] py-1 pl-3 text-[16px] leading-relaxed">{said || "There were no words in it."}</blockquote>}
       {person && !own ? (
         <label className="block space-y-1.5 text-[15px]">
           <span className="block font-semibold">And @{person.handle}?</span>
-          <select value={days} disabled={busy} onChange={(event) => setDays(Number(event.target.value))} className="st-hand min-h-[var(--st-touch)] w-full max-w-[20rem] border border-[var(--st-border-strong)] bg-[var(--st-surface)] px-3 text-[16px]">
+          <select value={days} disabled={busy} onChange={(event) => setDays(Number(event.target.value))} className="st-hand min-h-[var(--st-touch)] w-full max-w-[20rem] border border-[var(--st-border-strong)] bg-transparent px-3 text-[16px]">
             {PAUSES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
           {days === FOR_GOOD ? <span className="block text-sm">Everything they’ve put up disappears for everyone else. You can undo it below.</span> : pausedUntil ? <span className="block text-sm">They’re already paused.</span> : null}

@@ -67,8 +67,8 @@ export const APP_GUIDES = {
     goesWith: { notes: "Write down who turned out to be right.", radio: "Company while you wait for a price." },
   },
   bulletin: {
-    steps: ["Read down from the newest pin to the line where you left off.", "Write a pin on the paper you like.", "Make a page of your own when you feel like it."],
-    goesWith: { radio: "Share the station you’re listening to.", notes: "Work something out before you pin it up." },
+    steps: ["Read down from the newest pin to the line where you left off.", "Press New pin to write one, on the paper you like.", "Press You, then Change your page, to do up a wall of your own."],
+    goesWith: { radio: "Share the station you’re listening to.", "pixel-draw": "Draw your own picture for your page." },
   },
   mothlight: {
     steps: ["Hold to climb, with a finger, the mouse or Space.", "Let go to come down onto the next light.", "Land in the middle to make it bright."],

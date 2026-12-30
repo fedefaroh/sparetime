@@ -5,7 +5,7 @@ import * as bulletin from "@/lib/bulletin.server";
 
 const words = (most) => z.string().max(most);
 const before = z.number().int().positive().optional();
-const details = { name: words(200), picture: words(40), about: words(1000).optional(), away: words(400).optional(), signature: words(400).optional(), station: words(40).optional(), wallpaper: words(40).optional() };
+const details = { name: words(200), picture: words(300), about: words(1000).optional(), away: words(400).optional(), signature: words(400).optional(), station: words(40).optional(), wallpaper: words(40).optional(), frame: words(40).optional(), plate: words(40).optional(), light: words(40).optional(), hold: words(40).optional(), keeps: z.array(words(40)).max(12).optional(), facts: z.array(z.object({ about: words(40), text: words(300) })).max(12).optional() };
 
 export const getMyBulletin = createServerFn({ method: "GET" })
   .middleware([requireUser])
