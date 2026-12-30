@@ -8,7 +8,7 @@
 import { APPEARANCE_KEY } from "./appearance.js";
 import { CALENDAR_KEY, calendarText, parseCalendar } from "./calendar-store.js";
 import { FOLDED_KEY, SHELF_KEY } from "./program-groups.js";
-import { NOTES_KEY, parseNotebook } from "./notes-store.js";
+import { NOTES_KEY, notebookText, parseNotebook } from "./notes-store.js";
 import { NAME_KEY } from "./person.js";
 import { PROGRAM_ORDER_KEY } from "./program-order.js";
 import { RADIO_KEY } from "./radio-stations.js";
@@ -73,7 +73,7 @@ export function readBackup(text) {
 
 // What is added together, note by note, instead of replaced.
 const JOINS = {
-  notes: { key: NOTES_KEY, parse: parseNotebook, text: (notes, mine) => JSON.stringify({ version: 1, notes, selectedId: mine?.selectedId ?? null }) },
+  notes: { key: NOTES_KEY, parse: parseNotebook, text: (notes, mine, journals) => notebookText(notes, mine?.selectedId ?? null, journals) },
   calendar: {
     key: CALENDAR_KEY,
     parse: (raw) => {
@@ -84,11 +84,11 @@ const JOINS = {
   },
 };
 
-/** Both notebooks as one: every note once, and the later version of a note found in both. */
-function mergeNotes(mine, theirs) {
-  const incoming = new Map(theirs.notes.map((note) => [note.id, note]));
+/** Two lists as one: everything once, and the later version of what's in both. */
+function join(mine, theirs) {
+  const incoming = new Map(theirs.map((note) => [note.id, note]));
   let updated = 0;
-  const notes = mine.notes.map((note) => {
+  const notes = mine.map((note) => {
     const other = incoming.get(note.id);
     incoming.delete(note.id);
     if (!other || other.updatedAt <= note.updatedAt) return note;
@@ -96,6 +96,11 @@ function mergeNotes(mine, theirs) {
     return other;
   });
   return { notes: [...notes, ...incoming.values()], added: incoming.size, updated };
+}
+/** Both notebooks as one, with the journals of both. */
+function mergeNotes(mine, theirs) {
+  const journals = join(mine.journals ?? [], theirs.journals ?? []);
+  return { ...join(mine.notes, theirs.notes), journals: journals.notes, journalsChanged: journals.added + journals.updated };
 }
 
 /**
@@ -114,8 +119,8 @@ function changesFor(id, data, read, now) {
   if (joins && theirs(joins.key) !== null) {
     const mine = joins.parse(read(joins.key));
     const merged = mergeNotes(mine ?? { notes: [] }, joins.parse(theirs(joins.key)));
-    if (merged.added || merged.updated) {
-      changes[joins.key] = joins.text(merged.notes, mine);
+    if (merged.added || merged.updated || merged.journalsChanged) {
+      changes[joins.key] = joins.text(merged.notes, mine, merged.journals);
       if (!readable) changes[backups + now] = read(joins.key);
     }
     return { changes, notes: merged };
@@ -145,7 +150,7 @@ export function reviewBackup(data, read, keys) {
     if (!item.here) return { ...item, state: "new" };
     // Unreadable text here is set aside, so nothing is lost by replacing it.
     if (item.here.startsWith(UNREADABLE)) return { ...item, state: "new" };
-    return notes ? { ...item, state: "add", added: notes.added, updated: notes.updated } : { ...item, state: "replace" };
+    return notes ? { ...item, state: "add", added: notes.added, updated: notes.updated, journals: notes.journalsChanged } : { ...item, state: "replace" };
   });
   if (SETTINGS_KEYS.some((key) => Object.hasOwn(data, key))) {
     const { changes } = changesFor(SETTINGS, data, read, 0);

@@ -87,7 +87,7 @@ export const APP_GUIDES = {
     goesWith: { "pixel-draw": "The same idea, with room for a whole picture.", radio: "Something quiet to make things to." },
   },
   notes: {
-    steps: ["Press New note.", "Give it a title and write. It saves as you type.", "Press Export to keep a copy as a file."],
+    steps: ["Press New journal, choose how it looks and type its name on the label.", "Open it and press New page. It saves as you type.", "Use Loose pages for anything that doesn’t need a journal."],
     goesWith: { calendar: "For words that belong to a day.", radio: "Rain and a piano to write to." },
   },
   calendar: {

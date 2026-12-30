@@ -295,10 +295,10 @@ const ENTRIES = [
   {
     ...fromDesktop("notes"),
     category: "everyday",
-    blurb: "Write, list and keep what matters.",
+    blurb: "Make your own journals and write in them.",
     details: [
-      "Somewhere plain to put things down: a list, a letter, a thought to come back to.",
-      "Your notes stay on this device. Deleted notes wait in Recently Deleted until you remove them for good.",
+      "A desk with your own journals on it. Choose a cover, something to set into it and the paper inside, then write its name on the label.",
+      "What you write stays on this device. Deleted pages wait in Recently Deleted until you remove them for good.",
     ],
   },
   {

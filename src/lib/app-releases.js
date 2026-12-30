@@ -9,8 +9,9 @@ const release = (version, date, ...notes) => ({ version, date, notes });
 
 const APPS = {
   notes: {
-    saves: "Your notes",
+    saves: "Your journals and notes",
     releases: [
+      release("2.0", "2026-12-30", "Journals of your own: choose the cover, what goes on it and the paper, and write its name on the label.", "Notes is a desk now, and a journal opens on it like a book.", "Find any page, and move it to another journal.", "Everything you had written is in Loose pages."),
       release("1.2", "2026-12-22", LOOK),
       release("1.1", "2026-12-21", "Notes changed in another tab are no longer overwritten."),
       release("1.0", "2026-12-20", FIRST),

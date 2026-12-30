@@ -76,13 +76,13 @@ export function wall(p, w, to, level, pools) {
   for (let y = HEAD; y < to; y += 1) for (let x = 0; x < w; x += 1) p.set(x, y, stepped(x, y, level + pools.reduce((sum, [a, b, much, wide]) => sum + Math.exp(-(((x - a) / wide) ** 2) - ((y - b) / (wide * 0.8)) ** 2) * much, 0)));
 }
 export const shader = (p, w, to) => (x, y, a, b, by = 34) => { for (let j = Math.max(HEAD, y); j < Math.min(to, y + b); j += 1) for (let i = Math.max(0, x); i < Math.min(w, x + a); i += 1) p.set(i, j, Math.max(13, p.pixels[j * w + i] - by)); };
-/** The beam, with a key for the way home let into it, and the room's name: a recess `sign` wide for lit letters, or Settings cut into the wood. */
-export function beam(p, w, hour, narrow, sign = 0) {
+/** The beam, with a key for the way home let into it, and the room's name: a recess `sign` wide for lit letters, or its name cut into the wood, set `loose` or `close`. */
+export function beam(p, w, hour, narrow, sign = 0, [loose, close] = [SETTINGS, SETTINGS_CLOSE]) {
   lay(p, 0, 0, w, HEAD, hour.wood, 11, { knots: Math.max(1, Math.round(w / 210)) });
   tint(p, 0, 0, w, 1, 48); tint(p, 0, HEAD - 5, w, 1, -76); tint(p, 0, HEAD - 4, w, 1, 46); tint(p, 0, HEAD - 3, w, 2, -34); p.rect(0, HEAD - 1, w, 1, 13);
   const tight = w < 230, back = { x: 5, y: 4, w: tight ? 22 : 45, h: 22 };
   p.rect(back.x - 1, back.y - 1, back.w + 2, back.h + 2, 13); tint(p, back.x - 1, back.y + back.h + 1, back.w + 3, 1, 48);
-  const name = sign ? { wide: sign } : tight ? SETTINGS_CLOSE : SETTINGS, left = back.x + back.w + 8;
+  const name = sign ? { wide: sign } : tight ? close : loose, left = back.x + back.w + 8;
   const x = narrow ? Math.max(left - 3, Math.round((w - name.wide) / 2) + (tight ? 10 : 0)) : left + 4;
   if (sign) hollow(p, x - 4, 5, sign + 8, 20, 23, hour); else engrave(p, x, 5, name.pixels, Math.min(247, hour.wood + 62));
   return { back, title: { x, y: 5, w: name.wide, h: 22 } };
