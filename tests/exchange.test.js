@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { drawFloor } from "../src/lib/exchange-draw.js";
 import { EXCHANGE_COMPANIES, INITIAL_CASH, accountValue, advanceMarket, boardValue, buyShares, changeIn, closedEarly, createSimulation, isBlank, leadsOn, money, mostToBuy, nextPayday, normalizeSimulation, passDays, portfolioValue, positionFor, readShares, records, sellShares, settledOn } from "../src/lib/exchange-simulation.js";
 
 const SEEDS = [0, 1, 77, 4211, 987654321];
@@ -171,11 +170,6 @@ test("exchange: money is written the way people write it", () => {
   assert.deepEqual([10000, 0.5, -1234.5].map(money), ["$10,000.00", "$0.50", "−$1,234.50"]);
 });
 
-test("exchange: the floor draws for a new market, a long one, and a swinging bell; and it has no clock of its own", () => {
-  const ctx = { fillStyle: "", fillRect: (...box) => assert.ok(box.every(Number.isFinite)) };
-  const palette = { ink: "#000", soft: "#444", faint: "#888", surface: "#fff" };
-  for (const state of [createSimulation(1), advanceMarket(createSimulation(1), 40)]) {
-    for (const since of [null, 0, 900, 99999]) drawFloor(ctx, palette, { day: state.day, lines: EXCHANGE_COMPANIES.map((company) => state.history[company.id].slice(-14)), since }, 12);
-  }
+test("exchange: the prices have no clock of their own", () => {
   for (const file of ["lib/exchange-store.js", "lib/exchange-simulation.js", "components/sparetime/programs/ExchangeProgram.jsx"]) assert.ok(!/setInterval|setTimeout/.test(readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8")), file);
 });

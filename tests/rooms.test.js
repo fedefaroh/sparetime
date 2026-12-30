@@ -127,6 +127,6 @@ test("rooms: nothing a room puts on its walls can lie over the way back", () => 
 
 test("rooms: a city's clock in the Exchange always brings its prices up", () => {
   const hall = read("src/components/sparetime/programs/ExchangeProgram.jsx");
-  assert.match(hall, /const goTo = \(id\) => \{ if \(slip\) show\(\{ view: "chart" \}\); setCalled\(\{ id \}\); \};/);
+  assert.match(hall, /const goTo = \(id\) => \{ if \(slip\) show\(\{ view: "chart" \}\); setFloor\(\{ board: "markets" \}\); setCalled\(\{ id \}\); \};/);
   assert.match(read("src/components/sparetime/exchange/Quotes.jsx"), /called=\{called === market\.id\}/);
 });

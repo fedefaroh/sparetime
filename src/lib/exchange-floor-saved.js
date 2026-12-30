@@ -8,7 +8,8 @@ import { STUDIES } from "./exchange-studies.js";
 
 export const FLOOR_KEY = "sparetime.exchange.floor";
 const MOST = 60; // drawings on one chart
-export const FRESH_FLOOR = Object.freeze({ version: 1, shown: "eur-usd", frame: "15m", look: "candles", studies: ["ema", "volume", "sessions"], watching: [], drawings: {} });
+export const FRESH_FLOOR = Object.freeze({ version: 1, shown: "eur-usd", frame: "15m", look: "candles", studies: ["ema", "volume", "sessions"], watching: [], board: null, drawings: {} });
+export const BOARDS = Object.freeze([["watching", "Watch list"], ["markets", "Markets"], ["trades", "Trades"]]);
 
 const isPoint = (point) => Number.isFinite(point?.t) && Number.isFinite(point?.p) && point.p > 0;
 const isDrawing = (one) => typeof one?.id === "string" && TOOLS.some(({ id, points }) => id === one.kind && id !== "measure" && (points === 1 || isPoint(one.b))) && isPoint(one.a);
@@ -24,6 +25,7 @@ export function cleanFloor(value) {
     look: LOOKS.some(([id]) => id === value.look) ? value.look : FRESH_FLOOR.look,
     studies: Array.isArray(value.studies) ? list(value.studies).filter((id) => STUDIES.some((study) => study.id === id)) : FRESH_FLOOR.studies,
     watching: list(value.watching).filter(instrumentById),
+    board: BOARDS.some(([id]) => id === value.board) ? value.board : null, // until one's chosen, it's the watch list if there is one
     drawings: Object.fromEntries(Object.entries(drawings).filter(([id, all]) => instrumentById(id) && Array.isArray(all)).map(([id, all]) => [id, all.filter(isDrawing).slice(-MOST).map(({ id: own, kind, a, b }) => ({ id: own, kind, a: { t: a.t, p: a.p }, ...(kind === "level" ? {} : { b: { t: b.t, p: b.p } }) }))]).filter(([, all]) => all.length)),
   };
 }

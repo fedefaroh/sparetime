@@ -242,8 +242,8 @@ const ENTRIES = [
     blurb: "Simulated markets around the world, real charts and play money.",
     note: "Free",
     details: [
-      "Tokyo, Hong Kong, London and New York open and close on their own clocks. Follow a price on its chart, draw on it, and trade with play money. Your portfolio keeps the candles of every trade.",
-      "There’s a small market of the valley’s own as well, with a morning paper and a bell. Nothing in it moves until you ring it.",
+      "Tokyo, Hong Kong, London and New York open and close on their own clocks. Follow a price on its chart, draw on it, and trade with play money. Your account keeps the candles of every trade, and your watch list whatever you’ve got an eye on.",
+      "The valley has a small market of its own, in a room with a blackboard, a morning paper and a bell. Nothing in it moves until you ring it.",
       "Every price is simulated and every company is invented. No real money is involved.",
     ],
   },

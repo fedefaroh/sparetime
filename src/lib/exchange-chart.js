@@ -223,7 +223,8 @@ export function drawChart(ctx, w, h, chart) {
       else if (drawing.kind === "box") { ctx.fillStyle = "#ffffff14"; ctx.fillRect(left, top, right - left, bottom - top); ctx.strokeRect(left, top, right - left, bottom - top); }
       else if (drawing.kind === "fib") {
         text(11, 600); ctx.textAlign = "left";
-        for (const part of FIBS) { const price = drawing.b.p + (drawing.a.p - drawing.b.p) * part, y = Math.round(Y(price)) + 0.5; line(left, y, right, y); const label = `${part}  ${said(price, places)}`; rule(left, y - 14, ctx.measureText(label).width + 6, 13, "#171717d0"); ctx.fillStyle = INK.text; ctx.fillText(label, left + 3, y - 7); }
+        const room = Math.abs(a.y - b.y) > 90; // named only where the names have room
+        for (const part of FIBS) { const price = drawing.b.p + (drawing.a.p - drawing.b.p) * part, y = Math.round(Y(price)) + 0.5; line(left, y, right, y); if (!room) continue; const label = `${part}  ${said(price, places)}`; rule(left, y - 14, ctx.measureText(label).width + 6, 13, "#171717d0"); ctx.fillStyle = INK.text; ctx.fillText(label, left + 3, y - 7); }
         ctx.setLineDash([3, 3]); ctx.lineWidth = 1; line(a.x, a.y, b.x, b.y); ctx.setLineDash([]);
       } else if (drawing.kind === "measure") {
         const by = drawing.b.p - drawing.a.p, count = Math.round(indexOf(bars, drawing.b.t, length) - indexOf(bars, drawing.a.t, length)), label = [`${by >= 0 ? "+" : "−"}${said(Math.abs(by), places)}  (${by >= 0 ? "+" : "−"}${Math.abs((by / drawing.a.p) * 100).toFixed(2)}%)`, `${Math.abs(count)} ${Math.abs(count) === 1 ? "bar" : "bars"}, ${lasting(drawing.b.t - drawing.a.t)}`];
@@ -284,7 +285,13 @@ export function drawChart(ctx, w, h, chart) {
   for (const pane of panes) { rule(main.w, pane.y, axis, 1, INK.rule); text(11); ctx.fillStyle = INK.soft; ctx.textAlign = "left"; if (pane.id === "rsi") for (const n of [70, 30]) ctx.fillText(String(n), main.w + 8, pane.y + 6 + ((100 - n) / 100) * (pane.h - 12)); else ctx.fillText("0", main.w + 8, pane.y + pane.h / 2); }
   const last = bars.at(-1), lastY = Math.max(9, Math.min(main.h - 9, Y(last.c))), counting = open && !isDaily(frame);
   text(size); ctx.textAlign = "left"; ctx.fillStyle = INK.soft;
-  const tags = [...drawings.filter(({ kind }) => kind === "level").map(({ a }) => Y(a.p)), ...lines.map(({ p }) => Y(p)), ...(cross && cross.y < main.h ? [cross.y] : [])]; // a number never sits half under one of these
+  // Levels and trades are named at the edge, moved off the price now and off each other.
+  const [over, under_] = [lastY - 10, lastY + (counting ? 24 : 10)], named = [...drawings.filter(({ kind }) => kind === "level").map(({ a }) => a.p), ...lines.map(({ p }) => p)].map((p) => ({ p, y: Y(p) })).filter(({ y }) => y > 0 && y < main.h && Math.abs(y - lastY) > 4);
+  let next = over + 9;
+  for (const one of named.filter(({ y }) => y < lastY).sort((a, b) => b.y - a.y)) next = one.y = Math.min(one.y, next - 18);
+  next = under_ - 9;
+  for (const one of named.filter(({ y, p }) => y > lastY && p < last.c).sort((a, b) => a.y - b.y)) next = one.y = Math.max(one.y, next + 18);
+  const tags = [...named.map(({ y }) => y), ...(cross && cross.y < main.h ? [cross.y] : [])]; // a number never sits half under one of these
   for (const level of levels) { const y = Y(level); if (tags.every((tag) => Math.abs(y - tag) > 17) && y > 8 && y < main.h - 8 && Math.abs(y - lastY - (counting ? 6 : 0)) > (counting ? 25 : 18)) ctx.fillText(said(level, places), main.w + 8, y); }
   ctx.textAlign = "center";
   for (const { x, text: label, large } of ticks) if (x > 20 && x < main.w - 16) { text(size, large ? 700 : 500); ctx.fillStyle = large ? INK.text : INK.soft; ctx.fillText(label, x, foot.y + 13); }
@@ -293,7 +300,7 @@ export function drawChart(ctx, w, h, chart) {
   rule(main.w + 1, lastY - 10, axis - 1, counting ? 34 : 20, INK.up);
   ctx.textAlign = "left"; ctx.fillStyle = "#0f0f0f"; text(size, 700); ctx.fillText(said(last.c, places), main.w + 8, lastY + 0.5);
   if (counting) { text(11, 500); ctx.fillText(leftOf(last, frame, now), main.w + 8, lastY + 15); }
-  for (const { kind, a } of [...drawings, ...lines.map(({ p }) => ({ kind: "level", a: { p } }))]) if (kind === "level" && Math.abs(Y(a.p) - lastY) > 4) { const y = Y(a.p); if (y > 0 && y < main.h) { rule(main.w + 1, y - 9, axis - 1, 18, "#4a4a4a"); ctx.fillStyle = INK.bright; text(size, 600); ctx.fillText(said(a.p, places), main.w + 8, y + 0.5); } }
+  for (const { p, y } of named) if (y > 0 && y < main.h) { rule(main.w + 1, y - 9, axis - 1, 18, "#4a4a4a"); ctx.fillStyle = INK.bright; text(size, 600); ctx.fillText(said(p, places), main.w + 8, y + 0.5); }
 
   // The pointer's two lines, and what they point to.
   if (cross && cross.x < main.w && cross.y < foot.y) {

@@ -63,7 +63,7 @@ export const APP_GUIDES = {
     goesWith: { falcon: "Another test of timing.", chess: "A slower fight for two." },
   },
   exchange: {
-    steps: ["Choose something from the board to see its chart.", "Press Buy or Sell. The first time, you open an account with play money.", "Follow your trades on the candles, and in your portfolio."],
+    steps: ["Choose something from the board to see its chart. Press its eye to keep it on your watch list.", "Press Buy or Sell. The first time, you open an account with play money.", "Follow your trades on the candles, and in your account."],
     goesWith: { notes: "Write down who turned out to be right.", radio: "Company while you wait for a price." },
   },
   bulletin: {

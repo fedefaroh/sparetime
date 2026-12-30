@@ -1,7 +1,8 @@
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { LOOKS, TOOLS, drawChart, drawingAt, fit, frameLength, indexOf, leftOf, lineAt, marks, timeAt, workOut } from "../src/lib/exchange-chart.js";
-import { FRESH_FLOOR, cleanFloor } from "../src/lib/exchange-floor-saved.js";
+import { BOARDS, FRESH_FLOOR, cleanFloor } from "../src/lib/exchange-floor-saved.js";
 import { drawClock, drawHall, planHall } from "../src/lib/exchange-hall.js";
 import { INSTRUMENTS, MARKETS, SESSIONS, hoursOn, inSession, instrumentById, isTradingDay, lastDay, marketById, statusOf, tradedOn } from "../src/lib/exchange-markets.js";
 import { FRAMES, barsOf, priced, quoteOf } from "../src/lib/exchange-prices.js";
@@ -126,7 +127,7 @@ test("floor: rulings are round numbers, and the countdown is the bar's own", () 
 
 test("floor: what's kept comes back, and nothing damaged gets in", () => {
   const a = { t: 5, p: 2 }, b = { t: 9, p: 3 };
-  const good = { version: 1, shown: "gold", frame: "4h", look: "area", studies: [], watching: ["ember"], drawings: { gold: [{ id: "x", kind: "box", a, b }, { id: "y", kind: "level", a }] } };
+  const good = { version: 1, shown: "gold", frame: "4h", look: "area", studies: [], watching: ["ember"], board: "trades", drawings: { gold: [{ id: "x", kind: "box", a, b }, { id: "y", kind: "level", a }] } };
   assert.deepEqual(cleanFloor(JSON.parse(JSON.stringify(good))), good);
   for (const bad of [null, 4, "x", {}, { version: 2 }]) assert.deepEqual(cleanFloor(bad), FRESH_FLOOR);
   assert.deepEqual(cleanFloor({ version: 1, shown: "x", frame: "7m", look: 1, studies: ["ema", "?", "ema"], watching: ["?"], drawings: { gold: [{ kind: "box", id: "x", a }, 4], "?": [] } }), { ...FRESH_FLOOR, studies: ["ema"] });
@@ -137,7 +138,7 @@ test("floor: the hall has room for everything at every size, and nothing lies on
   for (const [w, h] of [[1920, 1080], [1280, 800], [1024, 768], [940, 560], [844, 390], [768, 1024], [480, 330], [391, 806], [320, 568]]) for (const view of ["board", "chart", "sheet", "slip"]) {
     const plan = planHall(w, h, view), here = `${w}x${h} ${view}`, { bench, board, clocks } = plan;
     if (plan.wide && view === "board") continue;
-    const { slip } = plan, parts = [...(slip ? [slip, ...(plan.wide ? [] : bench ? [bench.screen] : [])] : []), ...clocks, ...(board ? [board] : []), ...(view === "chart" ? [bench.screen, bench.keys, ...(bench.times ? [bench.times] : [])] : []), ...(view === "sheet" ? [plan.area] : [])];
+    const { slip } = plan, parts = [...[plan.rail, plan.tabs].filter(Boolean), ...(slip ? [slip, ...(plan.wide ? [] : bench ? [bench.screen] : [])] : []), ...clocks, ...(board ? [board] : []), ...(view === "chart" ? [bench.screen, bench.keys, ...(bench.times ? [bench.times] : [])] : []), ...(view === "sheet" ? [plan.area] : [])];
     parts.forEach((one, i) => {
       assert.ok(one.x >= 0 && one.y >= plan.top && one.x + one.w <= plan.w && one.y + one.h <= plan.h, `${here} ${i}`);
       parts.slice(i + 1).forEach((two) => assert.ok(apart(one, two), `${here}: ${i}`));
@@ -149,4 +150,19 @@ test("floor: the hall has room for everything at every size, and nothing lies on
   for (const part of ["morning", "day", "evening", "night"]) assert.equal(drawHall(planHall(320, 568, "board"), part).width, 160);
   assert.notDeepEqual(drawClock(15, 600, true).pixels, drawClock(15, 600, false).pixels);
   assert.notDeepEqual(drawClock(15, 600, true).pixels, drawClock(15, 610, true).pixels);
+});
+
+test("floor: whatever's watched can be found again, from the world's markets and the valley's", () => {
+  const read = (name) => readFileSync(new URL(`../src/components/sparetime/${name}`, import.meta.url), "utf8"), board = read("exchange/Quotes.jsx"), program = read("programs/ExchangeProgram.jsx");
+  assert.match(board, /all\(first\.valley, valley\.watchlist\)/, "the valley's companies are on the watch list too");
+  assert.match(board, /World key=\{id\}/); assert.match(board, /Local key=\{id\}/);
+  assert.match(program, /onWatchLocal=/);
+  assert.deepEqual(BOARDS.map(([id]) => id), ["watching", "markets", "trades"]);
+  assert.equal(cleanFloor({ ...FRESH_FLOOR, board: "?" }).board, null);
+});
+
+test("floor: a room is written in dark ink, so its boxes stay pale when Sparetime is dark", () => {
+  const css = readFileSync(new URL("../src/index.css", import.meta.url), "utf8");
+  assert.match(css, /\.st-own-room,\n\s+:root,\n\s+\.st-appearance-light \{/);
+  assert.match(css, /\.st-own-room \.st-button-primary \{ background: #f4f4f4; color: #0f0f0f; \}/);
 });

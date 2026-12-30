@@ -6,13 +6,14 @@ import { PixelBuffer } from "./pixel-buffer.js";
 import { HOUR, lay, tint } from "./wood.js";
 
 const NAME = [spell("Exchange", 3), spell("Exchange", 1)], SLIM = spell("Exchange", 1, true);
-const EDGE = 6, KEYS = 23;
+const EDGE = 6, KEYS = 23, RAIL = 23;
 
-/** `view` is what's being looked at: board, chart, sheet or slip. A wide hall has the board beside the others; an order slip lies where the board was, with the chart still in sight. */
+/** `view` is what's being looked at: board, chart, sheet or slip. A wide hall has the board beside the others; an order slip lies where the board was, with the chart still in sight.
+ * `rail` is the strip that says where you are, along the foot in a narrow hall; `tabs` is the one over the board. */
 export function planHall(W, H, view = "chart") {
   const scale = W >= 1600 && H >= 1035 ? 3 : 2, w = Math.ceil(W / scale), h = Math.max(150, Math.ceil(H / scale));
-  const wide = w >= 470, foot = h - EDGE, top = HEAD + 1;
-  const wall = wide ? (h >= 300 ? 46 : 0) : view === "board" && h >= 230 ? 58 : 0, from = top + wall + (wall ? 1 : 0);
+  const wide = w >= 470, railed = wide || h >= 190, foot = h - EDGE - (railed && !wide ? RAIL + 1 : 0), top = HEAD + 1;
+  const wall = wide ? (h >= 300 ? 46 : 0) : view === "board" && h >= 230 ? 58 : 0, hung = top + wall + (wall ? 1 : 0), strip = wide || view === "board", from = hung + (strip ? RAIL + 1 : 0);
   const each = (w - 10) / 4, clocks = wall ? [0, 1, 2, 3].map((i) => ({ x: Math.round(5 + i * each) + 1, y: top + 2, w: Math.round(each) - 3, h: wall - 4 })) : [];
   const board = wide ? { w: w >= 600 ? 168 : 150, y: from + 5, h: foot - from - 10 } : view === "board" ? { x: 4, w: w - 8, y: from + 4, h: foot - from - 7 } : null;
   if (wide) board.x = w - board.w - 8;
@@ -29,7 +30,9 @@ export function planHall(W, H, view = "chart") {
     screen: { x: area.x + 1, y: area.y + upper + 1, w: area.w - 2, h: area.h - upper - lower - 5 },
     keys: { x: area.x, y: area.y + area.h - lower, w: area.w, h: lower },
   };
+  const rail = railed ? { x: wide ? pad : 0, y: wide ? hung : foot + 1, w: wide ? area.w : w, h: RAIL } : null, tabs = strip ? { x: wide ? board.x : 0, y: hung, w: wide ? board.w : w, h: RAIL } : null;
   return {
+    rail, tabs,
     kind: wide ? "wide" : "narrow", scale, w, h, wide, view, top, clocks, board: slip ? null : board, slip, area, bench,
     display: w >= 290 ? (wide ? { x: w - 114, y: 7, w: 108, h: 16 } : { x: w - 63, y: 7, w: 57, h: 16 }) : null,
     docks: w >= 560 ? { x: 226, y: 5, w: w - 114 - 236, h: 20 } : null,
@@ -38,11 +41,14 @@ export function planHall(W, H, view = "chart") {
 
 /** The hall itself, as one still picture. */
 export function drawHall(plan, part) {
-  const { w, h, wide, display, clocks, board, slip, bench, view } = plan, hour = HOUR[part], dark = part === "night" || part === "evening", p = new PixelBuffer(w, h);
-  const from = clocks.length ? clocks[0].y + clocks[0].h + 2 : HEAD;
+  const { w, h, wide, display, clocks, board, slip, bench, view, rail, tabs } = plan, hour = HOUR[part], dark = part === "night" || part === "evening", p = new PixelBuffer(w, h);
+  const from = tabs ? tabs.y + tabs.h : HEAD;
   lay(p, 0, HEAD, w, h - HEAD, hour.wood - 14, 307, { knots: Math.max(1, Math.round(w / 260)), strength: 0.75 });
   if (dark) { tint(p, 0, HEAD, w, h - HEAD, part === "night" ? -24 : -12); glow(p, { x: 0, y: from, w, h: h - from }, w * 0.4, h * 0.6, 34, w * 0.45); }
   for (let i = 0; i < 5; i += 1) tint(p, 0, from + i, w, 1, -40 + i * 8);
+  for (const y of new Set([rail, tabs].filter(Boolean).map((one) => one.y))) {
+    lay(p, 0, y, w, RAIL, hour.wood + 8, 211 + y, { strength: 0.9 }); p.rect(0, y - 1, w, 1, 13); tint(p, 0, y, w, 1, 50); tint(p, 0, y + RAIL - 2, w, 1, -30); p.rect(0, y + RAIL - 1, w, 1, 13);
+  }
   clocks.forEach((place, i) => front(p, { x: place.x, y: place.y, w: place.w, h: place.h }, hour.back - (dark ? 14 : 4), 410 + i * 9, 3, false));
   for (const tray of [board, slip]) if (tray) hollow(p, tray.x, tray.y, tray.w, tray.h, 23, hour);
   if (bench && view !== "sheet") {
