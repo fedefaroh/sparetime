@@ -35,10 +35,10 @@ export function chessSound(moment) {
 /** A piece going back where it was. */
 export const chessBackSound = () => place(0, 0.6);
 
-/** A letter in Hangman: a light tap when it's in the word, a low one when it isn't. */
-export const letterSound = (right) => note(right ? 659.3 : 146.8, { length: right ? 0.14 : 0.2, level: right ? 0.022 : 0.05 });
+/** A letter in Hangman, `after` so long: a light tap as its board is filled, and a low one as a piece of him goes up. */
+export const letterSound = (right, after = 0) => note(right ? 659.3 : 146.8, { after, length: right ? 0.14 : 0.2, level: right ? 0.022 : 0.05 });
 /** The word is settled: up when it was found, down when it wasn't. */
-export const wordSound = (found) => (found ? [392, 523.3, 659.3] : [293.7, 220]).forEach((pitch, index) => note(pitch, { after: index * 0.13, length: 0.6, level: 0.03 }));
+export const wordSound = (found, after = 0) => (found ? [392, 523.3, 659.3] : [293.7, 220]).forEach((pitch, index) => note(pitch, { after: after + index * 0.13, length: 0.6, level: 0.03 }));
 
 /** A die knocking on wood, or on another die. `hard` is 0 to 1. */
 export function knockSound(hard) {

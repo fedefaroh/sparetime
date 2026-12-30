@@ -43,8 +43,8 @@ const ENTRIES = [
     blurb: "Find the word before the scarecrow is finished.",
     note: "Free",
     details: [
-      "Every letter you find brings a crow to the fence. Every miss puts up another piece of the scarecrow, and there are only six.",
-      "The words come in eight boxes, from the kitchen to the valley itself, each with a clue. You can also set a word for someone sitting next to you.",
+      "You’re at the edge of a cornfield, with the word on the fence. A crow brings each letter you find. Every miss puts up another piece of the scarecrow, and there are only six.",
+      "The words are in eight crates in the shed, from the kitchen to the valley itself, each word with a clue. You can also chalk one up for someone sitting next to you.",
       "The word you’re on and the words you’ve found are kept on this device.",
     ],
   },

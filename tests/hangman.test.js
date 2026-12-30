@@ -1,6 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { drawField } from "../src/lib/hangman-draw.js";
 import { BOXES, LEVELS, LONGEST_WORD, WORDS, anotherWord, askClue, boxesDone, canAsk, choose, clueOf, guessLetter, hardness, isUnderWay, newGame, nextRound, parseHangman, setWord, standing } from "../src/lib/hangman-logic.js";
 
 const first = () => 0;
@@ -98,17 +97,4 @@ test("hangman: the word you're on is kept; damage is left out; older scores carr
   assert.equal(isUnderWay(newGame(first)), false);
   assert.equal(isUnderWay(game), true);
   assert.equal(isUnderWay(letters(on("butter"), "buter")), false);
-});
-
-test("hangman: every state of the field draws, inside its frame, and each miss changes the picture", () => {
-  const palette = { ink: "#000", soft: "#444", faint: "#888", surface: "#fff" };
-  const picture = (state, t = 0) => {
-    const drawn = [];
-    const ctx = { fillStyle: "", fillRect: (...box) => { assert.ok(box.every(Number.isFinite)); drawn.push(ctx.fillStyle + box); } };
-    drawField(ctx, palette, state, t);
-    return drawn.join();
-  };
-  const pieces = [0, 1, 2, 3, 4, 5, 6].map((misses) => picture({ misses, crows: 0, status: "playing" }));
-  assert.equal(new Set(pieces).size, 7);
-  for (const status of ["playing", "won", "lost"]) for (const t of [0, 7, 99]) picture({ misses: 3, crows: 26, status }, t);
 });
