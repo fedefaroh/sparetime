@@ -1,6 +1,7 @@
 // The old airfield: runways and aprons of cracked concrete, the paint that's left on them, and what marks the
 // edge of the course. Every place on it is so many metres along the road and so many across. No React.
 import { FONT } from "./night-drive-light.js";
+import { WIDER } from "./night-drive-roads.js";
 import { drawSprite, plant } from "./night-drive-scenery.js";
 
 const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, value));
@@ -38,6 +39,19 @@ export function planField(road) {
     if (!here) return null;
     return { ...here, name: here.painted ? numberOf(road.heading[Math.min(road.count - 1, Math.round(here.from / 4) + 4)]) : null, crossing: road.crossings?.find((at) => Math.abs(i * 4 + 2 - at) < HOLD + 4) ?? null };
   });
+}
+
+const fields = new WeakMap();
+/** The airfield's ground, worked out once. Other roads have none. */
+export function fieldOf(road) {
+  if (!road.grounds && !road.plots) return null;
+  if (!fields.has(road)) fields.set(road, planField(road));
+  return fields.get(road);
+}
+/** Whether this is concrete, beside the road. It's as good to drive on as the road is. */
+export function onSlabs(road, metres, across) {
+  const here = fieldOf(road)?.[Math.floor((((metres % road.length) + road.length) % road.length) / 4) % road.count];
+  return Boolean(here) && Math.abs(across) - WIDER < here.reach[across > 0 ? RIGHT : LEFT];
 }
 
 /** Whether there's paint here: bars across the start, the number, and two big blocks to aim for. */
@@ -147,7 +161,7 @@ function drum(p, x, y, s, light, haze, fog, floor) {
 }
 
 /** Four metres of airfield on one side: what grows there, its lights, and what keeps you on the course. */
-export function drawField(p, here, { post, next, side, which, edge, bend, heading, floor, air, g, see }) {
+export function drawField(p, here, { post, next, side, which, edge, nextEdge = edge, bend, heading, floor, air, g, see }) {
   const { seen, stretch, glowing, fogAt } = see;
   const { i } = post;
   const reach = here.reach[which];
@@ -175,7 +189,7 @@ export function drawField(p, here, { post, next, side, which, edge, bend, headin
     const gaps = kind === "tyres" ? 4 : 1;
     for (let k = gaps - 1; k >= 0; k -= 1) {
       const between = Object.fromEntries(["x", "y", "z", "angle"].map((part) => [part, mix(post[part], next[part], k / gaps)]));
-      const [cx, cy, s, x, z] = seen(between, side * edge, 0);
+      const [cx, cy, s, x, z] = seen(between, side * mix(edge, nextEdge, k / gaps), 0);
       if (z < 1.2) continue;
       const light = Math.min(1.1, glowing(x, z, i, which));
       if (kind === "tyres") tyres(p, cx, cy, s, light, (i + k) % 2 === 0, air.haze, fogAt(z), floor);
@@ -183,7 +197,7 @@ export function drawField(p, here, { post, next, side, which, edge, bend, headin
     }
     return;
   }
-  const ends = stretch(post, next, side * edge, 0.62);
+  const ends = stretch(post, next, side * edge, 0.62, 0.62, side * nextEdge);
   if (!ends) return;
   // A rope between iron pins, with a rag tied on it here and there.
   const [[x, y, s, wx, wz], [nx, ny, ns]] = ends;

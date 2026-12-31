@@ -5,7 +5,7 @@ import { createJob, stepJob, timeOf } from "./night-drive-jobs.js";
 import { findRoad } from "./night-drive-roads.js";
 import { hourOf, later, trafficOf, worldOf } from "./night-drive-sky.js";
 import { createTraffic, seeTraffic, stepTraffic } from "./night-drive-traffic.js";
-import { askTurn, stepTurn } from "./night-drive-turn.js";
+import { askTurn, cameRound, stepTurn } from "./night-drive-turn.js";
 
 /**
  * `mode` is "job", "clock", "friends" or "free". A `job` brings its own road, start and sky. `car` is one of the six, or in Just Drive one from the Garage. `at` is where it sets off from; the clock always starts at the start.
@@ -64,6 +64,7 @@ export function stepTrip(trip, input) {
   }
   if (recorder && (drive.moved || input.gas || input.brake)) record(recorder, drive);
   const round = step(drive, input);
+  if (!trip.timed) cameRound(drive, trip.traffic);
   if (drive.moved && trip.traffic.length) stepTraffic(trip.traffic, drive);
   if (trip.run) {
     const what = stepJob(trip.run, drive);

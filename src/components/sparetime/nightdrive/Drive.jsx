@@ -20,6 +20,7 @@ import { Light } from "@/lib/night-drive-light";
 import { blinking, drawPulledOver } from "@/lib/night-drive-pulled-over";
 import { driveSound, soundOf } from "@/lib/night-drive-sound";
 import { findRoad, homeOf, nameAt } from "@/lib/night-drive-roads";
+import { createShare, nextSize, workersFor } from "@/lib/night-drive-share";
 import { VIEWS, gapTo, nextOf, timeText } from "@/lib/night-drive-saved";
 import { TIMES, WEATHERS, airOf, easeAir, hourOf, lightningAt, skyName, timeAt } from "@/lib/night-drive-sky";
 import { canTurn } from "@/lib/night-drive-turn";
@@ -27,8 +28,10 @@ import { changeWorld, gapNow, interrupt, othersOf, passTime, stepTrip, toBeat } 
 import { recallRadio, selectStation, toggleRadio, useRadio } from "@/lib/playback";
 import { STATIONS, stationIndex } from "@/lib/radio-stations";
 
-const PIXELS = [180_000, 100_000, 57_600]; // about how many the picture is drawn with, whatever its size on screen
-const [TIMED, TOO_LONG] = [90, 11]; // so many pictures, taking this many ms each, and it moves on to fewer pixels
+const PIXELS = [900_000, 520_000, 330_000, 180_000, 100_000, 57_600]; // about how many the picture is drawn with, whatever its size on screen
+const ALONE = 3; // where in that list a machine starts that has to draw it all by itself
+const [TIMED, TOO_LONG] = [90, 11]; // so many pictures, taking this many ms each, and on its own it moves on to fewer pixels
+let settled = {}; // where in the list this machine came to rest on each road, for the next drive on it
 const WORDS_LAST = 5000; // ms a line of news stays
 const INSTRUCTIONS = [["st-with-keys", "Up to go, Left and Right to steer."], ["st-with-thumbs", "Left thumb steers. The right side brakes."]];
 const SHORT = { late: "Late", dawn: "Dawn" }; // what won't go on a key
@@ -36,36 +39,90 @@ const LOOK_UP = 30; // steps between one look at how late it's got and the next
 
 const lampLine = ([left, right]) => (!left && !right ? "Both headlights are gone." : `Your ${left ? "right" : "left"} headlight’s gone.`);
 
+/** Makes a canvas the size of a picture, only when there's one to go straight onto it, because changing its size empties it. */
+function sizedTo(canvas, { width, height }) {
+  if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
+  return canvas.getContext("2d");
+}
+
 /** What's outside: the road from where you're sitting, or the car from the side of it once you've pulled over. `drawing` is told how to draw it, for the loop that drives. */
 function Outside({ box: { width: W, height: H, stage, dots }, trip, camera, goal, view, shown, pulled, drawing, thumbProps, canvasRef, label, radio, children }) {
   const { drive, timed, run } = trip;
   const { reduceMotion } = useSparetime();
   // Whole pixels, as near as they come to the same number of them on any screen.
-  const [plain, setPlain] = useState(0); // how much simpler the picture is, on a machine that needs it
+  const helpers = typeof navigator === "undefined" ? 0 : workersFor(navigator.hardwareConcurrency ?? 2);
+  // How much simpler the picture is, on a machine that needs it. Rain takes more drawing than a clear night does, and some roads more than others.
+  const where = `${drive.road}${goal.rain > 0.3 ? ", wet" : ""}`;
+  const [steps, setSteps] = useState(settled);
+  const start = helpers ? (helpers < 4 ? 1 : 0) : ALONE;
+  const plain = steps[where] ?? start;
+  const place = useRef(null);
+  useEffect(() => {
+    place.current = { where, start };
+    settled = steps;
+  }, [where, start, steps]);
+  const setPlain = useCallback((change) => {
+    const { where: at, start: usual } = place.current;
+    setSteps((all) => {
+      const [now, next] = [all[at] ?? usual, change(all[at] ?? usual)];
+      return now === next ? all : { ...all, [at]: next };
+    });
+  }, []);
   const scale = scaleFor(...stage, PIXELS[plain], dots);
   const [width, height] = [Math.max(120, Math.ceil(W / scale)), Math.max(60, Math.ceil(H / scale))];
   const picture = useMemo(() => new Light(width, height), [width, height]);
   const spent = useRef({ count: 0, sum: 0 });
   const tick = useRef(0);
-  const draw = useCallback(() => {
-    const context = canvasRef.current?.getContext("2d");
-    if (!context) return;
+  // The picture's shared out between workers where there are any, and drawn here where there aren't, or when it's wanted at once.
+  const share = useRef(null);
+  useEffect(() => {
+    const made = createShare(helpers, {
+      onPicture: (strips, size) => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const context = sizedTo(canvas, size);
+        for (const { from, to, pixels } of strips) context.putImageData(new ImageData(new Uint8ClampedArray(pixels), to - from, size.height), from, 0);
+      },
+      onPace: (pace) => setPlain((step) => nextSize(PIXELS, step, pace)),
+      onFail: () => {
+        share.current = null;
+        setPlain((step) => Math.max(step, ALONE));
+      },
+    });
+    share.current = made;
+    return () => {
+      share.current = null;
+      made?.close();
+    };
+  }, [helpers, canvasRef, setPlain]);
+  const begun = useRef(false);
+  const draw = useCallback((atOnce = false) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const lookNow = () => (pulled ? { tick: tick.current, still: reduceMotion, call: run?.lamps }
+      : { view, shown, still: reduceMotion, radio, others: othersOf(trip), call: run?.lamps, reading: run ? leftText(leftOf(run)).split(" ") : timed ? [clockText(drive.time * 1000), "time"] : null });
+    if (share.current && !atOnce) {
+      share.current.draw(() => ({ width, height, scene: { drive, camera, look: lookNow(), pulled }, road: findRoad(drive.road.replace(/-back$/, "")) }));
+      return;
+    }
     const from = performance.now();
-    if (pulled) drawPulledOver(picture, drive, camera, { tick: tick.current, still: reduceMotion, call: run?.lamps });
-    else drawDrive(picture, drive, camera, { view, shown, still: reduceMotion, radio, others: othersOf(trip), call: run?.lamps, reading: run ? leftText(leftOf(run)).split(" ") : timed ? [clockText(drive.time * 1000), "time"] : null });
-    picture.show(context);
-    if (pulled) return;
+    if (pulled) drawPulledOver(picture, drive, camera, lookNow());
+    else drawDrive(picture, drive, camera, lookNow());
+    picture.show(sizedTo(canvas, picture));
+    if (pulled || atOnce) return;
     const taken = spent.current;
     taken.sum += performance.now() - from;
     taken.count += 1;
     if (taken.count < TIMED) return;
     if (taken.sum / TIMED > TOO_LONG) setPlain((step) => Math.min(PIXELS.length - 1, step + 1));
     spent.current = { count: 0, sum: 0 };
-  }, [picture, drive, trip, run, timed, camera, view, shown, pulled, reduceMotion, radio, canvasRef]);
+  }, [picture, width, height, drive, trip, run, timed, camera, view, shown, pulled, reduceMotion, radio, canvasRef, setPlain]);
   useLayoutEffect(() => {
     drawing.current = draw;
     if (!pulled) follow(camera, drive, reduceMotion);
-    draw();
+    // The first is wanted at once. After that the last one stays up until the next is ready.
+    draw(!begun.current);
+    begun.current = true;
   }, [draw, drawing, camera, drive, pulled, reduceMotion]);
   // Stopped at the side, only the hazard lights and the weather go on, and a few pictures a second are enough for that.
   const last = useRef({ at: 0, lit: false });
@@ -84,7 +141,7 @@ function Outside({ box: { width: W, height: H, stage, dots }, trip, camera, goal
   });
   return (
     <>
-      <canvas ref={canvasRef} width={width} height={height} tabIndex={pulled ? -1 : 0} aria-label={label} {...thumbProps} className="touch-none select-none outline-none" style={{ width: width * scale, height: height * scale, WebkitTouchCallout: "none" }} />
+      <canvas ref={canvasRef} tabIndex={pulled ? -1 : 0} aria-label={label} {...thumbProps} className="touch-none select-none outline-none" style={{ width: width * scale, height: height * scale, WebkitTouchCallout: "none" }} />
       {children?.({ width, height, scale })}
     </>
   );
@@ -191,9 +248,11 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
 
   const quiet = useRef(0); // steps before another knock is heard
   const pulled = useRef(false); // the handbrake
+  const stepped = useRef(false); // whether anything's moved since the last picture: on a fast screen, not always
   useGameLoop({
     running: driving,
     onStep: () => {
+      stepped.current = true;
       const input = read();
       const [lamps, way] = [drive.lamps.join(), drive.road];
       const { round, passed, what } = stepTrip(trip, input);
@@ -249,7 +308,10 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
         setResting(!timed && !drive.turn && canTurn(drive));
       }
     },
-    onDraw: draw,
+    onDraw: () => {
+      if (stepped.current) draw();
+      stepped.current = false;
+    },
     onAway: pause,
   });
 

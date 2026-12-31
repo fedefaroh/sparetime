@@ -187,7 +187,7 @@ const DRAWN = {
   // A work lamp on three legs, set down for you: brighter than anything else by the road.
   call(p, x, y, s, tone, floor) {
     const top = y - 2.5 * s;
-    const behind = p.level[Math.max(0, Math.min(p.height - 1, Math.round(top - 2 * s))) * p.width + Math.max(0, Math.min(p.width - 1, Math.round(x)))]; // how bright it is already
+    const behind = p.behind ?? p.level[Math.max(0, Math.min(p.height - 1, Math.round(top - 2 * s))) * p.width + Math.max(0, Math.min(p.width - 1, Math.round(x)))]; // how bright it is already
     p.glow(x, top, Math.max(16, Math.min(190, 9 * s)), 0.9, floor);
     p.glow(x, y, Math.min(120, 3 * s), 0.3, floor);
     for (const leg of [-0.7, 0, 0.65]) p.shape([[x - 0.06 * s, top], [x + 0.06 * s, top], [x + (leg + 0.06) * s, y], [x + (leg - 0.06) * s, y]], s > 14 ? 0.55 : 0.12, floor);
@@ -554,7 +554,7 @@ const DRAWN = {
     for (let row = Math.max(0, Math.floor(Math.min(foot, floor))); row >= 0; row -= 1) {
       const up = foot - row;
       const [middle, half] = [x + aim * up, 0.7 * s + up * 0.05];
-      for (let cx = Math.max(0, Math.ceil(middle - half)); cx < Math.min(p.width, middle + half); cx += 1) p.level[row * p.width + cx] += 0.13 * Math.exp(-up / (46 * s));
+      for (let cx = Math.max(p.left, Math.ceil(middle - half)); cx < Math.min(p.right, middle + half); cx += 1) p.level[row * p.width + cx] += 0.13 * Math.exp(-up / (46 * s));
     }
     p.shape([[x - 0.9 * s, y], [x - 0.5 * s, y - 1.2 * s], [x + 0.5 * s, y - 1.2 * s], [x + 0.9 * s, y]], tone, floor);
     p.shape([[x - 0.8 * s, y - 1 * s], [x + (aim - 0.85) * s, y - 2.2 * s], [x + (aim + 0.85) * s, y - 2.2 * s], [x + 0.8 * s, y - 1 * s]], tone * 1.5, floor);

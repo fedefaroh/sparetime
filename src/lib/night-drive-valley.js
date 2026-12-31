@@ -164,7 +164,7 @@ export function drawHomes(p, view, eye, air, open) {
     if (deep > 60 && deep < 1300 && Math.abs(side) < deep * 1.6) seen.push([deep, side, home]);
   }
   const put = (x, y, w, h, tone, slope = 0) => {
-    const [left, right] = [Math.max(0, Math.floor(x)), Math.min(p.width, Math.ceil(x + Math.max(1, w)))];
+    const [left, right] = [Math.max(p.left, Math.floor(x)), Math.min(p.right, Math.ceil(x + Math.max(1, w)))];
     for (let row = Math.max(0, Math.floor(y)); row < Math.min(p.height, Math.ceil(y + Math.max(1, h))); row += 1) {
       const inset = slope ? ((y + h - row) / h) * slope : 0;
       for (let column = Math.max(left, Math.floor(x + inset)); column < Math.min(right, x + Math.max(1, w) - inset); column += 1) if (row < eye.horizon || open[row * p.width + column]) p.level[row * p.width + column] = tone;
@@ -207,7 +207,7 @@ export function drawTurf(p, row, near, far, tall, nextTall, metres, long, [shade
   const [[x, y, size], [nx, ny, ns]] = [near, far];
   const wide = nx - x;
   if (Math.abs(wide) < 0.01) return;
-  const [first, last] = [Math.max(0, Math.ceil(Math.min(x, nx))), Math.min(p.width - 1, Math.floor(Math.max(x, nx)))];
+  const [first, last] = [Math.max(p.left, Math.ceil(Math.min(x, nx))), Math.min(p.right - 1, Math.floor(Math.max(x, nx)))];
   const [from, to] = [Math.max(0, (row - 1.1) / TERRACES), (row + 1) / TERRACES];
   for (let column = first; column <= last; column += 1) {
     const share = clamp((column - x) / wide);

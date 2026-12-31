@@ -51,14 +51,40 @@ export function stepTurn(drive, traffic) {
   if (turn.step >= OUT + HOME) Object.assign(drive, { turn: null, facing: 0, steer: 0, wheel: 0 });
 }
 
+/** The same car on the same spot, by the road the other way round. */
 function goBack(drive, traffic) {
   const road = findRoad(drive.road);
   const there = (metres) => (((road.length - metres) % road.length) + road.length) % road.length;
   drive.road = otherWay(road);
   drive.at = there(drive.at);
   drive.laps = 0;
-  drive.turn.landed = Math.max(-3.4, Math.min(3.4, -drive.across));
+  if (drive.turn) drive.turn.landed = Math.max(-3.4, Math.min(3.4, -drive.across));
   for (const one of traffic) Object.assign(one, { place: there(one.place), across: -one.across, way: -one.way, facing: one.facing ? 0 : Math.PI });
+}
+
+const OVER = Math.PI / 2 + 0.12; // radians from the way the road goes: past this you're looking back along it
+const about = (facing) => facing - Math.sign(facing) * Math.PI;
+/** You can turn right round yourself, wherever there's room. In Just Drive the road is then the one going the other way. */
+export function cameRound(drive, traffic) {
+  if (drive.turn || Math.abs(drive.facing) < OVER) return;
+  goBack(drive, traffic);
+  Object.assign(drive, { across: -drive.across, facing: about(drive.facing) });
+}
+/** A drive as it's looked at. On Night Shift the way round never changes, so when you face back along the road it's only seen from there. */
+export function asSeen(drive) {
+  if (Math.abs(drive.facing) < OVER || drive.turn) return drive;
+  const road = findRoad(drive.road);
+  return { ...drive, road: otherWay(road), at: road.length - drive.at, across: -drive.across, facing: about(drive.facing) };
+}
+/** And what's in the picture with it: the other cars, and the work lamps. */
+export function lookedAt(drive, seen, look) {
+  if (seen === drive) return look;
+  const { count } = findRoad(drive.road);
+  const { others = [], call = null } = look;
+  return {
+    ...look, others: others.map((one) => ({ ...one, at: seen.at + drive.at - one.at, across: -one.across, facing: one.facing + Math.PI })),
+    call: call && { ...call, set: Object.fromEntries(Object.entries(call.set).map(([i, all]) => [(count - i) % count, all.map((one) => ({ ...one, out: -one.out }))])) },
+  };
 }
 
 /** How much light is left in the picture, from 0 to 1. */

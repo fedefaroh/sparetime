@@ -286,6 +286,7 @@ export function plant(kind, which, onRoad = false) {
 }
 export const PLANTS = Object.freeze(Object.keys(MAKES));
 
+const FRAY = Float32Array.from({ length: 4096 }, seeded(77));
 /**
  * Draws a sprite standing at (x, foot), `tall` pixels high. `light` is how lit it is, and `haze` with `fog`
  * what the air between does to it. Nothing is drawn at or below the row `floor`.
@@ -300,18 +301,26 @@ export function drawSprite(p, sizes, x, foot, tall, light, haze, fog, floor = In
   while (size < sizes.length - 1 && sizes[size].height > tall * 1.5) size += 1;
   const { width, height, tones } = sizes[size];
   const [stepX, stepY] = [width / wide, height / tall];
-  const [firstX, lastX] = [Math.max(0, Math.ceil(left)), Math.min(p.width, Math.floor(left + wide))];
+  const [firstX, lastX] = [Math.max(p.left ?? 0, Math.ceil(left)), Math.min(p.right ?? p.width, Math.floor(left + wide))];
   const last = Math.min(p.height, floor, Math.ceil(foot));
   const [kept, air] = [light * (1 - fog), haze * fog];
   const lies = snow > 0.05 ? Math.max(1, Math.round(height * 0.035)) * width : 0; // how deep it's settled on whatever's open to the sky
+  const ragged = whole > 40 && tall > whole * 1.25 ? Math.min(0.75, (tall / whole - 1.25) * 0.9) : 0; // closer than it was drawn for, so its edges are broken up and leaves never come out as squares
   for (let row = Math.max(0, Math.ceil(top)); row < last; row += 1) {
-    const from = Math.min(height - 1, Math.floor((row - top) * stepY)) * width;
+    const down = (row - top) * stepY;
+    const from = Math.min(height - 1, Math.floor(down)) * width;
     let to = row * p.width + firstX;
     for (let column = firstX; column < lastX; column += 1, to += 1) {
-      const at = Math.min(width - 1, Math.floor((column - left) * stepX));
-      const tone = tones[from + (flip ? width - 1 - at : at)];
+      const over = (column - left) * stepX;
+      let [line, at] = [from, Math.min(width - 1, Math.floor(over))];
+      if (ragged) {
+        const which = Math.floor(over * 3) * 157 + Math.floor(down * 3) * 2713;
+        at = Math.max(0, Math.min(width - 1, Math.floor(over + (FRAY[which & 4095] - 0.5) * 2 * ragged)));
+        line = Math.max(0, Math.min(height - 1, Math.floor(down + (FRAY[(which + 1999) & 4095] - 0.5) * 2 * ragged))) * width;
+      }
+      const tone = tones[line + (flip ? width - 1 - at : at)];
       if (tone < 0) continue;
-      const above = lies ? from - lies + (flip ? width - 1 - at : at) : 0;
+      const above = lies ? line - lies + (flip ? width - 1 - at : at) : 0;
       const settled = lies && (above < 0 || tones[above] < 0 || tone - tones[above] > 0.16) ? snow * 0.75 : 0;
       p.level[to] = (settled ? tone + (1.05 - tone) * settled : tone) * kept + air;
     }
@@ -364,7 +373,7 @@ export function drawStone(p, kind, near, far, tall, nextTall, metres, long, [sha
   const [[x, y, size], [nx, ny, ns]] = [near, far];
   const wide = nx - x;
   if (Math.abs(wide) < 0.01) return;
-  const [first, last] = [Math.max(0, Math.ceil(Math.min(x, nx))), Math.min(p.width - 1, Math.floor(Math.max(x, nx)))];
+  const [first, last] = [Math.max(p.left ?? 0, Math.ceil(Math.min(x, nx))), Math.min((p.right ?? p.width) - 1, Math.floor(Math.max(x, nx)))];
   const { level, width } = p;
   for (let column = first; column <= last; column += 1) {
     const share = clamp((column - x) / wide);

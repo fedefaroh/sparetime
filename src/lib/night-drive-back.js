@@ -27,7 +27,7 @@ export function turnRound(road) {
     ...(road.made ? { laid: along(road.laid), canal: along(road.canal), plots: road.plots?.map(({ from, to, ground }) => ({ from: length - to, to: length - from, ground })).reverse() } : {}),
     boards: flip(road.boards, (side) => -side), lamps: flip(road.lamps, (side) => (side ? 3 - side : 0)),
     lamplit: swap(road.lamplit), land: swap(road.land),
-    landmarks, ...(road.wide ? { wide: swap(road.wide), solid: road.solid.map((thing) => ({ ...thing, at: there(thing.at), out: -thing.out })) } : {}),
+    landmarks, wide: swap(road.wide), grassy: swap(road.grassy), give: swap(road.give), solid: road.solid.map((thing) => ({ ...thing, at: there(thing.at), out: -thing.out })),
     names: road.names.map(([, name], i) => [length - (road.names[i + 1]?.[0] ?? length), name]).reverse(),
     starts: [0, ...road.starts.slice(1).map(there).reverse()], view: there(road.view),
     puddles: road.puddles.map((pool) => ({ ...pool, at: there(pool.at), across: -pool.across })),

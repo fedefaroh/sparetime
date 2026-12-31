@@ -1,4 +1,4 @@
-import { fineArches, fineGlass, fineLens, fineRoof, fineRound, fineSide, fineWheel } from "./night-drive-close.js";
+import { fineArches, fineBack, fineGlass, fineLens, fineRoof, fineRound, fineSide, fineWheel } from "./night-drive-close.js";
 import { drawFittings, upAt } from "./night-drive-fittings.js";
 
 // The cars themselves, as solid shapes that can be turned any way and seen from anywhere.
@@ -311,7 +311,15 @@ export function drawBody(p, car, eye, pose) {
       // Two seats, and somebody in one of them. From the side, the car's own sides hide them.
       if (Math.abs(yaw - Math.atan2(carX, carZ)) < 0.45) for (const seat of [-0.27, 0.27]) {
         const [seatX, seatY] = seen(place([seat, belt + 0.17, glassAt + 0.5]));
-        p.rect(seatX - 0.12 * metre, seatY - 0.1 * metre, 0.24 * metre, 0.27 * metre, 0.035);
+        if (pose.words) {
+          // A headrest on its two posts, and the shoulders of the seat.
+          const put = (points, value) => p.shape(points.map(([right, down]) => [seatX + right * metre, seatY + down * metre]), value);
+          put([[-0.08, -0.12], [0.08, -0.12], [0.1, -0.09], [0.1, 0.01], [0.08, 0.03], [-0.08, 0.03], [-0.1, 0.01], [-0.1, -0.09]], 0.05);
+          put([[-0.08, -0.12], [0.08, -0.12], [0.1, -0.09], [-0.1, -0.09]], 0.13);
+          for (const post of [-0.05, 0.035]) put([[post, 0.03], [post + 0.015, 0.03], [post + 0.015, 0.07], [post, 0.07]], 0.16);
+          put([[-0.13, 0.07], [0.13, 0.07], [0.17, 0.12], [0.18, 0.22], [-0.18, 0.22], [-0.17, 0.12]], 0.04);
+          put([[-0.13, 0.07], [0.13, 0.07], [0.15, 0.09], [-0.15, 0.09]], 0.1);
+        } else p.rect(seatX - 0.12 * metre, seatY - 0.1 * metre, 0.24 * metre, 0.27 * metre, 0.035);
       }
       if (!pose.empty) {
         const [headX, headY] = seen(place([-0.27, belt + 0.22, glassAt + 0.32]));
@@ -330,6 +338,7 @@ export function drawBody(p, car, eye, pose) {
     panel(-half + 0.03, half - 0.03, end - 0.075, end - 0.06, paint * 0.45);
     panel(-half + 0.08, half - 0.08, low - 0.03, high + 0.02, paint * 0.5);
     panel(-half + 0.02, half - 0.02, sill + 0.14, sill + 0.17, paint * 0.3);
+    if (pose.words) fineBack({ panel, half, sill, end, low, high, paint });
     // A bumper in two halves of light, with an upright at each end of the plate.
     panel(-half - 0.03, half + 0.03, sill + 0.0, sill + 0.13, shine * 0.55);
     panel(-half - 0.03, half + 0.03, sill + 0.07, sill + 0.13, shine * 1.35);
@@ -340,14 +349,16 @@ export function drawBody(p, car, eye, pose) {
     }
     panel(-0.1, 0.1, end - 0.16, end - 0.11, 0.04);
     if (pose.reversing) panel(0.28, 0.36, low + 0.03, high - 0.04, 1.2);
-    const words = body.plate ?? "";
+    const words = body.plate || (metre > 40 ? pose.words : "") || "";
     const [plateX, plateY] = seen(place([0, sill + 0.27, rear]));
     // Your own words, once it's near enough to read them.
     if (words && metre > 26) {
       const size = Math.max(1, Math.round(metre / 62));
       const long = (words.length * 4 - 1) * size;
       const [left, high] = [Math.round(plateX - long / 2), Math.round(plateY - 2.5 * size)];
-      p.rect(left - 2 * size, high - 2 * size, long + 4 * size, 9 * size, 0.62 + light * 0.4);
+      const wide = Math.max(long + 4 * size, pose.words ? 0.5 * metre : 0);
+      if (pose.words) p.rect(plateX - wide / 2 - size, high - 3 * size, wide + 2 * size, 11 * size, 0.04);
+      p.rect(plateX - wide / 2, high - 2 * size, wide, 9 * size, 0.62 + light * 0.4);
       p.text(left, high, words, 0.02, size);
     } else {
       panel(-0.25, 0.25, sill + 0.2, sill + 0.34, 0.5 + light * 0.4);
