@@ -93,6 +93,10 @@ const left = {
     const punched = list(open(read("sparetime.music-box")).strips).filter((strip) => list(strip?.holes).length).length;
     return punched > 0 && `${some(punched, "strip")} punched.`;
   },
+  "sparetime-chat"(read) {
+    const { met, person } = open(read("sparetime.chat"));
+    return met === true && typeof person?.name === "string" && person.name.length < 17 && `${person.name}’s in.`;
+  },
   falcon(read) {
     const best = Number.parseInt(read("sparetime.falcon.high-score") ?? "", 10);
     return best > 0 && best < 1e6 && `Your best is ${best}.`;

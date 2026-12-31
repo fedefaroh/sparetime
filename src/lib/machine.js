@@ -53,6 +53,7 @@ export const PROGRAM_META = [
   { id: "signal-room", category: "play", layout: "room" },
   { id: "radio", category: "listen", layout: "room" },
   { id: "video", category: "listen", layout: "stage" },
+  { id: "sparetime-chat", category: "together", layout: "room", description: "Somebody easy to talk to, who you made." },
   { id: "bulletin", category: "together", layout: "room", description: "Leave a note, and see what others left." },
   { id: "more-programs", category: "system", layout: "room", description: "Find and install programs for Sparetime." },
   { id: "settings", category: "system", layout: "room", description: "Your name, appearance, sound, programs and saved work." },

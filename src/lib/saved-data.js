@@ -48,12 +48,13 @@ export const SAVED_DATA = {
   mothlight: { keys: ["sparetime.mothlight.records"] },
   "signal-room": { keys: ["sparetime.signalroom.log"] },
   exchange: { keys: [EXCHANGE_KEY, FLOOR_KEY, ACCOUNT_KEY], forget: () => { forgetExchange(); forgetFloor(); forgetAccount(); } },
+  "sparetime-chat": { keys: ["sparetime.chat"] },
   bulletin: { keys: ["sparetime.bulletin.guest", "sparetime.bulletin.draft", "sparetime.bulletin.welcome"] },
 };
 
 // Programs holding things a person made. They have their own ways to delete and clear, so
 // resetting the whole program is offered in Settings, not beside the work itself.
-const MADE = new Set(["notes", "calendar", "pixel-draw", "pattern-maker", "music-box", "windowsill", "bulletin"]);
+const MADE = new Set(["notes", "calendar", "pixel-draw", "pattern-maker", "music-box", "windowsill", "sparetime-chat", "bulletin"]);
 export const isMade = (id) => MADE.has(id);
 export const resetsInside = (id) => Object.hasOwn(SAVED_DATA, id) && !isMade(id);
 

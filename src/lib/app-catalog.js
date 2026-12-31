@@ -250,6 +250,19 @@ const ENTRIES = [
     ],
   },
   {
+    id: "sparetime-chat",
+    name: "Sparetime Chat",
+    icon: "/icons/sparetime-chat.svg",
+    category: "together",
+    blurb: "Somebody easy to talk to, who you made.",
+    note: "Free",
+    details: [
+      "Make somebody to talk to: a face, a jumper, a hat if you like, or a cat or an owl. Sit them on a porch, up a lighthouse, on a night train or in a kitchen, and choose how they talk.",
+      "They answer in a sentence or two and never more than three. They’re an AI and will always say so. They never write first.",
+      "What they know about you is in a book you can read, and you can cross out any of it. For now this is a sketch, with replies written by hand, and everything stays on this device.",
+    ],
+  },
+  {
     id: "bulletin",
     name: "Bulletin",
     icon: "/icons/bulletin.svg",

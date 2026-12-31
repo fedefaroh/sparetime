@@ -16,6 +16,8 @@ import { drawTool } from "../../src/lib/sill-things.js";
 import { LID } from "../../src/lib/music-box-tunes.js";
 import { Turning, createStage, sceneOf } from "../../src/lib/music-stage.js";
 import { drawCrank, drawDeck } from "../../src/lib/music-works.js";
+import { drawPerson } from "../../src/lib/chat-person.js";
+import { createPlace } from "../../src/lib/chat-places.js";
 import { drawCork } from "../../src/lib/bulletin-green.js";
 import { drawSheet } from "../../src/lib/bulletin-paper.js";
 import { PORTRAITS } from "../../src/lib/bulletin-portraits.js";
@@ -113,6 +115,12 @@ export const INSIDES = {
     p.rect(0, 0, W, H, SOFT); p.rect(1, 1, 120, 50, INK); createStage(118, 48).paint(out, at); out.forEach((value, i) => p.shade(2 + (i % 118), 2 + ((i / 118) | 0), (value & 255) / 247));
     const onto = (x, y, w, h, draw) => { const l = new Light(w, h); l.level.fill(-1); draw(l); l.level.forEach((v, i) => { if (v >= 0) p.shade(x + (i % w), y + ((i / w) | 0), v); }); };
     p.rect(0, 52, W, 1, INK); p.rect(0, 53, W, 1, PAPER); onto(2, 55, 87, 27, (l) => drawDeck(l, strip, at)); p.disc(106, 68, 14, INK); p.disc(106, 68, 13, MID); onto(92, 54, 28, 28, (l) => drawCrank(l, 28, 0.12));
+  },
+  "sparetime-chat"(p) {
+    // An owl up in the lighthouse, and what's been said beside it. The owl and the place are the app's own drawing.
+    const l = new Light(74, 82), spot = createPlace("lighthouse", 74, 82, "night"); spot.back(l, { t: 3, lamp: true }); drawPerson(l, 40, spot.table, 0.64, { who: "owl", hair: "short", hairShade: 2, face: "plain", wear: "cardigan", wearShade: 1, hat: "cap", hatShade: 3, glasses: "none" }, { t: 1, eyes: [0.6, 0] }); spot.front(l, { lamp: true });
+    p.rect(0, 0, W, H, SOFT); p.rect(0, 0, 76, H, INK); l.level.forEach((v, i) => p.shade(1 + (i % 74), 1 + ((i / 74) | 0), v)); p.rect(78, 2, 42, 64, INK); p.rect(80, 6, 38, 58, PAPER); p.rect(79, 3, 40, 3, PALE); for (let y = 9; y < 62; y += 5) for (const x of [81, 115]) p.rect(x, y, 2, 2, DIM);
+    lines(p, 86, 12, [22, 26, 14], INK); p.rect(86, 30, 1, 9, INK); lines(p, 89, 32, [20, 12], MID); lines(p, 86, 46, [26, 21, 24], INK); p.rect(78, 69, 42, 13, INK); lines(p, 82, 75, [15], PALE); p.rect(102, 70, 17, 11, PALE);
   },
   "night-post"(p) {
     // The desk under the lamp: a smudged letter, the others along its edge, and pigeonholes with the houses painted in them. All but the smudges are the app's own drawings.
