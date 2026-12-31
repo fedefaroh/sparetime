@@ -12,6 +12,7 @@ import { CLOCK_KEY, parseClock } from "./clock-core.js";
 import { CARDS_KEY, isUnderWay as isCardsUnderWay, parseCards } from "./cards-saved.js";
 import { GAMES_KEY, parseGames } from "./dice-games.js";
 import { HOUSES } from "./lamplight-houses.js";
+import { CHAT_KEY, parseChat } from "./chat-saved.js";
 import { MUSIC_BOX_KEY, parseBox } from "./music-box-saved.js";
 import { NIGHT_DRIVE_ATTEMPTS_KEY, parseAttempts } from "./night-drive-attempts.js";
 import { NIGHT_DRIVE_BENCH_KEY, parseGarage, onBench, parseBench } from "./night-drive-bench.js";
@@ -176,6 +177,11 @@ const LINES = {
     const growing = pots.filter((pot) => pot?.watered).length;
     if (growing) return some(growing, "plant", "plants");
     return pressed.length || given.length ? "Your book" : "";
+  },
+  "sparetime-chat"(read) {
+    const { met, person, talks } = parseChat(read(CHAT_KEY));
+    const had = talks.filter(({ lines }) => lines.length).length;
+    return met ? both(person.name, had > 0 && some(had, "talk", "talks")) : "";
   },
   "music-box"(read) {
     const { length } = parseBox(read(MUSIC_BOX_KEY)).strips;

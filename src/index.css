@@ -508,6 +508,79 @@
 [data-reduce-motion="true"] .st-paper-strip { animation: none !important; }
 [data-reduce-motion="true"] .st-rolled canvas { transition: none !important; }
 
+/* Sparetime Chat: them across the table, and what's said coming out on paper. */
+.st-chat-scene button { border-radius: 0; }
+.st-home-room .st-chat-scene button:focus-visible { outline: calc(var(--u) * 2px) solid #f7f7f7; outline-offset: calc(var(--u) * -3px); box-shadow: none; }
+.st-chat-says { display: flex; align-items: baseline; justify-content: space-between; gap: calc(var(--u) * 10px); overflow: hidden; white-space: nowrap; }
+.st-chat-says h2 { font-family: var(--font-display); font-size: calc(var(--u) * 28px); font-weight: 800; line-height: 1.3; }
+.st-chat-says p { font-size: calc(var(--u) * 15.5px); font-weight: 650; }
+.st-chat-paper { overflow-y: auto; overscroll-behavior: contain; color: #111; font-size: calc(var(--u) * 17.5px); font-weight: 520; line-height: 1.38; scrollbar-width: none; }
+.st-chat-paper { overflow-wrap: anywhere; }
+.st-chat-paper::-webkit-scrollbar { display: none; }
+.st-chat-paper > div { display: flex; min-height: 100%; flex-direction: column; gap: calc(var(--u) * 13px); padding: calc(var(--u) * 12px) calc(var(--u) * 27px) calc(var(--u) * 16px); image-rendering: pixelated; }
+.st-home-room .st-chat-paper:focus-visible { outline: calc(var(--u) * 3px) solid #111; outline-offset: calc(var(--u) * -5px); box-shadow: none; }
+.st-chat-paper h2 { font-family: var(--font-display); font-size: calc(var(--u) * 23px); font-weight: 800; line-height: 1.12; }
+.st-chat-note { border-bottom: calc(var(--u) * 1px) solid #11111166; padding-bottom: calc(var(--u) * 9px); font-size: 0.82em; }
+.st-chat-line { display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u) * 1px); overflow-wrap: anywhere; }
+.st-chat-line > b { font-family: var(--font-display); font-size: 0.8em; font-weight: 800; }
+.st-chat-line[data-who="me"] { border-left: calc(var(--u) * 3px) solid #111; padding-left: calc(var(--u) * 11px); }
+.st-chat-line[data-who="them"] p { font-size: 1.1em; font-weight: 600; text-wrap: pretty; }
+.st-chat-wait { font-weight: 600; }
+.st-chat-wait::after { content: "…"; animation: st-chat-wait 1.2s steps(2, jump-none) infinite; }
+@keyframes st-chat-wait { from { opacity: 1; } to { opacity: 0; } }
+[data-reduce-motion="true"] .st-chat-wait::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .st-chat-wait::after { animation: none; } }
+.st-chat-key { min-height: 44px; margin-top: calc(var(--u) * 6px); border: calc(var(--u) * 2px) solid #111; padding: 0 calc(var(--u) * 13px); font-family: var(--font-display); font-size: calc(var(--u) * 15.5px); font-weight: 750; }
+.st-chat-key:hover:not([aria-disabled]) { background: #111; color: #f4f4f4; }
+.st-chat-key[aria-disabled] { border-style: dashed; cursor: default; }
+.st-home-room .st-chat-paper button:focus-visible { outline: calc(var(--u) * 3px) solid #111; outline-offset: 2px; box-shadow: none; }
+.st-chat-slip { align-self: stretch; margin-top: calc(var(--u) * 7px); border-block: calc(var(--u) * 2px) dashed #111; padding: calc(var(--u) * 10px) 0 calc(var(--u) * 12px); }
+.st-chat-slip h3 { font-family: var(--font-display); font-size: 1.12em; font-weight: 800; }
+.st-chat-slip li { border-bottom: 1px solid #1111113d; padding: calc(var(--u) * 3px) 0; }
+.st-chat-facts { display: flex; flex-direction: column; }
+.st-chat-facts li { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: calc(var(--u) * 1px) solid #11111166; padding: calc(var(--u) * 5px) 0; }
+.st-chat-facts li > span { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.st-chat-facts li > div { display: flex; flex: none; gap: 6px; }
+.st-chat-facts .st-chat-key { flex: none; margin-top: 0; padding-inline: 10px; }
+.st-chat-all { display: flex; flex-wrap: wrap; gap: 0 8px; margin-top: auto; }
+.st-chat-all p { width: 100%; font-weight: 600; }
+.st-chat-do { display: flex; flex: 1; flex-direction: column; }
+.st-chat-do li { display: flex; flex: 1; border-top: calc(var(--u) * 1px) solid #11111166; }
+.st-chat-do button { display: flex; width: 100%; min-height: 56px; align-items: center; gap: calc(var(--u) * 16px); padding: calc(var(--u) * 4px) 0; text-align: left; }
+.st-chat-do canvas { flex: none; }
+.st-chat-do b { display: block; font-family: var(--font-display); font-size: 1.2em; font-weight: 800; }
+.st-chat-do button:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.st-chat-entry { display: flex; gap: calc(var(--u) * 2px); padding: 0; }
+.st-chat-entry input { min-width: 0; flex: 1; border: 0; border-radius: 0; background: transparent; padding: calc(var(--u) * 5px) calc(var(--u) * 13px) 0; color: #f4f4f4; font-size: max(16px, calc(var(--u) * 18px)); font-weight: 550; }
+.st-chat-entry input::placeholder { color: #c4c4c4; opacity: 1; }
+.st-home-room .st-chat-entry input:focus-visible { outline: 0; box-shadow: inset 0 calc(var(--u) * -3px) 0 #f4f4f4; }
+.st-own-room .st-chat-entry .st-button { min-height: 0; flex: none; border-width: 0 0 0 calc(var(--u) * 2px); font-size: calc(var(--u) * 16px); }
+.st-own-room .st-chat .st-bench-keys .st-button[data-ready] { background: #1b1b1b; color: #f7f7f7; }
+.st-own-room .st-chat[data-shape="wide"] .st-bench-keys[data-fill] .st-button { font-size: calc(var(--u) * 16px); }
+.st-chat-hint { display: flex; align-items: center; overflow: hidden; font-size: calc(var(--u) * 16px); font-weight: 600; line-height: 1.22; text-wrap: pretty; }
+.st-chat-names { display: flex; flex-direction: column; gap: calc(var(--u) * 14px); padding-top: calc(var(--u) * 10px); }
+.st-chat-names label { display: flex; flex-direction: column; gap: 3px; font-size: calc(var(--u) * 15.5px); font-weight: 650; }
+.st-chat-names input { height: max(44px, calc(var(--u) * 44px)); border: 0; border-bottom: calc(var(--u) * 2px) solid #111; border-radius: 0; background: transparent; padding: 0 2px; color: #111; font-family: var(--font-display); font-size: calc(var(--u) * 24px); font-weight: 800; }
+.st-chat-names input::placeholder { color: #111111b0; opacity: 1; }
+.st-chat-names p { margin-top: calc(var(--u) * 6px); font-size: calc(var(--u) * 19px); font-weight: 600; line-height: 1.3; }
+.st-chat-names p b { display: block; font-family: var(--font-display); font-size: calc(var(--u) * 15.5px); font-weight: 800; }
+.st-chat:not([data-shape="wide"]) .st-chat-names { flex-flow: row wrap; align-content: flex-start; gap: 8px 14px; font-size: 14px; }
+.st-chat:not([data-shape="wide"]) .st-chat-names label { flex: 1 1 40%; min-width: 0; font-size: 14px; }
+.st-chat:not([data-shape="wide"]) .st-chat-names input { width: 100%; font-size: 20px; }
+.st-chat:not([data-shape="wide"]) .st-chat-names p { width: 100%; font-size: 17px; }
+.st-home-room .st-chat-names input:focus-visible { outline: 0; box-shadow: 0 calc(var(--u) * 2px) 0 #111; }
+.st-chat-choice { touch-action: auto; }
+.st-chat:not([data-shape="wide"]) .st-rolled b { padding: 1px 2px 2px; font-size: 13px; font-stretch: 80%; line-height: 1.06; }
+.st-chat:not([data-shape="wide"]) .st-chat-paper { font-size: 16px; line-height: 1.33; }
+.st-chat:not([data-shape="wide"]) .st-chat-paper > div { gap: 10px; padding: 8px 23px 12px; }
+.st-chat:not([data-shape="wide"]) .st-chat-hint { font-size: 14.5px; line-height: 1.15; }
+.st-chat[data-shape="low"] .st-chat-hint, .st-chat[data-short] .st-chat-hint { font-size: 13.5px; line-height: 1; white-space: nowrap; }
+.st-own-room .st-chat:not([data-shape="wide"]) .st-bench-keys[data-fill][data-kinds] .st-button { padding-inline: 1px; font-size: 13px; font-stretch: 78%; }
+.st-own-room .st-chat[data-shape="low"] .st-bench-keys[data-fill] .st-button { font-size: 13px; font-stretch: 80%; }
+.st-chat[data-shape="low"] .st-rolled b { font-size: 11.5px; font-stretch: 75%; }
+@media (max-width: 340px) { .st-chat .st-chat-names p { display: none; } }
+@media (max-width: 380px) { .st-chat .st-rolled b { font-size: 11.5px !important; font-stretch: 75% !important; } .st-own-room .st-chat .st-bench-keys[data-fill] .st-button { font-size: 13px; font-stretch: 85%; } }
+
 /* Handwriting, and what the rain did to it. */
 .st-hand-ink { font-family: "Bradley Hand", "Segoe Print", "Chalkboard SE", cursive; font-weight: 700; }
 .st-hand-ink.is-typed { font-family: "Courier New", Courier, monospace; font-weight: 700; }

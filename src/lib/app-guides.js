@@ -66,6 +66,10 @@ export const APP_GUIDES = {
     steps: ["Choose something from the board to see its chart. Press its eye to keep it on your watch list.", "Press Buy or Sell. The first time, you open an account with play money.", "Follow your trades on the candles, and in your account."],
     goesWith: { notes: "Write down who turned out to be right.", radio: "Company while you wait for a price." },
   },
+  "sparetime-chat": {
+    steps: ["Make somebody: their face, clothes, manner and where they sit. Press what you’ve chosen again for another shade.", "Say something, and they answer in a sentence or two. Do something has games to play together.", "Their book shows everything they know about you. Cross out whatever you like."],
+    goesWith: { notes: "Keep what they write down for you.", radio: "Something on low while you talk." },
+  },
   bulletin: {
     steps: ["Read down from the newest pin to the line where you left off.", "Press New pin to write one, on the paper you like.", "Press You, then Change your page, to do up a wall of your own."],
     goesWith: { radio: "Share the station you’re listening to.", "pixel-draw": "Draw your own picture for your page." },

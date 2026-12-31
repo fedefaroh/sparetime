@@ -12,6 +12,7 @@ const ExchangeProgram = lazyProgram(() => import("@/components/sparetime/program
 const CalendarProgram = lazyProgram(() => import("@/components/sparetime/programs/CalendarProgram"));
 const CardsProgram = lazyProgram(() => import("@/components/sparetime/programs/CardsProgram"));
 const ChessProgram = lazyProgram(() => import("@/components/sparetime/programs/ChessProgram"));
+const ChatProgram = lazyProgram(() => import("@/components/sparetime/programs/ChatProgram"));
 const ClockProgram = lazyProgram(() => import("@/components/sparetime/programs/ClockProgram"));
 const InternetProgram = lazyProgram(() => import("@/components/sparetime/programs/InternetProgram"));
 const LamplightProgram = lazyProgram(() => import("@/components/sparetime/programs/LamplightProgram"));
@@ -68,6 +69,7 @@ export const PROGRAM_COMPONENTS = {
   roundhouse: RoundhouseProgram,
   settings: SettingsProgram,
   "signal-room": SignalRoomProgram,
+  "sparetime-chat": ChatProgram,
   "tic-tac-toe": TicTacToeProgram,
   video: VideoProgram,
   "window-test": WindowTestProgram,

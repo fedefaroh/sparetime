@@ -1,5 +1,7 @@
 // Every app's App Store cover: a scene somewhere in the valley outside Sparetime's
 // window, 160 by 120. The Alder Street mast is somewhere in each one.
+import { drawPerson } from "../../src/lib/chat-person.js";
+import { createPlace } from "../../src/lib/chat-places.js";
 import { Light } from "../../src/lib/night-drive-light.js";
 import { athlete, lookOf } from "../../src/lib/sports-ground-athletes.js";
 import { KITS } from "../../src/lib/sports-ground-people.js";
@@ -577,6 +579,11 @@ export const COVERS = {
     p.rect(71, 99, 17, 12, 13); p.rect(73, 101, 13, 10, 247); p.rect(79, 101, 1, 10, 13); p.rect(68, 97, 23, 3, 122); p.disc(76, 106, 0, 13);
     // a bicycle by the door
     for (const x of [98, 110]) ring(p, x, 109, 4, 204); p.line(98, 109, 102, 103, 204); p.line(102, 103, 108, 103, 204); p.line(108, 103, 110, 109, 204); p.line(98, 109, 104, 109, 204); p.line(104, 109, 108, 103, 204); p.rect(100, 101, 4, 1, 247); p.line(108, 103, 108, 100, 204); p.rect(108, 100, 3, 1, 204);
+  },
+  "sparetime-chat"(p) {
+    // somebody on the porch at night with a mug, and the lantern on. It's the app's own drawing.
+    const l = new Light(W, H), spot = createPlace("porch", W, H, "night"); spot.back(l, { t: 7, lamp: true }); drawPerson(l, 74, spot.table, 0.98, { who: "medium", hair: "bob", hairShade: 1, face: "freckles", wear: "stripes", wearShade: 1, hat: "none", hatShade: 1, glasses: "round" }, { t: 1, eyes: [0.5, -0.1] }); spot.front(l, { lamp: true });
+    l.level.forEach((v, i) => p.shade(i % W, (i / W) | 0, v));
   },
   bulletin(p) {
     // the board on the hill, first thing

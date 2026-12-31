@@ -55,6 +55,8 @@ export const PROGRAM_AVAILABILITY = Object.freeze({
   "signal-room": Object.freeze({ ...FREE_RELEASE, opensUninstalled: true }),
   // Being built: only the previews have it, and online only the owner’s account does (bulletin.server.js).
   bulletin: Object.freeze({ state: PRIVATE, installable: true }),
+  // A sketch: its replies are written by hand (chat-voice.js), and no AI is connected.
+  "sparetime-chat": Object.freeze({ state: PRIVATE, installable: true }),
   // Put away until it has real recordings: its six clips are placeholders. Make it public to bring
   // it back, and call its group "Listen and watch" again (machine.js).
   video: Object.freeze({ state: HIDDEN, installable: false }),

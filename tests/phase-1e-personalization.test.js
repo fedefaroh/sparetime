@@ -28,7 +28,7 @@ const APPROVED = [
   "notes", "calendar", "clock", "calculator", "internet", "exchange",
   "pixel-draw", "pattern-maker", "music-box",
     "tic-tac-toe", "mothlight", "falcon", "hangman", "dice", "cards", "lamplight", "night-post", "windowsill", "night-drive", "high-street", "blackout", "plot", "sports-ground", "chess", "roundhouse", "signal-room",
-    "radio", "video", "bulletin", "more-programs", "settings",
+    "radio", "video", "sparetime-chat", "bulletin", "more-programs", "settings",
 ];
 
 // Runs the boot script against a fake browser and returns what it set on <html>.
@@ -118,7 +118,7 @@ test("1E appearance: game artwork and drawings never follow the appearance", () 
 test("1E order: default order is the approved Phase 1D order", () => {
   assert.equal(PROGRAM_ORDER_KEY, "sparetime.program-order");
   assert.deepEqual(DEFAULT_ORDER, APPROVED);
-  assert.deepEqual(ids(orderPrograms(libraryPrograms({ owned: ALL_PAID, testAccess: true, installed: new Set([...ALL_PAID, "falcon", "hangman", "dice", "cards", "lamplight", "night-post", "music-box", "windowsill", "night-drive", "high-street", "blackout", "plot", "sports-ground", "chess", "roundhouse", "exchange", "bulletin"]) }), null)), APPROVED.filter((id) => id !== "bulletin" && id !== "sports-ground" && id !== "high-street" && id !== "blackout" && id !== "plot" && id !== "video")); // private, and put away
+  assert.deepEqual(ids(orderPrograms(libraryPrograms({ owned: ALL_PAID, testAccess: true, installed: new Set([...ALL_PAID, "falcon", "hangman", "dice", "cards", "lamplight", "night-post", "music-box", "windowsill", "night-drive", "high-street", "blackout", "plot", "sports-ground", "chess", "roundhouse", "exchange", "sparetime-chat", "bulletin"]) }), null)), APPROVED.filter((id) => id !== "sparetime-chat" && id !== "bulletin" && id !== "sports-ground" && id !== "high-street" && id !== "blackout" && id !== "plot" && id !== "video")); // private, and put away
 });
 
 test("1E order: stored values are validated (duplicates, unknown, malformed)", () => {
