@@ -62,7 +62,7 @@ export default function CursorTrail() {
 
   if (!trail || reduceMotion) return null;
   return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[100] overflow-hidden">
+    <div aria-hidden="true" className="st-cursor-trail pointer-events-none fixed inset-0 z-[100] overflow-hidden">
       {GHOSTS.map((i) => (
         <img
           key={i}

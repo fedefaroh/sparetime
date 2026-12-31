@@ -281,7 +281,7 @@ export function step(w, doing, dt) {
   w.late = w.ground ? 0.1 : max(0, (w.late ?? 0) - dt); w.eye *= exp(-dt * 14);
   const moved = hypot(w.vx, w.vz) * dt, foot = floor(w.stride); if (w.ground) w.stride += moved / (1.55 + w.run * 0.5); if (floor(w.stride) !== foot) w.events.push({ type: "step", c: get(w, floor(w.x), floor(w.y - 0.05), floor(w.z)), wet: wade });
   // Hands.
-  const cp = cos(w.pitch), aim = doing.aim ?? [-s * cp, sin(w.pitch), -c * cp]; w.look = reach(w, eyes(w), aim); w.y = min(w.y, SKY); w.rest = max(0, w.rest - dt); w.swing = max(0, w.swing - dt * 4.5);
+  const cp = cos(w.pitch), aim = [-s * cp, sin(w.pitch), -c * cp]; w.look = reach(w, eyes(w), aim); w.y = min(w.y, SKY); w.rest = max(0, w.rest - dt); w.swing = max(0, w.swing - dt * 4.5);
   const { look } = w, i = look && mine(look.x, look.y, look.z) ? at(look.x, look.y, look.z) : -1;
   w.facing = w.beasts.length ? aimedAt(w, eyes(w), aim, min(3.4, look ? look.t : 9)) : null; w.hitIn = max(0, (w.hitIn ?? 0) - dt);
   if (w.facing && doing.dig) { w.dig = 0; w.digAt = -1; if (w.hitIn <= 0) { const id = has(w, inHand(w) ?? "") ? inHand(w) : null, hard2 = w.vy < -1 && !w.ground ? 1.5 : 1; w.swing = 1; w.hitIn = ITEMS[id]?.tool === "axe" ? 0.75 : 0.5; strike(w, w.facing.b, w.mode === "create" ? 99 : Math.ceil(hurtWith(id) * hard2), [w.x, w.y, w.z]); if (ITEMS[id]?.tool) tire(w, id); w.food -= 0.02; } }
