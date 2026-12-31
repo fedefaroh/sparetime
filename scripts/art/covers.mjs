@@ -582,7 +582,7 @@ export const COVERS = {
   },
   "sparetime-chat"(p) {
     // somebody on the porch at night with a mug, and the lantern on. It's the app's own drawing.
-    const l = new Light(W, H), spot = createPlace("porch", W, H, "night"); spot.back(l, { t: 7, lamp: true }); drawPerson(l, 74, spot.table, 0.98, { who: "medium", hair: "bob", hairShade: 1, face: "freckles", wear: "stripes", wearShade: 1, hat: "none", hatShade: 1, glasses: "round" }, { t: 1, eyes: [0.5, -0.1] }); spot.front(l, { lamp: true });
+    const l = new Light(W, H), spot = createPlace("porch", W, H, "night"); spot.back(l, { t: 7, lamp: true, bare: true }); drawPerson(l, 74, spot.table, 0.98, { who: "medium", hair: "bob", hairShade: 1, face: "freckles", wear: "stripes", wearShade: 1, hat: "none", hatShade: 1, glasses: "round" }, { t: 1, eyes: [0.5, -0.1] }); spot.front(l, { lamp: true });
     l.level.forEach((v, i) => p.shade(i % W, (i / W) | 0, v));
   },
   bulletin(p) {

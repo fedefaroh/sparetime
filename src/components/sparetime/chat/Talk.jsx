@@ -7,16 +7,17 @@ import { MOST } from "@/lib/chat-saved";
 export default function Talk({ plan, place, part, chat, printing, thinking, placeName, names, onSay, onTyping, onOpen, onKeep }) {
   const [text, setText] = useState(""), inputRef = useRef(null), { person } = chat, lines = chat.talks[0]?.lines ?? [], last = lines.length - 1;
   useEffect(() => () => onTyping(false), [onTyping]);
+  const tell = (words) => { if (onSay(words)) { setText(""); onTyping(false); } };
   const send = (event) => {
     event.preventDefault();
     if (!text.trim()) { inputRef.current.focus(); return; }
-    if (onSay(text)) { setText(""); onTyping(false); }
+    tell(text);
   };
   return (
     <>
       {plan.says ? <div className="st-chat-says" style={place(plan.says)}><h2><Cut room={plan.says.w * plan.scale * 0.55}>{person.name}</Cut></h2><p>{placeName}</p></div> : null}
       <Paper plan={plan} place={place} box={plan.roll} part={part} foot={`${last} ${printing} ${thinking}`} label={`Your talk with ${person.name}`}>
-        <p className="st-chat-note">A sketch: these replies were written by hand. The real {person.name} comes later.</p>
+        <p className="st-chat-note">A sketch: {person.name} works these out without a real AI, and says when they don’t know. The real one comes later.</p>
         {lines.map((one, i) => {
           const out = i === last && printing !== null ? printing : null;
           return (
@@ -30,6 +31,7 @@ export default function Talk({ plan, place, part, chat, printing, thinking, plac
             </div>
           );
         })}
+        {!thinking && printing === null && lines[last]?.chips ? <div className="st-chat-chips" role="group" aria-label="Things you could say">{lines[last].chips.map((words) => <button key={words} type="button" onClick={() => tell(words)} className="st-hand st-chat-key">{words}</button>)}</div> : null}
         {thinking ? <p className="st-chat-wait">{`${person.name} is thinking`}</p> : null}
         <p className="sr-only" role="status">{lines[last]?.who === "them" && !thinking ? lines[last].text : ""}</p>
       </Paper>

@@ -67,7 +67,7 @@ export const APP_GUIDES = {
     goesWith: { notes: "Write down who turned out to be right.", radio: "Company while you wait for a price." },
   },
   "sparetime-chat": {
-    steps: ["Make somebody: their face, clothes, manner and where they sit. Press what you’ve chosen again for another shade.", "Say something, and they answer in a sentence or two. Do something has games to play together.", "Their book shows everything they know about you. Cross out whatever you like."],
+    steps: ["Press Change them. Start from one of the People, then change anything you like: turn the pages with the arrows, and press Shade for a lighter or darker one.", "Say something, or press Do something for games and things to talk about. Press them, the sky and the things around them too.", "Their book shows everything they know about you. Cross out whatever you like."],
     goesWith: { notes: "Keep what they write down for you.", radio: "Something on low while you talk." },
   },
   bulletin: {
