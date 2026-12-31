@@ -108,9 +108,9 @@ const ENTRIES = [
     blurb: "Punch holes in a paper strip, turn the crank, hear your tune.",
     note: "Free",
     details: [
-      "A comb with fifteen teeth, and a strip of paper that runs under it. Punch a hole and that tooth sounds when the hole goes by. You don’t need to know any music: every note belongs with the others.",
-      "Turn the crank by hand, as fast or as slow as you like, or let it play by itself. Copy a bar and use it again, add more paper, or join the ends so the tune goes round.",
-      "Seven strips come in the lid, old tunes and two new ones. Yours are kept on this device, up to thirty of them.",
+      "A strip of paper runs under a comb with fifteen teeth, and a little theatre in the lid moves with the tune. Punch a hole and its tooth sounds when the hole goes by. You don’t need to know any music: every note belongs with the others.",
+      "Turn the crank by hand, as fast or as slow as you like, let it play by itself, or play the stars over the stage. Copy a bar and use it again, add more paper, or join the ends so the tune goes round.",
+      "Seven strips come in the lid, old tunes and two new ones, each with a scene of its own. Yours are kept on this device, up to thirty of them.",
     ],
   },
   {

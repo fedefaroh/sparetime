@@ -27,7 +27,7 @@ export const APP_GUIDES = {
     goesWith: { lamplight: "Light the same houses you deliver to.", radio: "Something low, for a night shift." },
   },
   "music-box": {
-    steps: ["Start a clean strip and press the paper to punch holes. High notes are at the top.", "Turn the crank, or press Play. Each hole sounds as it reaches the comb.", "Press a bar’s number to copy it, so a good bit can come round again."],
+    steps: ["Press a strip to put it in the box, or carry it up to the stage. Turn the crank, press Play, or pull the paper to the left, and the scene moves with the notes.", "Press the stars to play them, or run along them. Press what’s in the middle of the stage to give it a push.", "For a tune of your own, press Your strips, then a new one, and press the paper to punch holes. High notes are at the top. Press a bar’s number to copy it, so a good bit can come round again."],
     goesWith: { "pixel-draw": "Make the picture that goes with the tune.", "pattern-maker": "Another thing that’s better repeated." },
   },
   windowsill: {
