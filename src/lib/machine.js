@@ -46,7 +46,7 @@ export const PROGRAM_META = [
   { id: "night-drive", category: "play", layout: "stage", description: "Six roads, six cars, and whatever the sky is doing." },
   { id: "high-street", category: "play", layout: "room", description: "A town with twenty-seven shops to let, and one day to have the best of them." },
   { id: "blackout", category: "play", layout: "stage", description: "The valley’s power is off. Go and put it back on." },
-  { id: "plot", category: "play", layout: "stage", description: "A walled field of your own, to dig, plant and build in." },
+  { id: "plot", category: "play", layout: "stage", description: "A world made of blocks, to build in, live off, or do anything with." },
   { id: "sports-ground", category: "play", layout: "stage", description: "Six sports, penalties, and a week that ends with a mug, under the floodlights." },
   { id: "chess", category: "play", layout: "room", description: "Play the computer or a friend." },
   { id: "roundhouse", category: "play", layout: "stage", description: "Six fighters, best of three rounds." },

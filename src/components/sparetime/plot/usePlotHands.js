@@ -1,25 +1,28 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MATS, matOf } from "@/lib/plot-land";
-import { clamp, hold } from "@/lib/plot-rules";
+import { clamp, has, hold } from "@/lib/plot-rules";
 
-const PRESSES = { Space: ["jump", true], KeyQ: ["shape", 1], KeyR: ["turn", true], KeyC: ["careful", true], KeyZ: ["undo", true], KeyF: ["use", true], BracketRight: ["by", 1], BracketLeft: ["by", -1], Slash: ["laid", true], KeyV: ["laid", true] };
-export const ONE_PRESS = ["jump", "shape", "turn", "careful", "undo", "use", "by", "slot", "laid", "pick"];
+const PRESSES = { Space: ["jump", true], KeyQ: ["shape", 1], KeyR: ["turn", true], KeyC: ["careful", true], KeyZ: ["undo", true], KeyF: ["use", true], KeyG: ["let", true], KeyX: ["fit", true], BracketRight: ["by", 1], BracketLeft: ["by", -1], Slash: ["laid", true], KeyV: ["laid", true] };
+export const ONE_PRESS = ["jump", "shape", "turn", "careful", "undo", "use", "by", "slot", "laid", "pick", "let", "fit"];
+/** The letters on the rail, and what each one opens. */
+export const TABS = { KeyE: "pockets", KeyT: "goals", KeyH: "guide", KeyM: "map", KeyP: "settings" };
 const REACH = 46; // how far a thumb goes before the stick comes along with it
 const fresh = () => ({ keys: new Set(), press: {}, dig: false, lay: false, asLay: false, dx: 0, dy: 0, px: 0, py: 0, inside: false, free: true, turning: [0, 0], by: "mouse", wheelAt: 0, stick: null });
 
 /**
  * The hands in Plot: mouse and keys, keys alone, or two thumbs. `read(w, dt, toward)` gives what they're doing now, in the shape the
  * rules take, and `after(left)` puts back single presses that no step has had yet. When the browser won't give up the mouse, the pointer
- * itself is what aims, and the picture turns at its edges. `onStop` is for P, Escape and losing the mouse; `onPockets` for E.
+ * itself is what aims, and the picture turns at its edges. `onOpen(what)` is for the letters on
+ * the rail (`TABS`), and for Escape and losing the mouse, which open Settings.
  */
-export function usePlotHands({ playing, fieldRef, speed, onStop, onPockets, onDid }) {
+export function usePlotHands({ playing, fieldRef, speed, onOpen, onDid }) {
   const hand = useRef(null);
   hand.current ??= fresh();
   const knob = useRef(null);
   const latest = useRef({});
   const [touching, setTouching] = useState(() => window.matchMedia("(pointer: coarse)").matches);
   useEffect(() => {
-    latest.current = { speed, onStop, onPockets, onDid, touching };
+    latest.current = { speed, onOpen, onDid, touching };
   });
 
   const letGo = useCallback(() => {
@@ -41,7 +44,7 @@ export function usePlotHands({ playing, fieldRef, speed, onStop, onPockets, onDi
     }
   }, [fieldRef]);
   const press = useCallback((code, back = false) => {
-    if (code === "KeyE") return latest.current.onPockets();
+    if (TABS[code]) return latest.current.onOpen(TABS[code]);
     const h = hand.current;
     h.keys.add(code);
     const one = PRESSES[code];
@@ -82,10 +85,10 @@ export function usePlotHands({ playing, fieldRef, speed, onStop, onPockets, onDi
     };
     const onKeyDown = (event) => {
       if (event.metaKey || event.altKey || event.ctrlKey) return;
-      if (event.code === "Escape" || event.code === "KeyP") {
+      if (event.code === "Escape") {
         event.preventDefault(); // Escape stops for a moment, instead of closing the window
         event.stopPropagation();
-        if (!event.repeat) latest.current.onStop();
+        if (!event.repeat) latest.current.onOpen("settings");
         return;
       }
       // Tab still leaves the picture, and the buttons round it still work.
@@ -122,7 +125,7 @@ export function usePlotHands({ playing, fieldRef, speed, onStop, onPockets, onDi
     const onMenu = (event) => event.preventDefault();
     const onLock = () => {
       if (document.pointerLockElement === field) hand.current.free = false;
-      else if (!hand.current.free) latest.current.onStop();
+      else if (!hand.current.free) latest.current.onOpen("settings");
     };
     for (const [name, does] of Object.entries(on)) window.addEventListener(name, does);
     window.addEventListener("keydown", onKeyDown, true);
@@ -166,13 +169,13 @@ export function usePlotHands({ playing, fieldRef, speed, onStop, onPockets, onDi
     const thumb = h.stick?.push;
     const doing = {
       mx: thumb ? thumb.x : down("KeyD") - down("KeyA"), my: thumb ? -thumb.z : down("KeyW") - down("KeyS"), dyaw, dpitch,
-      run: down("ShiftLeft") || down("ShiftRight") || Boolean(thumb?.far), up: down("Space"), dig: h.dig || down("Enter"), lay: h.lay || down("Slash") || down("KeyV"),
+      run: down("ShiftLeft") || down("ShiftRight") || Boolean(thumb?.far), up: down("Space"), down: down("KeyC"), dig: h.dig || down("Enter"), lay: h.lay || down("Slash") || down("KeyV"),
       aim: aims ? toward(h.px, h.py) : undefined, ...h.press,
     };
     if (doing.laid) doing.lay = true;
     if (doing.pick && w.look) { // what you're looking at, if you've got some
       const { id } = MATS[matOf(w.look.c)];
-      if (w.have[id] > 0) hold(w, id);
+      if (has(w, id)) hold(w, id);
     }
     h.press = {};
     return doing;

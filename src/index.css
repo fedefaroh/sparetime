@@ -2818,97 +2818,185 @@ input.st-night-name { filter: url("#st-cut"); }
 [data-reduce-motion="true"] .st-blackout-name { transition: none; }
 [data-reduce-motion="true"] .st-blackout-task { animation: none; }
 /* Plot: the picture, what's written on it, and everything you can press round it. */
-.st-plot { container-type: inline-size; width: 100%; max-width: 76rem; margin-inline: auto; }
-.st-plot-game { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.st-plot-line { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.625rem; }
-.st-plot-stage { position: relative; width: 100%; max-width: max(18rem, calc((100dvh - 14rem) * 16 / 9)); margin-inline: auto; }
-.st-plot-field { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border-radius: var(--st-radius-lg); background: #0d0d0d; color: #f7f7f7; outline: none; touch-action: none; }
-.st-plot-field:focus-visible { box-shadow: 0 0 0 2px var(--st-surface), 0 0 0 4px var(--st-ink); }
+/* Plot takes the whole screen. The words over the picture keep to its edges, and everything pressed is cut into the wood round it (plot-wood.js). */
+.st-plot-room { position: absolute; inset: 0; display: flex; flex-direction: column; background: #0d0d0d; color: #f7f7f7; }
+.st-plot-stage { position: relative; display: flex; min-height: 0; flex: 1; flex-direction: column; }
+.st-plot-field { position: relative; flex: 1; min-height: 0; overflow: hidden; outline: none; touch-action: none; }
+.st-plot-field:focus-visible { outline: none; }
 .st-plot-picture { position: absolute; inset: 0; }
+.st-plot-room > .st-plot-picture { inset: 0 0 112px; }
+.st-plot-room:has(> .st-plot-gate-tall) > .st-plot-picture { inset: 0 0 270px; }
 .st-plot-picture canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
-.st-plot-hud { position: absolute; inset: 0; pointer-events: none; font-size: 16px; font-weight: 600; line-height: 1.3; }
-.st-plot-hud p { position: absolute; text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000; }
-.st-plot-lesson { top: 1rem; left: 1.25rem; right: 9.5rem; }
-.st-plot-clock { top: 1rem; right: 1.25rem; font-variant-numeric: tabular-nums; }
-.st-plot-near { top: 58%; left: 10%; width: 80%; text-align: center; }
-.st-plot-hand { bottom: 5.25rem; left: 0; width: 100%; font-size: 15px; text-align: center; }
+.st-plot-hud { position: absolute; inset: 0; pointer-events: none; font-size: 17px; font-weight: 600; line-height: 1.3; }
+.st-plot-hud p, .st-plot-wait { text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000; }
 .st-plot-cross { position: absolute; top: 50%; left: 50%; width: 14px; height: 14px; margin: -7px; mix-blend-mode: difference; }
 .st-plot-cross::before, .st-plot-cross::after { content: ""; position: absolute; inset: 0; margin: auto; background: #fff; }
 .st-plot-cross::before { width: 2px; }
 .st-plot-cross::after { height: 2px; }
+.st-plot-foot { position: absolute; bottom: 0; left: 50%; display: grid; width: min(568px, 100%); justify-items: stretch; translate: -50% 0; }
+.st-plot-foot > p { min-height: 1.3em; margin-bottom: 4px; padding-inline: 8px; text-align: center; }
+.st-plot-gauges { display: flex; justify-content: space-between; gap: 12px; margin: 2px 4px 6px; }
+.st-plot-gauges > div { display: grid; align-content: end; gap: 3px; }
+.st-plot-gauges canvas { width: 184px; height: 18px; image-rendering: pixelated; }
+.st-plot-gauges canvas[data-low] { animation: st-plot-low 0.9s steps(2, jump-none) infinite; }
+@keyframes st-plot-low { to { opacity: 0.45; } }
+[data-reduce-motion="true"] .st-plot-gauges canvas[data-low] { animation: none; }
 .st-plot-wait { position: absolute; inset: 0; display: grid; place-content: center; font-size: 17px; }
-.st-plot-row { display: flex; justify-content: center; gap: 0.25rem; }
-.st-plot-hud .st-plot-row { position: absolute; bottom: 0.875rem; left: 50%; translate: -50% 0; pointer-events: auto; }
-.st-plot-row button { position: relative; width: 3.375rem; height: 3.625rem; border: 1px solid #4a4a4a; border-radius: var(--st-radius); background: #161616; color: #f7f7f7; }
-.st-plot-row button[aria-pressed="true"] { border-color: #fff; background: #383838; box-shadow: inset 0 0 0 1px #fff; }
-.st-plot-row canvas, .st-plot-things canvas { display: block; width: 2.125rem; height: 2.125rem; margin: 0 auto; image-rendering: pixelated; }
-.st-plot-row i { position: absolute; top: 2px; left: 5px; font-size: 11px; font-style: normal; line-height: 1.1; color: #cfcfcf; }
-.st-plot-row b { position: absolute; right: 4px; bottom: 1px; font-size: 13px; font-variant-numeric: tabular-nums; line-height: 1.2; }
-.st-plot-panel { margin-top: 0.5rem; }
-.st-plot-panel > div { padding: 1.125rem; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); background: var(--st-surface); line-height: 1.4; }
-.st-plot-things { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: 0.375rem; margin-top: 0.375rem; }
-.st-plot-things button { padding: 0.375rem 0.25rem; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius); font-size: 13px; line-height: 1.25; text-align: center; }
-.st-plot-things button:hover, .st-plot-makes button:not([aria-disabled="true"]):hover { background: var(--st-hover); }
-.st-plot-things button[aria-pressed="true"] { border-color: var(--st-ink); background: var(--st-selected); }
-.st-plot-things canvas { margin-bottom: 0.125rem; border-radius: 4px; background: #161616; }
-.st-plot-makes { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.75rem, 1fr)); gap: 0.375rem; margin-top: 0.375rem; }
-.st-plot-makes button { padding: 0.4375rem 0.625rem; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius); text-align: left; }
-.st-plot-makes b, .st-plot-makes span { display: block; font-size: 15px; font-weight: 600; line-height: 1.3; }
-.st-plot-makes span { font-size: 13px; font-weight: 400; color: var(--st-ink-soft); }
-.st-plot-makes button[aria-disabled="true"] { border-color: var(--st-line); cursor: default; }
-.st-plot-makes button[aria-disabled="true"] b { font-weight: 400; color: var(--st-ink-soft); }
-.st-plot-keys { display: grid; gap: 1.5rem 3rem; margin-top: 1.75rem; font-size: 15px; line-height: 1.4; }
-.st-plot-keys dl > div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 0.75rem; padding-block: 0.4375rem; border-top: 1px solid var(--st-line); }
-.st-plot-keys dt { font-weight: 600; }
-.st-plot-keys li { padding-block: 0.4375rem; border-top: 1px solid var(--st-line); }
-.st-plot-stick { position: relative; flex: 1; max-width: 15rem; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); background: var(--st-surface); touch-action: none; }
-.st-plot-stick i { position: absolute; top: 50%; left: 50%; width: 3.5rem; height: 3.5rem; margin: -1.75rem; border-radius: 50%; background: var(--st-ink); pointer-events: none; }
-.st-plot-pads { display: grid; flex: 1.15; max-width: 17rem; grid-template-columns: 1fr 1fr; gap: 0.375rem; }
-.st-plot-pads button { min-height: 2.875rem; padding-inline: 0.25rem; touch-action: none; }
-.st-plot-pads button:nth-child(-n + 2) { min-height: 4rem; }
-.st-plot-touch:not(.st-plot-stopped) { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.75rem; }
-.st-plot-touch > .st-plot-line, .st-plot-touch > .st-plot-stage, .st-plot-touch > .st-plot-row { width: 100%; }
-.st-plot-touch .st-plot-stage { margin-bottom: 0.5rem; }
-.st-plot-touch > .st-plot-row { gap: 3px; margin-bottom: 0.5rem; }
-.st-plot-touch > .st-plot-row button { flex: 1; min-width: 0; max-width: 3.375rem; height: 2.875rem; }
-.st-plot-touch > .st-plot-row canvas { width: 1.75rem; height: 1.75rem; }
-.st-plot-touch > .st-plot-row i { display: none; }
-.st-plot-touch .st-plot-hand { bottom: 0.5rem; }
-.st-plot-game:fullscreen { display: grid; place-content: center; background: #0d0d0d; }
-.st-plot-game:fullscreen .st-plot-stage { width: 100vw; max-width: calc(100vh * 16 / 9); }
-.st-plot-game:fullscreen .st-plot-line { display: none; }
-@container (min-width: 46rem) {
-  .st-plot-panel { position: absolute; inset: 0; display: flex; overflow: auto; margin: 0; padding: 0.75rem 1.25rem; pointer-events: none; }
-  .st-plot-panel > div { width: 24rem; margin: auto; pointer-events: auto; }
-  .st-plot-panel.st-plot-front > div { width: 20rem; margin: auto auto auto 0; } /* clear of the cottage in the picture behind it */
-  .st-plot-panel.st-plot-wide > div { width: 46rem; }
-  .st-plot-keys { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.st-plot-night { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; animation: st-plot-night 1.6s ease-in both; }
+@keyframes st-plot-night { 0%, 30% { opacity: 1; } 100% { opacity: 0; } }
+[data-reduce-motion="true"] .st-plot-night { animation: none; }
+.st-plot-notice { position: absolute; top: 0; left: 0; right: 0; padding: 8px 16px; background: #0d0d0d; font-size: 15px; text-align: center; }
+
+.st-plot-wood { background: #989898; color: #0d0d0d; }
+.st-plot-wood :is(h2, h3) { font-family: var(--font-display); font-weight: 750; line-height: 1.15; text-shadow: 0 1px 0 #ffffff73; }
+.st-plot-wood h2 { font-size: 26px; }
+.st-plot-wood h3 { margin-bottom: 8px; font-size: 17px; }
+.st-plot-wood p, .st-plot-wood :is(dt, dd, li, figcaption, label) { text-shadow: 0 1px 0 #ffffff40; }
+.st-plot-wood .st-fuse { min-height: 44px; justify-content: center; padding: 5px 16px 8px; color: #0d0d0d; text-align: center; text-shadow: 0 1px 0 #ffffff80; }
+.st-plot-wood .st-fuse:disabled { color: #0d0d0db3; }
+.st-plot-wood .st-well { padding: 0; color: #f7f7f7; text-shadow: none; }
+.st-plot-room button:focus-visible { outline: 3px solid #0a0a0a; outline-offset: 2px; box-shadow: 0 0 0 2px #fff; }
+.st-plot-thing { display: block; image-rendering: pixelated; }
+
+.st-plot-row { display: grid; flex: none; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; padding: 9px 10px 10px; pointer-events: auto; }
+.st-plot-row .st-well, .st-plot-slot { position: relative; display: grid; height: 54px; place-items: center; }
+.st-plot-row .st-plot-thing, .st-plot-slot .st-plot-thing { width: 40px; height: 40px; }
+.st-plot-row i { position: absolute; top: 3px; left: 5px; color: #d0d0d0; font-size: 11px; font-style: normal; line-height: 1; }
+.st-plot-wood .st-well > b { position: absolute; right: 4px; bottom: 3px; font-size: 13px; font-variant-numeric: tabular-nums; font-weight: 700; line-height: 1; text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000; }
+.st-plot-wood .st-well > u { position: absolute; right: 6px; bottom: 4px; left: 6px; height: 4px; background: #000; }
+.st-plot-wood .st-well > u::before { content: ""; position: absolute; inset: 1px auto 1px 0; width: calc(var(--left) * 100%); background: #f0f0f0; }
+
+.st-plot-gate { display: grid; flex: none; margin-top: auto; align-items: center; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px 30px; padding: 20px 28px 22px; }
+.st-plot-gate h2 { font-size: 44px; font-weight: 800; letter-spacing: -0.01em; }
+.st-plot-ways { display: grid; max-width: 1040px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.st-plot-ways .st-fuse { min-height: 74px; justify-content: flex-start; padding: 8px 18px 12px; font-family: var(--font-body, inherit); font-size: 15px; font-weight: 500; text-align: left; white-space: normal; }
+.st-plot-ways b { display: block; margin-bottom: 3px; font-family: var(--font-display); font-size: 22px; font-weight: 750; line-height: 1.1; }
+.st-plot-gate-tall { grid-template-columns: minmax(0, 1fr) auto; padding: 16px 16px 18px; }
+.st-plot-gate-tall h2 { font-size: 36px; }
+.st-plot-gate-tall .st-plot-ways { grid-row: 2; grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr); gap: 9px; }
+.st-plot-gate-tall .st-plot-ways .st-fuse { min-height: 62px; }
+
+.st-plot-bench { position: absolute; right: 0; bottom: 0; left: 0; display: flex; max-height: 100%; color: #0d0d0d; font-size: 16px; line-height: 1.4; touch-action: auto; }
+.st-plot-bench > .st-plot-wood { width: 100%; overflow: hidden auto; overscroll-behavior: contain; padding: 20px max(24px, calc(50% - 540px)) 24px; }
+.st-plot-bench p { max-width: 42em; margin-top: 5px; text-wrap: pretty; }
+.st-plot-keys-row { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 16px; }
+.st-plot-speed { display: flex; width: 100%; max-width: 26rem; align-items: center; gap: 12px; font-weight: 650; }
+.st-plot-speed input { min-width: 0; min-height: 32px; flex: 1; accent-color: #0d0d0d; }
+.st-plot-rail { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px 20px; padding: 7px 14px 9px; }
+.st-plot-tabs { display: flex; gap: 7px; }
+.st-plot-wood .st-plot-tabs .st-fuse { min-height: 40px; padding: 3px 14px 6px; font-size: 16px; }
+.st-plot-tabs kbd { margin-left: 8px; font-family: inherit; font-size: 13px; font-weight: 650; opacity: 0.72; }
+.st-plot-dials { display: flex; align-items: center; gap: 16px; }
+.st-plot-dials .st-well { padding: 1px 2px; }
+.st-plot-dials canvas { display: block; width: 208px; height: 32px; image-rendering: pixelated; }
+.st-plot-dials p { min-width: 9.4em; font-size: 16px; font-variant-numeric: tabular-nums; font-weight: 650; text-align: right; }
+.st-plot-board { position: absolute; z-index: 3; top: 0; right: 0; left: 0; display: flex; max-height: 100%; min-height: min(100%, 540px); color: #0d0d0d; font-size: 16px; line-height: 1.4; touch-action: auto; }
+.st-plot-board > .st-plot-wood { width: 100%; overflow: hidden auto; overscroll-behavior: contain; padding: 22px max(24px, calc(50% - 540px)) 26px; }
+.st-plot-board header { display: grid; align-items: center; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 24px; margin-bottom: 18px; }
+.st-plot-board header p { min-height: 2.8em; align-content: center; font-size: 15px; text-wrap: pretty; }
+.st-plot-board header p b { margin-right: 6px; }
+.st-plot-board li b { font-weight: 700; }
+.st-plot-now { display: flex; align-items: center; gap: 20px; margin-bottom: 24px; }
+.st-plot-wood .st-plot-now { padding: 18px 24px; }
+.st-plot-now .st-plot-thing { width: 64px; height: 64px; flex: none; }
+.st-plot-now h3 { margin-bottom: 4px; color: #fff; font-size: 24px; text-shadow: none; }
+.st-plot-now p { max-width: 38em; font-size: 17px; text-shadow: none; }
+.st-plot-parts { display: grid; grid-template-columns: repeat(var(--many), minmax(0, 1fr)); gap: 20px 36px; }
+.st-plot-parts li { display: flex; align-items: center; gap: 12px; padding-block: 8px; border-top: 1px solid #0d0d0d40; font-weight: 550; }
+.st-plot-parts li[aria-current] { font-weight: 750; }
+.st-plot-parts i { width: 16px; height: 16px; flex: none; border: 2px solid #0d0d0d; }
+.st-plot-parts li[data-done] i { background: #0d0d0d; }
+.st-plot-parts li[aria-current] i::before { content: ""; display: block; width: 6px; height: 6px; margin: 3px; background: #0d0d0d; }
+.st-plot-guide { display: grid; align-items: start; grid-template-columns: 168px minmax(0, 1fr); gap: 24px 40px; }
+.st-plot-chapters { display: grid; gap: 8px; }
+.st-plot-chapter { display: grid; gap: 22px; }
+.st-plot-caps > div { display: grid; min-height: 50px; align-items: center; grid-template-columns: 188px minmax(0, 1fr); gap: 18px; border-top: 1px solid #0d0d0d40; }
+.st-plot-caps dt { display: flex; align-items: center; gap: 5px; }
+.st-plot-caps kbd { display: inline-grid; min-width: 34px; min-height: 34px; place-items: center; padding: 2px 9px 4px; background: #232323; border-bottom: 4px solid #000; color: #fff; font-family: inherit; font-size: 15px; font-weight: 700; text-shadow: none; }
+.st-plot-caps kbd[data-on] { background: #fff; border-bottom-width: 1px; color: #0d0d0d; translate: 0 3px; }
+.st-plot-pair { display: grid; align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 40px; }
+.st-plot-pair .st-plot-caps > div { grid-template-columns: 164px minmax(0, 1fr); }
+.st-plot-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 30px; }
+.st-plot-facts li { display: flex; align-items: flex-start; gap: 14px; }
+.st-plot-facts .st-well { display: grid; width: 68px; height: 68px; flex: none; place-items: center; }
+.st-plot-facts .st-plot-thing { width: 44px; height: 44px; }
+.st-plot-beast { width: 60px; height: 60px; image-rendering: pixelated; }
+.st-plot-facts p { font-size: 15px; text-wrap: pretty; }
+.st-plot-map { display: grid; align-items: start; grid-template-columns: minmax(0, 404px) minmax(0, 1fr); gap: 24px 40px; }
+.st-plot-map .st-well { max-width: 404px; padding: 2px; }
+.st-plot-map .st-well canvas { display: block; width: 100%; height: auto; cursor: crosshair; image-rendering: pixelated; }
+.st-plot-map li { display: flex; align-items: center; gap: 14px; padding-block: 8px; border-top: 1px solid #0d0d0d40; }
+.st-plot-map li canvas { width: 36px; height: 36px; flex: none; }
+.st-plot-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 44px; }
+.st-plot-settings h3 { margin-bottom: 4px; font-size: 19px; }
+.st-plot-settings .st-plot-keys-row { margin-top: 10px; }
+@media (max-width: 1080px) { .st-plot-dials canvas { width: 156px; height: 24px; } .st-plot-wood .st-plot-tabs .st-fuse { padding-inline: 10px; font-size: 15px; } .st-plot-tabs kbd { margin-left: 5px; } }
+@media (max-width: 900px) { .st-plot-rail { flex-wrap: wrap; } .st-plot-tabs { width: 100%; } .st-plot-wood .st-plot-tabs .st-fuse { flex: 1 1 auto; } .st-plot-dials { width: 100%; justify-content: space-between; } }
+@media (max-width: 520px) { .st-plot-rail { padding: 6px 8px 7px; } .st-plot-tabs { gap: 4px; } .st-plot-wood .st-plot-tabs .st-fuse { min-width: 0; padding-inline: 2px; font-size: 13px; letter-spacing: -0.01em; } .st-plot-tabs kbd { display: none; } .st-plot-caps > div { grid-template-columns: 148px minmax(0, 1fr); gap: 12px; } }
+.st-plot-touch:not(.st-plot-tall) .st-plot-rail { flex-wrap: nowrap; padding-block: 3px 4px; }
+.st-plot-touch:not(.st-plot-tall) .st-plot-rail > div { width: auto; }
+.st-plot-touch:not(.st-plot-tall) .st-plot-tabs .st-fuse { min-height: 34px; padding-inline: 8px; font-size: 14px; }
+.st-plot-touch:not(.st-plot-tall) .st-plot-dials .st-well { display: none; }
+.st-plot-halves { display: grid; align-items: start; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px 36px; }
+.st-plot-halves > div section + section, .st-plot-halves > div > section + div { margin-top: 18px; }
+.st-plot-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 7px; }
+.st-plot-slot em { font-size: 13px; font-style: normal; color: #cfcfcf; }
+.st-plot-groups { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+.st-plot-wood .st-plot-groups .st-fuse { padding-inline: 12px; font-size: 15px; }
+.st-plot-recipes { display: grid; grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); gap: 7px; }
+.st-plot-wood .st-plot-recipe { display: grid; min-height: 58px; align-items: center; grid-template-columns: 36px minmax(0, 1fr); gap: 1px 10px; padding: 6px 10px; text-align: left; }
+.st-plot-recipe > .st-plot-thing { width: 36px; height: 36px; grid-row: span 2; }
+.st-plot-recipe strong { font-size: 15px; font-weight: 650; line-height: 1.2; }
+.st-plot-recipe > span { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.st-plot-recipe i { display: inline-flex; align-items: center; gap: 3px; font-size: 14px; font-style: normal; font-variant-numeric: tabular-nums; }
+.st-plot-recipe i .st-plot-thing { width: 20px; height: 20px; }
+.st-plot-recipe i[data-short] { color: #b4b4b4; text-decoration: line-through; }
+.st-plot-recipe[aria-disabled="true"] { cursor: default; }
+.st-plot-recipe[aria-disabled="true"] > .st-plot-thing, .st-plot-recipe i[data-short] .st-plot-thing { opacity: 0.45; }
+.st-plot-recipe[aria-disabled="true"] strong { color: #c4c4c4; }
+.st-plot-fire { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; font-size: 15px; }
+.st-plot-fire .st-well { position: relative; width: 160px; height: 16px; }
+.st-plot-fire i { position: absolute; inset: 3px auto 3px 3px; width: calc(var(--done) * (100% - 6px)); background: #f4f4f4; }
+
+/* With thumbs: the tray, the stick and the keys are all on the wood, and there's nothing over the picture. */
+.st-plot-deck { display: grid; flex: none; grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 1.25fr); gap: 9px 14px; padding: 0 12px 14px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.st-plot-deck .st-plot-row { grid-column: 1 / -1; gap: 4px; margin-inline: -12px; padding: 8px 8px 2px; }
+.st-plot-deck .st-plot-row .st-well { height: 44px; }
+.st-plot-deck .st-plot-row .st-plot-thing { width: 30px; height: 30px; }
+.st-plot-deck .st-plot-row i { display: none; }
+.st-plot-stick { position: relative; min-height: 11rem; touch-action: none; }
+.st-plot-stick i { position: absolute; top: 50%; left: 50%; width: 60px; height: 60px; margin: -30px; border-radius: 50%; background: #d8d8d8; pointer-events: none; }
+.st-plot-pads { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.st-plot-pads .st-fuse { min-height: 44px; padding-inline: 4px; touch-action: none; }
+.st-plot-pads .st-fuse:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.st-plot-pads .st-fuse:nth-child(-n + 2) { min-height: 60px; font-size: 18px; }
+.st-plot-touch .st-plot-foot { width: 100%; padding: 0 8px; }
+.st-plot-touch .st-plot-gauges { margin-inline: 0; }
+.st-plot-touch .st-plot-board { min-height: 100%; }
+.st-plot-touch .st-plot-hud { font-size: 15px; }
+@media (max-width: 420px) { .st-plot-gauges canvas { width: 138px; height: 13.5px; } }
+.st-plot-touch:not(.st-plot-tall) .st-plot-stage { flex-direction: row; }
+.st-plot-touch:not(.st-plot-tall) .st-plot-field { order: 2; margin-block: 0 62px; }
+.st-plot-touch:not(.st-plot-tall) .st-plot-deck { position: absolute; inset: 0; grid-template: minmax(0, 1fr) 44px 54px / 140px minmax(0, 1fr) 172px; gap: 7px; padding: 8px; }
+.st-plot-touch:not(.st-plot-tall) .st-plot-field { z-index: 1; margin-inline: 156px 188px; }
+.st-plot-touch:not(.st-plot-tall) .st-plot-deck .st-plot-row { grid-area: 3 / 2; margin: 0; padding: 4px 0; }
+.st-plot-touch:not(.st-plot-tall) .st-plot-stick { grid-area: 1 / 1 / span 3; min-height: 0; }
+.st-plot-touch:not(.st-plot-tall) .st-plot-pads { grid-area: 1 / 3 / span 3; }
+.st-plot-touch:not(.st-plot-tall) .st-plot-pads .st-fuse { min-height: 0; }
+.st-plot-touch:not(.st-plot-tall) .st-plot-field:has(.st-plot-bench) { z-index: 2; margin: 0; }
+@media (max-width: 760px) {
+  .st-plot-bench > .st-plot-wood, .st-plot-board > .st-plot-wood { padding: 16px 16px 20px; }
+  .st-plot-halves, .st-plot-settings, .st-plot-pair, .st-plot-facts { grid-template-columns: minmax(0, 1fr); }
+  .st-plot-guide { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .st-plot-chapters { display: flex; flex-wrap: wrap; }
+  .st-plot-wood .st-plot-chapters .st-fuse { padding-inline: 12px; font-size: 15px; }
+  .st-plot-parts { grid-template-columns: minmax(0, 1fr); }
+  .st-plot-map { grid-template-columns: minmax(0, 1fr); }
+  .st-plot-board header { grid-template-columns: minmax(0, 1fr) auto; }
+  .st-plot-board header p { min-height: 0; grid-column: 1 / -1; grid-row: 2; }
+  .st-plot-recipes { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 }
-@container (max-width: 45.99rem) {
-  .st-plot-hud { font-size: 14px; }
-  .st-plot-lesson { top: 0.5rem; left: 0.75rem; right: 8rem; }
-  .st-plot-clock { top: 0.5rem; right: 0.75rem; }
-  .st-plot-hand { bottom: 3.375rem; font-size: 13px; }
-  .st-plot-hud .st-plot-row { bottom: 0.375rem; width: calc(100% - 0.75rem); gap: 2px; }
-  .st-plot-hud .st-plot-row button { flex: 1; min-width: 0; max-width: 2.75rem; height: 2.75rem; }
-  .st-plot-hud .st-plot-row canvas { width: 1.625rem; height: 1.625rem; }
-  .st-plot-hud .st-plot-row i { display: none; }
-}
-@media (max-width: 39.99rem) and (min-height: 46rem) { .st-plot-touch .st-plot-field { aspect-ratio: 4 / 3; } } /* a tall phone has room for more of the field */
-/* A phone held sideways: a thumb on each side of the picture, and the row under it. */
-@media (min-width: 40rem) and (max-height: 30rem) {
-  .st-plot-stage { max-width: none; }
-  .st-plot-stopped .st-plot-stage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 0.75rem; }
-  .st-plot-panel { position: static; display: block; margin: 0; padding: 0; pointer-events: auto; }
-  .st-plot-panel > div, .st-plot-panel.st-plot-front > div, .st-plot-panel.st-plot-wide > div { width: auto; }
-  .st-plot-touch:not(.st-plot-stopped) { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) 9rem; gap: 0.375rem 0.75rem; margin-block: -0.875rem; }
-  .st-plot-touch:not(.st-plot-stopped) > .st-plot-line { width: auto; grid-area: 1 / 1; margin: 0; }
-  .st-plot-touch:not(.st-plot-stopped) > .st-plot-line > p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .st-plot-touch:not(.st-plot-stopped) > .st-plot-stick { grid-area: 2 / 1 / span 2; min-height: 9rem; }
-  .st-plot-touch:not(.st-plot-stopped) > .st-plot-stage { grid-area: 1 / 2 / span 2; max-width: calc((100dvh - 12.5rem) * 16 / 9); margin: 0 auto; }
-  .st-plot-touch:not(.st-plot-stopped) > .st-plot-row { grid-area: 3 / 2; margin: 0; }
-  .st-plot-touch:not(.st-plot-stopped) > .st-plot-pads { grid-area: 1 / 3 / span 3; align-content: start; }
-}
+@media (max-height: 480px) { .st-plot-gate { padding-block: 12px 14px; } .st-plot-ways .st-fuse { min-height: 58px; } }
 /* The Sports Ground fills the screen. Everything on it to press or read is painted on its own boards: tarred ones, limewashed ones, and the fence. */
 .st-sport { width: 100%; height: 100%; overflow: hidden; background: #141414; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); color: #f1f1f1; color-scheme: dark; font-size: 16px; line-height: 1.4; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; --st-ink: #f1f1f1; --st-ink-soft: #c4c4c4; --st-surface: #171717; --st-border-strong: #7d7d7d; }
 .st-sport-stage { position: relative; width: 100%; height: 100%; overflow: hidden; }

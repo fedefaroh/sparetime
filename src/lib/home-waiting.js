@@ -128,8 +128,8 @@ const left = {
   },
   plot(read) {
     // The whole field is in there, so it's only looked at, not opened.
-    const day = /"day":(\d{1,5})\b/.exec(read("sparetime.plot") ?? "")?.[1];
-    return day !== undefined && "The gate’s open.";
+    const saved = read("sparetime.plot") ?? "", day = /"survive":\{"cells":"[^"]*","day":(\d{1,5})\b/.exec(saved)?.[1];
+    return day !== undefined ? `Day ${Number(day) + 1}.` : /"day":\d/.test(saved) && "The gate’s open.";
   },
   radio: (read) => read("sparetime.radio") !== null && "On your last station.",
 };
