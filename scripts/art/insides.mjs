@@ -7,6 +7,7 @@ import { HOUSES } from "../../src/lib/lamplight-houses.js";
 import { createHouse, drawOutside } from "../../src/lib/lamp-house.js";
 import { drawHome, heightOf } from "../../src/lib/lamp-homes.js";
 import { drawEnvelope, drawSmall } from "../../src/lib/post-things.js";
+import { reelAt } from "../../src/lib/signal-room.js";
 import { drawPlant, drawPot } from "../../src/lib/windowsill-draw.js";
 import { drawCork } from "../../src/lib/bulletin-green.js";
 import { drawSheet } from "../../src/lib/bulletin-paper.js";
@@ -236,10 +237,16 @@ export const INSIDES = {
     ring(p, 77, 60, 6, PAPER); p.disc(83, 60, 1, PAPER);
   },
   "signal-room"(p) {
-    p.wash(0, 0, W, H, 0.24); p.rect(8, 6, 34, 34, SOFT); p.wash(10, 8, 30, 30, (x, y) => 0.04 + y / 300); for (const [x, y] of [[14, 12], [22, 17], [34, 11], [18, 24]]) p.set(x, y, PAPER); mast(p, 28, 37, 20, SOFT); p.rect(10, 34, 30, 4, INK);
-    box(p, 50, 6, 64, 42, DIM); p.rect(54, 10, 38, 22, INK); for (let x = 0; x < 36; x += 1) { const y = 21 + Math.sin(x * 0.7) * 7 * Math.sin(x * 0.09); p.rect(55 + x, y, 1, 2, PAPER); }
-    p.disc(103, 16, 6, INK); p.line(103, 16, 106, 12, PAPER); p.disc(103, 32, 4, INK); p.line(103, 32, 101, 30, PAPER); for (let i = 0; i < 6; i += 1) p.rect(55 + i * 7, 38, 4, 5, i === 2 ? PAPER : INK);
-    p.wash(0, 52, W, 32, 0.5); p.rect(0, 51, W, 1, SOFT); poly(p, [[14, 78], [19, 57], [58, 57], [61, 78]], PAPER); lines(p, 23, 62, [30, 26, 31], DIM, 5); ring(p, 86, 68, 9, INK, 3); p.rect(80, 57, 13, 3, INK);
+    // The listening desk: the tape machine under the lamp with a tape running, the dial let into the front, and the case on its clipboard. The reels are the app's own drawing, and the dial is nowhere near the signal.
+    for (let y = 0; y < 48; y += 1) for (let x = 0; x < 78; x += 1) p.shade(x, y, 0.1 + Math.max(0, 0.46 - Math.hypot(x - 52, (y - 10) * 1.2) / 90));
+    p.rect(3, 2, 30, 13, INK); p.wash(4, 3, 28, 11, 0.1); p.rect(18, 3, 1, 11, INK); for (const [x, y] of [[7, 5], [12, 10], [15, 6], [22, 8], [28, 11], [30, 5]]) p.rect(x, y, 1, 2, SOFT); p.rect(2, 15, 32, 2, PALE); p.rect(2, 17, 32, 1, INK);
+    p.rect(52, 0, 1, 4, INK); for (let i = 0; i < 4; i += 1) p.rect(50 - i * 2, 4 + i, 5 + i * 4, 1, INK); p.rect(51, 8, 3, 2, PAPER);
+    box(p, 2, 19, 74, 28, DIM); p.rect(3, 20, 72, 1, MID); for (const [i, x] of [15, 62].entries()) { p.disc(x + 1, 34, 12, INK); reelAt((a, c, gray) => p.set(Math.round(a), Math.round(c), [INK, 30, 52, DIM, MID, SOFT, PALE, 232, PAPER].reduce((best, tone) => (Math.abs(tone - gray) < Math.abs(best - gray) ? tone : best))), { x, y: 33, r: 11 }, 0.5 + i, i ? 0.45 : 0.85); }
+    box(p, 29, 22, 19, 9, PAPER); p.line(38, 30, 43, 24, INK); lines(p, 31, 24, [2], DIM); lines(p, 45, 24, [2], DIM); box(p, 29, 34, 19, 10, INK, INK); play(p, 36, 36, 6, PAPER);
+    p.rect(0, 47, 78, 3, PALE); p.rect(0, 50, 78, 34, MID); p.rect(0, 50, 78, 1, INK); p.rect(2, 53, 74, 28, INK); p.rect(3, 54, 72, 26, PAPER); p.rect(3, 54, 72, 2, SOFT); for (const [x, word] of [[12, "0"], [39, "50"], [65, "100"]]) middle(p, 59, word, INK, 1, x); p.rect(9, 74, 60, 1, INK); for (let i = 0; i <= 10; i += 1) p.rect(12 + Math.round(i * 5.3), i % 5 ? 70 : 67, 1, i % 5 ? 4 : 7, INK); p.rect(21, 56, 3, 24, INK); p.rect(22, 56, 1, 24, SOFT); box(p, 19, 75, 7, 5, SOFT);
+    p.rect(78, 0, 44, H, SOFT); p.rect(78, 0, 1, H, INK); box(p, 81, 6, 38, 58); p.rect(92, 3, 16, 6, INK); p.rect(93, 4, 14, 4, SOFT); text(p, 84, 13, "THE CASE", INK); lines(p, 84, 23, [30, 26, 31, 18], DIM, 4); p.rect(84, 41, 32, 1, INK);
+    for (let i = 0; i < 4; i += 1) { box(p, 84, 43 + i * 5, 4, 4); lines(p, 91, 45 + i * 5, [[20, 16, 22, 14][i]], MID); }
+    for (let i = 0; i < 3; i += 1) key(p, 81 + i * 13, 68, 12, 11, i === 0);
   },
   internet(p) {
     // The line room: the wire outside, the board with its cord, the map on the glass, and the drawer.

@@ -279,7 +279,7 @@ const ENTRIES = [
     category: "play",
     note: "Free",
     details: [
-      "The Missing Noon: a radio station went silent for eleven minutes, and nobody knows why. Sit at the operator's desk with the tape from that day and find out. It takes about ten minutes.",
+      "The Missing Noon: a radio station went silent for eleven minutes, and nobody knows why. Sit down at the station's listening desk with the tape from that day and find out. It takes about ten minutes.",
       "It is best with sound. Sounds can also be described in words, and your place is saved on this device.",
     ],
   },
