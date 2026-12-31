@@ -35,7 +35,7 @@ export const PROGRAM_META = [
   { id: "pattern-maker", category: "make", layout: "room" },
   { id: "music-box", category: "make", layout: "page", description: "Paper strips to punch, and a crank to play them." },
   { id: "tic-tac-toe", category: "play", layout: "room" },
-  { id: "mothlight", category: "play", layout: "stage" },
+  { id: "mothlight", category: "play", layout: "room" },
   { id: "falcon", category: "play", layout: "stage", description: "Let it off your glove and down the valley." },
   { id: "hangman", category: "play", layout: "room", description: "Find the word before the scarecrow is finished." },
   { id: "dice", category: "play", layout: "room", description: "Throw some dice, or play one of four small games." },

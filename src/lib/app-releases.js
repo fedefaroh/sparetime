@@ -107,7 +107,7 @@ const APPS = {
   },
   mothlight: {
     saves: "Your best flight on each night",
-    releases: [release("1.4", "2026-12-26", "Soft wings, a bell for each light, and the sounds of the night."), release("1.3", "2026-12-25", "Six nights to finish, with breezes, bats and swaying lanterns.", "Until morning: a flight that never ends.", "Land in the middle of a light to make it bright.", "Your best flights are kept."), release("1.2", "2026-12-24", FREE), release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)],
+    releases: [release("2.0", "2026-12-30", "A place of its own: a back porch after dark, with a lantern hanging for each night, and the moth at the one you’ve chosen.", "The flight fills the screen, with lamps that glow, the valley going by, and a moon that’s fuller each night.", "The words and keys are in the wood, never over the picture, with a wide key to hold.", "Go back to the porch halfway and your flight waits for you.", "The nights, how the moth flies and your best flights are as you left them."), release("1.4", "2026-12-26", "Soft wings, a bell for each light, and the sounds of the night."), release("1.3", "2026-12-25", "Six nights to finish, with breezes, bats and swaying lanterns.", "Until morning: a flight that never ends.", "Land in the middle of a light to make it bright.", "Your best flights are kept."), release("1.2", "2026-12-24", FREE), release("1.1", "2026-12-22", LOOK), release("1.0", "2026-12-20", FIRST)],
   },
   "signal-room": {
     saves: "Your place in the case",

@@ -1,38 +1,43 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import GameOverlay from "@/components/sparetime/game/GameOverlay";
-import { useSparetime } from "@/components/sparetime/SparetimeProvider";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import Cut from "@/components/sparetime/home/Cut";
+import Drawn from "@/components/sparetime/lamplight/Drawn";
 import { useGameLoop } from "@/hooks/useGameLoop";
 import { airBed, cricketBed } from "@/lib/game-beds";
 import { bumpSound, lampSound, mothAir, nightSound } from "@/lib/game-sounds";
-import { drawRun, readPalette } from "@/lib/mothlight-draw";
-import { VIEW_H, VIEW_W, press, release, step } from "@/lib/mothlight-engine";
+import { drawBulb } from "@/lib/moth-porch";
+import { createFlight } from "@/lib/mothlight-draw";
+import { press, release, step } from "@/lib/mothlight-engine";
 import { ENDLESS, NIGHTS, findNight } from "@/lib/mothlight-nights";
 
-const RESULT_DELAY = 800; // ms: long enough to see the ending, and to let go, before the panel
+const RESULT_DELAY = 800; // ms: long enough to see the ending, and to let go, before the keys change
+const SHOWN = 8; // how many lamps an endless night has along the row
 const REASONS = {
-  missed: "The moth flew past the light.",
-  ground: "The moth hit the ground.",
-  porch: "The moth came in too low.",
+  missed: "The moth flew past the lamp.",
+  ground: "The moth came down in the grass.",
+  porch: "The moth came in under the lamp.",
   bat: "The moth met a bat.",
 };
 const lightsLine = (count) => `${count} ${count === 1 ? "light" : "lights"}`;
 
-/** One flight. States: flying (which includes resting on a light), paused, ended, then shown. */
-export default function Flight({ run, startPaused, best, onLight, onAgain, onNext, onNights }) {
-  const { reduceMotion } = useSparetime();
-  const canvasRef = useRef(null);
+/** One lamp of the row along the wood: ahead, next, reached or bright. */
+function Bulb({ box, scale, state, style }) {
+  const draw = useCallback((p) => drawBulb(p, box.w, box.h, state), [box.w, box.h, state]);
+  return <Drawn w={box.w} h={box.h} scale={scale} draw={draw} style={style} />;
+}
+
+/** One flight. States: flying (which includes resting on a lamp), paused, ended, then shown. */
+export default function Flight({ plan, place, run, startPaused, best, still, onLight, onAgain, onNext, onPorch }) {
+  const { scene, scale, row } = plan;
+  const canvasRef = useRef(null), mainRef = useRef(null);
   const held = useRef(new Set()); // "key" and "pointer", while down
   const ended = useRef(false);
   const [state, setState] = useState(startPaused ? "paused" : "flying");
   const [score, setScore] = useState(run.score);
-  const [bright, setBright] = useState(run.bright.length);
+  const [bright, setBright] = useState(run.bright);
   const [started, setStarted] = useState(run.started);
   const [before] = useState(best.lights); // to beat in this flight
-  const flying = state === "flying";
-  const endless = run.night === ENDLESS;
-  const night = findNight(run.night);
-  const total = night?.lights.length;
-  const rain = Boolean(night?.rain);
+  const flying = state === "flying", going = flying || state === "ended";
+  const endless = run.night === ENDLESS, night = findNight(run.night), total = night?.lights.length, rain = Boolean(night?.rain);
 
   const air = useRef(null);
   useEffect(() => {
@@ -46,14 +51,22 @@ export default function Flight({ run, startPaused, best, onLight, onAgain, onNex
     };
   }, [flying, rain]);
 
+  const picture = useMemo(() => createFlight(scene, run.night), [scene, run.night]);
+  const image = useRef(null);
   const draw = useCallback(() => {
-    const ctx = canvasRef.current?.getContext("2d");
-    if (ctx) drawRun(ctx, run, readPalette(), reduceMotion);
-  }, [run, reduceMotion]);
-  useEffect(() => {
+    const context = canvasRef.current?.getContext("2d");
+    if (!context) return;
+    image.current ??= context.createImageData(scene.w, scene.h);
+    picture.paint(new Uint32Array(image.current.data.buffer), run, still);
+    context.putImageData(image.current, 0, 0);
+  }, [picture, run, scene, still]);
+  useLayoutEffect(() => {
+    image.current = null;
+    Object.assign(canvasRef.current, { width: scene.w, height: scene.h });
     draw();
-    if (!startPaused) canvasRef.current?.focus({ preventScroll: true });
-  }, [draw, startPaused]);
+  }, [draw, scene]);
+  // Whatever can be done next has the focus: climbing, or the first of the keys when it isn't flying.
+  useEffect(() => { mainRef.current?.focus({ preventScroll: true }); }, [going]);
 
   const letGo = useCallback((kind) => {
     held.current.delete(kind);
@@ -70,10 +83,6 @@ export default function Flight({ run, startPaused, best, onLight, onAgain, onNex
     release(run);
     setState((now) => (now === "flying" ? "paused" : now));
   }, [run]);
-  const resume = () => {
-    setState("flying");
-    canvasRef.current?.focus({ preventScroll: true });
-  };
 
   useGameLoop({
     running: flying,
@@ -89,7 +98,7 @@ export default function Flight({ run, startPaused, best, onLight, onAgain, onNex
       if (run.phase === "over" && run.reason !== "missed") bumpSound();
       if (run.score !== reached) {
         setScore(run.score);
-        setBright(run.bright.length);
+        setBright([...run.bright]);
         onLight(run);
       }
       if (run.phase !== "over" && run.phase !== "complete") return;
@@ -108,19 +117,19 @@ export default function Flight({ run, startPaused, best, onLight, onAgain, onNex
   }, [state, draw]);
 
   useEffect(() => {
-    if (!flying && state !== "ended") return undefined;
+    const climbs = (event) => event.code === "Space" || event.key === "ArrowUp";
     const onKeyDown = (event) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key === "Escape" && flying) {
-        event.preventDefault(); // pauses, instead of closing the window
+        event.preventDefault(); // pauses, instead of leaving
         if (!event.repeat) pause();
-      } else if (event.code === "Space" || event.key === "ArrowUp") {
+      } else if (climbs(event) && (going || event.repeat)) { // still down from the flight: it doesn't press what came up
         event.preventDefault();
         if (!event.repeat) hold("key");
       }
     };
     const onKeyUp = (event) => {
-      if (event.code !== "Space" && event.key !== "ArrowUp") return;
+      if (!climbs(event) || (!going && !held.current.has("key"))) return;
       event.preventDefault();
       letGo("key");
     };
@@ -130,62 +139,50 @@ export default function Flight({ run, startPaused, best, onLight, onAgain, onNex
       window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("keyup", onKeyUp, true);
     };
-  }, [flying, state, pause, hold, letGo]);
+  }, [flying, going, pause, hold, letGo]);
 
-  const onPointerDown = (event) => {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
-    event.preventDefault();
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-    event.currentTarget.focus({ preventScroll: true });
-    hold("pointer");
+  const finished = run.phase === "complete", last = run.night === NIGHTS.at(-1).id;
+  const climbing = {
+    onPointerDown: (event) => {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      event.preventDefault();
+      if (state === "paused") { setState("flying"); return; }
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+      hold("pointer");
+    },
+    onPointerUp: () => letGo("pointer"),
+    onPointerCancel: () => letGo("pointer"),
+    onLostPointerCapture: () => letGo("pointer"),
+    onContextMenu: (event) => event.preventDefault(),
   };
-  const onPointerEnd = () => letGo("pointer");
-
-  const again = { label: "Fly again", onClick: onAgain };
-  const nights = { label: "All nights", onClick: onNights };
-  const finished = run.phase === "complete";
-  const last = run.night === NIGHTS.at(-1).id;
+  const keys = state === "paused"
+    ? [{ id: "resume", label: "Carry on", go: () => setState("flying") }, { id: "again", label: "Start again", go: onAgain }]
+    : finished && !last ? [{ id: "next", label: "Next night", go: onNext }, { id: "again", label: "Fly again", go: onAgain }]
+    : [{ id: "again", label: "Fly again", go: onAgain }, { id: "porch", label: "The porch", go: onPorch }];
+  const title = state === "paused" ? "Paused" : state !== "shown" ? night?.name ?? "Until morning" : finished ? "Night finished" : score > before ? "New best" : "Flight over";
+  const count = endless ? lightsLine(score) : `${score} of ${total} lights`, tally = `${count}, ${bright.length} bright.`;
+  const from = endless ? Math.max(0, score - SHOWN + 2) : 0, many = endless ? SHOWN : total, each = Math.floor(row.w / many), box = { w: each - 1, h: row.h };
 
   return (
-    <div className="mx-auto flex w-full flex-col gap-3" style={{ maxWidth: `min(100%, max(16rem, calc((100dvh - 17rem) * ${VIEW_W / VIEW_H})))` }}>
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <p className="font-display text-[1.25rem] leading-tight tabular-nums">{endless ? lightsLine(score) : `Lights ${score} / ${total}`}</p>
-          <p className="text-sm tabular-nums text-[var(--st-ink-soft)]">{bright} bright{endless ? ` · Best ${lightsLine(best.lights)}` : ""}</p>
-        </div>
-        <button type="button" disabled={!flying} onClick={pause} className="st-hand st-button">Pause</button>
+    <div className="st-moth-flight">
+      <canvas ref={canvasRef} aria-hidden="true" {...climbing} style={{ ...place(scene), imageRendering: "pixelated" }} />
+      <div className="st-moth-says" style={place(plan.says)}>
+        <p><Cut>{title}</Cut></p>
+        <p role="status">
+          {state === "shown" ? `${finished ? "Every light reached." : REASONS[run.reason]} ${endless ? `${tally} Best ${best.lights}.` : tally}`
+            : !started ? "Hold to climb. Let go to come down onto the lamp."
+            : endless && state !== "paused" ? `${tally} Best ${best.lights}.` : tally}
+        </p>
       </div>
-      <div className="relative w-full overflow-hidden rounded-[var(--st-radius-lg)] border border-[var(--st-border-strong)]" style={{ aspectRatio: `${VIEW_W} / ${VIEW_H}` }}>
-        <canvas
-          ref={canvasRef}
-          width={VIEW_W}
-          height={VIEW_H}
-          tabIndex={0}
-          aria-label="Mothlight playfield. Hold, or hold Space, to climb. Let go to come down."
-          onPointerDown={onPointerDown}
-          onPointerUp={onPointerEnd}
-          onPointerCancel={onPointerEnd}
-          onLostPointerCapture={onPointerEnd}
-          onContextMenu={(event) => event.preventDefault()}
-          className="h-full w-full touch-none select-none outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--st-focus)]"
-          style={{ imageRendering: "pixelated", WebkitTouchCallout: "none" }}
-        />
-        {state === "paused" ? <GameOverlay title="Paused" actions={[{ label: "Resume", onClick: resume }, { label: "Start again", onClick: onAgain }, nights]} /> : null}
-        {state === "shown" ? (
-          <GameOverlay
-            title={finished ? "Night finished" : score > before ? "New best" : "Flight over"}
-            actions={finished && !last ? [{ label: "Next night", onClick: onNext }, again, nights] : [again, nights]}
-          >
-            <p className="text-[15px]">{finished ? "Every light reached." : REASONS[run.reason]}</p>
-            <p className="text-[15px]">
-              {endless ? `${lightsLine(score)}, ${bright} bright · Best ${lightsLine(best.lights)}` : `${score} of ${total} lights, ${bright} bright`}
-            </p>
-          </GameOverlay>
-        ) : null}
+      <div aria-hidden="true" className="st-moth-row" style={place(row)}>
+        {Array.from({ length: many }, (_, i) => i + from).map((i) => <Bulb key={i} box={box} scale={scale} state={i < score ? (bright.includes(i) ? "bright" : "lit") : i === score && !finished ? "next" : "ahead"} />)}
       </div>
-      <p className="min-h-[1.5rem] text-center text-sm text-[var(--st-ink-soft)]">
-        {started ? night?.name ?? "Until morning" : "Hold to climb. Let go to come down onto the light."}
-      </p>
+      {going ? (
+        <>
+          <div className="st-bench-keys st-moth-climb" data-fill style={place(plan.hold)}><button key="climb" ref={mainRef} type="button" data-ready="" aria-label="Hold to climb. Let go to come down." {...climbing} className="st-hand st-button">Hold to climb</button></div>
+          <div className="st-bench-keys" data-fill style={place(plan.pause)}><button key="pause" type="button" aria-disabled={!flying || undefined} onClick={pause} className="st-hand st-button">Pause</button></div>
+        </>
+      ) : keys.map(({ id, label, go }, i) => <div key={id} className="st-bench-keys" data-fill style={place(i ? plan.pause : plan.hold)}><button ref={i ? undefined : mainRef} type="button" data-ready={i ? undefined : ""} onClick={go} className="st-hand st-button">{label}</button></div>)}
     </div>
   );
 }
