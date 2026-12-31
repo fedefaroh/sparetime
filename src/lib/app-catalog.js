@@ -82,8 +82,8 @@ const ENTRIES = [
     blurb: "Thirty dark houses, lit one lamp at a time.",
     note: "Free",
     details: [
-      "The power is out all over the valley. Put lamps in the rooms of each house so that every room is lit and no two lamps shine on each other. As a house comes right, its windows light up in the valley.",
-      "There are thirty houses, from six small cottages to the six floors of the Valley Hotel, all open from the start. Every one has a single answer that can be worked out without guessing, and a hint tells you the reason, not only the room.",
+      "The power is out all over the valley. Put lamps in the rooms of each house so that every room is lit and no two lamps shine on each other. Each house opens like a doll’s house, and when it comes right, whoever lives there comes home.",
+      "There are thirty houses along the lane, from six small cottages to the six floors of the Valley Hotel, all open from the start. Every one has a single answer that can be worked out without guessing, and a hint tells you the reason, not only the room.",
       "Your lamps are kept on this device as you place them, and a lit house stays lit.",
     ],
   },

@@ -109,16 +109,21 @@ export class Light {
   /** Puts it on a canvas the same size. */
   show(context) {
     this.image ??= context.createImageData(this.width, this.height);
-    const out = new Uint32Array(this.image.data.buffer);
+    this.onto(new Uint32Array(this.image.data.buffer));
+    context.putImageData(this.image, 0, 0);
+  }
+
+  /** The same, onto a picture's pixels. */
+  onto(out) {
     const tones = this.tones();
     for (let i = 0; i < out.length; i += 1) out[i] = GRAY[tones[i]];
-    context.putImageData(this.image, 0, 0);
   }
 }
 
 export const MOST_TONES = TONES.length;
 /** How bright one of the grays is, from 0 to 1. */
 export const toneLevel = (tone) => tone / (TONES.length - 1);
+export const toneGray = (tone) => TONES[tone];
 /** A picture kept as its grays, put on a canvas the same size. */
 export function showTones(context, { width, height, tones }) {
   const image = context.createImageData(width, height);
