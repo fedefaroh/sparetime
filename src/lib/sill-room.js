@@ -59,7 +59,7 @@ function openBook(p, { leaf, keys, seam }, part, w, h) {
 }
 
 /** The hollow the tools stand in, dark at the back, with a strip of paler wood under each for its name. */
-function hollowed(p, box, cells, hour, seed) {
+export function hollowed(p, box, cells, hour, seed) {
   p.rect(box.x - 1, box.y - 1, box.w + 2, box.h + 2, INK); tint(p, box.x - 1, box.y + box.h + 1, box.w + 2, 1, 44);
   for (const [i, { x, w, art, tag }] of cells.entries()) {
     lay(p, x - 1, art.y, w + 2, art.h, hour.wood - 62, seed + i, { upright: true, strength: 0.6 }); tint(p, x - 1, art.y, w + 2, 3, -40); tint(p, x - 1, art.y + 3, w + 2, 3, -20); if (i) p.rect(x - 1, art.y, 1, art.h, INK);

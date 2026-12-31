@@ -10,4 +10,6 @@ export function pluckSound(tooth, after = 0) {
   note(pitch * 4, { after, length: 0.18, level: 0.007 });
 }
 export const punchSound = () => rustle({ length: 0.03, pitch: 1300, sharp: 1.5, level: 0.16, fade: 5 });
+/** A strip taken out of its place, or put back. */
+export const paperSound = () => rustle({ length: 0.14, pitch: 1900, sharp: 0.8, level: 0.07, fade: 3 });
 export const patchSound = () => stroke({ length: 0.08, pitch: 2400, to: 1900, level: 0.08, soft: true });

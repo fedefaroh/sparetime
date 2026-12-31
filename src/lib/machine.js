@@ -33,7 +33,7 @@ export const PROGRAM_META = [
   { id: "exchange", category: "everyday", layout: "room", description: "Simulated markets around the world, with charts and play money." },
   { id: "pixel-draw", category: "make", layout: "room" },
   { id: "pattern-maker", category: "make", layout: "room" },
-  { id: "music-box", category: "make", layout: "page", description: "Paper strips to punch, and a crank to play them." },
+  { id: "music-box", category: "make", layout: "room", description: "Paper strips to punch, and a crank to play them." },
   { id: "tic-tac-toe", category: "play", layout: "room" },
   { id: "mothlight", category: "play", layout: "room" },
   { id: "falcon", category: "play", layout: "stage", description: "Let it off your glove and down the valley." },

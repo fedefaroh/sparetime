@@ -13,6 +13,9 @@ import { drawEnvelope, drawSmall } from "../../src/lib/post-things.js";
 import { reelAt } from "../../src/lib/signal-room.js";
 import { drawPot as fullPot, growPlant, outlined } from "../../src/lib/sill-plants.js";
 import { drawTool } from "../../src/lib/sill-things.js";
+import { LID } from "../../src/lib/music-box-tunes.js";
+import { Turning, createStage, sceneOf } from "../../src/lib/music-stage.js";
+import { drawCrank, drawDeck } from "../../src/lib/music-works.js";
 import { drawCork } from "../../src/lib/bulletin-green.js";
 import { drawSheet } from "../../src/lib/bulletin-paper.js";
 import { PORTRAITS } from "../../src/lib/bulletin-portraits.js";
@@ -105,11 +108,11 @@ export const INSIDES = {
     p.rect(81, 67, 37, 14, INK); middle(p, 72, "WATER", PAPER, 1, 99.5);
   },
   "music-box"(p) {
-    // a strip going under the comb, and the crank that pulls it
-    p.wash(0, 0, W, H, 0.97); p.rect(6, 7, 110, 47, INK); p.rect(8, 9, 14, 43, DIM); for (let i = 0; i < 7; i++) p.rect(9, 11 + i * 6, 14 - i, 4, PALE);
-    p.rect(23, 9, 91, 43, PAPER); for (let i = 1; i < 7; i++) p.rect(23, 9 + i * 6, 91, 1, PALE); for (let i = 1; i < 4; i++) p.rect(23 + i * 24, 9, 1, 43, MID);
-    [[0, 5], [1, 5], [2, 2], [3, 2], [4, 1], [5, 1], [6, 2], [8, 3], [9, 3], [10, 4], [11, 4], [0, 6], [4, 6], [8, 5], [12, 5], [14, 2], [13, 0]].forEach(([x, y]) => x < 15 && p.rect(26 + x * 6, 10 + y * 6, 4, 4, INK));
-    key(p, 10, 61, 36, 14, true); text(p, 20, 65, "PLAY", PAPER); p.disc(94, 68, 11, INK); p.disc(94, 68, 9, PALE); limb(p, 94, 68, 102, 62, 1.8, 1.8, INK); p.disc(103, 61, 3, INK); p.set(103, 61, PAPER);
+    // The theatre in the lid with the last number four on it, and under it the strip that plays it, the wheels and the crank. All the app's own drawings.
+    const strip = LID[1], at = new Turning(sceneOf(strip)), out = new Uint32Array(118 * 48); at.tick(100, false); at.curtain = 0; at.moveTo(9); [2, 5, 9, 12].forEach((tooth, i) => at.ring(tooth, 99.95 - i * 0.12));
+    p.rect(0, 0, W, H, SOFT); p.rect(1, 1, 120, 50, INK); createStage(118, 48).paint(out, at); out.forEach((value, i) => p.shade(2 + (i % 118), 2 + ((i / 118) | 0), (value & 255) / 247));
+    const onto = (x, y, w, h, draw) => { const l = new Light(w, h); l.level.fill(-1); draw(l); l.level.forEach((v, i) => { if (v >= 0) p.shade(x + (i % w), y + ((i / w) | 0), v); }); };
+    p.rect(0, 52, W, 1, INK); p.rect(0, 53, W, 1, PAPER); onto(2, 55, 87, 27, (l) => drawDeck(l, strip, at)); p.disc(106, 68, 14, INK); p.disc(106, 68, 13, MID); onto(92, 54, 28, 28, (l) => drawCrank(l, 28, 0.12));
   },
   "night-post"(p) {
     // The desk under the lamp: a smudged letter, the others along its edge, and pigeonholes with the houses painted in them. All but the smudges are the app's own drawings.

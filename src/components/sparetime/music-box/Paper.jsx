@@ -1,6 +1,5 @@
 import { memo } from "react";
 import { TEETH, barSteps, holeAt, toothName } from "@/lib/music-box";
-import { STEP_WIDTH } from "@/components/sparetime/music-box/useComb";
 
 const DOWN = Array.from({ length: TEETH }, (_, row) => TEETH - 1 - row); // the high notes are at the top
 
@@ -26,13 +25,13 @@ export default function Paper({ strip, bar, onBar, stop, locked }) {
     <div>
       <div className="flex">
         {Array.from({ length: strip.bars }, (_, index) => (
-          <button key={index} type="button" aria-pressed={bar === index} onClick={() => onBar(bar === index ? null : index)} className="st-hand st-bar" style={{ width: size * STEP_WIDTH }}><span className="sr-only">Bar </span>{index + 1}</button>
+          <button key={index} type="button" aria-pressed={bar === index} onClick={() => onBar(bar === index ? null : index)} className="st-hand st-bar" style={{ width: `calc(var(--step) * ${size})` }}><span className="sr-only">Bar </span>{index + 1}</button>
         ))}
       </div>
       <div className="flex">
         {byStep.map((teeth, step) => {
           const beat = Math.floor((step % size) / 2) + 1;
-          return <Step key={step} step={step} teeth={teeth.join(",")} locked={locked} line={step % size === 0 ? "is-bar" : step % 2 === 0 ? "is-beat" : ""} where={`bar ${Math.floor(step / size) + 1}, beat ${beat}${step % 2 ? " and a half" : ""}`} stop={Math.floor(stop / TEETH) === step ? stop % TEETH : -1} />;
+          return <Step key={step} step={step} teeth={teeth.join(",")} locked={locked} line={`${step % size === 0 ? "is-bar" : step % 2 === 0 ? "is-beat" : ""} ${Math.floor(step / size) === bar ? "is-chosen" : ""}`} where={`bar ${Math.floor(step / size) + 1}, beat ${beat}${step % 2 ? " and a half" : ""}`} stop={Math.floor(stop / TEETH) === step ? stop % TEETH : -1} />;
         })}
       </div>
     </div>
