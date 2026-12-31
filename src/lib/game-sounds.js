@@ -299,6 +299,9 @@ export function highStreetSound(what) {
     note(74, { after, length: 0.09, level: 0.03 });
   });
   else if (what === "shut") rustle({ length: 0.08, pitch: 560, sharp: 1.6, level: 0.1, fade: 4 });
+  else if (what === "door") [1318.5, 1760].forEach((pitch, i) => note(pitch, { after: i * 0.08, length: 0.4, level: 0.014 })); // the bell over a shop door
+  else if (what === "rattle") for (let k = 0; k < 4; k += 1) rustle({ after: k * 0.055, length: 0.035, pitch: 700 + (k & 1) * 90, sharp: 2.2, level: 0.07, fade: 5 }); // a shutter, knocked on
+  else if (what === "flap") [0, 0.11].forEach((after, i) => stroke({ after, length: 0.13, pitch: 520 - i * 90, to: 300, level: 0.11, soft: true })); // cloth, let go of
   else if (what === "end") [523.3, 392].forEach((pitch, i) => note(pitch, { after: 0.1 + i * 0.4, length: 1.4, level: 0.028 }));
 }
 

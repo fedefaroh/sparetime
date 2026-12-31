@@ -15,6 +15,7 @@ const LANE = 52,
 
   BACK = 136,
   FRONT = 282;
+export { BACK as FAR_BASE, FRONT as NEAR_BASE, LINE };
 const ease = (a, b, v) => {
   const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -571,7 +572,7 @@ function front(p, id, short, mid, base, { owner, level, shut }, dark, glow) {
     }
   }
   p.rect(x, base - 2, 64, 2, wall * 0.42);
-  p.rect(x - 1, base, 66, 4, (c, r) => p.level[r * WIDE + c] * (0.62 + (r - base) * 0.09));
+  p.rect(x - 1, base, 66, 4, (c, r) => p.level[r * p.width + c] * (0.62 + (r - base) * 0.09));
   // Whose it is: the awning, in their cloth.
   if (open) {
     const a = pane - 5;
@@ -627,6 +628,15 @@ function front(p, id, short, mid, base, { owner, level, shut }, dark, glow) {
       });
     }
   }
+}
+/** One shop by itself, as it is or as it'd be: for the page about it. */
+export const FRONTED = [78, 124];
+export function shopAt(id, { owner, level }) {
+  const [w, h] = FRONTED, p = new Light(w, h), glow = [], base = h - 12;
+  p.rect(0, 0, w, h, (x, y) => (y < base ? 0.8 + 0.16 * (y / base) : (y - base) % 8 === 7 ? 0.5 : 0.62));
+  front(p, id, PLACES.find((one) => one.id === id).short, w / 2, base, { owner, level, shut: false }, 0.3, glow);
+  glow.forEach((put) => put(p));
+  return p;
 }
 function yard(p, x, base, dark, glow) {
   p.rect(x, base - 46, 64, 46, (c, r) => 0.2 + speck(c >> 2, r) * 0.03);
@@ -717,7 +727,7 @@ function tower(p, x, base, hourAt, dark, glow) {
 /** What the clock takes, on a board under the dial. Nothing until there are rates to pay. */
 function board(p, x, rates, dark, glow) {
   if (!rates) return;
-  const words = `£${rates}`;
+  const words = `$${rates}`;
   const wide = wideOf(words, 1) + 8;
   const left = Math.round(x - wide / 2);
   const put = (q) => {
@@ -747,18 +757,19 @@ function shelter(p, x, base, dark, glow) {
       q.text(x - 3, base - 70, "4", 0.04, 2);
     });
 }
-/** Strung across the line, from the cheese shop's roof to the laundry's, for the morning the street opens. */
-export function drawBanner(p) {
-  const [words, s] = ["HIGH STREET", 4];
-  const [w, h] = [wideOf(words, s) + 20, 40];
-  const x = Math.round(LINE - w / 2);
-  const sag = (c) => Math.round(8 * Math.sin((Math.PI * (c - x)) / w));
-  for (const [from, to] of [[x, x - 26], [x + w - 1, x + w + 25]]) for (const y of [6, 6 + h - 2]) limb(p, from, y, to, y + (y > 20 ? 2 : -3), 1.4, 0.12);
-  const cloth = new Light(w, h);
-  cloth.rect(0, 0, w, h, (c, r) => (c < 1 || r < 1 || c >= w - 1 || r >= h - 1 ? 0.03 : c < 4 || r < 4 || c >= w - 4 || r >= h - 4 ? 0.94 : 0.06 + (Math.sin(c / 17) + 1) * 0.02));
-  write(cloth, 10, 6, words, 0.98, s);
-  for (let r = 0; r < h; r += 1) for (let c = 0; c < w; c += 1) p.set(x + c, 4 + r + sag(x + c), cloth.level[r * w + c]);
+/** Trees, each [middle of the trunk, foot, how tall, how wide]. The wind moves them (street-life.js), so nothing else stands where their leaves are. */
+export const TREES = [[4, 131, 84, 15], [270, 100, 66, 15], [303, 100, 58, 13], [660, 131, 82, 9], [671, 131, 64, 7], [1257, 131, 78, 20]];
+function tree(p, [x, base, high, r]) {
+  p.rect(x - 1.5, base - high + r, 3, high - r, 0.14);
+  const poplar = r < 12, n = poplar ? 9 : 7;
+  for (let i = 0; i < n; i += 1) {
+    const [cx, cy, size] = poplar ? [x, base - high + r * 0.7 + i * (high / 12), r * (0.55 + Math.sin(((i + 0.8) / n) * Math.PI) * 0.4)] : [x + Math.cos(i * 2.4) * r * 0.52, base - high + r + Math.sin(i * 2.4) * r * 0.42, r * 0.62];
+    p.disc(cx, cy, size, 0.2 + (i % 3) * 0.035);
+  }
+  for (let i = 0; i < r * 5; i += 1) { const a = speck(i, x) * 6.3, d = Math.sqrt(speck(i, x + 3)) * r * 0.92; p.rect(x + Math.cos(a) * d * (poplar ? 0.7 : 1), base - high + r + Math.sin(a) * d * (poplar ? 2.2 : 0.95) + (poplar ? high * 0.18 : 0), 2, 1, speck(i, 7) > 0.45 ? 0.4 : 0.13); }
 }
+/** How far down the sky could be seen, if nothing were in front of it. */
+export const AIR = 128;
 /** Everything that stands still, for one moment of the game. `day` runs 0 to 1 from nine till nine; `shut` says which shops have closed. */
 export function drawTown(g, day, sky = "clear", shut = () => false) {
   const p = new Light(WIDE, HIGH);
@@ -785,25 +796,10 @@ export function drawTown(g, day, sky = "clear", shut = () => false) {
       p.glow(sx, sy, 52, 0.34);
       p.disc(sx, sy, 7, 1);
     }
-    for (const [cx, cy, n] of [
-      [118, 17, 5],
-      [330, 13, 4],
-      [468, 24, 6],
-      [560, 12, 3],
-      [760, 20, 6],
-      [902, 11, 4],
-      [1066, 23, 5],
-      [1190, 14, 4],
-    ])
-      for (let k = 0; k < n; k += 1) {
-        const r = 6 + speck(k, cx) * 7,
-          mx = cx + k * 10;
-        for (let y = -r; y < r * 0.35; y += 1) {
-          const h = Math.sqrt(Math.max(0, r * r - y * y));
-          p.rect(mx - h, cy + y, h * 2, 1, (c, q) => Math.max(p.level[q * WIDE + c], mix(y < -r * 0.3 ? 1 : 0.86, 0.13, dark) - dusk * (y < 0 ? 0.3 : 0)));
-        }
-      }
   } else for (let y = 0; y < 60; y += 1) for (let x = 0; x < WIDE; x += 1) p.level[y * WIDE + x] -= (0.5 + 0.5 * Math.sin(x / 47 + Math.sin(y / 9) * 2)) * 0.1 * (1 - y / 60) * (1 - dark * 0.8);
+  // The sky's put by, so the clouds can go over it behind everything else (street-life.js), and what's left of it is known at the end.
+  const above = p.level.slice(0, AIR * WIDE);
+  p.level.fill(NaN, 0, AIR * WIDE);
   const hill = (x, a) => 60 - Math.sin(x / 97 + a) * 14 - Math.sin(x / 41 + a * 2) * 6;
   const far = mix(0.64, 0.07, dark) - dusk * 0.16,
     near = mix(0.4, 0.04, dark) - dusk * 0.1;
@@ -863,6 +859,7 @@ export function drawTown(g, day, sky = "clear", shut = () => false) {
   for (let x = LANE; x < WIDE - LANE; x += 9) p.disc(x + 4, 190, 6, 0.2 + speck(x, 3) * 0.08); // a hedge behind the near row
   rails(p, HIGH);
   for (const [from, to] of [[141, 187], [288, HIGH]]) boards(p, from, to);
+  TREES.forEach((one) => tree(p, one));
   PLACES.forEach((place, i) => {
     const { x } = spot(i),
       base = i < FAR ? BACK : FRONT;
@@ -921,6 +918,12 @@ export function drawTown(g, day, sky = "clear", shut = () => false) {
   // Take the daylight off, then put on whatever shines.
   const light = mix(1, 0.33, dark) - dusk * 0.12 - (sky === "clear" ? 0 : 0.08);
   for (let i = 0; i < p.level.length; i += 1) p.level[i] *= mix(1, light, Math.max(0, Math.min(1, (i / WIDE - 24) / 30)));
+  p.air = new Uint8Array(AIR * WIDE);
+  for (let i = 0; i < p.air.length; i += 1)
+    if (Number.isNaN(p.level[i])) {
+      p.air[i] = 1;
+      p.level[i] = above[i] * mix(1, light, Math.max(0, Math.min(1, (i / WIDE - 24) / 30)));
+    }
   if (sky === "clear" && day < 0.62)
     for (let y = 128; y < 301; y += 1)
       for (let x = 0; x < WIDE; x += 1) {
@@ -958,17 +961,18 @@ export function drawTown(g, day, sky = "clear", shut = () => false) {
 
 const whereIs = (id) => PLACES.findIndex((place) => place.id === id);
 const GREEN = whereIs("green");
-const WALKERS = ["Ottoline", "Finlay", "Bea", "Clement", "Dot"];
+export const CAT = [318, 301];
+export const WALKERS = ["Ottoline", "Finlay", "Bea", "Clement", "Dot"];
+/** Where one of the people out for a walk has got to, `far` along from where they start. */
+export const walkerAt = (i, far) => { const room = WIDE - 2 * LANE; return LANE + ((((speck(i, 5) * room + far * (i & 1 ? -1 : 1)) % room) + room) % room); };
 /** Whoever's about, on top of a town already drawn. `people`: [{ seat, name, far, moving, turn, out }], `ways`: [{ at, label, on }]. */
-export function drawPeople(p, { people, ways = [], look = null, time = 0, sky = "clear", day = 0, bus = null, calm = false, smoke = [], tags = [], painter = null, coming = null, down = false }) {
+export function drawPeople(p, { people, ways = [], time = 0, sky = "clear", day = 0, bus = null, calm = false, smoke = [], tags = [], painter = null, coming = null, down = false, wind = 0.4, blown = time * 36, walkers = null, puss = null }) {
   const lit = mix(1, 0.62, ease(0.42, 0.95, day));
   const all = [];
   WALKERS.forEach((name, i) => {
-    const pace = calm ? 0 : 5 + i * 1.3,
-      room = WIDE - 2 * LANE,
-      dir = i & 1 ? -1 : 1;
-    const x = LANE + ((((speck(i, 5) * room + time * pace * dir) % room) + room) % room);
-    all.push({ y: 172 + (i % 3) * 4, draw: () => person(p, x, 172 + (i % 3) * 4, 25, name, dir, calm ? 0.8 : (time * pace) / 5, calm ? 0 : 0.35, 0.8 * lit) });
+    const dir = i & 1 ? -1 : 1, y = 172 + (i % 3) * 4, { far, waving } = walkers?.[i] ?? { far: calm ? 0 : time * (5 + i * 1.3), waving: 0 };
+    const x = walkerAt(i, far);
+    all.push({ y, draw: () => waving ? person(p, x, y, 25, name, dir, 0, 0, Math.max(0.85, lit), "front", { arms: "wave", bounce: Math.sin(waving * 11) }) : person(p, x, y, 25, name, dir, calm ? 0.8 : far / 5, calm ? 0 : 0.35, 0.8 * lit) });
   });
   if (painter)
     all.push({
@@ -1034,24 +1038,28 @@ export function drawPeople(p, { people, ways = [], look = null, time = 0, sky = 
     }));
   }
   gates(p, down || coming !== null, ease(0.42, 0.95, day));
-  cat(p, 318, 301, 1, { time, turn: Math.sin(time / 5) > 0 ? 1 : -1 });
+  cat(p, CAT[0], CAT[1] - (puss?.up ?? 0), 1, { time, turn: puss?.turn ?? (Math.sin(time / 5) > 0 ? 1 : -1), blink: puss?.blink });
   if (!calm)
     for (const { x, y } of smoke)
       for (let i = 0; i < 5; i += 1) {
         const t = (time * 0.35 + i / 5) % 1;
-        p.glow(x + t * 9 + Math.sin(time + i) * 1.5, y - t * 26, 3 + t * 5, 0.5 * (1 - t));
+        p.glow(x + t * t * wind * 34 + Math.sin(time + i) * 1.5, y - t * 26, 3 + t * 5, 0.5 * (1 - t));
       }
-  if (sky === "rain")
+  if (sky === "rain") {
     for (let i = 0; i < 230; i += 1) {
       const fall = calm ? 0 : time * (230 + speck(i, 4) * 60);
       const y = (speck(i, 1) * HIGH + fall) % HIGH,
-        x = (speck(i, 2) * WIDE + WIDE - ((fall * 0.16) % WIDE)) % WIDE;
-      for (let k = 0; k < 6; k += 1) p.add(x - k * 0.16, y + k, 0.22);
+        x = (((speck(i, 2) * WIDE + blown * 1.4 + y * wind * 0.3) % WIDE) + WIDE) % WIDE;
+      for (let k = 0; k < 6; k += 1) p.add(x + k * wind * 0.4, y + k, 0.22);
     }
+    // Where it lands on the road.
+    const beat = Math.floor(time * 7);
+    for (let i = 0; i < 46; i += 1) { const x = speck(i, beat) * WIDE, y = i & 1 ? 156 + speck(i, beat + 1) * 26 : 306 + speck(i, beat + 1) * 20; p.add(x - 1, y - 1, 0.2); p.add(x + 1, y - 1, 0.2); p.add(x, y, 0.34); }
+  }
   if (sky === "snow")
     for (let i = 0; i < 220; i += 1) {
       const fall = calm ? 0 : time * (18 + speck(i, 4) * 14);
-      p.rect((speck(i, 2) * WIDE + Math.sin(fall / 13 + i) * 6 + WIDE) % WIDE, (speck(i, 1) * HIGH + fall) % HIGH, i % 3 ? 1 : 2, i % 3 ? 1 : 2, 0.98);
+      p.rect((((speck(i, 2) * WIDE + Math.sin(fall / 13 + i) * 6 + blown * 0.6) % WIDE) + WIDE) % WIDE, (speck(i, 1) * HIGH + fall) % HIGH, i % 3 ? 1 : 2, i % 3 ? 1 : 2, 0.98);
     }
   if (ways.length) {
     const boxes = ways.map(({ at }) => spot(at).box),
@@ -1069,7 +1077,6 @@ export function drawPeople(p, { people, ways = [], look = null, time = 0, sky = 
     write(p, l + 4, t + 3, words, 0.02, 2);
   });
   ways.forEach(({ at, label, on }) => frame(p, spot(at).box, on ? 1 : 0.8, on, label));
-  if (look !== null) frame(p, spot(look).box, 0.95, false);
 }
 function frame(p, [x, y, w, h], tone, thick, label) {
   const t = thick ? 3 : 1;
@@ -1096,12 +1103,12 @@ function frame(p, [x, y, w, h], tone, thick, label) {
     write(p, l + (wide - wideOf(label, 2)) / 2, y - 4, label, 0.02, 2);
   }
 }
-function person(p, x, y, h, name, side, run, speed, lit, view = "side") {
+function person(p, x, y, h, name, side, run, speed, lit, view = "side", pose = {}) {
   const kit = coat(name),
     look = FACES[name] ?? LOOKS.Finlay;
   const dim = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === "number" && !["tall", "wide"].includes(k) ? v * lit : v]));
   for (let i = -7; i < 8; i += 1) p.add(x + i, y, -0.12);
-  athlete(p, x, y, h, dim(kit), dim(look), { view, side, run, speed });
+  athlete(p, x, y, h, dim(kit), dim(look), { view, side, run, speed, ...pose });
 }
 export function drawBus(p, x, y) {
   p.rect(x - 34, y - 32, 68, 27, 0.72);

@@ -15,7 +15,7 @@ const heard = (moves) => {
   const game = moves.split(" ").filter(Boolean).reduce(play, newGame());
   return chessMoment(game.positions, { check: inCheck(currentPosition(game)), over: Boolean(outcome(game)) });
 };
-const HIGH_STREET = ["dice", "step", "clock", "coin", "pay", "open", "paint", "dab", "bus", "shut", "end", "gates", "clack"];
+const HIGH_STREET = ["dice", "step", "clock", "coin", "pay", "open", "paint", "dab", "bus", "shut", "end", "gates", "clack", "door", "rattle", "flap"];
 const QUIET = { took: false, castled: false, check: false, over: false };
 
 test("Chess: each move is heard for what it is", () => {
@@ -82,7 +82,7 @@ test("no program shows a sound button of its own, and Falcon is silent", () => {
 test("High Street: every sound the game asks for is one there is", () => {
   const made = new Set([...readFileSync("src/lib/game-sounds.js", "utf8").split("function highStreetSound")[1].split("\n}")[0].matchAll(/what === "(\w+)"/g)].map(([, what]) => what));
   assert.deepEqual([...made].sort(), HIGH_STREET.toSorted());
-  const source = ["src/hooks/useHighStreet.js", "src/components/sparetime/highstreet/Dice.jsx"].map((file) => readFileSync(file, "utf8")).join("\n");
+  const source = ["src/hooks/useHighStreet.js", "src/components/sparetime/highstreet/Dice.jsx", "src/components/sparetime/highstreet/Town.jsx", "src/lib/street-life.js"].map((file) => readFileSync(file, "utf8")).join("\n");
   for (const what of HIGH_STREET) assert.ok(source.includes(`"${what}"`), what);
 });
 

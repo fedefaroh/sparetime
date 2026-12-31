@@ -56,7 +56,7 @@ export function planHearth(W, H, { choosing = false } = {}) {
   return { ...made, board, says, moves: { x: inX, y: movesY, w: inW, h: stepsY - 5 - movesY }, steps: share(inX, inW, 4, 3).map((one) => ({ ...one, y: stepsY, h: KEY })), keys };
 }
 
-function slab(p, { x, y, w, h }, gray, seed, shade) {
+export function slab(p, { x, y, w, h }, gray, seed, shade) {
   shade(x + 3, y + 3, w, h); p.rect(x - 1, y - 1, w + 2, h + 2, INK); lay(p, x, y, w, h, gray, seed, { knots: 2, strength: 0.8 });
   tint(p, x, y, w, 1, 44); tint(p, x, y, 1, h, 22); tint(p, x, y + h - 2, w, 2, -50); tint(p, x + w - 1, y, 1, h, -36);
 }
