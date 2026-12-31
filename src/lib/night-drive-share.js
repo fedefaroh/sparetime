@@ -41,9 +41,9 @@ export function nextSize(sizes, now, { late, ms }) {
 
 /**
  * The workers, or null where there can't be any. `onPicture(strips)` is given each picture as [{ from, to, pixels }], `onPace({ late, ms })` how
- * it's been keeping up: see nextSize, and `onFail` is told if they can't be used after all.
+ * it's been keeping up: see nextSize, `steady` leaves the strips where they start, for a worker that keeps what it has drawn, and `onFail` is told if they can't be used after all.
  */
-export function createShare(count, { onPicture, onPace, onFail }) {
+export function createShare(count, { onPicture, onPace, onFail, steady = false, spill = SPILL }) {
   if (!count || typeof Worker === "undefined") return null;
   const workers = [];
   const close = () => workers.splice(0).forEach((worker) => worker.terminate());
@@ -59,12 +59,12 @@ export function createShare(count, { onPicture, onPace, onFail }) {
     if (size?.width !== width || size.height !== height) {
       [size, edges, spare, took, made, spent, late] = [{ width, height }, evenly(width, workers.length), [], workers.map(() => 0), 0, 0, 0];
     }
-    const own = isMade(scene.drive.road) && known !== road ? road : null;
+    const own = scene.drive && isMade(scene.drive.road) && known !== road ? road : null;
     known = own ?? known;
     [frame, waiting, strips] = [frame + 1, workers.length, []];
     workers.forEach((worker, i) => {
       const pixels = spare[i];
-      worker.postMessage({ road: own, frame, scene, width, height, from: edges[i], to: edges[i + 1], spill: SPILL, pixels }, pixels ? [pixels] : []);
+      worker.postMessage({ road: own, frame, scene, width, height, from: edges[i], to: edges[i + 1], spill, pixels }, pixels ? [pixels] : []);
       strips[i] = { from: edges[i], to: edges[i + 1], pixels: null };
     });
     spare = [];
@@ -82,7 +82,7 @@ export function createShare(count, { onPicture, onPace, onFail }) {
     const whole = performance.now() - sent;
     if (made > WARM) [spent, late] = [spent + whole, late + (whole > DUE ? 1 : 0)];
     if (made === WARM) took = took.map(() => 0);
-    else if (made % EVEN_UP === 0) edges = balanced(edges, took);
+    else if (!steady && made % EVEN_UP === 0) edges = balanced(edges, took);
     if (made > WARM && (made - WARM) % FEW === 0) {
       onPace({ late: late / FEW, ms: spent / FEW });
       [spent, late] = [0, 0];

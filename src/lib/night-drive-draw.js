@@ -46,7 +46,7 @@ const bell = (square) => (square < 9 ? BELL[(square * 256 + 0.5) | 0] : 0);
 const softly = (light) => (light > 0.75 ? 0.75 + (light - 0.75) * 0.3 : light); // leaves don't shine like paint
 const GLARE = 0.68; // the brightest the ground gets before it's held back, so the lines painted on it always stand out
 /** What's on the plate of a car nobody has given one: its name, or as many whole words of it as fit. */
-const plateFor = (name) => name.toUpperCase().replace(/^THE /, "").replace(/[^A-Z0-9 ]/g, "").replace(/^(.{1,7})(?: .*)?$/, "$1").slice(0, 7);
+export const plateFor = (name) => name.toUpperCase().replace(/^THE /, "").replace(/[^A-Z0-9 ]/g, "").replace(/^(.{1,7})(?: .*)?$/, "$1").slice(0, 7);
 const STONEWORK = 0.82; // how much of a bank's height the stone that holds it back is
 const wideAt = (road, which, i) => road.wide?.[which][i] ?? 0; // metres more, where there's a lay-by
 
@@ -99,7 +99,7 @@ export function drawDrive(p, drive, camera, look) {
   const left = Math.min(lightLeft(drive), look?.stand ? 1 : camera.since / DIP); // it's dark for a moment as you turn round
   if (left < 1) for (let row = 0; row < p.height; row += 1) for (let i = row * p.width + p.left; i < row * p.width + p.right; i += 1) p.level[i] *= left;
 }
-const behindOf = (car) => 6.6 + clamp((car.tall - 1.46) * 1.6, 0, 1.2); // metres from the camera to the car
+export const behindOf = (car) => 6.6 + clamp((car.tall - 1.46) * 1.6, 0, 1.2); // metres from the camera to the car
 /** How far the view behind the car is turned. With something close at its back there's less room to swing round, so the car is seen more from the side and never leaves the picture. */
 function swungBy(road, drive, camera, behind) {
   const [left, right] = road.wide.map((list) => EDGE - 0.4 + Math.min(...[0, 0.35, 0.7, 1].map((share) => along(road, list, drive.at - behind * share)))); // here, and where the view is from
@@ -432,7 +432,7 @@ const BARRIER = { field: [0.5, 0.2], wall: [0.95, 0.42], bridge: [0.75, 0.6], ho
 
 /** How many of the picture's pixels go to one of the dashboard's, so its words are always big enough to read. */
 export const dashGrain = (width, height) => (width * height <= 112_000 ? 1 : width < 500 ? 1.5 : Math.max(2, Math.round(Math.sqrt((width * height) / 80_000))));
-function drawInside(p, drive, look) {
+export function drawInside(p, drive, look) {
   const grain = dashGrain(p.width, p.height);
   drawDash(grain === 1 ? p : new Magnified(p, grain), drive, look);
 }
@@ -488,7 +488,7 @@ function drawTracks(p, eye, tracks, { from, across, yaw, ground }) {
 }
 
 /** The back lamps on the wet road: two long smears that come and go. */
-function drawShine(p, eye, pose, tick, wet) {
+export function drawShine(p, eye, pose, tick, wet) {
   const [sin, cos] = [Math.sin(pose.yaw), Math.cos(pose.yaw)];
   for (const side of [-0.56, 0.56]) {
     const z = pose.z - 1.95 * cos - side * sin;
@@ -827,7 +827,7 @@ function drawLamp(p, [x, y, scale, , z], side, floor, tick, air, g, dark) {
 }
 
 /** Water off the back wheels, and a good deal more of it when they slide. */
-function drawSpray(p, eye, pose, drive, tick, { wet, snow }) {
+export function drawSpray(p, eye, pose, drive, tick, { wet, snow }) {
   const [sin, cos] = [Math.sin(pose.yaw), Math.cos(pose.yaw)];
   const put = (right, up, forward, size, value) => {
     const z = pose.z + forward * cos - right * sin;

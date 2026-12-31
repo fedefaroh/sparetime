@@ -57,18 +57,18 @@ function ridge(seed, tall, trees) {
 // [the line, brightness against the haze]. The furthest first.
 const RIDGES = [[ridge(4, 30, 0.4), 0.62], [ridge(11, 19, 1.4), 0.36], [ridge(23, 9, 3), 0.17]];
 // The same hills from the road: higher, and wooded to the top.
-const WOODED = [[ridge(4, 38, 0.5), 0.62], [ridge(11, 26, 2.6), 0.4], [ridge(23, 15, 6), 0.2]];
+export const WOODED = [[ridge(4, 38, 0.5), 0.62], [ridge(11, 26, 2.6), 0.4], [ridge(23, 15, 6), 0.2]];
 const speckle = (x, y) => {
   const h = Math.imul(Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263), 1274126177);
   return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
 };
 const random = seeded(19);
 // Windows across the valley: [bearing, up, how big, whether it's a house]
-const LIGHTS = Array.from({ length: 84 }, (_, i) => {
+export const LIGHTS = Array.from({ length: 84 }, (_, i) => {
   const [middle, spread] = i < 54 ? [TOWN, 0.5] : i < 70 ? [0.7, 0.24] : [4.5, 0.2];
   return [middle + (random() + random() - 1) * spread, 1 + random() * (i < 54 ? 10 : 6), 0.5 + random() * 0.5, i % 6 === 0];
 });
-const STARS = Array.from({ length: 420 }, () => [random() * ROUND, random(), random()]);
+export const STARS = Array.from({ length: 420 }, () => [random() * ROUND, random(), random()]);
 
 /** `eye` has `g`, how many times finer than 320 by 180 the picture is. `sunAt` is where the sun is from this road, and `onRoad` whether it's drawn for driving, with the hills wooded, or for a cover. */
 export function drawFar(p, { middle, horizon, reach, g }, facing, drive, still, air, sunAt, onRoad = false) {

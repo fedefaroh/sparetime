@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { CAR_LIST } from "../src/lib/night-drive.js";
 import { drawDashboard, planDashboard, scaleFor } from "../src/lib/night-drive-dashboard.js";
 import { createCamera } from "../src/lib/night-drive-draw.js";
-import { INTRO, drawArriving, drawCar, drawFork, look, places } from "../src/lib/night-drive-fork.js";
+import { INTRO, createOpening, drawArriving, drawCar, drawFork, look, places } from "../src/lib/night-drive-fork.js";
 import { FIRST, anyPlan, buildCar } from "../src/lib/night-drive-garage.js";
 import { THINGS, createGarage, lookIn, planGarage, thingAt } from "../src/lib/night-drive-garage-room.js";
 import { Light } from "../src/lib/night-drive-light.js";
@@ -48,6 +48,23 @@ test("it starts in the dark, lights once, and ends with both ways lit", () => {
   assert.equal(at(0), 0);
   assert.equal(at(INTRO.done + 60), 1);
   assert.deepEqual([at(999, -1), at(999, 1)], [2, 3], "and the headlights go the way you point");
+});
+
+test("where the road splits, drawn in strips, is the same picture as drawn in one", () => {
+  const [w, h, edges] = [640, 368, [0, 212, 428, 640]];
+  for (const scene of [{ since: 0, side: 0 }, { since: INTRO.lamps + 6, side: 0 }, { since: INTRO.done, side: -0.4 }, { since: INTRO.done, side: 1, pose: { x: 3, z: 20, yaw: 0.3, blink: 1 } }]) {
+    const whole = new Light(w, h);
+    createOpening().draw(whole, { car: "wren", ...scene });
+    edges.slice(1).forEach((to, i) => {
+      const [from, p, opening] = [edges[i], new Light(w, h).strip(edges[i], edges[i + 1]), createOpening()];
+      opening.draw(p, { car: "wren", ...scene });
+      while (opening.ahead());
+      opening.draw(p, { car: "wren", ...scene }); // and again, from what it kept
+      let apart = 0;
+      for (let y = 0; y < h; y += 1) for (let x = from; x < to; x += 1) apart = Math.max(apart, Math.abs(p.level[y * w + x] - whole.level[y * w + x]));
+      assert.ok(apart < 1e-6, `${JSON.stringify(scene)}, from ${from}: ${apart}`);
+    });
+  }
 });
 
 test("the dashboard's keys are big enough, apart, and leave the road most of the screen", () => {

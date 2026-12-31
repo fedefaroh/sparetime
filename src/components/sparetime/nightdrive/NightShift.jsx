@@ -2,6 +2,7 @@ import { useState } from "react";
 import { CarGrid } from "@/components/sparetime/nightdrive/CarGrid";
 import JobHill from "@/components/sparetime/nightdrive/JobHill";
 import Ready from "@/components/sparetime/nightdrive/Ready";
+import { useAround } from "@/components/sparetime/nightdrive/useAround";
 import Switch from "@/components/sparetime/settings/Choice";
 import { CARS } from "@/lib/night-drive";
 import { JOBS, callText, carFor, clockText, findJob, roadOf } from "@/lib/night-drive-jobs";
@@ -30,6 +31,7 @@ export default function NightShift({ shift, car: liked, picked, hasBest, hasTime
   const [open, setOpen] = useState(picked ? null : "job");
   const [first, setFirst] = useState(!picked); // still in the drawer it opened with, so the way back leaves
   const job = findJob(shift.on);
+  useAround(roadOf(job).id); // so it's ready when you set off
   const car = carFor(job, liked);
   const kept = shift.jobs[job.id];
   const turnTo = (next) => {

@@ -1,61 +1,99 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
+import { useAround } from "@/components/sparetime/nightdrive/useAround";
 import Wheel from "@/components/sparetime/nightdrive/Wheel";
 import { useRadioKey } from "@/components/sparetime/nightdrive/useRadioKey";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { useGameLoop } from "@/hooks/useGameLoop";
 import { carOf } from "@/lib/night-drive";
 import { scaleFor } from "@/lib/night-drive-dashboard";
-import { INTRO, drawArriving, drawCar, drawFork, look, onTheWay, places } from "@/lib/night-drive-fork";
+import { INTRO, createOpening, look, onTheWay, places } from "@/lib/night-drive-fork";
 import { WITH_FRIENDS } from "@/lib/night-drive-friends";
 import { Light } from "@/lib/night-drive-light";
 import { leftWords } from "@/lib/night-drive-nights";
+import { createShare, nextSize, workersFor } from "@/lib/night-drive-share";
+import { wayId } from "@/lib/night-drive-table";
 import { planClose } from "@/lib/program-history";
 import { isRegisteredProgram } from "@/lib/program-registry";
 
-const PIXELS = 105_000; // about how many it's drawn with, whatever its size on screen
+const PIXELS = [900_000, 520_000, 330_000, 180_000, 105_000]; // about how many it's drawn with, whatever its size on screen
+const ALONE = PIXELS.length - 1; // when there are no workers to share it
+let settled = null; // where in the list this machine came to rest
 const [DARK, GONE] = [13, 26]; // metres down the road when it starts to go dark, and when you're there
 // The two ways the road goes: [which side, mode, name, what it is].
 const WAYS = [[-1, "job", "Night Shift", "Twelve jobs to do before morning."], [1, "free", "Just Drive", "No clock. Go wherever you like."]];
-// The sort of evening each picture is of: what's lit, and which way the headlights point.
-const LIT = { dark: { lamps: 0, bulbs: 0, board: 0.25 }, road: { lamps: 1, bulbs: 0, board: 0.25 }, town: { lamps: 1, bulbs: 1, board: 0.25 }, both: {}, left: { aim: -1, board: 0.75 }, right: { aim: 1, bulbs: 0.72, board: 1 } };
+
+/** Makes the canvas the size of what's about to go on it. What's there already stays up until then. */
+function sizedTo(canvas, { width, height }) {
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
+  return canvas.getContext("2d");
+}
 
 /** The road splitting in front of you. `side` is the way you're pointing at, `going` the way you've chosen, and `state` what's moving, which outlives a change of size. */
 function Fork({ box: { width, height, stage, dots }, car, side, going, state, onSide, onGo, onThere }) {
   const { reduceMotion } = useSparetime();
   const ref = useRef(null);
   const veil = useRef(null);
-  const scale = scaleFor(...stage, PIXELS, dots);
+  const helpers = typeof navigator === "undefined" ? 0 : workersFor(navigator.hardwareConcurrency ?? 2);
+  const [plain, setPlain] = useState(() => settled ?? (helpers ? (helpers < 4 ? 1 : 0) : ALONE));
+  useEffect(() => { settled = plain; }, [plain]);
+  const scale = scaleFor(...stage, PIXELS[plain], dots);
   const [w, h] = [Math.max(100, Math.ceil(width / scale)), Math.max(60, Math.ceil(height / scale))];
   const view = useMemo(() => look(w, h, carOf(car).tall), [w, h, car]);
-  const picture = useMemo(() => new Light(w, h), [w, h]);
-  // Each kind of light is drawn once, and what you see is one fading into another.
-  const shot = useMemo(() => {
-    const kept = {};
-    return (id) => {
-      if (!kept[id]) {
-        const p = new Light(w, h);
-        drawFork(p, view, LIT[id]);
-        kept[id] = p.level;
-      }
-      return kept[id];
-    };
-  }, [w, h, view]);
+  // It's shared out between workers where there are any. Drawn here it's coarser: on a machine without them, and for the moment before theirs is ready.
+  const share = useRef(null);
+  const here = useRef(null);
   useEffect(() => {
-    const waiting = Object.keys(LIT).map((id, i) => setTimeout(() => shot(id), 30 + i * 45));
-    return () => waiting.forEach(clearTimeout);
-  }, [shot]);
+    const made = createShare(helpers, {
+      steady: true,
+      spill: 0,
+      onPicture: (strips, size) => {
+        if (!ref.current) return;
+        const context = sizedTo(ref.current, size);
+        for (const { from, to, pixels } of strips) context.putImageData(new ImageData(new Uint8ClampedArray(pixels), to - from, size.height), from, 0);
+      },
+      onPace: (pace) => setPlain((step) => nextSize(PIXELS, step, pace)),
+      onFail: () => {
+        share.current = null;
+        setPlain(ALONE);
+      },
+    });
+    share.current = made;
+    return () => {
+      share.current = null;
+      made?.close();
+    };
+  }, [helpers]);
+  const begun = useRef(false);
 
-  const draw = useCallback(() => {
-    const now = state.current;
-    const lean = reduceMotion ? side : now.lean;
-    drawArriving(picture, shot, now.since, lean);
-    const at = now.far ? onTheWay(view, going, now.far) : { x: 0, z: view.carAt, yaw: lean * 0.05 };
-    drawCar(picture, view, car, { ...at, tick: now.tick, still: reduceMotion, lamps: now.since > INTRO.lamps ? 1 : 0, braking: !going, blink: reduceMotion || now.tick % 40 < 22 ? side : 0 });
-    picture.show(ref.current.getContext("2d"));
-    veil.current.style.opacity = Math.max(0, (now.far - DARK) / (GONE - DARK));
-  }, [picture, shot, view, car, side, going, state, reduceMotion]);
-  useLayoutEffect(draw, [draw]);
+  const draw = useCallback((atOnce = false) => {
+    const sceneNow = () => {
+      const now = state.current;
+      const lean = reduceMotion ? side : now.lean;
+      const at = now.far ? onTheWay(view, going, now.far) : { yaw: lean * 0.05 };
+      return { car, since: now.since, side: lean, pose: { ...at, tick: now.tick, still: reduceMotion, lamps: now.since > INTRO.lamps ? 1 : 0, braking: !going, blink: reduceMotion || now.tick % 40 < 22 ? side : 0 } };
+    };
+    veil.current.style.opacity = Math.max(0, (state.current.far - DARK) / (GONE - DARK));
+    if (share.current && !atOnce) {
+      share.current.draw(() => ({ width: w, height: h, scene: { opening: sceneNow() } }));
+      return;
+    }
+    const by = scaleFor(...stage, PIXELS[ALONE], dots);
+    const size = { width: Math.max(100, Math.ceil(width / by)), height: Math.max(60, Math.ceil(height / by)) };
+    if (here.current?.picture.width !== size.width || here.current.picture.height !== size.height) here.current = { picture: new Light(size.width, size.height), opening: here.current?.opening ?? createOpening() };
+    here.current.opening.draw(here.current.picture, sceneNow());
+    here.current.picture.show(sizedTo(ref.current, size));
+  }, [w, h, view, car, side, going, state, reduceMotion, width, height, stage, dots]);
+  useLayoutEffect(() => {
+    draw(!begun.current);
+    begun.current = true;
+  }, [draw]);
+  useEffect(() => {
+    if (helpers) return undefined;
+    let waiting = setTimeout(function ready() { if (here.current?.opening.ahead()) waiting = setTimeout(ready, 45); }, 30);
+    return () => clearTimeout(waiting);
+  }, [helpers, w, h, view]);
   useGameLoop({
     running: !reduceMotion,
     onStep: () => {
@@ -68,11 +106,11 @@ function Fork({ box: { width, height, stage, dots }, car, side, going, state, on
       now.far += now.pace;
       if (now.far > GONE) onThere();
     },
-    onDraw: draw,
+    onDraw: () => draw(),
   });
   return (
     <>
-      <canvas ref={ref} width={w} height={h} aria-hidden="true" style={{ width: w * scale, height: h * scale }} />
+      <canvas ref={ref} aria-hidden="true" style={{ width: w * scale, height: h * scale }} />
       {places(view).map(({ way, x, y, w: wide, h: high }) => {
         const [, , name, about] = WAYS.find(([each]) => each === way);
         const [from, to] = [Math.max(0, x * scale), Math.min(width, (x + wide) * scale)];
@@ -88,6 +126,13 @@ function Fork({ box: { width, height, stage, dots }, car, side, going, state, on
  * you left part of the way round, or null, and `unkept` whether the browser won't save. `arriving` starts it in the dark, as the program opens.
  */
 export default function Front({ car, left, unkept, arriving, onChoose, onCarryOn, onClose }) {
+  // The road you left is made ready to carry on along, once the lights have come up and there's nothing moving to hold up.
+  const [settled, setSettled] = useState(!arriving);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(true), (INTRO.done / 60) * 1000 + 300);
+    return () => clearTimeout(timer);
+  }, []);
+  useAround(left && settled ? wayId(left) : "");
   const { reduceMotion } = useSparetime();
   const router = useRouter();
   const radio = useRadioKey();

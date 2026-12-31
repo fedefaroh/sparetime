@@ -5,6 +5,7 @@ import { CarGrid } from "@/components/sparetime/nightdrive/CarGrid";
 import Ready, { Halves, TrayTop } from "@/components/sparetime/nightdrive/Ready";
 import RoadGrid, { OwnRoads } from "@/components/sparetime/nightdrive/RoadGrid";
 import { RuleChoices, ShownChoice, SkyChoices } from "@/components/sparetime/nightdrive/SkyChoices";
+import { useAround } from "@/components/sparetime/nightdrive/useAround";
 import ViewButton from "@/components/sparetime/nightdrive/View";
 import { carOf } from "@/lib/night-drive";
 import { LONGEST_NIGHT_NAME, MOST_NIGHTS, changeNight, elsewhere, keepNight, leftWords, sameNight, tidyNightName } from "@/lib/night-drive-nights";
@@ -51,6 +52,7 @@ export default function JustDrive({ drives, nights, left, garage, roads, working
   const [all, setAll] = useState(false);
   const [gone, setGone] = useState(null); // the night that was just let go
   const way = findRoad(wayId(drives));
+  useAround(way.id); // so it's ready when you set off
   const still = !own || roads.some((one) => sameOwn(one, own));
   const chosen = mine ?? carId;
   const car = carOf(chosen);

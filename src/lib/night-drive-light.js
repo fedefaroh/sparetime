@@ -1,7 +1,7 @@
 // A picture made of light, for Night Drive. Everything adds up as brightness from 0 to 1, so a
 // headlight can fall on whatever is there, and only at the end becomes Sparetime's nine grays and the ones halfway between them. No React.
 const NINE = [13, 30, 52, 84, 122, 163, 204, 232, 247];
-const TONES = NINE.flatMap((tone, i) => (i ? [Math.round((NINE[i - 1] + tone) / 2), tone] : [tone]));
+export const TONES = NINE.flatMap((tone, i) => (i ? [Math.round((NINE[i - 1] + tone) / 2), tone] : [tone]));
 const WEAVE = Float32Array.from([0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], (value) => (value + 0.5) / 16);
 const GRAY = Uint32Array.from(TONES, (tone) => 0xff000000 | (tone << 16) | (tone << 8) | tone);
 
