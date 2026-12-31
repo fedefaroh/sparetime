@@ -6,6 +6,9 @@ import { LAMP, lookAt, openHouse, solve } from "../../src/lib/lamplight.js";
 import { HOUSES } from "../../src/lib/lamplight-houses.js";
 import { createHouse, drawOutside } from "../../src/lib/lamp-house.js";
 import { drawHome, heightOf } from "../../src/lib/lamp-homes.js";
+import { drawTree } from "../../src/lib/lamp-lane.js";
+import { drawLantern } from "../../src/lib/moth-porch.js";
+import { drawMoth } from "../../src/lib/mothlight-draw.js";
 import { drawEnvelope, drawSmall } from "../../src/lib/post-things.js";
 import { reelAt } from "../../src/lib/signal-room.js";
 import { drawPlant, drawPot } from "../../src/lib/windowsill-draw.js";
@@ -27,7 +30,6 @@ const middle = (p, y, words, gray, k = 1, x = W / 2) => text(p, Math.round(x - (
 const hill = (p, from, to, base, size, light, turn = 0) => { for (let x = from; x < to; x += 1) for (let y = Math.round(base + Math.sin(x * 0.07 + turn) * size); y < H; y += 1) p.shade(x, y, light); };
 const play = (p, x, y, s, gray) => { for (let i = 0; i < s; i += 1) p.rect(x + i, y + (i >> 1), 1, s - 2 * (i >> 1), gray); };
 const sprite = (p, x, y, rows, gray, k = 1) => rows.forEach((row, j) => [...row].forEach((c, i) => c === "#" && p.rect(x + i * k, y + j * k, k, k, gray)));
-const MOTH = ["##...##", "###.###", "#######", ".#####.", ".##.##.", ".#...#."];
 
 export const INSIDES = {
   falcon(p) {
@@ -178,11 +180,15 @@ export const INSIDES = {
     lines(p, 71, 57, [34, 26], INK, 6);
   },
   mothlight(p) {
-    p.wash(0, 0, W, H, (x, y) => 0.05 + Math.max(0, 0.62 - Math.hypot(x - 88, y - 38) / 52));
-    p.rect(87, 0, 2, 22, INK); p.rect(80, 22, 17, 3, INK); p.rect(82, 25, 13, 22, PAPER); p.rect(82, 25, 1, 22, INK); p.rect(94, 25, 1, 22, INK); p.rect(80, 47, 17, 3, INK); p.disc(88, 37, 3, PALE);
-    sprite(p, 38, 34, MOTH, PAPER, 2); p.rect(44, 36, 2, 10, SOFT);
-    for (let i = 0; i < 9; i += 1) p.set(31 - i * 3, 46 + Math.sin(i * 0.8) * 5 + i, SOFT);
-    p.rect(0, 74, W, 10, INK); for (let x = 3; x < W; x += 7) p.rect(x, 71 - (x % 3), 1, 4 + (x % 3), INK);
+    // The back porch: lanterns along the beam with the moth at the lit one, the valley, and the wood with the key. The lanterns and the moth are the app's own drawing.
+    const l = new Light(W, 64), hill = (y, high, long, v) => { for (let x = 0; x < W; x += 1) { const top = Math.round(y + Math.sin(x / long) * high); l.rect(x, top, 1, 64 - top, v); } }, random = seeded(12);
+    l.rect(0, 0, W, 64, (_, y) => 0.05 + (y / 64) ** 2 * 0.16); for (let i = 0; i < 34; i += 1) l.set(random() * W, 7 + random() * 34, 0.5 + random() * 0.45);
+    hill(46, 2.5, 13, 0.13); for (const [x, y] of [[43, 49], [46, 49], [51, 51], [66, 50], [69, 50], [83, 48], [87, 51]]) l.rect(x, y, 1, 2, 0.95); hill(55, 1.6, 9, 0.04); for (const x of [6, 13, 57, 76, 104, 113]) drawTree(l, x, 57, 9 + (x % 4), 0.03);
+    const hung = [[17, 9, 0.8], [46, 15, 1], [76, 10, 0.5], [105, 14, 0]]; for (const [x, y, flame] of hung) { if (flame) l.glow(x, y + 15, 14 + flame * 13, 0.12 + flame * 0.34); l.rect(x, 5, 1, y - 4, 0.5); }
+    for (const [x, y, flame] of hung) drawLantern(l, x, y, 27, { flame, rays: flame === 1 }); drawMoth(l, 63, 52, 2, { flap: 1, tilt: -0.35 });
+    l.level.forEach((v, i) => p.shade(i % W, (i / W) | 0, v)); p.rect(0, 0, W, 5, DIM); p.rect(0, 4, W, 1, INK);
+    p.rect(0, 59, W, 5, INK); p.rect(0, 60, W, 1, MID); for (let x = 3; x < W; x += 7) p.rect(x, 62, 1, 2, DIM);
+    p.rect(0, 64, W, 20, SOFT); p.rect(0, 64, W, 1, 232); text(p, 5, 69, "THE LONG LANE", INK); lines(p, 5, 77, [46], DIM); p.rect(74, 67, 44, 14, INK); middle(p, 72, "FLY", PAPER, 1, 96);
   },
   "pattern-maker"(p) {
     // The print room: the block in its iron bed, the paper off the roller, one on the line, and the bench.

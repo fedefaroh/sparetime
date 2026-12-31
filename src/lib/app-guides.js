@@ -71,7 +71,7 @@ export const APP_GUIDES = {
     goesWith: { radio: "Share the station you’re listening to.", "pixel-draw": "Draw your own picture for your page." },
   },
   mothlight: {
-    steps: ["Hold to climb, with a finger, the mouse or Space.", "Let go to come down onto the next light.", "Land in the middle to make it bright."],
+    steps: ["Press a lantern on the porch to choose a night, and press it again to fly.", "Hold to climb, on the key, the picture or Space. Let go to come down onto the next lamp.", "Land in the middle to make it bright."],
     goesWith: { falcon: "A faster flight, with no end to reach.", radio: "A night station to fly to." },
   },
   "signal-room": {
