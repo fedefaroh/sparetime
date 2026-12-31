@@ -435,7 +435,7 @@
 @keyframes st-card-no-b { 25%, 75% { transform: translateX(-5px); } 50% { transform: translateX(5px); } }
 @media (prefers-reduced-motion: reduce) { .st-cards .st-card { animation: none !important; transition: none !important; } }
 [data-reduce-motion="true"] .st-cards .st-card { animation: none !important; transition: none !important; }
-.st-lamplight [aria-disabled="true"].st-button, .st-night-post [aria-disabled="true"].st-button, .st-music-box [aria-disabled="true"].st-button, .st-windowsill [aria-disabled="true"].st-button { opacity: 0.45; cursor: default; }
+.st-night-post [aria-disabled="true"].st-button, .st-music-box [aria-disabled="true"].st-button, .st-windowsill [aria-disabled="true"].st-button { opacity: 0.45; cursor: default; }
 
 /* Windowsill: the sill is one picture, with a button over each pot. */
 .st-sill { position: relative; overflow: hidden; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); }
@@ -496,25 +496,6 @@
   .st-post-desk { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 1.5rem; }
   .st-post-desk.is-wide .st-holes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-
-/* Lamplight: the valley, and a house seen from above. A house keeps its own grays in light and dark, because the dark is the puzzle. */
-.st-valley { display: block; width: 100%; aspect-ratio: 240 / 104; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); image-rendering: pixelated; }
-.st-house { display: grid; aspect-ratio: 1; gap: 2px; border-radius: var(--st-radius); background: #141414; padding: 4px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
-.st-room { position: relative; display: flex; align-items: center; justify-content: center; border-radius: 1px; background: #4d4d4d; color: #f7f7f7; font-weight: 700; transition: background-color 0.25s ease-out; }
-.st-room.is-lit { background: #f7f7f7; color: #171717; }
-.st-room.is-wall { background: #141414; cursor: default; }
-.st-room.is-wall.is-done { color: #8f8f8f; font-weight: 400; }
-.st-room.is-wall.is-over { text-decoration: underline 3px; text-underline-offset: 3px; }
-.st-room.is-clash { background: repeating-linear-gradient(45deg, #f7f7f7 0 5px, #c4c4c4 5px 8px); }
-.st-room svg { width: 74%; height: 74%; }
-.st-room-mark { width: 22%; aspect-ratio: 1; border-radius: 50%; background: #b5b5b5; }
-.st-room.is-lit .st-room-mark { background: #8a8a8a; }
-.st-room.is-hint::after, .st-room.is-why::after { content: ""; position: absolute; inset: 1px; border: 3px solid #f7f7f7; box-shadow: inset 0 0 0 2px #171717; }
-.st-room.is-why::after { border-style: dotted; box-shadow: none; }
-.st-room.is-lit.is-hint::after { border-color: #171717; box-shadow: inset 0 0 0 2px #f7f7f7; }
-.st-room:focus-visible { z-index: 1; outline: 3px solid #f7f7f7; outline-offset: -3px; box-shadow: 0 0 0 2px #171717, inset 0 0 0 5px #171717; }
-@media (prefers-reduced-motion: reduce) { .st-room { transition: none; } }
-[data-reduce-motion="true"] .st-room { transition: none; }
 
 /* Exchange: the room, the board in chalk, and the paper. */
 .st-floor { display: block; width: 100%; aspect-ratio: 240 / 72; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); image-rendering: pixelated; }
@@ -3728,6 +3709,56 @@ button.st-five-row:hover { background: #00000017; }
 .st-hearth-way i { position: absolute; inset: 0; image-rendering: pixelated; }
 @media (prefers-reduced-motion: reduce) { :is(.st-hearth-man, .st-hearth-taken, .st-hearth-pick span) { animation: none !important; transition: none !important; } }
 [data-reduce-motion="true"] :is(.st-hearth-man, .st-hearth-taken, .st-hearth-pick span) { animation: none !important; transition: none !important; }
+
+/* Lamplight: the lane at night, and a house with its front off beside the lamplighter's cart. The pictures are lamp-lane.js and lamp-house.js. */
+.st-lamp { color: #101010; }
+.st-lamp-scene { pointer-events: none; }
+.st-lamp-home { touch-action: manipulation; }
+.st-lamp-home > span:first-child { display: flex; align-items: center; justify-content: center; overflow: hidden; color: #f0f0f0; font-family: var(--font-display); font-size: calc(var(--u) * 17px); font-weight: 700; line-height: 1; white-space: nowrap; }
+.st-lamp:not([data-shape="wide"]) .st-lamp-home > span:first-child { font-size: 15px; }
+.st-lamp[data-shape="low"] .st-lamp-home > span:first-child { font-size: 14px; font-stretch: 80%; }
+@media (max-width: 359px) { .st-lamp[data-shape="narrow"] .st-lamp-home > span:first-child { font-stretch: 85%; } }
+.st-lamp-home[data-lit] > span:first-child { color: #101010; }
+.st-lamp-home:hover > span:first-child { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.st-home-room .st-lamp-home:focus-visible { outline: none; box-shadow: none; }
+.st-home-room .st-lamp-home:focus-visible > span:first-child { outline: calc(var(--u) * 3px) solid #f7f7f7; outline-offset: calc(var(--u) * 1px); }
+.st-lamp-says { display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 3px); overflow: hidden; font-size: calc(var(--u) * 16px); font-weight: 600; line-height: 1.25; text-wrap: pretty; }
+.st-lamp-says > :first-child { font-family: var(--font-display); font-size: calc(var(--u) * 25px); font-weight: 800; line-height: 1.1; white-space: nowrap; }
+.st-lamp:not([data-shape="wide"]) .st-lamp-says { gap: 1px; font-size: 14.5px; line-height: 1.2; }
+.st-lamp:not([data-shape="wide"]) .st-lamp-says > :first-child { font-size: 20px; }
+@media (max-width: 359px) { .st-lamp:not([data-shape="wide"]) .st-lamp-says { line-height: 1.15; } }
+.st-lamp-open .st-lamp-says { justify-content: flex-start; }
+.st-lamp[data-shape="wide"] .st-lamp-open .st-lamp-says { gap: calc(var(--u) * 6px); font-size: calc(var(--u) * 17px); }
+.st-lamp[data-shape="wide"] .st-lamp-open .st-lamp-says > :first-child { font-size: calc(var(--u) * 30px); }
+.st-lamp-rules { display: flex; flex-direction: column; justify-content: space-evenly; overflow: hidden; font-size: calc(var(--u) * 15px); font-weight: 550; line-height: 1.32; text-wrap: pretty; }
+.st-lamp:not([data-shape="wide"]) .st-lamp-rules { font-size: 14px; line-height: 1.2; }
+.st-own-room .st-lamp .st-bench-keys .st-lamp-place { flex-direction: column; gap: calc(var(--u) * 4px); }
+.st-own-room .st-lamp[data-shape="narrow"] .st-bench-keys .st-lamp-place { font-size: 13px; font-stretch: 78%; }
+@media (max-width: 359px) { .st-own-room .st-lamp[data-shape="narrow"] .st-bench-keys .st-lamp-place { font-size: 12px; font-stretch: 75%; } }
+.st-lamp-place i { display: flex; gap: calc(var(--u) * 3px); }
+.st-lamp-place b { display: block; width: calc(var(--u) * 7px); height: calc(var(--u) * 8px); background: #2b2b2b; box-shadow: 0 0 0 calc(var(--u) * 1px) #0d0d0d; }
+.st-lamp-place[aria-pressed="true"] b { background: #4a4a4a; }
+.st-lamp-place b[data-lit] { background: #fff !important; }
+.st-lamp-place[data-next] > span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 2px; }
+.st-own-room .st-lamp[data-shape="wide"] .st-bench-keys[data-fill] .st-button { font-size: calc(var(--u) * 16px); }
+.st-own-room .st-lamp .st-bench-keys .st-button[aria-disabled="true"] { color: #0f0f0f8c; cursor: default; }
+.st-own-room .st-lamp .st-bench-keys .st-button[data-ready] { background: #1b1b1b; color: #f7f7f7; }
+.st-lamp-rooms { display: grid; isolation: isolate; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.st-lamp-rooms button { touch-action: manipulation; }
+.st-lamp-rooms button.is-wall { cursor: default; }
+.st-lamp-rooms button.is-lamp { cursor: grab; touch-action: none; }
+.st-lamp-rooms[data-chalk] button { touch-action: none; }
+.st-home-room .st-lamp-rooms button:focus-visible { outline: calc(var(--u) * 3px) solid #f7f7f7; outline-offset: calc(var(--u) * -3px); box-shadow: inset 0 0 0 calc(var(--u) * 5px) #0d0d0d; }
+.st-lamp-hold { cursor: grab; touch-action: none; }
+.st-lamp-hold[aria-label="Chalk"] { cursor: pointer; }
+.st-lamp-hold canvas { transition: transform 0.12s ease-out; }
+.st-lamp-hold[aria-pressed="false"]:hover canvas { transform: translateY(calc(var(--u) * -4px)); }
+.st-home-room .st-lamp-hold:focus-visible { outline: calc(var(--u) * 3px) solid #f7f7f7; outline-offset: calc(var(--u) * -3px); box-shadow: none; }
+.st-own-room .st-lamp .st-bench-keys .st-button[aria-label="Lamp"] { touch-action: none; }
+.st-lamp-carried { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; }
+.st-lamp-carried > canvas { transform: translate(-50%, -38%); }
+@media (prefers-reduced-motion: reduce) { .st-lamp-hold canvas { transition: none; } }
+[data-reduce-motion="true"] .st-lamp-hold canvas { transition: none; }
 /* High Street: a shop counter under a window with the whole town in it (street-counter.js). Each thing to handle has its one place. */
 .st-parade { color: #101010; }
 .st-parade-street { display: contents; }

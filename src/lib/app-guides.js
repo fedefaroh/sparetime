@@ -19,7 +19,7 @@ export const APP_GUIDES = {
     goesWith: { radio: "Something low to play to.", dice: "More for a quiet table." },
   },
   lamplight: {
-    steps: ["Choose a house and press a room to put a lamp in it. Press again for a mark that says no lamp.", "Light every room without two lamps shining on each other. A wall with a number has that many lamps beside it.", "Stuck? Press Hint and it tells you what follows, and why."],
+    steps: ["Choose a house on the lane and press a room to put a lamp in it, or drag one from the cart. Press again for a cross that says no lamp, or draw a row of them with the chalk.", "Light every room without two lamps shining on each other. A wall with a number has that many lamps beside it.", "Stuck? Press Hint and it tells you what follows, and why."],
     goesWith: { radio: "Rain at the window while you think.", "signal-room": "Another quiet thing to work out." },
   },
   "night-post": {

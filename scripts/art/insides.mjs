@@ -4,6 +4,7 @@ import { blur } from "../../src/lib/misted-glass.js";
 import { CARD_W, drawCard } from "./deck.mjs";
 import { LAMP, lookAt, openHouse, solve } from "../../src/lib/lamplight.js";
 import { HOUSES } from "../../src/lib/lamplight-houses.js";
+import { createHouse, drawOutside } from "../../src/lib/lamp-house.js";
 import { drawPlant, drawPot } from "../../src/lib/windowsill-draw.js";
 import { drawCork } from "../../src/lib/bulletin-green.js";
 import { drawSheet } from "../../src/lib/bulletin-paper.js";
@@ -110,10 +111,12 @@ export const INSIDES = {
     p.rect(16, 62, 46, 12, INK); text(p, 21, 65, "TURN OVER", PAPER);
   },
   lamplight(p) {
-    // the first cottage, with one lamp still to find
-    p.wash(0, 0, W, H, 0.97); const S = 12, X = 25, Y = 6, house = openHouse(HOUSES[0].plan), marks = solve(house).marks.replace(LAMP, "."), { lit } = lookAt(house, marks);
-    p.rect(X - 1, Y - 1, S * 6 + 1, S * 6 + 1, INK);
-    [...house.plan].forEach((c, at) => { const a = X + (at % 6) * S, b = Y + ((at / 6) | 0) * S; if (c === ".") p.rect(a, b, S - 1, S - 1, lit.has(at) ? PAPER : DIM); else if (c !== "#") text(p, a + 3, b + 1, c, PAPER, 2); if (marks[at] === LAMP) sprite(p, a + 2, b + 1, ["..###..", ".#...#.", ".#####.", ".#...#.", ".#.#.#.", ".#.#.#.", ".#####.", "#######"], INK); });
+    // Fern Cottage with its front off and one lamp still to find, and the lamplighter's cart beside it. The house is the app's own drawing.
+    const plan = { w: W, h: H + 34, shape: "narrow", cell: 12, thick: 2, board: { x: 5, y: 43, w: 72, h: 72 }, roof: { y: 41, h: 8 }, panel: { y: H + 36 }, ground: H + 34 }, entry = HOUSES[0], house = openHouse(entry.plan), marks = [...solve(house).marks].map((c) => (c === LAMP ? c : ".")).join("").replace(LAMP, ".");
+    const scene = createHouse({ plan, house, place: entry.place, id: entry.id, ...drawOutside(plan, entry.id) }), out = new Uint32Array(scene.area.w * scene.area.h); scene.set(marks, lookAt(house, marks), 0, true); scene.paint(out, 1, true);
+    out.forEach((value, i) => { if (i < W * H) p.shade(i % W, (i / W) | 0, (value & 255) / 247); });
+    const lamp = ["..###..", ".#...#.", "#######", "#.....#", "#..#..#", "#.###.#", "#######"]; p.rect(83, 24, 36, 2, SOFT); for (const x of [84, 116]) p.rect(x, 24, 2, 16, SOFT); sprite(p, 89, 31, lamp, SOFT); p.rect(90, 34, 5, 3, PAPER); p.rect(92, 34, 1, 3, INK); for (let i = 0; i < 4; i += 1) p.rect(102 + i * 3, 33 + (i % 2) * 2, 2, 5 - (i % 2) * 2, PAPER);
+    for (const x of [91, 111]) { p.disc(x, 78, 5, INK); p.disc(x, 78, 4, MID); p.disc(x, 78, 2, INK); } box(p, 82, 38, 38, 38, SOFT); text(p, 86, 43, "FERN", INK); lines(p, 86, 52, [29, 25, 28, 16], DIM, 4); for (const x of [86, 97, 108]) key(p, x, 67, 9, 6, x === 86);
   },
   chess(p) {
     // The table by the fire: a game begun on the board, what's been taken on the mantelpiece, and the panel under the fire.

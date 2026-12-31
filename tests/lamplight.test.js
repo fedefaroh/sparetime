@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { LAMP, NEXT, NONE, ROOM, emptyHouse, hintFrom, isMarks, lookAt, nextStep, openHouse, setMark, solve } from "../src/lib/lamplight.js";
 import { HOUSES, PLACES, findHouse } from "../src/lib/lamplight-houses.js";
-import { drawValley } from "../src/lib/lamplight-draw.js";
 import { emptyValley, isBegun, isLit, keepMarks, litCount, marksOf, nextDark, parseValley } from "../src/lib/lamplight-saved.js";
 
 const SMALL = openHouse("..#" + "1.." + "...");
@@ -112,13 +111,4 @@ test("saving: lamps and lit houses come back, and nonsense is left out", () => {
   const wall = house.plan.search(/[^.]/);
   assert.equal(isMarks(house, setMark(emptyHouse(house), wall, LAMP)), false, "no lamps in walls");
   assert.equal(findHouse("nowhere"), null);
-});
-
-test("the valley: each house lights its own windows and nobody else's", () => {
-  const dark = drawValley(() => false).pixels;
-  const changed = HOUSES.map(({ id }) => {
-    const { pixels } = drawValley((place, n) => `${place}-${n + 1}` === id);
-    return pixels.reduce((count, gray, at) => count + (gray !== dark[at] ? 1 : 0), 0);
-  });
-  assert.ok(Math.min(...changed) > 12, changed.join(" "));
 });
