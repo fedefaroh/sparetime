@@ -75,7 +75,7 @@ export const APP_GUIDES = {
     goesWith: { falcon: "A faster flight, with no end to reach.", radio: "A night station to fly to." },
   },
   "signal-room": {
-    steps: ["Switch on the receiver and find the signal.", "Clear the tape, then work out where it came from and when.", "File your report. Ask for a hint whenever you’re stuck."],
+    steps: ["Press Play and turn the dial until you find the lost minutes.", "Clean the tape with the three knobs, press a room to hear it, then set the clock to when it happened.", "The clipboard keeps your notebook and the station’s papers. Use them to file your report, and press Hint whenever you’re stuck."],
     goesWith: { internet: "Alder Street has a site of its own, and it kept the letters.", radio: "Hear what the valley’s stations sound like now." },
   },
   "pattern-maker": {

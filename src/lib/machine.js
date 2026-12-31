@@ -50,7 +50,7 @@ export const PROGRAM_META = [
   { id: "sports-ground", category: "play", layout: "stage", description: "Six sports, penalties, and a week that ends with a mug, under the floodlights." },
   { id: "chess", category: "play", layout: "room", description: "Play the computer or a friend." },
   { id: "roundhouse", category: "play", layout: "stage", description: "Six fighters, best of three rounds." },
-  { id: "signal-room", category: "play", layout: "page" },
+  { id: "signal-room", category: "play", layout: "room" },
   { id: "radio", category: "listen", layout: "room" },
   { id: "video", category: "listen", layout: "stage" },
   { id: "bulletin", category: "together", layout: "room", description: "Leave a note, and see what others left." },

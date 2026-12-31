@@ -5,8 +5,10 @@ import {
   CAUSES, CUTS, DIAL, ENDING, FILTERS, MOST, PAPERS, PEOPLE, ROOMS, SIGNALS, SOLVED, STEPS, TIMES, UNTOUCHED,
   cluesAt, evidence, heardAt, judgeClean, judgeCut, judgeReport, judgeRoom, judgeTime, judgeTune, mixClean, mixTune,
 } from "../src/lib/signal-case.js";
-import { CANVAS, drawDesk } from "../src/lib/signal-draw.js";
+import { Light } from "../src/lib/night-drive-light.js";
 import { EMPTY_LOG, logText, parseLog, withDone } from "../src/lib/signal-log.js";
+import { drawSignalRoom, planCards, planClock, planFilters, planReport, planSignal, planTuning } from "../src/lib/signal-room.js";
+import { SOUNDS, drawBuilding, drawFace, planBuilding } from "../src/lib/signal-things.js";
 import { TAPES, startTape } from "../src/lib/signal-tapes.js";
 import { getProgramAvailability, hasOpenAccess } from "../src/lib/availability.js";
 
@@ -117,18 +119,47 @@ test("signal room: the saved case survives damage, never goes backwards, and lea
   assert.equal(withDone({ step: SOLVED - 1, words: false }, SOLVED - 1).step, SOLVED);
 });
 
-test("signal room: the desk draws inside its picture in the fixed artwork palette", () => {
-  const palette = { ink: "#1", soft: "#2", faint: "#3", paper: "#4", surface: "#5" };
-  const colors = new Set();
-  const ctx = {
-    fillRect: (x, y, w, h) => {
-      assert.ok([x, y, w, h].every(Number.isInteger));
-      assert.ok(x >= 0 && y >= 0 && x + w <= CANVAS.width && y + h <= CANVAS.height, `${x},${y},${w},${h}`);
-      colors.add(ctx.fillStyle);
-    },
-  };
-  for (const on of [true, false]) for (let frame = 0; frame < 40; frame += 3) {
-    drawDesk(ctx, palette, { channel: 3, speaker: on, headphones: !on, playing: true, piano: on, cords: on, turned: on, night: on, entries: 5, minutes: 720, level: frame / 40 }, frame);
+const SIZES = [[320, 568], [360, 640], [375, 667], [391, 806], [414, 896], [667, 375], [768, 1024], [844, 390], [932, 430], [940, 600], [1024, 700], [1280, 720], [1280, 800], [1440, 900], [1920, 1080], [2560, 1440]];
+const apart = (a, b) => a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
+const within = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
+const named = (word, list) => Object.fromEntries(list.map((box, i) => [`${word} ${i + 1}`, box]));
+function clear(name, parts) { for (const [part, box] of Object.entries(parts)) for (const [other, its] of Object.entries(parts)) if (other !== part) assert.ok(apart(box, its), `${name}: ${part} is over ${other}`); }
+const press = (name, scale, parts, least = 40) => { for (const [part, box] of Object.entries(parts)) assert.ok(Math.min(box.w, box.h) * scale >= least, `${name}: ${part} is too small to press ${JSON.stringify(box)}`); };
+
+test("signal room: the machine, the work, the keys and the papers each have their own place at every size", () => {
+  for (const [w, h] of SIZES) {
+    const plan = planSignal(w, h), name = `${w}×${h}`, keys = { play: plan.play, ...named("key", plan.keys), ...named("tab", plan.tabs) }, parts = { ...keys, strip: plan.strip, inside: plan.inside, sheet: plan.sheet };
+    for (const [part, box] of Object.entries(parts)) assert.ok(within(box, { x: 0, y: 34, w: plan.w, h: plan.h - 34 }), `${name}: ${part} is off the edge ${JSON.stringify(box)}`);
+    assert.ok(within(plan.says, plan.sheet), `${name}: the words leave the paper`); clear(name, parts); press(name, plan.scale, keys);
   }
-  assert.deepEqual([...colors].sort(), Object.values(palette));
+});
+
+test("signal room: whatever is being worked with fits in the front of the desk, and can be pressed", () => {
+  for (const [w, h] of SIZES) {
+    const { inside, scale } = planSignal(w, h), tuning = planTuning(inside), clock = planClock(inside), report = [CAUSES, PEOPLE, evidence()].map(({ length }) => planReport(inside, length));
+    const benches = {
+      dial: { knob: tuning.knob, ...named("key", tuning.keys) }, filters: named("knob", planFilters(inside).map(({ knob }) => knob)), cards: named("card", planCards(inside)), clock: { face: clock.face, ...named("time", clock.keys) },
+      ...Object.fromEntries(report.map(({ asks, answers }, i) => [`report ${i + 1}`, { ...named("question", asks), ...named("answer", answers) }])),
+    };
+    for (const [bench, parts] of Object.entries(benches)) {
+      const name = `${bench} at ${w}×${h}`; clear(name, parts); press(name, scale, parts, bench.startsWith("report") ? 24 : 40);
+      for (const [part, box] of Object.entries(parts)) assert.ok(within(box, inside), `${name}: ${part} leaves the desk ${JSON.stringify(box)}`);
+    }
+  }
+});
+
+test("signal room: the room is drawn at every shape, and its reels turn only while a tape runs and motion is welcome", () => {
+  for (const [w, h] of [[391, 806], [844, 390], [1280, 800]]) {
+    const plan = planSignal(w, h), reel = plan.reels[0], shot = (room, options) => { const target = new Uint32Array(room.width * room.height); room.frame(target, 0, options); return Array.from({ length: reel.r }, (_, i) => target[(reel.y + (i >> 1)) * room.width + reel.x + i]).join(); };
+    const still = drawSignalRoom(plan); assert.equal(shot(still), shot(still));
+    const running = drawSignalRoom(plan, { on: true, live: () => 0.5 }); assert.equal(shot(running, { still: true }), shot(running, { still: true }));
+    assert.ok(new Set(Array.from({ length: 6 }, () => shot(running))).size > 1);
+  }
+});
+
+test("signal room: a chosen room is lit, the clock shows its time, and every cut has its own picture", () => {
+  const inked = (w, h, draw) => { const p = new Light(w, h); p.level.fill(-1); draw(p); return Array.from(p.level).join(); }, plan = planBuilding(180, 90);
+  assert.equal(new Set([-1, 0, 1, 2, 3].map((chosen) => inked(180, 90, (p) => drawBuilding(p, plan, { chosen, still: true })))).size, 5);
+  assert.equal(new Set([716, 720, 731].map((minutes) => inked(60, 60, (p) => drawFace(p, 60, minutes)))).size, 3);
+  CUTS.forEach(({ id }) => assert.ok(SOUNDS[id], id));
 });
