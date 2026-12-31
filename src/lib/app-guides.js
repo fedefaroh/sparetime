@@ -55,7 +55,7 @@ export const APP_GUIDES = {
     goesWith: { roundhouse: "The other place to go when you want a match.", radio: "Something for the walk home." },
   },
   chess: {
-    steps: ["Choose the computer or a friend.", "Choose a piece to see everywhere it can go, then choose where it goes.", "Press Undo to take a move back."],
+    steps: ["Open the box to choose the computer or a friend. Press any piece in it to see how that one moves.", "Press a piece to see everywhere it can go, then press where it goes. Or drag it there.", "Press Undo to take a move back."],
     goesWith: { radio: "Something quiet to think to.", "tic-tac-toe": "For when a whole game is too long." },
   },
   roundhouse: {

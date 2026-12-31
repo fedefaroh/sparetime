@@ -217,6 +217,7 @@ const ENTRIES = [
     blurb: "Play the computer or a friend.",
     note: "Free",
     details: [
+      "A board let into a table beside the fire in an old inn. Press a piece to see where it can go, or drag it there, and what’s been taken stands on the mantelpiece. The box the pieces live in shows how each one moves, if you’re learning.",
       "Play the computer at Easy, Medium or Hard, as White or Black, or take turns with a friend on the same screen.",
       "Every rule is included, and check, checkmate and draws are called for you. The move list lets you look back through the whole game.",
       "Your game, and your wins, losses and draws against each level, are saved on this device.",
