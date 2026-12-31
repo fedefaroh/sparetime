@@ -362,7 +362,7 @@ function stones(seed, across, down, rough, chipped = false) {
 }
 let sheets = null;
 /** The kinds of stone: `rock`, where a hill has been cut, `wall`, where somebody has built one, and `cut`, blocks built up to hold a hill back. */
-const stoneSheets = () => (sheets ??= { rock: { tones: stones(3, 9, 5, 0.75), scale: 34 }, cut: { tones: stones(3, 11, 7, 0.62, true), scale: 44 }, wall: { tones: stones(8, 14, 9, 0.5), scale: 74 } });
+export const stoneSheets = () => (sheets ??= { rock: { tones: stones(3, 9, 5, 0.75), scale: 34 }, cut: { tones: stones(3, 11, 7, 0.62, true), scale: 44 }, wall: { tones: stones(8, 14, 9, 0.5), scale: 74 } });
 
 /**
  * A stretch of stone standing beside the road. `near` and `far` are its two ends as [column, foot row,

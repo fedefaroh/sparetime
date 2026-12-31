@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
+import { useAround } from "@/components/sparetime/nightdrive/useAround";
 import Wheel from "@/components/sparetime/nightdrive/Wheel";
 import { useRadioKey } from "@/components/sparetime/nightdrive/useRadioKey";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
@@ -11,6 +12,7 @@ import { WITH_FRIENDS } from "@/lib/night-drive-friends";
 import { Light } from "@/lib/night-drive-light";
 import { leftWords } from "@/lib/night-drive-nights";
 import { createShare, nextSize, workersFor } from "@/lib/night-drive-share";
+import { wayId } from "@/lib/night-drive-table";
 import { planClose } from "@/lib/program-history";
 import { isRegisteredProgram } from "@/lib/program-registry";
 
@@ -124,6 +126,13 @@ function Fork({ box: { width, height, stage, dots }, car, side, going, state, on
  * you left part of the way round, or null, and `unkept` whether the browser won't save. `arriving` starts it in the dark, as the program opens.
  */
 export default function Front({ car, left, unkept, arriving, onChoose, onCarryOn, onClose }) {
+  // The road you left is made ready to carry on along, once the lights have come up and there's nothing moving to hold up.
+  const [settled, setSettled] = useState(!arriving);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(true), (INTRO.done / 60) * 1000 + 300);
+    return () => clearTimeout(timer);
+  }, []);
+  useAround(left && settled ? wayId(left) : "");
   const { reduceMotion } = useSparetime();
   const router = useRouter();
   const radio = useRadioKey();
