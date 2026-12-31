@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { BURIED, H, LAST, M, MATS, N, SHAPES, at, grewOf, matOf, newLand } from "../src/lib/plot-land.js";
+import { BURIED, EDGE, H, LAST, M, MATS, N, SHAPES, at, grewOf, matOf, newLand } from "../src/lib/plot-land.js";
 import { meshOf } from "../src/lib/plot-mesh.js";
 import { MAKES, canMake, hold, inHand, make, newPlot, savedPlot, step, topOf, undo, wait, weather } from "../src/lib/plot-rules.js";
 import { CELLS, PLOT_ASIDE, PLOT_KEY, packCells, parsePlot, plotText, unpackCells } from "../src/lib/plot-saved.js";
 import { plotRain, plotSound, quietPlot } from "../src/lib/plot-sound.js";
-import { LESSONS, clockOf, foundWords, handOf, hintFor, lookedAt, madeFrom } from "../src/lib/plot-words.js";
+import { goalsOf } from "../src/lib/plot-guide.js";
+import { clockOf, foundWords, handOf, hintFor, lookedAt, madeFrom } from "../src/lib/plot-words.js";
 import { SAVED_DATA } from "../src/lib/saved-data.js";
 import { UNREADABLE, savedWork } from "../src/lib/saved-work.js";
 
@@ -44,7 +45,10 @@ test("the land is the same land it was the first day, or saved plots would come 
   const cells = newLand();
   assert.equal(cells.length, CELLS);
   assert.equal(N * N * H, CELLS);
-  assert.equal(createHash("sha256").update(Buffer.from(cells.buffer)).digest("hex").slice(0, 16), "bc5d7d3a40f30d35");
+  // Only the field itself could be changed when the first plots were saved, so that's the part that has to stay as it was.
+  const field = createHash("sha1");
+  for (let y = 0; y < 48; y += 1) for (let z = EDGE; z <= LAST; z += 1) for (let x = EDGE; x <= LAST; x += 1) field.update(`${cells[at(x, y, z)]},`);
+  assert.equal(field.digest("hex").slice(0, 12), "c1cbf493476c");
   assert.deepEqual(newLand(), cells);
   assert.equal(new Set([...BURIED.values()].filter((id) => id !== "bulbs")).size, 12);
 });
@@ -89,8 +93,8 @@ test("saved cells are small, and anything damaged is noticed or put right, never
   assert.deepEqual(unpackCells(packCells([])), []);
   assert.deepEqual(unpackCells(packCells([[7, 3]])), [[7, 3]]);
   for (const bad of [null, 4, "zzzzz:1", "1", "0:1,0:2", "a:1,,b", "1:zzz", "-1:4", "1:2;3"]) assert.equal(unpackCells(bad), null, String(bad));
-  assert.deepEqual(parsePlot(null), { speed: 1, plot: null, broken: false });
-  assert.deepEqual(parsePlot(plotText({ speed: 2, plot: null })), { speed: 2, plot: null, broken: false });
+  assert.deepEqual(parsePlot(null), { speed: 1, plot: null, survive: null, create: null, broken: false });
+  assert.deepEqual(parsePlot(plotText({ speed: 2, plot: null })), { speed: 2, plot: null, survive: null, create: null, broken: false });
   for (const bad of ["{", "[]", "null", "7", '{"version":2}', '{"version":1,"plot":{"cells":"?"}}']) assert.ok(parsePlot(bad).broken, bad);
   const odd = parsePlot(JSON.stringify({ version: 1, speed: "x", plot: { cells: "0:1r,1", day: -4, seed: 1e9, hour: 99, told: [1, "plant"], have: { toString: 4, boards: -2, stone: 1.5, clay: 3, water: 9, nothing: 2, __proto__: { log: 9 } }, row: ["boards", "nope", 7, "toString"], me: [1e9, -40, 60, 1] } })).plot;
   const w = newPlot(odd);
@@ -100,8 +104,8 @@ test("saved cells are small, and anything damaged is noticed or put right, never
   assert.ok(w.x <= LAST + 1 && w.y >= 1);
   run(w, 1, { my: 1, dig: 1 });
   assert.ok([w.x, w.y, w.z].every(Number.isFinite));
-  // Numbers no block has are nothing at all, and what’s outside the walls can’t be changed.
-  const other = newPlot({ ...odd, cells: [[0, 0], [at(60, 14, 5), 0], [at(60, 30, 60), 63], [at(61, 30, 60), M.stone]] });
+  // Numbers no block has are nothing at all, and the very bottom can’t be changed.
+  const other = newPlot({ ...odd, cells: [[0, 0], [at(60, 30, 60), 63], [at(61, 30, 60), M.stone]] });
   assert.deepEqual(savedPlot(other).cells, [[at(61, 30, 60), M.stone]]);
   assert.ok(other.cells.every((c) => MATS[matOf(c)] !== undefined || !c));
 });
@@ -173,7 +177,7 @@ test("every find can be described, and what’s said says what’s so", () => {
   assert.equal(inHand(w), "boards");
   w.look = { c: M.door };
   assert.notEqual(lookedAt(w, true), lookedAt(w, false));
-  assert.ok(LESSONS.every(({ keys, thumbs }) => keys && thumbs && !/click|press [A-Z]\b/i.test(thumbs)));
+  assert.ok(goalsOf("quiet").every(({ how, thumbs }) => how && thumbs && !/click|press [A-Z]\b/i.test(thumbs)));
   assert.match(hintFor(w, true), /robin/);
   assert.equal(hintFor(w, true), "", "once");
   assert.ok(keep(w).told.includes("robin"));
@@ -182,7 +186,7 @@ test("every find can be described, and what’s said says what’s so", () => {
 test("the picture is made of real shapes, and only comes with the game", () => {
   const w = newPlot();
   for (const [x, z] of [[1, 1], [4, 4], [6, 3]]) {
-    const { solid } = meshOf(w.cells, w.light, x, z);
+    const { solid } = meshOf(w, x, z);
     assert.ok(solid.ix.length > 0 && solid.at.every(Number.isFinite));
     assert.ok(Math.max(...solid.ix.slice(0, 5000)) < solid.at.length / 3);
   }

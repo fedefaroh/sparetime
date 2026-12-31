@@ -1,7 +1,8 @@
 // The ground in Plot: what every cell is made of, how it lay before you came, and how light gets about in it. No drawing, no React.
 const { abs, floor, hypot, max, min, sin } = Math;
-export const N = 128, H = 48, EDGE = 24, LAST = N - EDGE - 1, LEVEL = 14; // the plot is EDGE..LAST each way; the rest is over the wall
-export const TILES = 8; // across and down the sheet of patterns
+export const N = 128, H = 128, EDGE = 24, LAST = N - EDGE - 1, LEVEL = 14; // the field is EDGE..LAST each way, in the one piece of ground that's always here; the country goes on all round it
+const ONCE = 48; // how high the ground could be when the first plots were made. What was there then can't change.
+export const TILES = 16; // across and down the sheet of patterns
 export const at = (x, y, z) => (y * N + z) * N + x;
 
 /** Everything there is. `dig` is seconds; `tiles` are top, side, bottom; `gives` is what you get. `shapes` can be laid six ways. */
@@ -37,6 +38,25 @@ export const MATS = [null,
   ...[["key", "Door key", "The door it fitted went long ago.", "glass"], ["bell", "Sheep bell", "It’s still got its clapper.", "glass"], ["pipe", "Clay pipe", "Somebody used to sit out here of an evening.", "stone"], ["shoe", "Horseshoe", "Worn thin on one side.", "glass"], ["cup", "China cup", "No handle, and no saucer.", "glass"], ["car", "Tin car", "The paint’s gone, but the wheels still turn.", "glass"],
     ["bottle", "Ginger beer bottle", "From the town. It’s empty.", "glass"], ["tin", "Tobacco tin", "There’s a photograph in it: the cottage, with its roof on.", "glass"], ["penny", "Old penny", "Too worn to read.", "glass"], ["knight", "Chess knight", "The rest of the set isn’t here.", "wood"], ["cock", "Weathercock", "It must have come off the chimney.", "glass"], ["watch", "Pocket watch", "It stopped at ten past four.", "glass"],
   ].map(([id, name, about, sound], i) => ({ id, name, about, sound, dig: 0.15, tiles: [45 + i, 45 + i, 45 + i], see: true, thing: true })),
+  // For Survival and Creative. A new one goes on the end, always: a saved plot knows them by number, and there's room for 63.
+  { id: "coalore", name: "Coal in the rock", dig: 0.8, tiles: [57, 57, 57], gives: "coal", sound: "stone" },
+  { id: "ironore", name: "Iron in the rock", dig: 0.9, tiles: [58, 58, 58], gives: "ore", sound: "stone" },
+  { id: "moonore", name: "Moonstone in the rock", dig: 1.1, tiles: [59, 59, 59], gives: "moon", glow: 5, sound: "stone" },
+  { id: "bench", name: "Workbench", about: "Stand near it to make tools and more.", dig: 0.5, tiles: [60, 61, 8], sound: "wood" },
+  { id: "furnace", name: "Furnace", about: "It smelts ore and cooks food.", dig: 0.7, tiles: [63, 62, 63], sound: "stone" },
+  { id: "chest", name: "Chest", about: "Somewhere safe to keep things.", dig: 0.5, tiles: [65, 64, 65], part: true, sound: "wood" },
+  { id: "torch", name: "Torch", about: "Nothing comes out where it’s light.", dig: 0.05, tiles: [66, 66, 66], glow: 13, see: true, part: true, light: true, sound: "wood" },
+  { id: "bed", name: "Bed", about: "Sleep through the night, and wake up here.", dig: 0.4, tiles: [67, 69, 69], part: true, sound: "leaves" },
+  { id: "hurdle", name: "Hurdle", about: "A fence. Animals can’t get over it.", dig: 0.35, tiles: [8, 8, 8], see: true, part: true, sound: "wood" },
+  { id: "wool", name: "Wool", dig: 0.3, tiles: [70, 70, 70], shapes: true, sound: "leaves" },
+  { id: "keg", name: "Powder keg", about: "Light it, and stand well back.", dig: 0.3, tiles: [72, 71, 72], sound: "wood" },
+  { id: "ember", name: "Hot rock", dig: 0.8, tiles: [73, 73, 73], glow: 11, hot: true, sound: "stone" },
+  { id: "mushroom", name: "Mushroom", dig: 0.05, tiles: [74, 74, 74], see: true, plant: true, anywhere: true, sound: "leaves" },
+  { id: "web", name: "Web", dig: 0.3, tiles: [75, 75, 75], see: true, plant: true, anywhere: true, gives: "thread", sound: "leaves" },
+  { id: "ironblock", name: "Block of iron", dig: 0.9, tiles: [76, 76, 76], shapes: true, sound: "glass" },
+  { id: "moonblock", name: "Block of moonstone", dig: 0.9, tiles: [77, 77, 77], shapes: true, glow: 9, sound: "glass" },
+  { id: "keeper", name: "Keeper’s light", about: "Nothing comes out at night while it’s lit.", dig: 0.9, tiles: [78, 78, 78], glow: 15, sound: "glass" },
+  { id: "bush", name: "Berry bush", about: "Pick it, and it comes again.", dig: 0.1, tiles: [79, 79, 79], stages: [79, 80, 81], hours: 9, see: true, plant: true, sound: "leaves" },
 ];
 export const M = Object.assign(Object.create(null), Object.fromEntries(MATS.map((m, i) => [m?.id ?? "air", i])));
 export const SHAPES = ["Block", "Half", "Step", "Slope", "Post", "Thin wall"];
@@ -51,7 +71,7 @@ export const bankOf = (c) => grewOf(c) && shapeOf(c) === HALF;
 /** Whether nothing at all gets past it: no light, and no sight of the face behind it. */
 export const SHUT = new Uint8Array(65536);
 const DIMS = new Uint8Array(65536);
-for (let c = 0; c < 8192; c++) { const m = MATS[matOf(c)]; SHUT[c] = m && !m.see && shapeOf(c) === 0 && m.id !== "door" ? 1 : 0; DIMS[c] = m?.dims ?? 0; }
+for (let c = 0; c < 8192; c++) { const m = MATS[matOf(c)]; SHUT[c] = m && !m.see && shapeOf(c) === 0 && m.id !== "door" && !m.part ? 1 : 0; DIMS[c] = m?.dims ?? 0; }
 
 const kept = new Map();
 /** The solid parts of a cell, as boxes from 0 to 1. A slope is four small steps to your feet. */
@@ -60,7 +80,8 @@ export function boxesOf(c) {
   if (out) return out;
   const m = MATS[matOf(c)], t = turnOf(c), up = upOf(c);
   const spun = ([x0, y0, z0, x1, y1, z1], n = t) => { for (let i = 0; i < n; i++) [x0, z0, x1, z1] = [z0, 1 - x1, z1, 1 - x0]; return [x0, y0, z0, x1, y1, z1]; };
-  if (!m || m.wet || m.plant || m.thing) out = [];
+  if (!m || m.wet || m.plant || m.thing || m.light) out = [];
+  else if (m.part) out = drawnOf(c);
   else if (m.id === "door") out = [spun([0, 0, 0.02, 1, 1, 0.14], up ? t + 1 : t)];
   else if (m.id === "ladder") out = [spun([0.06, 0, 0, 0.94, 1, 0.1])];
   else out = [
@@ -75,12 +96,25 @@ export function boxesOf(c) {
   return out;
 }
 
+const pieces = new Map();
+/** What a thing that doesn't fill its cell looks like, as boxes. A torch has a shape, though you can walk through it. */
+export function drawnOf(c) {
+  const m = MATS[matOf(c)]; if (!m?.part) return boxesOf(c);
+  let out = pieces.get(c); if (out) return out;
+  const spun = ([x0, y0, z0, x1, y1, z1]) => { for (let i = 0; i < turnOf(c); i++) [x0, z0, x1, z1] = [z0, 1 - x1, z1, 1 - x0]; return [x0, y0, z0, x1, y1, z1]; };
+  if (m.id === "torch") out = upOf(c) ? [spun([0.4375, 0.2, 0.02, 0.5625, 0.825, 0.145])] : [[0.4375, 0, 0.4375, 0.5625, 0.625, 0.5625]];
+  else if (m.id === "bed") out = [[0, 0, 0, 1, 0.44, 1], [0.12, 0.44, 0.06, 0.88, 0.54, 0.4]].map(spun);
+  else if (m.id === "hurdle") out = [[0.06, 0, 0.42, 0.2, 1, 0.58], [0.8, 0, 0.42, 0.94, 1, 0.58], [0, 0.3, 0.46, 1, 0.45, 0.54], [0, 0.7, 0.46, 1, 0.85, 0.54]].map(spun);
+  else out = [[0.0625, 0, 0.0625, 0.9375, 0.875, 0.9375]];
+  pieces.set(c, out); return out;
+}
+
 // --- how the land lies
 const hash = (a, b, c = 0) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h = Math.imul(h ^ (h >>> 16), 2246822519); return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
 export const chance = hash;
-const soft = (a, b, v) => { const t = max(0, min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const soft = (a, b, v) => { const t = max(0, min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const noise = (x, z, s) => { const X = floor(x), Z = floor(z), u = x - X, v = z - Z, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (hash(X, Z, s) * (1 - a) + hash(X + 1, Z, s) * a) * (1 - b) + (hash(X, Z + 1, s) * (1 - a) + hash(X + 1, Z + 1, s) * a) * b; };
-const rough = (x, z, s) => noise(x, z, s) * 0.6 + noise(x * 2.1, z * 2.1, s + 1) * 0.27 + noise(x * 4.3, z * 4.3, s + 2) * 0.13;
+export const rough = (x, z, s) => noise(x, z, s) * 0.6 + noise(x * 2.1, z * 2.1, s + 1) * 0.27 + noise(x * 4.3, z * 4.3, s + 2) * 0.13;
 /** How far you are from the water's edge: less than nothing is in it. A pond, and the stream that fills it from the east. */
 export function shore(x, z) {
   const pond = (hypot((x - 82) / 1.35, z - 82) - 8.5 + (noise(x / 5, z / 5, 9) - 0.5) * 3) * 1.1, line = 80 + 5 * sin(x / 13) + (x > 128 ? 0 : 0);
@@ -110,10 +144,10 @@ export function treeOf(x, h, z, i, pine, tall) {
 export const BURIED = new Map();
 /** The plot as it was the day you came. */
 export function newLand() {
-  const cells = new Uint16Array(N * N * H), high = new Uint8Array(N * N), put = (x, y, z, c) => { if (x >= 0 && z >= 0 && x < N && z < N && y >= 0 && y < H) cells[at(x, y, z)] = c; };
+  const cells = new Uint16Array(N * N * H), high = new Uint8Array(N * N), put = (x, y, z, c) => { if (x >= 0 && z >= 0 && x < N && z < N && y >= 0 && y < ONCE) cells[at(x, y, z)] = c; };
   const path = (x, z) => z > 63 && abs(x - (GATE + 0.5 - 4.5 * soft(100, 66, z) + sin(z / 6) * 0.8)) < 1.3;
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
-    const rise = max(2, min(H - 12, land(x + 0.5, z + 0.5))), h = floor(rise), s = shore(x + 0.5, z + 0.5), bare = h > 25 && noise(x / 6, z / 6, 30) > 0.52 - (h - 25) * 0.05; high[z * N + x] = h;
+    const rise = max(2, min(ONCE - 12, land(x + 0.5, z + 0.5))), h = floor(rise), s = shore(x + 0.5, z + 0.5), bare = h > 25 && noise(x / 6, z / 6, 30) > 0.52 - (h - 25) * 0.05; high[z * N + x] = h;
     const crust = 2 + floor(noise(x / 7, z / 7, 31) * 3);
     for (let y = 0; y <= h; y++) put(x, y, z, y < h - crust || bare ? M.stone : s < 1.6 && y >= h - 1 ? (noise(x / 5, z / 5, 33) > 0.62 ? M.clay : M.sand) : y === h ? (path(x + 0.5, z + 0.5) ? M.gravel : M.turf) : M.earth);
     for (let y = h + 1; y <= LEVEL; y++) put(x, y, z, M.water);
@@ -128,12 +162,12 @@ export function newLand() {
     if (wood < 0.63 && hash(i, 3, 50) > 0.035) continue;
     if (![M.turf, M.earth].includes(cells[at(x, h, z)]) || shore(x, z) < 2 || hypot(x - 53, z - 59) < 12 || abs(x - GATE) < 5 && z > 60 || abs(x - EDGE) < 2 || abs(x - LAST) < 2 || abs(z - EDGE) < 2 || abs(z - LAST) < 2 || stood.some(([a, c]) => hypot(a - x, c - z) < 4.2)) continue;
     stood.push([x, z]);
-    for (const [X, Y, Z, c] of treeOf(x, h, z, i, hash(i, 5, 50) < 0.35, 4 + floor(hash(i, 4, 50) * 4))) if (c === LOG || (X >= 0 && Z >= 0 && X < N && Z < N && Y < H && !cells[at(X, Y, Z)])) put(X, Y, Z, c);
+    for (const [X, Y, Z, c] of treeOf(x, h, z, i, hash(i, 5, 50) < 0.35, 4 + floor(hash(i, 4, 50) * 4))) if (c === LOG || (X >= 0 && Z >= 0 && X < N && Z < N && Y < ONCE && !cells[at(X, Y, Z)])) put(X, Y, Z, c);
   }
-  // The wall all the way round, and the gate. They aren't yours to move.
-  const wall = (x, z) => { const h = high[z * N + x]; put(x, h, z, M.earth); put(x, h + 3, z, 0); put(x, h + 1, z, M.walling); put(x, h + 2, z, 0); if (hash(x, z, 70) > 0.12) put(x, h + 2, z, cell(M.walling, HALF)); };
+  // What's left of the wall that went all the way round. It's down more than it's up, and the gate's gone, so there's nothing to stop you.
+  const wall = (x, z) => { if (noise(x / 5, z / 5, 71) < 0.56) return; const h = high[z * N + x]; put(x, h, z, M.earth); put(x, h + 1, z, hash(x, z, 70) > 0.45 ? M.walling : cell(M.walling, HALF)); put(x, h + 2, z, 0); };
   for (let i = EDGE - 1; i <= LAST + 1; i++) { wall(EDGE - 1, i); wall(LAST + 1, i); wall(i, EDGE - 1); if (i < GATE - 1 || i > GATE + 1) wall(i, LAST + 1); }
-  for (const x of [GATE - 1, GATE, GATE + 1]) { const h = high[(LAST + 1) * N + x]; put(x, h + 1, LAST + 1, cell(M.boards, THIN)); }
+  for (const x of [GATE - 1, GATE, GATE + 1]) for (const y of [1, 2, 3]) put(x, high[(LAST + 1) * N + x] + y, LAST + 1, 0);
   for (const x of [GATE - 2, GATE + 2]) for (const y of [1, 2, 3]) put(x, high[(LAST + 1) * N + x] + y, LAST + 1, cell(M.log, POST));
   // What's left of the cottage.
   const { x: X, z: Z, wide, deep, y: Y } = HOUSE;
@@ -160,24 +194,4 @@ export function newLand() {
     }
   });
   return cells;
-}
-
-// --- light. Two kinds: what comes from the sky, and what comes from lamps. Both fade a step at a time.
-export const newLight = () => ({ sky: new Uint8Array(N * N * H).fill(15), lamp: new Uint8Array(N * N * H) });
-const queue = new Int32Array(N * N * H * 2);
-/** Works the light out again within `r` of a column, or everywhere. Gives back the chunks that look different. */
-export function spread(cells, light, cx = N / 2, cz = N / 2, r = N) {
-  const x0 = max(0, cx - r), x1 = min(N - 1, cx + r), z0 = max(0, cz - r), z1 = min(N - 1, cz + r), changed = new Set();
-  for (const kind of ["sky", "lamp"]) {
-    const a = light[kind], old = a.slice(), sky = kind === "sky"; let head = 0, tail = 0;
-    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { let sun = sky; for (let y = H - 1; y >= 0; y--) { const i = at(x, y, z), c = cells[i]; if (sun && (SHUT[c] || DIMS[c])) sun = false; a[i] = sun ? 15 : sky ? 0 : MATS[c & 63]?.glow ?? 0; } }
-    for (let z = max(0, z0 - 1); z <= min(N - 1, z1 + 1); z++) for (let x = max(0, x0 - 1); x <= min(N - 1, x1 + 1); x++) for (let y = 0; y < H; y++) { const i = at(x, y, z), v = a[i]; if (v > 1 && !(v === 15 && sky && (x === 0 || a[i - 1] === 15) && (x === N - 1 || a[i + 1] === 15) && (z === 0 || a[i - N] === 15) && (z === N - 1 || a[i + N] === 15) && (y === 0 || a[i - N * N] === 15))) queue[tail++] = i; }
-    while (head < tail) {
-      const i = queue[head++], v = a[i]; if (v < 2) continue; const x = i % N, z = floor(i / N) % N, y = floor(i / (N * N));
-      const go = (j, X, Z) => { if (X < x0 || X > x1 || Z < z0 || Z > z1) return; const c = cells[j]; if (SHUT[c]) return; const n = v - 1 - DIMS[c]; if (n > a[j]) { a[j] = n; if (tail < queue.length) queue[tail++] = j; } };
-      if (x > 0) go(i - 1, x - 1, z); if (x < N - 1) go(i + 1, x + 1, z); if (z > 0) go(i - N, x, z - 1); if (z < N - 1) go(i + N, x, z + 1); if (y > 0) go(i - N * N, x, z); if (y < H - 1) go(i + N * N, x, z);
-    }
-    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) for (let y = 0; y < H; y++) { const i = at(x, y, z); if (a[i] !== old[i]) { changed.add((z >> 4) * 8 + (x >> 4)); for (const [p, q] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + p, Z = z + q; if (X >= 0 && Z >= 0 && X < N && Z < N) changed.add((Z >> 4) * 8 + (X >> 4)); } } }
-  }
-  return changed;
 }

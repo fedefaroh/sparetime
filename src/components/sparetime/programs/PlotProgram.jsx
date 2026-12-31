@@ -1,43 +1,47 @@
 import { useCallback, useRef, useState } from "react";
+import Dark from "@/components/sparetime/blackout/Dark";
 import Field from "@/components/sparetime/plot/Field";
-import ProgramWindow from "@/components/sparetime/ProgramWindow";
+import Front from "@/components/sparetime/plot/Front";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { newPlot, savedPlot } from "@/lib/plot-rules";
 import { PLOT_ASIDE, PLOT_KEY, parsePlot, plotText } from "@/lib/plot-saved";
 import { readStoredString, writeStoredString } from "@/lib/storage";
 
 const anySeed = () => 1 + Math.floor(Math.random() * 9999);
-/** The plot as it was left, or new ground. One that can't be read is copied to one side first. */
+const WHERE = { quiet: "plot", survive: "survive", create: "create" }; // where each one's kept
+/** Everything as it was left. If any of it can't be read, it's all copied to one side first, and what can be read is kept. */
 function open() {
   const raw = readStoredString(PLOT_KEY);
-  const { speed, plot, broken } = parsePlot(raw);
+  const { broken, ...saved } = parsePlot(raw);
   const aside = broken && writeStoredString(`${PLOT_ASIDE}${Date.now()}`, raw);
-  if (aside) writeStoredString(PLOT_KEY, plotText({ speed, plot: null })); // the copy’s safe, so it’s only put aside once
-  return { w: newPlot(plot ?? undefined, anySeed()), speed, begun: Boolean(plot), broken, stuck: broken && !aside, round: 0 };
+  if (aside) writeStoredString(PLOT_KEY, plotText(saved)); // the copy’s safe, so it’s only put aside once
+  return { saved, broken, stuck: broken && !aside };
 }
 
-/** Plot: a walled field of your own, made of blocks, to dig, plant and build in for as long as you like. */
+/** Plot: a walled field of your own, made of blocks, to dig, plant and build in, to live off, or to do anything with. */
 export default function PlotProgram() {
   const closeProgram = useCloseProgram();
-  const [at, setAt] = useState(open);
-  const [speed, setSpeed] = useState(at.speed);
-  const [unkept, setUnkept] = useState(at.stuck); // the browser wouldn't save the last thing
-  const latest = useRef({});
-  latest.current = { w: at.w, speed, stuck: at.stuck };
-  const keep = useCallback(() => {
-    const { w, speed: quick, stuck } = latest.current;
-    if (!stuck) setUnkept(!writeStoredString(PLOT_KEY, plotText({ speed: quick, plot: savedPlot(w) }))); // never over something that couldn't be put aside
-  }, []);
-  const afresh = () => {
-    const w = newPlot(undefined, anySeed());
-    if (!at.stuck) setUnkept(!writeStoredString(PLOT_KEY, plotText({ speed, plot: null })));
-    setAt({ ...at, w, begun: false, round: at.round + 1 });
+  const [{ saved: first, broken, stuck }] = useState(open);
+  const [unkept, setUnkept] = useState(stuck); // the browser wouldn't save the last thing
+  const [going, setGoing] = useState(null); // { mode, w, begun, round }, or null at the gate
+  const [last, setLast] = useState(first.survive ? "survive" : "quiet");
+  const latest = useRef(first);
+  const write = useCallback((some) => {
+    latest.current = { ...latest.current, ...some };
+    if (!stuck) setUnkept(!writeStoredString(PLOT_KEY, plotText(latest.current))); // never over something that couldn't be put aside
+  }, [stuck]);
+  const start = (mode, afresh = false) => {
+    const kept = afresh ? null : latest.current[WHERE[mode]];
+    if (afresh) write({ [WHERE[mode]]: null });
+    setLast(mode);
+    setGoing((was) => ({ mode, w: newPlot(kept ?? undefined, anySeed(), mode), begun: Boolean(kept), round: (was?.round ?? 0) + 1 }));
   };
   return (
-    <ProgramWindow title="Plot" onClose={closeProgram}>
-      {unkept ? <p role="status" className="mb-3 text-[15px]">This browser isn’t letting Sparetime save, so what you build won’t be here next time.</p> : null}
-      {at.broken && !at.stuck ? <p role="status" className="mb-3 text-[15px]">The plot that was saved here can’t be read. It’s been put to one side, and this is new ground.</p> : null}
-      <Field key={at.round} w={at.w} begun={at.begun} speed={speed} onSpeed={setSpeed} onKeep={keep} onAfresh={afresh} />
-    </ProgramWindow>
+    <Dark name="Plot" unkept={unkept}>
+      {going ? (
+        <Field key={going.round} w={going.w} begun={going.begun} speed={latest.current.speed} onKeep={(speed) => write({ speed, [WHERE[going.mode]]: savedPlot(going.w) })} onAfresh={() => start(going.mode, true)} onGate={() => setGoing(null)} />
+      ) : <Front saved={latest.current} last={last} onStart={start} onLeave={closeProgram} />}
+      {unkept || broken ? <p role="status" className="st-plot-notice">{unkept ? "This browser isn’t letting Sparetime save, so what you build won’t be here next time." : "Something that was saved here can’t be read. It’s been put to one side."}</p> : null}
+    </Dark>
   );
 }

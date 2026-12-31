@@ -162,8 +162,9 @@ const LINES = {
     return both(lit.length > 0 && `${some(lit.length, "place", "places")} with the lights back on`, mornings + dead > 0 && `${some(mornings + dead, "morning", "mornings")} seen`, last > 0 && `the last one up ${some(last, "time", "times")}`);
   },
   plot(read) {
-    const { plot, broken } = parsePlot(read(PLOT_KEY));
-    return broken ? UNREADABLE : plot ? "Your plot, as you left it" : "";
+    const { plot, survive, create, broken } = parsePlot(read(PLOT_KEY));
+    if (!plot && !survive && !create) return broken ? UNREADABLE : "";
+    return both(plot && "Your plot, as you left it", survive && `day ${survive.day + 1} of Survival`, create && "your Creative land");
   },
   "sports-ground"(read) {
     const matches = matchesPlayed(parseSports(read(SPORTS_GROUND_KEY)));
