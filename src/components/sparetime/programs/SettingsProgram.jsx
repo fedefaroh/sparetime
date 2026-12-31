@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { usePreferences } from "@/components/sparetime/PreferencesProvider";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
@@ -6,6 +6,7 @@ import Room from "@/components/sparetime/room/Room";
 import AboutSettings from "@/components/sparetime/settings/AboutSettings";
 import AppearanceSettings from "@/components/sparetime/settings/AppearanceSettings";
 import PointerSettings from "@/components/sparetime/settings/PointerSettings";
+import PrivacySettings from "@/components/sparetime/settings/PrivacySettings";
 import ProgramOrderSettings from "@/components/sparetime/settings/ProgramOrderSettings";
 import SettingsShelf from "@/components/sparetime/settings/SettingsShelf";
 import SoundMotionSettings from "@/components/sparetime/settings/SoundMotionSettings";
@@ -23,13 +24,14 @@ const SECTIONS = [
   { id: "appearance", label: "Appearance" },
   { id: "sound", label: "Sound and motion" },
   { id: "programs", label: "Programs" },
+  { id: "privacy", label: "Privacy" },
   { id: "work", label: "Your work" },
   { id: "about", label: "About" },
 ];
 const APPEARANCE = { light: "Light", dark: "Dark", system: "Follows this device" };
 
 /**
- * Settings, as a room (Room, settings-room.js): six things on a shelf, and under them one open drawer with whatever belongs
+ * Settings, as a room (Room, settings-room.js): seven things on a shelf, and under them one open drawer with whatever belongs
  * to the chosen one. The open section lives in this history entry's search (?section=), so a refresh or coming back from a
  * program lands on it.
  */
@@ -44,7 +46,6 @@ export default function SettingsProgram() {
   const { user } = useAuth();
   const paneRef = useRef(null);
   const reading = useRef(true); // until the first section has been put where it was left
-  const [hint, setHint] = useState(null); // how the thing being pointed at is set
 
   const section = SECTIONS.find(({ id }) => id === search.section) ?? SECTIONS[0];
   // What stands on the shelf shows how things are set.
@@ -54,6 +55,7 @@ export default function SettingsProgram() {
     appearance: APPEARANCE[appearance],
     sound: `Sounds ${systemSounds ? "on" : "off"}, ${reduceMotion ? "reduced" : "full"} motion`,
     programs: `${count} in your library`,
+    privacy: "What is kept, and what isn’t",
     work: "What is saved on this device",
     about: "What Sparetime is",
   };
@@ -79,10 +81,10 @@ export default function SettingsProgram() {
   const open = (programId, focus, itsSearch) => openFrom(programId, { scrollTop: paneRef.current?.scrollTop ?? 0, focus }, itsSearch);
 
   return (
-    <Room programId="settings" title="Settings" planOf={planSettings} draw={draw} says={hint ?? "Every change is kept as you make it"} onClose={closeProgram}>
+    <Room programId="settings" title="Settings" planOf={planSettings} draw={draw} onClose={closeProgram}>
       {({ plan, place }) => (
         <>
-          <SettingsShelf sections={SECTIONS} open={section.id} now={now} plan={plan} place={place} onOpen={show} onHint={setHint} />
+          <SettingsShelf sections={SECTIONS} open={section.id} now={now} plan={plan} place={place} onOpen={show} />
           <section ref={paneRef} aria-labelledby="settings-title" className="st-planks st-setting-drawer" style={place(plan.pane)}>
             <h2 id="settings-title" className="sr-only">{section.label}</h2>
             {saveFailed && section.id !== "work" ? (
@@ -100,6 +102,7 @@ export default function SettingsProgram() {
               ) : null}
               {section.id === "sound" ? <SoundMotionSettings /> : null}
               {section.id === "programs" ? <ProgramOrderSettings onOpenStore={(focus) => open("more-programs", focus)} /> : null}
+              {section.id === "privacy" ? <PrivacySettings onAccount={() => show("you")} /> : null}
               {section.id === "work" ? <WorkSettings onOpen={open} /> : null}
               {section.id === "about" ? <AboutSettings /> : null}
             </div>

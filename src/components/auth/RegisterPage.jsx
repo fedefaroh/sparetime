@@ -3,6 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { useCarriedEmail } from "@/hooks/useCarriedEmail";
+import AgeQuestion from "@/components/auth/AgeQuestion";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { MfaFlow } from "@/components/auth/MfaFlow";
 import { MfaScreen, useAppInfo } from "@/components/auth/MfaParts";
@@ -12,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { carryPassed, isCarried } from "@/lib/age";
 import { getAppParams } from "@/lib/app-params";
 import { passwordErrorMessage, passwordRules, UNMET_POLICY_MESSAGE } from "@/lib/passwordPolicy";
 import { safeReturnTo } from "@/lib/authReturnTo";
@@ -34,7 +36,7 @@ async function submitAccessRequest(confirmationToken) {
 const isAlreadyVerified = (err) => err?.status === 400 && /already verified/i.test(err?.message ?? "");
 
 /**
- * The /register page: register → OTP → verifyOtp → setToken. Registration alone
+ * The /register page: the age question → register → OTP → verifyOtp → setToken. Registration alone
  * does not sign the user in (the account is unverified), so the code step is never
  * skipped and loginViaEmailPassword is never called right after register.
  */
@@ -45,7 +47,7 @@ export function RegisterPage() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [otpCode, setOtpCode] = useState("");
-  const [step, setStep] = useState("form");
+  const [step, setStep] = useState(() => (isCarried() ? "form" : "age"));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [mfaChallenge, setMfaChallenge] = useState(null);
@@ -134,6 +136,15 @@ export function RegisterPage() {
 
   // The account is verified; the second sign-in step replaces the whole page and finishes signing in.
   if (mfaChallenge) return <MfaScreen><MfaFlow challenge={mfaChallenge} returnTo={returnTo} /></MfaScreen>;
+
+  // Who it's for and what it keeps come before an email, a password or Google.
+  if (step === "age") {
+    return (
+      <AuthLayout icon={UserPlus} title="Create your account">
+        <AgeQuestion intro="Two questions first, then an email and a password." onPassed={() => { carryPassed(true); setStep("form"); }} />
+      </AuthLayout>
+    );
+  }
 
   if (step === "access_requested") {
     return (

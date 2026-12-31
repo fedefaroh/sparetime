@@ -35,7 +35,7 @@ test("rooms: everything has its own place at every size, and fingers can press i
     const part = (shelf.h / shop.row) % 1;
     assert.ok(shelf.h < shop.row * 2 || part <= 0.72 || shop.wide, `${size}: no name left half hidden (${part})`);
     const set = planSettings(cssWidth, cssHeight);
-    assert.equal(set.places.length, 6);
+    assert.equal(set.places.length, 7);
     apart({ ...set.places, pane: set.pane }, size);
     for (const place of set.places) assert.ok(place.x >= 0 && place.x + place.w <= set.w + 1 && place.w * set.scale >= 44, `${size}: a thing on the shelf`);
     assert.ok(inside(set.pane, set.w, set.h - PLINTH) && set.pane.h >= 80, `${size}: the drawer has room (${set.pane.h})`);

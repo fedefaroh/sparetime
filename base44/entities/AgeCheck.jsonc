@@ -1,0 +1,44 @@
+{
+  "name": "AgeCheck",
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "description": "The signed-in account that passed the age question. One each. Never sent to the browser"
+    },
+    "passed_at": {
+      "type": "integer",
+      "description": "Epoch ms when it passed, set by the server. The birthday itself is never sent or kept"
+    },
+    "agreed_to": {
+      "type": "string",
+      "description": "Which version of what an account keeps was agreed to (AGREEMENT in src/lib/privacy.js)"
+    }
+  },
+  "required": [
+    "account_id",
+    "passed_at"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -7,7 +7,6 @@ import { usePreferences } from "@/components/sparetime/PreferencesProvider";
 import { HANDLE_MAX, HANDLE_MIN, readHandle } from "@/lib/bulletin";
 import { checkHandle, joinBulletin } from "@/lib/bulletin-fns";
 import { FIRST_PICTURE } from "@/lib/bulletin-pictures";
-import { YOUNGEST } from "@/lib/bulletin-rules";
 import { NAME_LENGTH } from "@/lib/person";
 
 const PAUSE = 600; // ms
@@ -90,7 +89,7 @@ export default function Join({ onJoined }) {
       <div className="space-y-3 border-t border-[var(--st-line)] pt-4">
         <label className="st-hand flex items-start gap-3 text-[16px] leading-snug">
           <input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--st-ink)]" />
-          I’m {YOUNGEST} or older, and I’ll keep the house rules.
+          I’ve read the house rules, and I’ll keep them.
         </label>
         <button type="button" aria-expanded={reading} onClick={() => setReading(!reading)} className="st-hand st-button">{reading ? "Fold the house rules away" : "Read the house rules"}</button>
         {reading ? <HouseRules /> : null}

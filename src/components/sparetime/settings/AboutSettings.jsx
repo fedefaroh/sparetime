@@ -3,8 +3,7 @@ import PixelWindowMark from "@/components/sparetime/PixelWindowMark";
 const FACTS = [
   ["What it’s for", "Writing something down, making something small, playing a round, or having the radio on. There is nothing to keep up with here."],
   ["The window", "The valley at home keeps the same hours as your clock. The mast on the hill belongs to Alder Street, where Signal Room is."],
-  ["Your things", "Your notes, drawings and patterns stay in this browser. Sparetime never sends them anywhere."],
-  ["The lettering", "Anybody, and Atkinson Hyperlegible Next, which was drawn to be easy to read."],
+  ["Your things", "Your notes, drawings and games stay in this browser. Privacy, on the shelf above, says exactly what is kept and what isn’t."],
 ];
 
 /** Settings > About: what Sparetime is. */

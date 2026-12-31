@@ -82,9 +82,9 @@ test("your work: covers every program that saves, and only ever reads", () => {
   assert.ok(!/writeStored|setItem|removeItem|forget|deleteSaved/.test(source));
 });
 
-test("settings: six sections, kept in the address so a refresh stays put", () => {
+test("settings: seven sections, kept in the address so a refresh stays put", () => {
   const settings = read("src/components/sparetime/programs/SettingsProgram.jsx");
-  assert.deepEqual([...settings.matchAll(/\{ id: "\w+", label: "([^"]+)" \}/g)].map((m) => m[1]), ["You", "Appearance", "Sound and motion", "Programs", "Your work", "About"]);
+  assert.deepEqual([...settings.matchAll(/\{ id: "\w+", label: "([^"]+)" \}/g)].map((m) => m[1]), ["You", "Appearance", "Sound and motion", "Programs", "Privacy", "Your work", "About"]);
   assert.match(settings, /search\.section/);
   assert.match(read("src/components/sparetime/SparetimeProvider.jsx"), /if \(value === null\) writeStoredString\(KEY_REDUCE_MOTION, null\)/);
 });

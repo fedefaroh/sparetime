@@ -2,15 +2,17 @@ import { useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import DeleteAccount from "@/components/sparetime/settings/DeleteAccount";
 import { useSignOut } from "@/hooks/useSignOut";
+import { isProgramLaunchable } from "@/lib/availability";
+import AgeDoor from "@/components/auth/AgeDoor";
 import { useAuth } from "@/lib/AuthContext";
 import { ACCOUNT_PLACE, accountState, carryEmail } from "@/lib/account";
 
-/** Settings > You > Account: an email and a password. Nothing in Sparetime needs one yet. */
+/** Settings > You > Account: an email and a password. It's asked for on the account pages, after the age question. */
 export default function AccountSettings() {
   const auth = useAuth();
   const navigate = useNavigate();
   const signOut = useSignOut(ACCOUNT_PLACE);
-  const [email, setEmail] = useState("");
+  const bulletin = isProgramLaunchable("bulletin");
   const [deleting, setDeleting] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const deleteRef = useRef(null);
@@ -39,44 +41,26 @@ export default function AccountSettings() {
         </>
       ) : null}
       {state === "guest" ? (
-        <form
-          className="space-y-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            goTo("/register", email);
-          }}
-        >
-          <p>You don’t need one to use Sparetime. It’s an email and a password, for the parts of Sparetime shared with other people.</p>
-          <div className="space-y-2">
-            <label htmlFor="account-email" className="block font-bold">Email</label>
-            <input
-              id="account-email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              required
-              aria-describedby="account-email-note"
-              onChange={(event) => setEmail(event.target.value)}
-              className="st-inlay"
-            />
-            <p id="account-email-note" className="st-fine">Only you see it. You choose a password next.</p>
-          </div>
+        <>
+          <p>You’re not signed in, and you don’t need to be. {bulletin ? "An account is only for the parts of Sparetime shared with other people." : "Nothing here needs an account yet. It will be for the parts of Sparetime shared with other people."}</p>
+          <p className="st-fine">Making one takes a minute: your date of birth, what an account keeps, then an email and a password.</p>
           <div className="flex flex-wrap gap-2">
-            <button type="submit" className="st-hand st-button st-button-primary">Create an account</button>
-            <button type="button" onClick={() => goTo("/login", email)} className="st-hand st-button">Sign in</button>
+            <button type="button" onClick={() => goTo("/register", "")} className="st-hand st-button st-button-primary">Create an account</button>
+            <button type="button" onClick={() => goTo("/login", "")} className="st-hand st-button">Sign in</button>
           </div>
-        </form>
+        </>
       ) : null}
       {state === "signed-in" ? (
         <>
           <p className="break-words">Signed in as <strong className="font-semibold">{auth.user.email}</strong></p>
           <p className="st-fine">Your notes, games and settings are still kept on this device, not in your account.</p>
+          <AgeDoor lead="One thing before you use this account." />
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={signOut} className="st-hand st-button">Sign out</button>
             <button type="button" onClick={() => goTo("/forgot-password", auth.user.email)} className="st-hand st-button">Change password</button>
           </div>
           {auth.user.role === "admin" ? (
-            <p className="st-fine">This account runs Sparetime, so it can’t be deleted here.</p>
+            <p className="st-fine">This account can’t be deleted here.</p>
           ) : deleting ? (
             <DeleteAccount email={auth.user.email} onDeleted={signOut} onKeep={keep} />
           ) : (

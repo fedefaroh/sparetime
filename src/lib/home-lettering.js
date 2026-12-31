@@ -58,6 +58,7 @@ Object.assign(GLYPHS, {
   T: [[...fill(4, "#################"), ...fill(14, "......#####......")], 5],
   W: [ruled(27, 18, (j) => [[j * 0.35], [22 - j * 0.35], [11 - j * 0.3], [11 + j * 0.3]]), 5],
   Y: [vee(17, 18, 0.7), 5],
+  A: [ruled(19, 18, (j) => [[7 - j * 0.41], [7 + j * 0.41], ...(j > 10 && j < 14 ? [[7 - j * 0.41, Math.round(j * 0.82) + 5]] : [])]), 5],
   "-": [fill(4, "##########"), -5],
 });
 /** A word as a list of pixels from its top left corner, its width, and its height above the line it stands on. A `slim` one has two columns taken from the middle of each letter, for the narrowest phones. */

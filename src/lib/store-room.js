@@ -74,7 +74,7 @@ export function createStore(plan, part) {
   for (let i = -9; i < 17; i += 1) { p.set(cat.x + i, sill, 60); p.set(cat.x + i, sill + 1, hour.dark); }
   const tall = h - PLINTH - top; lay(p, 0, top, w, tall, hour.wood, 51, { strength: 0.9 }); tint(p, 0, top, w, 2, -52); tint(p, 0, top + 2, w, 1, -20);
   front(p, plan.card, hour.wood + 10, 81, wide ? 7 : 4, wide); opening(p, plan.look);
-  hollow(p, plan.shelf.x, plan.shelf.y, plan.shelf.w, plan.shelf.h, hour.back, hour); plinth(p, w, h);
+  hollow(p, plan.shelf.x, plan.shelf.y, plan.shelf.w, plan.shelf.h, hour.back, hour); plinth(p, w, h, hour);
   p.outdoors(0, sill, w, h - sill, false);
   const base = Uint32Array.from(p.pixels, opaque);
   return { width: w, height: h, open: p.open, display: plan.display, board, back: wood.back,
