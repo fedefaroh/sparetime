@@ -1,4 +1,4 @@
-// The signwriter's letters, five wide and seven high, with a pound sign for the money.
+// The signwriter's letters, five wide and seven high, with a dollar sign for the money.
 const ROWS = {
   A: "01110 10001 10001 11111 10001 10001 10001",
   B: "11110 10001 10001 11110 10001 10001 11110",
@@ -33,7 +33,7 @@ const ROWS = {
   7: "11111 00001 00010 00100 01000 01000 01000",
   8: "01110 10001 10001 01110 10001 10001 01110",
   9: "01110 10001 10001 01111 00001 00001 01110",
-  "£": "00110 01001 01000 11110 01000 01000 11111",
+  "$": "00100 01111 10100 01110 00101 11110 00100",
   "+": "00000 00100 00100 11111 00100 00100 00000",
 };
 const LETTERS = Object.fromEntries(Object.entries(ROWS).map(([k, v]) => [k, v.split(" ").map((row) => [...row].map(Number))]));

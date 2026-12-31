@@ -1,4 +1,4 @@
-// High Street's book: every pound that's come in or gone out, and why. The rules write it as money moves; this reads it back. No React.
+// High Street's book: every dollar that's come in or gone out, and why. The rules write it as money moves; this reads it back. No React.
 import { DAY, PLACES, TOP, charge, isLast, mine, offerPrice, priceOf, upCost, usual } from "./high-street-rules.js";
 import { NOTICES } from "./high-street-notices.js";
 import { about, cap, clockWords, dayName, who, Who } from "./high-street-talk.js";
@@ -63,36 +63,38 @@ export function daySummary(g, day) {
     calls.set(at, { at, sum: shop.sum + amount, n: shop.n + 1 });
   }
   const [busy] = [...calls.values()].sort((a, b) => b.sum - a.sum);
-  if (busy) said.push(`${cap(nameOf(busy.at))} did best, with ${busy.n === 1 ? "one call" : `${busy.n} calls`} and £${busy.sum}.`);
+  if (busy) said.push(`${cap(nameOf(busy.at))} did best, with ${busy.n === 1 ? "one call" : `${busy.n} calls`} and $${busy.sum}.`);
   const [dear] = of.filter((line) => line[3] === "paid").sort((a, b) => a[2] - b[2]);
-  if (dear && !(busy.n === 1 && busy.at === dear[4])) said.push(`The dearest stop was ${nameOf(dear[4])}, where ${who(g, dear[1])} paid £${-dear[2]}.`);
+  if (dear && !(busy.n === 1 && busy.at === dear[4])) said.push(`The dearest stop was ${nameOf(dear[4])}, where ${who(g, dear[1])} paid $${-dear[2]}.`);
   const waits = g.seats.map((seat, i) => [i, of.filter((line) => line[1] === i && line[3] === "wait").length]).filter(([, n]) => n);
   if (waits.length) said.push(`The crossing held up ${waits.map(([i, n]) => `${who(g, i)} ${times(n)}`).join(", ")}.`);
   return { title: isLast(g) ? `${dayName(day * DAY)}, shut up for the night` : "The day, added up", rows, said };
 }
 
-const DONE = ["Opened", "Done up once", "Done up twice", "Done up three times"];
-/** Everything there is to know about a place: { name, keeper, about, facts: [[label, value]], prices: [[label, charge, now]] }. */
+const DONE = ["Opened", "Done up", "Twice", "Three times"];
+/** What's been taken there, as far back as the book goes. */
+const tillAt = (g, at) => { const took = g.book.filter((line) => line[3] === "took" && line[4] === at); return took.length ? `$${sum(took)} in the till, from ${took.length === 1 ? "one call" : `${took.length} calls`}.` : ""; };
+export const tillLine = (g, at) => (g && tillAt(g, at)) || "Nothing in the till yet.";
+/** Everything there is to know about a place: { name, keeper, line, about, prices: [[label, charge, now]] }. */
 export function placePage(g, at) {
   const { id, name, shop, keeper, price } = PLACES[at];
-  if (!shop) return { name: cap(name), keeper: null, about: about(g, at), facts: [], prices: [] };
-  const { owner, level } = g?.shops[id] ?? { owner: null, level: 0 };
-  const facts = [];
-  if (owner === null) facts.push(["To let", `£${g ? priceOf(g, id) : price}`]);
+  if (!shop) return { name: cap(name), keeper: null, line: about(g, at).replace(/^.*?\. /, ""), about: "", prices: [] };
+  const { owner, level } = g?.shops[id] ?? { owner: null, level: 0 }, line = [];
+  if (owner === null) line.push(g ? `To let for $${priceOf(g, id)}. Stop here on your turn and you can open it.` : `It’ll be to let for $${price} when the street opens.`);
   else {
-    facts.push(["Whose it is", who(g, owner) === "you" ? "Yours" : who(g, owner)], ["Charges now", `£${charge(g, id)}`]);
-    facts.push(level < TOP ? [who(g, owner) === "you" ? "What you’d be offered" : "To buy it", `£${offerPrice(g, id)}`] : ["To buy it", "Not for sale, it’s all done up"]);
-    if (level < TOP) facts.push([level ? "To do it up again" : "To do it up", `£${upCost(g, id, false)}`]);
-    const took = g.book.filter((line) => line[3] === "took" && line[4] === at);
-    if (took.length) facts.push(["In the till", `£${sum(took)}, from ${took.length === 1 ? "one call" : `${took.length} calls`}`]);
+    const yours = who(g, owner) === "you";
+    line.push(`${yours ? "Yours" : `${who(g, owner)}’s`}, and it charges $${charge(g, id)}.`);
+    if (level === TOP) line.push("It’s all done up, so nobody can buy it.");
+    else line.push(yours ? `Doing it up${level ? " again" : ""} costs $${upCost(g, id, false)}, and to buy it from you would cost somebody $${offerPrice(g, id)}.` : `It’s $${offerPrice(g, id)} to buy.`);
+    line.push(tillAt(g, at));
   }
   const street = g ?? { shops: Object.fromEntries(PLACES.filter((one) => one.shop).map((one) => [one.id, { owner: null, level: 0 }])) };
   const doors = owner === null ? 0 : [at - 1, at + 1].filter((k) => PLACES[k]?.shop && mine(g, owner).includes(PLACES[k].id)).length;
   return {
     name: cap(name),
     keeper,
-    about: doors ? `Next door to ${doors === 1 ? "another" : "two more"} of the same person’s, so it charges more.` : "It charges half as much again for each shop next door that belongs to the same person.",
-    facts,
+    line: line.filter(Boolean).join(" "),
+    about: doors ? `Next door to ${doors === 1 ? "another" : "two more"} of the same person’s, so it charges more.` : "Half as much again for each shop next door that’s the same person’s.",
     prices: DONE.map((label, k) => [label, usual(street, id, k, doors), owner !== null && k === level]),
   };
 }

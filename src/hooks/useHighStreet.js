@@ -12,8 +12,8 @@ export const TRAIN = 2600; // a train, out of the hills and gone
 const WHEELS = 8; // how many times you hear them, over a joint in the rail
 export const TAKES = { open: 1100, paint: 1700 }; // a shop opening, and one being done up
 
-/** Everything the picture shows that isn't in the rules: who's between places, the bus, money in the air, and a shop as it changes. */
-export const createScene = (g) => ({ g, far: g?.seats.map((seat) => seat.at) ?? [], moving: null, bus: null, ways: [], hot: null, looking: null, shut: null, train: null, leaving: null, change: null, tags: [], town: null, follow() {} });
+/** Everything the picture shows that isn't in the rules: who's between places, how far they've been `carried` by hand, the bus, money in the air, and a shop as it changes. */
+export const createScene = (g) => ({ g, far: g?.seats.map((seat) => seat.at) ?? [], moving: null, bus: null, ways: [], hot: null, looking: null, carried: 0, shut: null, train: null, leaving: null, change: null, tags: [], town: null, follow() {}, show() {} });
 
 /**
  * Plays one street, `g`, from wherever it was left. The rules change `g` first, `onKeep` saves it, and then it's shown,
@@ -90,11 +90,13 @@ export function useHighStreet(g, { still, held, onKeep, onOver }) {
     }
     async function stroll(steps) {
       const i = g.turn;
-      const from = scene.far[i];
+      const from = seat().at;
+      const carried = Math.min(steps, scene.carried); // walked by hand already
+      scene.carried = 0;
       if (!calm()) {
         scene.moving = i;
         await new Promise((ok) => {
-          let walked = 0;
+          let walked = carried;
           let before = performance.now();
           const step = (now) => {
             if (latest.current.held) {
@@ -183,7 +185,7 @@ export function useHighStreet(g, { still, held, onKeep, onOver }) {
       const words = answered(g, sale, sold);
       show({ ...head, inside: at, ...words, say: `${words.what} ${words.keeper} says: ${words.says}` });
       if (!sold) return wait(2600);
-      tag(at, `£${sale.price}`);
+      tag(at, `$${sale.price}`);
       await transform("open", at);
       await wait(1700);
       const { keeper } = PLACES[at];
@@ -203,7 +205,7 @@ export function useHighStreet(g, { still, held, onKeep, onOver }) {
       scene.follow(seat().at, !calm());
 
       if (g.stage === "roll") {
-        if (me) await ask({ ...head, what: standing(g), say: `${clockWords(g)}. ${newsLine(g)} ${title}.` }, [{ label: "Roll the dice", value: true }]);
+        if (me) await ask({ ...head, what: standing(g), say: `${clockWords(g)}. ${newsLine(g)} ${title}.` }, [{ label: "Roll the dice", value: true, roll: true }]);
         else {
           show(head);
           await wait(450);
@@ -219,7 +221,7 @@ export function useHighStreet(g, { still, held, onKeep, onOver }) {
         let steps;
         if (me) {
           scene.ways = open;
-          scene.follow(open[Math.floor((open.length - 1) / 2)].to, !calm());
+          scene.follow(seat().at, !calm(), true);
           steps = await ask({ ...head, dice: g.dice, places: true }, open.map((way) => ({ label: cap(PLACES[way.to].name), small: meaning(g, way), num: way.steps, value: way.steps, at: way.to })));
           scene.ways = [];
           scene.hot = null;
@@ -243,7 +245,7 @@ export function useHighStreet(g, { still, held, onKeep, onOver }) {
         }
         if (["crossing", "station"].includes(PLACES[seat().at].id)) await passes();
         const { passed = 0, rates = 0 } = g.out;
-        if (passed) tag(seat().at < FAR ? 0 : FAR, `${passed < rates ? "-" : "+"}£${Math.abs(passed - rates)}`);
+        if (passed) tag(seat().at < FAR ? 0 : FAR, `${passed < rates ? "-" : "+"}$${Math.abs(passed - rates)}`);
         if (passed || g.out.stall || g.out.paid) highStreetSound(g.out.paid || passed < rates ? "pay" : "coin");
       }
 
@@ -268,9 +270,9 @@ export function useHighStreet(g, { still, held, onKeep, onOver }) {
       let sale = null;
       if (g.stage === "job") {
         const { at } = seat();
-        if (g.out.paid) tag(at, `£${g.out.paid}`);
-        if (g.out.stall) tag(at, `+£${g.out.stall}`);
-        if (g.out.sum) tag(indexOf("notice"), `${g.out.sum < 0 ? "-" : "+"}£${Math.abs(g.out.sum)}`);
+        if (g.out.paid) tag(at, `$${g.out.paid}`);
+        if (g.out.stall) tag(at, `+$${g.out.stall}`);
+        if (g.out.sum) tag(indexOf("notice"), `${g.out.sum < 0 ? "-" : "+"}$${Math.abs(g.out.sum)}`);
         const here = arrival(g);
         const scenery = { ...head, inside: at, ...here };
         let job;
@@ -287,7 +289,7 @@ export function useHighStreet(g, { still, held, onKeep, onOver }) {
             const sure = check(g, job);
             scene.follow(sure.at, !calm());
             const { keeper } = PLACES[sure.at];
-            const yes = await ask({ ...head, inside: sure.at, keeper, says: sure.ask, checking: true, what: sure.what, say: `${sure.ask} ${sure.what}` }, sure.acts);
+            const yes = await ask({ ...head, inside: sure.at, keeper, says: sure.ask, checking: true, job, what: sure.what, say: `${sure.ask} ${sure.what}` }, sure.acts);
             if (yes) break;
             back = acts.findIndex((act) => act.value === job);
             say = undefined;

@@ -72,9 +72,9 @@ for (let k = 0; k <= Math.round(2 * r); k += 1) {
   // A face, as much as there's room for.
   const eye = skin > 0.42 ? 0.04 : 0.02;
   const eyes = turned ? [1.35 * turned] : [-1.2, 1.2];
-  for (const e of eyes) p.rect(Math.round(x + e * u - 0.3 * u), Math.round(y - 0.2 * u), px(0.65), px(0.8), eye);
+  for (const e of eyes) p.rect(Math.round(x + (e + (look.gaze ?? 0) * 0.45) * u - 0.3 * u), Math.round(y - (look.blink ? -0.25 : 0.2) * u), px(0.65), look.blink ? px(0.25) : px(0.8), eye);
   if (look.glasses && u > 1.4) for (const e of eyes) { p.rect(x + e * u - 1 * u, y - 0.7 * u, px(2), Math.max(1, 0.35 * u), look.frame ?? 0.85); p.rect(x + e * u - 1 * u, y + 0.8 * u, px(2), Math.max(1, 0.35 * u), look.frame ?? 0.85); if (look.frame !== undefined) for (const k of [-1.2, 0.8]) p.rect(x + e * u + k * u, y - 0.7 * u, Math.max(1, 0.4 * u), px(1.8), look.frame); }
-  if (u > 2.6 && !turned) { p.rect(x - 0.8 * u, y + 1.35 * u, px(1.6), px(0.35), look.beard !== undefined ? skin * 0.6 : shade * 0.7); p.rect(x - 0.3 * u, y + 0.35 * u, px(0.6), px(0.5), shade); }
+  if (u > 2.6 && !turned) { p.rect(x - 0.8 * u, y + 1.35 * u, px(1.6), px(look.talk ? 0.35 + look.talk * 0.7 : 0.35), look.beard !== undefined ? skin * 0.6 : shade * 0.7); p.rect(x - 0.3 * u, y + 0.35 * u, px(0.6), px(0.5), shade); }
 }
 
 /**
@@ -172,6 +172,7 @@ export function athlete(p, x, y, h, kit, look, { view = "side", side = 1, run = 
     if (arms === "hold") [a, b] = view === "side" ? [0.5, 1.7] : [0.2, -1.6];
     if (arms === "hips") [a, b] = view === "side" ? [-0.6, 0.7] : [0.85, -0.85];
     if (arms === "cup" && which) [a, b] = view === "side" ? [0.4, 2.1] : [0.25, -2.3];
+    if (arms === "wave") [a, b] = which ? [2.2, 2.75 + bounce * 0.5] : [0.2, -1.6];
     if (arms === "round" && view !== "side") [a, b] = [1.25, 1.75];
     if (arms === "grip") { // both hands on one club
       const hand = [x + grip[0] * u, neck + grip[1] * u];

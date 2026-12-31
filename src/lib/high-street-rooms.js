@@ -5,6 +5,7 @@ import { limb, speck, mix } from "./sports-ground-people.js";
 import { cat } from "./sports-ground-oval.js";
 import { FACES, GOODS, coat, cloth } from "./high-street-draw.js";
 import { ROAD_BEFORE, ROAD_OWN, ROAD_PAPER, ROAD_PLACES } from "./high-street-road.js";
+import { wideOf, write } from "./high-street-letters.js";
 import { PLACE_WORDS } from "./high-street-words.js";
 import { PLACES } from "./high-street-rules.js";
 export const ROOM = [224, 126];
@@ -210,11 +211,39 @@ const OWN = {
     for (let r = 0; r < 2; r += 1) for (let i = 0; i < 5; i += 1) p.disc(14 + i * 13 + r * 6, 78 + r * 9, 5, 0.1 + r * 0.06);
   },
 };
-function keeper(p, name, x, foot, h) {
-  athlete(p, x, foot, h, coat(name), { ...FACES[name], tall: 1 }, { view: "front", arms: "hold" });
+function person(p, { name, x, foot, h }, { gaze = 0, blink = false, talk = 0, ...pose } = {}) {
+  athlete(p, x, foot, h, coat(name), { ...FACES[name], tall: 1, gaze, blink, talk }, { view: "front", arms: "hold", ...pose });
 }
-/** `owner` null is a shop to let. */
-export function drawRoom(id, { owner, level }, day = 0) {
+/** Whoever keeps it, standing there. With `keep`, they're left out, and what's behind them and in front of them is kept apart, so that they can move. */
+function keeper(p, name, x, foot, h, keep) {
+  if (!keep) { person(p, { name, x, foot, h }); return; }
+  keep.back = p.level.slice();
+  keep.who = { name, x, foot, h };
+  p.level.fill(NaN);
+}
+/** A place with somebody in it who can move: `draw` is drawRoom or drawPlace, with what they take. */
+export function liveRoom(draw, ...of) {
+  const keep = { back: null, who: null }, front = draw(...of, keep);
+  return { ...keep, front };
+}
+/** That place, on `p`, with whoever keeps it as they are just now: `pose` has gaze -1 to 1, blink, talk 0 to 1, arms, bounce and sway. */
+export function poseRoom(p, { back, who, front }, pose = {}) {
+  if (!who) { p.level.set(front.level); return; }
+  p.level.set(back);
+  person(p, who, pose);
+  for (let i = 0; i < p.level.length; i += 1) if (!Number.isNaN(front.level[i])) p.level[i] = front.level[i];
+}
+/** A card on a nail: what it's to let for, on the wall of an empty shop. */
+function card(p, price) {
+  const [x, y, w, h] = [12, 22, 58, 38];
+  limb(p, x + w / 2, y - 9, x + 6, y, 1, 0.8); limb(p, x + w / 2, y - 9, x + w - 7, y, 1, 0.8); p.disc(x + w / 2, y - 10, 1.4, 0.98);
+  p.rect(x + 2, y + 2, w, h, 0.05); p.rect(x, y, w, h, 0.96); p.rect(x + 2, y + 2, w - 4, 1, 0.3); p.rect(x + 2, y + h - 3, w - 4, 1, 0.3);
+  write(p, x + (w - wideOf("TO LET")) / 2, y + 6, "TO LET", 0.06); write(p, x + (w - wideOf(`$${price}`, 2)) / 2, y + 17, `$${price}`, 0.06, 2);
+}
+/** Where there's something to press besides whoever keeps it: the till, and the lamp over the counter. */
+export const TILL = [164, 62, 32, 32], LAMP = [64, 0, 25, 26];
+/** `owner` null is a shop to let. `price` is what it's to let for, or what it charges, `dim` with the lamp out, and `till` with the drawer open. */
+export function drawRoom(id, { owner, level, price = null, dim = false, till = false }, day = 0, keep = null) {
   const [W, H] = ROOM;
   const p = new Light(W, H);
   const who = PLACES.find((one) => one.id === id).keeper;
@@ -257,9 +286,9 @@ export function drawRoom(id, { owner, level }, day = 0) {
         0.75,
       );
       p.disc(76.5, 20, 2.6, 1);
-      p.glow(76, 22, 52, 0.24 + level * 0.05);
+      if (dim) p.disc(76.5, 20, 2.6, 0.3); else p.glow(76, 22, 52, 0.24 + level * 0.05);
     }
-    keeper(p, who, 126, 172, 138);
+    keeper(p, who, 126, 172, 138, keep);
   } else {
     // dust sheets, a crate, and the shopkeeper waiting
     for (const [x, w, h] of [
@@ -277,7 +306,8 @@ export function drawRoom(id, { owner, level }, day = 0) {
       );
     for (const y of [34, 58]) p.rect(92, y, 80, 3, 0.3);
     p.glow(130, 58, 74, 0.2);
-    keeper(p, who, 126, 176, 140);
+    if (price !== null) card(p, price);
+    keeper(p, who, 126, 176, 140, keep);
   }
   if (level > 2)
     for (let i = 0; i < 15; i += 1) {
@@ -312,6 +342,8 @@ export function drawRoom(id, { owner, level }, day = 0) {
       0.42,
     );
     p.rect(175, COUNTER - 24, 10, 5, 0.96);
+    if (till) { p.rect(160, COUNTER - 6, 40, 7, 0.86); p.rect(161, COUNTER - 5, 38, 4, 0.08); for (let i = 0; i < 6; i += 1) p.disc(164 + i * 6, COUNTER - 4, 1.8, 0.95); }
+    if (price !== null) { const words = `$${price} A CALL`, wide = wideOf(words) + 10, x = Math.round(112 - wide / 2); p.rect(x - 1, COUNTER + 11, wide + 2, 14, 0.03); p.rect(x, COUNTER + 12, wide, 12, 0.97); write(p, x + 5, COUNTER + 15, words, 0.05); }
     for (let i = 0; i < 6; i += 1) p.rect(171 + (i % 3) * 6, COUNTER - 13 + Math.floor(i / 3) * 5, 3, 3, 0.85);
   } else {
     p.rect(0, COUNTER + 18, W, H, (x, y) => ((x + (y - COUNTER) * 0.6) % 20 < 1 ? 0.08 : 0.2));
@@ -320,14 +352,14 @@ export function drawRoom(id, { owner, level }, day = 0) {
   return p;
 }
 /** The places that aren't shops, and have somebody at them. */
-export function drawPlace(id, day = 0) {
+export function drawPlace(id, day = 0, keep = null) {
   const [W, H] = ROOM;
   const p = new Light(W, H);
   const dark = Math.max(0, Math.min(1, (day - 0.45) / 0.4)),
     air = mix(0.86, 0.14, dark);
   if (ROAD_PLACES[id]) {
     ROAD_PLACES[id](p, W, H, air);
-    keeper(p, PLACE_WORDS[id][0], 124, 172, 138);
+    keeper(p, PLACE_WORDS[id][0], 124, 172, 138, keep);
     ROAD_BEFORE[id]?.(p, W, H, COUNTER);
   }
   if (id === "yard") {
@@ -335,7 +367,8 @@ export function drawPlace(id, day = 0) {
     for (let i = 0; i < 6; i += 1) p.rect(8 + i * 3, 96 - i * 9, 74 - i * 4, 7, 0.5 + (i & 1) * 0.16);
     for (const x of [180, 206]) limb(p, x, H, x - 12, 6, 3, 0.8);
     for (let i = 0; i < 8; i += 1) p.rect(170 + i * 1.4, 110 - i * 14, 25, 3, 0.8);
-    keeper(p, "Jack", 124, 172, 138);
+    p.glow(124, 20, 80, 0.2);
+    keeper(p, "Jack", 124, 172, 138, keep);
     for (const [x, t] of [
       [20, 0.96],
       [48, 0.2],
@@ -345,7 +378,6 @@ export function drawPlace(id, day = 0) {
       p.rect(x - 1, 102, 22, 4, t);
       p.rect(x + 13, 104, 3, 11, t);
     }
-    p.glow(124, 20, 80, 0.2);
   }
   if (id === "green") {
     p.rect(0, 0, W, H, (x, y) => (y < 52 ? air : 0.4 + speck(x, y) * 0.14));
@@ -365,7 +397,7 @@ export function drawPlace(id, day = 0) {
         i & 1 ? 0.98 : 0.12,
       );
     p.rect(0, 9, W, 1, 0.7);
-    keeper(p, "Peg", 124, 172, 138);
+    keeper(p, "Peg", 124, 172, 138, keep);
     p.rect(0, COUNTER, W, H, (x) => (x % 16 < 8 ? 0.95 : 0.7));
     p.rect(0, COUNTER, W, 2, 1);
     for (let i = 0; i < 5; i += 1) {
@@ -392,10 +424,10 @@ export function drawPlace(id, day = 0) {
     }
     p.rect(152, 0, 3, H, 0.92);
     p.rect(0, 16, W, 2, 0.9);
-    keeper(p, "Abel", 122, 174, 140);
+    p.glow(120, 8, 90, 0.22);
+    keeper(p, "Abel", 122, 174, 140, keep);
     p.rect(116, 104, 18, 13, 0.14);
     p.rect(118, 106, 14, 5, 0.9);
-    p.glow(120, 8, 90, 0.22);
   }
   return p;
 }

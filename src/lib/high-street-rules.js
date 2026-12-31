@@ -80,7 +80,7 @@ export function createGame({ seats, mode = "nine", hours = 12, news = [], random
     over: false,
   };
 }
-/** Every pound goes through here, and into the book with why: [hour, seat, sum, why, at, to]. high-street-book.js reads it back. */
+/** Every dollar goes through here, and into the book with why: [hour, seat, sum, why, at, to]. high-street-book.js reads it back. */
 function move(g, who, sum, why, at = g.seats[who].at, to = null) {
   if (!sum) return;
   g.seats[who].money += sum;

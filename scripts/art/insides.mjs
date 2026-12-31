@@ -189,11 +189,17 @@ export const INSIDES = {
     p.rect(32, 74, 28, 9, INK); for (let t = 0; t < 12; t += 1) p.rect(9 + t, 66 - t, 3, 3, t < 3 ? INK : DIM); for (const x of [1, 63, 93]) p.rect(x + 6, 78, 16, 2, INK);
   },
   "high-street"(p) {
-    p.wash(0, 0, W, H, (x, y) => (y < 50 ? 0.9 - y / 400 : 0.95));
-    const shop = (x, name, cloth, wall) => { p.rect(x, 9, 34, 36, wall); p.rect(x, 7, 34, 2, INK); for (const k of [6, 21]) box(p, x + k, 12, 7, 7, PAPER); p.rect(x, 22, 34, 8, cloth ? PAPER : MID); middle(p, 23, name, INK, 1, x + 17); if (cloth) for (let i = 0; i < 34; i += 1) p.rect(x + i, 30, 1, 5, cloth(i)); box(p, x + 3, 35, 18, 9, cloth ? PALE : DIM); if (cloth) for (let i = 0; i < 4; i += 1) p.rect(x + 5 + i * 4, 40, 3, 4, i % 2 ? INK : MID); else p.rect(x + 6, 38, 12, 4, PAPER); p.rect(x + 24, 33, 7, 12, INK); };
-    shop(5, "TEA", (i) => ((i >> 2) % 2 ? INK : PAPER), PALE); shop(44, "HATS", null, SOFT); shop(83, "HONEY", (i) => (i % 6 < 3 ? DIM : PAPER), PALE); p.rect(0, 45, W, 3, MID); p.rect(0, 48, W, 2, INK);
-    for (const [x, pips] of [[8, [[1, 1]]], [27, [[0, 0], [2, 0], [0, 2], [2, 2]]]]) { box(p, x, 58, 15, 15, PAPER); for (const [i, j] of pips) p.rect(x + 3 + i * 4, 61 + j * 4, 2, 2, INK); }
-    key(p, 50, 58, 30, 15, true); lines(p, 54, 63, [20, 14], PAPER); for (let i = 0; i < 3; i += 1) { box(p, 88, 55 + i * 9, 9, 6, i === 1 ? INK : PAPER); p.rect(101, 57 + i * 9, 15 - i * 3, 2, MID); }
+    // The town in the window with the banner over the line, and the counter under it: whoever keeps the shop, the dice, and four purses.
+    p.wash(0, 0, W, 44, (x, y) => 0.93 - y / 300); for (const [x, y, w] of [[8, 3, 14], [100, 5, 16]]) p.rect(x, y, w, 2, PAPER);
+    for (const [x, y] of [[29, 5], [35, 3], [92, 3]]) { p.rect(x, y, 2, 1, INK); p.rect(x + 3, y, 2, 1, INK); p.rect(x + 2, y + 1, 1, 1, INK); }
+    const shop = (x, name, wall, cloth) => { p.rect(x, 14, 24, 27, INK); p.rect(x + 1, 15, 22, 25, wall); for (const k of [4, 14]) box(p, x + k, 17, 5, 5, PAPER); p.rect(x + 1, 24, 22, 7, cloth ? PAPER : DIM); middle(p, 25, name, cloth ? INK : PAPER, 1, x + 12); if (cloth) for (let i = 0; i < 22; i += 1) p.rect(x + 1 + i, 31, 1, 3, cloth(i)); box(p, x + 3, 34, 11, 6, cloth ? PAPER : DIM); p.rect(x + 16, 33, 5, 7, INK); };
+    shop(1, "TEA", PALE, (i) => ((i >> 1) % 2 ? INK : PAPER)); shop(25, "HATS", SOFT); shop(73, "INN", PALE, (i) => (i % 6 < 3 ? DIM : PAPER)); shop(97, "TOYS", SOFT, (i) => ((i >> 2) % 2 ? INK : PAPER));
+    p.rect(0, 41, W, 3, MID); poly(p, [[57, 14], [65, 14], [71, 44], [51, 44]], DIM); for (let y = 15, k = 2; y < 44; y += k, k += 1) p.rect(Math.round(58 - (y - 14) / 5), y, Math.round(6 + (y - 14) / 2.5), 1, INK); for (const s of [-1, 1]) limb(p, 61 + s * 2, 14, 61 + s * 6, 44, 0.6, 0.6, PAPER);
+    for (let x = 37; x < 86; x += 1) { const y = 3 + Math.round(3 * Math.sin((Math.PI * (x - 37)) / 48)); p.rect(x, y, 1, 9, INK); } [..."HIGH STREET"].forEach((c, i) => text(p, 40 + i * 4, 5 + Math.round(3 * Math.sin((Math.PI * (4 + i * 4)) / 48)), c, PAPER));
+    p.rect(0, 44, W, 2, INK); p.rect(0, 46, W, 38, MID); for (let y = 50; y < H; y += 7) p.rect(0, y, W, 1, 104);
+    p.rect(3, 49, 42, 32, INK); p.rect(4, 50, 40, 30, DIM); box(p, 33, 53, 9, 11, PALE); for (const x of [8, 13, 18]) p.rect(x, 57, 3, 3, SOFT); p.rect(6, 60, 14, 1, INK); p.disc(24, 60, 4, SOFT); p.rect(20, 55, 9, 3, PAPER); p.rect(22, 60, 1, 1, INK); p.rect(26, 60, 1, 1, INK); p.rect(18, 65, 13, 7, PAPER); p.rect(4, 72, 40, 8, INK); for (let x = 5; x < 44; x += 6) p.rect(x, 73, 3, 6, PAPER);
+    p.rect(49, 49, 38, 32, INK); p.rect(50, 50, 36, 30, PALE); lines(p, 53, 53, [22, 16], INK, 3); p.rect(53, 60, 30, 17, INK); for (const [x, pips] of [[56, [[1, 1]]], [70, [[0, 0], [2, 0], [0, 2], [2, 2]]]]) { p.rect(x, 63, 11, 11, PAPER); for (const [i, j] of pips) p.rect(x + 2 + i * 3, 65 + j * 3, 1, 1, INK); }
+    for (let i = 0; i < 4; i += 1) { box(p, 91, 49 + i * 8, 28, 8, i ? PALE : INK); p.rect(93, 51 + i * 8, 6, 4, PAPER); for (let k = 0; k < 24; k += 1) { const [a, b] = [k % 6, (k / 6) | 0]; if ([a % 2 === 0, (a >> 1) % 2 === (b >> 1), a % 3 === 1 && b % 2 === 1, false][i]) p.rect(93 + a, 51 + i * 8 + b, 1, 1, INK); } lines(p, 103, 53 + i * 8, [12 - i * 2], i ? INK : PAPER); }
   },
   blackout(p) {
     // up the street, through your own eyes

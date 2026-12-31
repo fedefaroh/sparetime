@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { GOODS, HIGH, WIDE, along, chimneys, drawPeople, drawTown, face, placeAt, spot } from "../src/lib/high-street-draw.js";
 import { daySummary, page, placePage } from "../src/lib/high-street-book.js";
-import { LESSONS } from "../src/lib/high-street-how.js";
+import { LESSONS, drawBill, drawStop } from "../src/lib/high-street-how.js";
 import { BIG, SMALL, makeNews, newsAt, newsNumber } from "../src/lib/high-street-news.js";
 import { drawPlace, drawRoom } from "../src/lib/high-street-rooms.js";
 import { DAY, FLOOR, LEANINGS, PLACES, ROUND, START, TOP, answerOffer, canRefuse, charge, clockGives, chooseJob, chooseSell, chooseStop, chooseWay, clockPays, createGame, dayOf, doUp, isIn, jobs, makeOffer, mine, next, offerHere, offerPrice, openShop, playOut, priceOf, ratesAt, ride, roll, standings, usual, walk, ways, worth } from "../src/lib/high-street-rules.js";
@@ -155,21 +155,21 @@ test("many whole days: the money adds up, every line makes sense, and nobody's p
       const i = g.turn;
       turn(g, () => {
         const words = [turnTitle(g), standing(g), clockWords(g), arrival(g).what, arrival(g).says, ...jobActs(g).flatMap((act) => [act.label, act.small ?? ""]), ...(g.stage === "walk" ? ways(g).map((way) => meaning(g, way)) : [])].join(" ");
-        if (/undefined|NaN|null|£-/.test(words)) assert.fail(words);
+        if (/undefined|NaN|null|\$-/.test(words)) assert.fail(words);
       });
       turns += 1 + g.waited.length;
       assert.ok(Number.isFinite(before) && g.seats[i].at >= 0 && g.seats[i].at < ROUND);
     }
     assert.ok(turns >= g.hours * 4 - 4 && turns <= g.hours * 4, `${turns}`);
-    // The book has every pound in it: it adds up to exactly what everybody has, and every line of it reads.
+    // The book has every dollar in it: it adds up to exactly what everybody has, and every line of it reads.
     g.seats.forEach((_, i) => {
       const { hours, start } = page(g, i);
       assert.equal(start, began[i], `day ${day}, ${g.seats[i].name}`);
-      assert.doesNotMatch(hours.flatMap(({ words, lines }) => [words, ...lines.map((line) => line.words)]).join(" "), /undefined|NaN|null|£-/);
+      assert.doesNotMatch(hours.flatMap(({ words, lines }) => [words, ...lines.map((line) => line.words)]).join(" "), /undefined|NaN|null|\$-/);
     });
     const { rows, said: added } = daySummary(g, 0);
     rows.forEach(({ seat, came, went }) => assert.equal(began[seat] + came - went, g.seats[seat].money));
-    assert.doesNotMatch(added.join(" "), /undefined|NaN|null|£-/);
+    assert.doesNotMatch(added.join(" "), /undefined|NaN|null|\$-/);
     const { winners: best, heading, said, table } = ending(g);
     assert.ok(heading && said.length && table[0].worth >= table.at(-1).worth);
     for (const i of best) winners[g.seats[i].name] += 1 / best.length;
@@ -263,7 +263,7 @@ test("the picture: every place can be pressed, and it draws in every light and w
   SHOPS.forEach(({ id }, i) => { g.shops[id] = i % 5 ? { owner: i % 4, level: i % 4 } : { owner: null, level: 0 }; });
   for (const sky of ["clear", "rain", "fog", "snow"]) for (const day of [0, 0.5, 0.7, 1]) {
     const p = drawTown(g, day, sky, (id) => id === "tea");
-    drawPeople(p, { people: g.seats.map((seat, i) => ({ seat: i, name: seat.figure, far: i * 4.5, moving: i === 1, turn: i === 0 })), ways: [{ at: 3, label: "3", on: true }], look: 5, time: 2, sky, day, bus: 300, calm: false, smoke: chimneys(g), painter: { x: 200, y: 140, age: 0.4 }, tags: [{ x: 100, y: 60, words: "+£12", age: 0.2 }] });
+    drawPeople(p, { people: g.seats.map((seat, i) => ({ seat: i, name: seat.figure, far: i * 4.5, moving: i === 1, turn: i === 0 })), ways: [{ at: 3, label: "3", on: true }], time: 2, sky, day, bus: 300, calm: false, smoke: chimneys(g), painter: { x: 200, y: 140, age: 0.4 }, tags: [{ x: 100, y: 60, words: "+$12", age: 0.2 }] });
     assert.ok(p.level.every(Number.isFinite), `${sky} ${day}`);
   }
   for (const { id, shop } of PLACES) for (const day of [0, 1]) {
@@ -279,15 +279,15 @@ test("standings and what was just done read as they should", () => {
   g.seats[0].at = 2;
   g.stage = "job";
   g.shops.barber.owner = 0;
-  assert.equal(jobActs(g)[0].small, "Charges £9, next door to yours.");
+  assert.equal(jobActs(g)[0].small, "Charges $9, next door to yours.");
   openShop(g);
-  assert.equal(done(g, { open: "honey" }, 20), "You open the honey shop for £20. It’s next door to another, so they both charge more.");
+  assert.equal(done(g, { open: "honey" }, 20), "You open the honey shop for $20. It’s next door to another, so they both charge more.");
   assert.equal(standings(g)[0].seat, 0);
 });
 
 const pair = (hours = 12) => createGame({ mode: "last", hours, seats: [{ person: true, name: "You" }, { person: false, name: "Joan" }, { person: false, name: "Amos" }], news: [] });
 
-test("Last One Standing: out at £50 on the slate, or at the end of a second turn running with nothing", () => {
+test("Last One Standing: out at $50 on the slate, or at the end of a second turn running with nothing", () => {
   const g = pair();
   g.shops.tea = { owner: 0, level: 2 };
   g.seats[0].money = FLOOR + 1;
@@ -331,20 +331,20 @@ test("the rates start on the second morning, go up all the time, and are always 
   const g = pair();
   assert.deepEqual([0, DAY - 1, DAY, DAY + 1, DAY + 2, DAY * 2].map((hour) => ratesAt(g, hour)), [0, 0, 25, 25, 50, 175]);
   assert.deepEqual([DAY, DAY + 2, DAY + 3].map((hour) => ratesAt(pair(24), hour)), [25, 25, 50]);
-  assert.equal(ratesLine(g), "No rates today. From Tuesday morning each end of town takes £25, and more as it goes on.");
+  assert.equal(ratesLine(g), "No rates today. From Tuesday morning each end of town takes $25, and more as it goes on.");
   g.hour = DAY;
   assert.deepEqual([clockWords(g), dayOf(g)], ["Tuesday, nine o’clock", 0]);
-  assert.equal(ratesNews(g), "Rates are due from today: £25 each time you pass either end of town, and £25 more every two hours.");
-  assert.equal(ratesLine(g), "Each end of town takes £25 in rates. £50 from eleven o’clock.");
-  assert.equal(ratesLine({ ...g, hour: DAY * 2 - 1 }), "Each end of town takes £150 in rates. £175 from nine o’clock on Wednesday.");
+  assert.equal(ratesNews(g), "Rates are due from today: $25 each time you pass either end of town, and $25 more every two hours.");
+  assert.equal(ratesLine(g), "Each end of town takes $25 in rates. $50 from eleven o’clock.");
+  assert.equal(ratesLine({ ...g, hour: DAY * 2 - 1 }), "Each end of town takes $150 in rates. $175 from nine o’clock on Wednesday.");
   Object.assign(g.seats[0], { at: 34, money: 5, low: true });
   g.dice = [2, 6];
   const [short, long] = ways(g);
-  assert.equal(meaning(g, short), "Takes £15, with the rates. That would put you out.");
-  assert.equal(meaning(g, long), "Do up a shop for half price. The clock takes £15. That would put you out.");
+  assert.equal(meaning(g, short), "Takes $15, with the rates. That would put you out.");
+  assert.equal(meaning(g, long), "Do up a shop for half price. The clock takes $15. That would put you out.");
   walk(g, 2);
   assert.deepEqual([g.out.passed, g.out.rates, g.seats[0].money], [10, 25, -10]);
-  assert.match(arrival(g).what, /collect £10\. £25 goes on the rates\. .*out of turns/);
+  assert.match(arrival(g).what, /collect \$10\. \$25 goes on the rates\. .*out of turns/);
 });
 
 test("many whole streets of it: every one ends, with one left, everybody gets a chance, and the words hold up", () => {
@@ -356,7 +356,7 @@ test("many whole streets of it: every one ends, with one left, everybody gets a 
       const outs = g.seats.filter((seat) => !isIn(seat)).length;
       turn(g, () => {
         const words = [turnTitle(g), standing(g), clockWords(g), ratesLine(g), ratesNews(g), arrival(g).what, ...jobActs(g).flatMap((act) => [act.label, act.small ?? ""]), ...(g.stage === "walk" ? ways(g).map((way) => meaning(g, way)) : [])].join(" ");
-        if (/undefined|NaN|null|£-/.test(words)) assert.fail(words);
+        if (/undefined|NaN|null|\$-/.test(words)) assert.fail(words);
         assert.ok(isIn(g.seats[g.turn]));
       });
       assert.equal(g.seats.filter((seat) => !isIn(seat)).length, outs + (g.fell ? 1 : 0));
@@ -418,16 +418,16 @@ test("an offer: a set price, the money goes across, and it's the turn's one job"
   const g = inTheTeaRooms();
   const price = Math.round(48 * 1.4 * 1.25);
   assert.deepEqual(offerHere(g), { id: "tea", price, owner: 1, safe: false, can: true });
-  assert.equal(jobActs(g)[0].label, `Offer £${price} for the tea rooms`);
+  assert.equal(jobActs(g)[0].label, `Offer $${price} for the tea rooms`);
   assert.equal(jobActs(g)[0].small, "Joan can say no once a day.");
   assert.ok(makeOffer(g));
   assert.equal(g.stage, "offer");
   assert.equal(makeOffer(g), false);
-  assert.equal(askOwner(g).what, `You offer Joan £${price} for the tea rooms.`);
+  assert.equal(askOwner(g).what, `You offer Joan $${price} for the tea rooms.`);
   const sale = offerHere(g);
   assert.ok(answerOffer(g, true));
   assert.deepEqual([g.seats[0].money, g.seats[1].money, g.shops.tea, g.stage], [200 - price, START + 3 + price, { owner: 0, level: 1 }, "done"]);
-  assert.equal(answered(g, sale, true).what, `You buy the tea rooms from Joan for £${price}.`);
+  assert.equal(answered(g, sale, true).what, `You buy the tea rooms from Joan for $${price}.`);
   assert.equal(openShop(g) || doUp(g, "tea") || makeOffer(g), false, "that was the job");
 });
 
@@ -486,7 +486,7 @@ test("the neighbours sell in character, and nobody short of money says no", () =
   g.seats[1] = { ...g.seats[1], person: true, name: "You" };
   makeOffer(g);
   const { what, acts } = askOwner(g);
-  assert.match(what, /^Peg offers you £84 for the tea rooms\.$/);
+  assert.match(what, /^Peg offers you \$84 for the tea rooms\.$/);
   assert.deepEqual(acts.map(({ value }) => value), [false, true]);
   const sale = offerHere(g);
   answerOffer(g, false);
@@ -529,7 +529,7 @@ test("Station Road's own places: the market, the station, the letting office", (
   assert.deepEqual([go("market"), go("station")], [8, Math.round(usual(g, "tea") * 0.6)]);
   go("office");
   assert.equal(openShop(g, "tea"), false, "that one isn't to let");
-  assert.ok(jobActs(g).some(({ label }) => label === "Open the Railway Inn, £56"));
+  assert.ok(jobActs(g).some(({ label }) => label === "Open the Railway Inn, $56"));
   assert.ok(openShop(g, "inn"));
   assert.deepEqual([g.shops.inn.owner, g.seats[0].money, g.stage], [0, 144, "done"]);
   go("yard");
@@ -587,8 +587,8 @@ test("the book: both sides of a payment, a damaged one left out, and the last da
   const [mine0, theirs] = [page(g, 0), page(g, 1)];
   assert.deepEqual(mine0.hours[0].lines, [{ words: "Stopped at the tea rooms, which is Joan’s", sum: -g.out.paid }]);
   assert.deepEqual(theirs.hours[0].lines, [{ words: "You stopped at the tea rooms", sum: g.out.paid }]);
-  assert.match(daySummary(g, 0).said.join(" "), /^The tea rooms did best, with one call and £\d+\.$/);
-  assert.ok(placePage(g, at("tea")).facts.some(([label, value]) => label === "In the till" && value === `£${g.out.paid}, from one call`));
+  assert.match(daySummary(g, 0).said.join(" "), /^The tea rooms did best, with one call and \$\d+\.$/);
+  assert.match(placePage(g, at("tea")).line, new RegExp(`\\$${g.out.paid} in the till, from one call\\.$`));
   const waited = quiet();
   waited.seats[1].wait = true;
   next(waited);
@@ -611,14 +611,14 @@ test("asking before anything's paid for: the price, what's left, and nothing spe
   Object.assign(g.seats[0], { at: at("bakery"), money: 80 });
   g.stage = "job";
   const open = check(g, { open: "bakery" });
-  assert.deepEqual([open.ask, open.what], ["Open the bakery for £28?", "You’ve £80, and that leaves £52. It’ll charge £8."]);
+  assert.deepEqual([open.ask, open.what], ["Open the bakery for $28?", "You’ve $80, and that leaves $52. It’ll charge $8."]);
   assert.deepEqual(open.acts.map(({ value }) => value), [true, false]);
   assert.deepEqual([g.seats[0].money, g.stage, g.book.length], [80, "job", 0]);
   g.shops.tea = { owner: 0, level: 1 };
-  assert.match(check(g, { up: "tea" }).ask, /^Do up the tea rooms for £\d+\?$/);
+  assert.match(check(g, { up: "tea" }).ask, /^Do up the tea rooms for \$\d+\?$/);
   const offer = inTheTeaRooms("last");
   offer.seats[0].money = offerPrice(offer, "tea");
-  assert.match(check(offer, { offer: "tea" }).what, /if it’s yes that leaves £0\. .* one more to put it right/);
+  assert.match(check(offer, { offer: "tea" }).what, /if it’s yes that leaves \$0\. .* one more to put it right/);
 });
 
 test("how to play, and every place's own page", () => {
@@ -630,12 +630,13 @@ test("how to play, and every place's own page", () => {
       assert.ok(draw().level.every(Number.isFinite), title);
     }
   }
+  for (const picture of [drawBill("nine"), drawBill("last"), ...PLACES.filter(({ shop }) => !shop).map(({ id }) => drawStop(id))]) assert.ok(picture.level.every(Number.isFinite));
   const g = inTheTeaRooms();
   PLACES.forEach((place, i) => {
     for (const street of [g, null]) {
-      const { name, about, facts, prices } = placePage(street, i);
-      assert.ok(name && about && (place.shop ? facts.length && prices.length === TOP + 1 : BRIEFLY[place.id]), place.id);
-      assert.doesNotMatch(JSON.stringify([about, facts, prices]), /undefined|NaN|null/);
+      const { name, line, about, prices } = placePage(street, i);
+      assert.ok(name && line && (place.shop ? about && prices.length === TOP + 1 : BRIEFLY[place.id]), place.id);
+      assert.doesNotMatch(JSON.stringify([about, line, prices]), /undefined|NaN|null/);
     }
   });
   assert.equal(setLine(alone), "Till Nine, 12 rounds: you, Joan, Amos and Peg.");
