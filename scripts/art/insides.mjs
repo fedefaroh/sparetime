@@ -116,13 +116,20 @@ export const INSIDES = {
     [...house.plan].forEach((c, at) => { const a = X + (at % 6) * S, b = Y + ((at / 6) | 0) * S; if (c === ".") p.rect(a, b, S - 1, S - 1, lit.has(at) ? PAPER : DIM); else if (c !== "#") text(p, a + 3, b + 1, c, PAPER, 2); if (marks[at] === LAMP) sprite(p, a + 2, b + 1, ["..###..", ".#...#.", ".#####.", ".#...#.", ".#.#.#.", ".#.#.#.", ".#####.", "#######"], INK); });
   },
   chess(p) {
-    p.wash(0, 0, W, H, 0.97); const at = (x, y) => [4 + x * 9, 6 + y * 9];
-    for (let y = 0; y < 8; y += 1) for (let x = 0; x < 8; x += 1) p.rect(...at(x, y), 9, 9, (x + y) % 2 ? SOFT : 232);
-    p.rect(3, 5, 74, 1, INK); p.rect(3, 78, 74, 1, INK); p.rect(3, 5, 1, 74, INK); p.rect(76, 5, 1, 74, INK);
-    const PAWN = [".....", "..#..", ".###.", "..#..", ".###.", "#####"], ROOK = ["#.#.#", "#####", ".###.", ".###.", ".###.", "#####"], KING = ["..#..", ".###.", "#.#.#", "#####", ".###.", "#####"], HORSE = [".##..", "####.", "#.##.", "..##.", ".###.", "#####"];
-    const put = (x, y, piece, dark) => { const [a, b] = at(x, y); if (!dark) { for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) sprite(p, a + 2 + i, b + 1 + j, piece, INK); } sprite(p, a + 2, b + 1, piece, dark ? INK : PAPER); };
-    [[0, ROOK], [1, HORSE], [4, KING], [7, ROOK]].forEach(([x, piece]) => { put(x, 0, piece, true); put(x, 7, piece, false); }); for (const x of [0, 1, 2, 5, 6, 7]) { put(x, 1, PAWN, true); put(x, 6, PAWN, false); } put(3, 3, PAWN, true); put(4, 4, PAWN, false); put(5, 5, HORSE, false);
-    lines(p, 84, 10, [22, 30, 26]); key(p, 84, 28, 14, 8); key(p, 101, 28, 14, 8); lines(p, 84, 44, [30, 24, 30, 27, 30], SOFT);
+    // The table by the fire: a game begun on the board, what's been taken on the mantelpiece, and the panel under the fire.
+    p.rect(0, 0, W, H, DIM); for (let y = 0; y < H; y += 6) { p.rect(83, y, W - 83, 1, INK); for (let x = 83 + ((y / 6) % 2) * 6; x < W; x += 12) p.rect(x, y, 1, 6, INK); }
+    for (let y = 3; y < H; y += 7) p.rect(0, y, 82, 1, 52);
+    p.rect(82, 0, 1, H, INK); p.rect(2, 3, 78, 78, INK); p.rect(3, 4, 76, 76, 52); p.rect(4, 5, 74, 74, INK); const at = (x, y) => [5 + x * 9, 6 + y * 9];
+    for (let y = 0; y < 8; y += 1) for (let x = 0; x < 8; x += 1) p.rect(...at(x, y), 9, 9, (x + y) % 2 ? MID : 226);
+    const PAWN = [".....", "..#..", ".###.", "..#..", ".###.", "#####"], ROOK = ["#.#.#", "#####", ".###.", ".###.", ".###.", "#####"], KING = ["..#..", ".###.", "#.#.#", "#####", ".###.", "#####"], QUEEN = ["#.#.#", "#.#.#", ".###.", "..#..", ".###.", "#####"], BISHOP = ["..#..", ".###.", ".###.", "..#..", ".###.", "#####"], HORSE = [".##..", "####.", "#.##.", "..##.", ".###.", "#####"];
+    const set = (a, b, piece, dark) => { if (!dark) for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) sprite(p, a + i, b + j, piece, INK); sprite(p, a, b, piece, dark ? INK : PAPER); }, put = (x, y, piece, dark) => { const [a, b] = at(x, y); set(a + 2, b + 2, piece, dark); };
+    [ROOK, null, BISHOP, QUEEN, KING, BISHOP, HORSE, ROOK].forEach((piece, x) => { if (piece) put(x, 0, piece, true); }); [ROOK, HORSE, BISHOP, QUEEN, KING, BISHOP, null, ROOK].forEach((piece, x) => { if (piece) put(x, 7, piece, false); });
+    for (const x of [0, 1, 2, 5, 6, 7]) { put(x, 1, PAWN, true); put(x, 6, PAWN, false); } put(4, 3, PAWN, true); put(4, 4, PAWN, false); put(5, 5, HORSE, false);
+    p.rect(83, 0, W - 83, 10, SOFT); p.rect(83, 5, 9, 1, MID); p.rect(98, 5, 12, 1, MID); [PAWN, HORSE].forEach((piece, i) => set(87 + i * 8, 4, piece, true)); set(112, 4, PAWN, false);
+    p.rect(84, 10, 37, 7, INK); p.rect(85, 11, 35, 2, 226); p.rect(85, 13, 35, 3, SOFT); p.rect(86, 17, 33, 24, INK); p.rect(87, 17, 31, 23, SOFT); p.rect(90, 19, 25, 21, INK);
+    for (let x = 0; x < 19; x += 1) { const high = Math.round((1 - ((x - 9) / 10) ** 2) * (11 + 4 * Math.sin(x * 1.9))); for (let up = 0; up < high; up += 1) p.rect(93 + x, 36 - up, 1, 1, up < high * 0.5 ? PAPER : up < high * 0.78 ? PALE : MID); }
+    p.rect(92, 36, 21, 3, INK); p.rect(93, 37, 19, 1, MID);
+    p.rect(84, 43, 37, 38, INK); p.rect(85, 44, 35, 36, 226); lines(p, 93, 48, [19], INK); p.rect(88, 52, 29, 13, INK); p.rect(89, 53, 27, 11, PAPER); lines(p, 91, 55, [9, 9, 9], MID, 3); lines(p, 104, 55, [9, 9], MID, 3); key(p, 88, 69, 13, 8); key(p, 104, 69, 13, 8);
   },
   roundhouse(p) {
     p.wash(0, 0, W, H, (x, y) => (y > 58 ? 0.86 : 0.66)); p.rect(0, 58, W, 1, INK);

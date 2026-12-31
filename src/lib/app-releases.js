@@ -93,6 +93,7 @@ const APPS = {
   chess: {
     saves: "Your current game, and your record against each level",
     releases: [
+      release("2.0", "2026-12-30", "A table by the fire, with the board let into it. Press the fire to put a log on.", "New wooden pieces that lift, slide and can be dragged.", "What’s been taken stands on the mantelpiece.", "The box the pieces live in shows how each one moves.", "Your game and your record are as you left them."),
       release("1.3", "2026-12-26", "Wooden sounds for moves, captures and check."),
       release("1.2", "2026-12-25", "Your wins, losses and draws against each level are kept.", "See every move, and step back through the game.", "See the pieces each side has taken, and who is ahead.", "Resign when a game is lost."),
       release("1.1", "2026-12-24", "Play against the computer at Easy, Medium or Hard, as White or Black.", "Turn the board round."),
