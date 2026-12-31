@@ -57,6 +57,18 @@ export function fineSide({ beside, body, sill, rear, nose, paint }) {
   const up = body.lamp.up;
   beside([[nose - 0.3, up - 0.035], [nose - 0.18, up - 0.035], [nose - 0.18, up + 0.03], [nose - 0.3, up + 0.03]], 0.55);
 }
+/** The back of your own car, close to: pressed metal that catches the light in one place, the gaps round the boot lid, and its lock. */
+export function fineBack({ panel, half, sill, end, low, high, paint }) {
+  const [from, to] = [sill + 0.17, end - 0.075];
+  const shape = [0.44, 0.5, 0.56, 0.62, 0.7, 0.82, 1.02, 1.16, 0.92, 0.8];
+  shape.forEach((much, i) => panel(-half + 0.03, half - 0.03, from + ((to - from) * i) / shape.length, from + ((to - from) * (i + 1)) / shape.length + 0.002, paint * much));
+  const lid = half - 0.4;
+  panel(-lid, lid, low - 0.055, low - 0.045, 0.02);
+  panel(-lid, lid, low - 0.066, low - 0.056, paint * 1.1);
+  for (const side of [-1, 1]) panel(side * lid - 0.006, side * lid + 0.006, low - 0.055, end - 0.03, 0.02);
+  panel(-0.022, 0.022, high + 0.0, high + 0.044, 0.5);
+  panel(-0.006, 0.006, high + 0.008, high + 0.036, 0.03);
+}
 export function fineArches({ beside, body, paint }) {
   for (const forward of body.axles) {
     const arch = (more) => Array.from({ length: 17 }, (_, i) => [forward + Math.cos((i / 16) * Math.PI) * (body.tyre + more), body.tyre + Math.sin((i / 16) * Math.PI) * (body.tyre + more)]);

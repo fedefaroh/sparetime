@@ -82,7 +82,7 @@ export function drawCrag(p, near, far, tall, nextTall, metres, long, [shade, oth
   const [[x, y, size], [nx, ny, ns]] = [near, far];
   const wide = nx - x;
   if (Math.abs(wide) < 0.01) return;
-  const [first, last] = [Math.max(0, Math.ceil(Math.min(x, nx))), Math.min(p.width - 1, Math.floor(Math.max(x, nx)))];
+  const [first, last] = [Math.max(p.left, Math.ceil(Math.min(x, nx))), Math.min(p.right - 1, Math.floor(Math.max(x, nx)))];
   const { tones, lies } = rockFace();
   const stream = falls.find((at) => at > metres - 8 && at < metres + long + 8);
   for (let column = first; column <= last; column += 1) {
@@ -189,7 +189,7 @@ export function drawSummit(p, road, eye, view, air, tick) {
   const away = clamp((deep - 260) / 260);
   if (away) {
     // Its shoulders go down in steps, with rock showing on them.
-    const [from, to] = [Math.max(0, Math.floor(x - 560 * s)), Math.min(p.width - 1, Math.ceil(x + 560 * s))];
+    const [from, to] = [Math.max(p.left, Math.floor(x - 560 * s)), Math.min(p.right - 1, Math.ceil(x + 560 * s))];
     for (let column = from; column <= to; column += 1) {
       const out = (column - x) / s;
       const slope = Math.abs(out) / 560;

@@ -1,6 +1,6 @@
 // Somebody else at the wheel: a driver who looks at the road ahead, brakes for the bends and uses the
 // same car, the same tyres and the same pedals as you. No React.
-import { carOf, createDrive, holdOf, laidAt, speedOf, step } from "./night-drive.js";
+import { carOf, createDrive, holdOf, laidAt, speedOf, step, wheelFor } from "./night-drive.js";
 import { createRecorder, record } from "./night-drive-ghost.js";
 import { holdOn } from "./night-drive-laid.js";
 import { SEG, along, findRoad } from "./night-drive-roads.js";
@@ -26,9 +26,11 @@ export function driveLike(drive, nerve) {
     most = Math.min(most, Math.sqrt(round + 2 * slow * ahead));
   }
   const look = 6 + speed * 0.45;
+  // They aim at a place on the road ahead, and turn as much as it takes to get there.
   const bend = along(road, road.bend, drive.at + look * 0.6);
-  const turn = -(drive.across - Math.max(-2.4, Math.min(2.4, bend * 80))) / look - drive.facing + bend * look * 0.9 - drive.turning * 0.12;
-  return { steer: Math.max(-1, Math.min(1, turn * 4)), gas: speed < most ? 1 : 0, brake: speed > most + 1.5 ? 1 : 0, hand: false };
+  const goes = drive.facing + Math.atan2(drive.side, speed);
+  const miss = drive.across - Math.max(-2.4, Math.min(2.4, bend * 80)) + look * Math.sin(goes) - (bend * look * look) / 2;
+  return { steer: wheelFor(drive, (-2 * miss * speed) / look ** 2), gas: speed < most ? 1 : 0, brake: speed > most + 1.5 ? 1 : 0, hand: false };
 }
 
 /** Once round, worked out in one go: { notes, time, splits }, or null if they never got home. */

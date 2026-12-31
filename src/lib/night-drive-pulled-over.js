@@ -1,6 +1,7 @@
 // Pulled over: you're out of the car and a few steps back from it, with its hazard lights going, wherever on the road you stopped. No React.
 import { bodyOf } from "./night-drive-body.js";
 import { createCamera, drawDrive } from "./night-drive-draw.js";
+import { asSeen, lookedAt } from "./night-drive-turn.js";
 import { Z, drawUnder, halfLong } from "./night-drive-workshop.js";
 
 const [YAW, OUT] = [0.5, -3.7]; // which way you're looking at it, and how far across the road it stands
@@ -10,7 +11,9 @@ const [EVERY, LIT] = [56, 28]; // steps from one blink to the next, and how many
 export const blinking = (tick, still) => still || tick % EVERY < LIT;
 
 /** Draws it. `drive` is left as it was. `call` is the lamps of the job, if there are any here. */
-export function drawPulledOver(p, drive, { air }, { tick = 0, still = false, call = null } = {}) {
+export function drawPulledOver(p, driven, { air }, { tick = 0, still = false, call: lamps = null } = {}) {
+  const drive = asSeen(driven);
+  const { call } = lookedAt(driven, drive, { call: lamps });
   const body = bodyOf(drive.car);
   const tall = p.height > p.width * 0.9;
   const turn = -YAW;

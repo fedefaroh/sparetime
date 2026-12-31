@@ -289,7 +289,7 @@ function front(b, { light, air, back, snow }) {
 function panel(p, ends, long, from, top, paint, haze, fog, floor, base = 0, water = false, shore = null) {
   const [[x, y, s], [nx, ny, ns]] = ends;
   const [a, b] = [ends[0][5] ?? 0, ends[1][5] ?? 1];
-  const [left, right] = [Math.max(0, Math.round(Math.min(x, nx))), Math.min(p.width, Math.round(Math.max(x, nx)))];
+  const [left, right] = [Math.max(p.left, Math.round(Math.min(x, nx))), Math.min(p.right, Math.round(Math.max(x, nx)))];
   if (right <= left || s <= 0 || ns <= 0) return;
   for (let cx = left; cx < right; cx += 1) {
     const share = clamp((cx + 0.5 - x) / (nx - x));

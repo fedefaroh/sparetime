@@ -51,6 +51,7 @@ export function drawFalling(p, eye, { speed, gone, tick, air, lampsAt, ground, i
       const [fromX, fromY] = [eye.middle + (x * eye.reach) / z, eye.horizon + ((eye.up - ground - high) * eye.reach) / z];
       if (fromX < -40 || fromX > p.width + 40 || fromY < -40) continue;
       const [toX, toY] = [eye.middle + (farX * eye.reach) / farZ, eye.horizon + ((eye.up - ground - farUp) * eye.reach) / farZ];
+      if (Math.max(fromX, toX) + 8 * eye.g < p.left || Math.min(fromX, toX) - 1 > p.right) continue; // in somebody else's strip
       const lamp = Math.min(1.1, lampsAt(z, x)) * beamed(high, z);
       const bright = (own + lamp * (inside ? 0.4 : 0.52)) * rise(z, 1.2, 4) * (1 - rise(z, 18, 28) * 0.7);
       const long = Math.min(70 * eye.g, Math.max(Math.abs(toX - fromX), Math.abs(toY - fromY), 1));
@@ -73,7 +74,7 @@ export function drawFalling(p, eye, { speed, gone, tick, air, lampsAt, ground, i
       const x = round(speck(i, 224 + (lap & 1023)) * wide * 2 + (tick / 60) * wind * 0.8, wide * 2) - wide + swing;
       const scale = eye.reach / z;
       const [cx, cy] = [eye.middle + x * scale, eye.horizon + (eye.up - ground - high) * scale];
-      if (cx < -8 || cx > p.width + 8 || cy < -8 || cy > p.height + 8) continue;
+      if (cx < -8 || cx > p.width + 8 || cy < -8 || cy > p.height + 8 || cx + 14 * eye.g < p.left || cx - 14 * eye.g > p.right) continue;
       const lamp = Math.min(1, lampsAt(z, x)) * beamed(high, z);
       const bright = Math.min(1, 0.3 + air.low * 0.45 + air.dark * 0.3 + lamp * 0.75);
       const seen = rise(z, 1.6, 3.6) * (1 - rise(z, 22, 32) * 0.75);
@@ -90,13 +91,13 @@ export function drawFalling(p, eye, { speed, gone, tick, air, lampsAt, ground, i
 function flake(p, x, y, size, bright, share) {
   if (size < 1) {
     const [column, row] = [Math.floor(x), Math.floor(y)];
-    if (column >= 0 && row >= 0 && column < p.width && row < p.height) {
+    if (column >= p.left && row >= 0 && column < p.right && row < p.height) {
       const at = row * p.width + column;
       p.level[at] = mix(p.level[at], Math.max(p.level[at], bright), share);
     }
     return;
   }
-  for (let row = Math.max(0, Math.floor(y - size)); row <= Math.min(p.height - 1, y + size); row += 1) for (let column = Math.max(0, Math.floor(x - size)); column <= Math.min(p.width - 1, x + size); column += 1) {
+  for (let row = Math.max(0, Math.floor(y - size)); row <= Math.min(p.height - 1, y + size); row += 1) for (let column = Math.max(p.left, Math.floor(x - size)); column <= Math.min(p.right - 1, x + size); column += 1) {
     const away = Math.hypot(column + 0.5 - x, row + 0.5 - y) / size;
     if (away >= 1) continue;
     const at = row * p.width + column;
@@ -119,6 +120,7 @@ export function drawSplashes(p, posts, eye, { tick, gone, air, lampsAt, wide }) 
     const [x, scale] = [post.x + m, eye.reach / z];
     const [cx, cy] = [eye.middle + x * scale, eye.horizon + (eye.up - post.y) * scale];
     if (cx < 0 || cx >= p.width || cy >= p.height || cy > post.clip) continue;
+    if (cx + 0.2 * scale + 2 < p.left || cx - 0.2 * scale - 2 > p.right) continue;
     const bright = (0.06 + air.low * 0.12 + Math.min(1, lampsAt(z, x)) * 0.34) * (1 - age);
     const open = (0.03 + age * 0.13) * scale;
     for (const side of [-1, 1]) for (let k = 0; k < Math.max(1, open * 0.6); k += 1) p.add(cx + side * (open - k * 0.5), cy + k * 0.22, bright);
@@ -140,7 +142,7 @@ export function drawBank(p, eye, post, floor, { air, tick, lampsAt, lamplit }) {
   const drift = tick * (fog > 0.05 ? 0.0055 : 0.055) + post.i * 7.3;
   const [top, last] = [Math.max(0, Math.floor(foot - tall)), Math.min(p.height, Math.ceil(foot))];
   const own = fog > 0.05 ? Math.min(0.74, air.haze * 1.06) : Math.min(0.8, 0.3 + air.dark);
-  for (let column = 0; column < p.width; column += 1) {
+  for (let column = p.left; column < p.right; column += 1) {
     const x = (column - eye.middle) / scale;
     const lamp = Math.min(1, lampsAt(post.z, x)) * (fog > 0.05 ? 0.38 * (1 - own) : 0.5) + lamplit * 0.1;
     const place = (x + drift) * (fog > 0.05 ? 9 : 14);
@@ -167,13 +169,13 @@ export function drawCurtains(p, horizon, bearings, { air, tick, g }) {
   // Far off and soft, so worked out for four pixels at a time.
   for (let row = 0; row < foot; row += 2) {
     const down = row / Math.max(1, horizon);
-    for (let column = 0; column < p.width; column += 2) {
+    for (let column = p.left; column < p.right; column += 2) {
       const place = bearings[column] * 163 + (down * horizon * lean) / g * 0.4 + tick * 0.018 * wind;
       const share = clamp((lumpsAt(place, 21) - 0.47) * 4.5) * strong * rise(down, 0.12, 0.7);
       if (share <= 0) continue;
       const line = lumpsAt(place * 9, 40 + down * 3) - 0.5; // and the lines of it
       const tone = air.haze * 1.08 + air.low * 0.26 + line * 0.12;
-      for (let y = row; y < Math.min(foot, row + 2); y += 1) for (let x = column; x < Math.min(p.width, column + 2); x += 1) p.level[y * p.width + x] = mix(p.level[y * p.width + x], tone, share);
+      for (let y = row; y < Math.min(foot, row + 2); y += 1) for (let x = column; x < Math.min(p.right, column + 2); x += 1) p.level[y * p.width + x] = mix(p.level[y * p.width + x], tone, share);
     }
   }
 }
@@ -181,7 +183,7 @@ export function drawCurtains(p, horizon, bearings, { air, tick, g }) {
 /** What stands along a wet road, upside down in it: every light and every bright wall, broken up by the ripples.
  * `film` holds how much water lies on each pixel of road, and `was` how bright it was before anything stood in front of it. */
 export function drawMirror(p, { horizon, g }, { film, was, tick, wet }) {
-  const { width, height, level } = p;
+  const { width, height, level, left, right } = p;
   const top = Math.max(1, Math.ceil(horizon));
   for (let row = top; row < height; row += 1) {
     const deep = row - horizon;
@@ -190,10 +192,11 @@ export function drawMirror(p, { horizon, g }, { film, was, tick, wet }) {
     if (from < 0) break;
     const aside = Math.round((speck(row, (tick >> 2) + 77) - 0.5) * 3 * g);
     const strong = wet * 0.6 * Math.exp(-deep / (120 * g));
-    for (let column = 0, at = row * width; column < width; column += 1, at += 1) {
+    for (let column = left, at = row * width + left; column < right; column += 1, at += 1) {
       if (!film[at] || level[at] !== was[at]) continue;
       const above = level[from * width + clamp(column + aside, 0, width - 1)];
-      if (above > 0.3) level[at] += Math.min(0.6, above - 0.3) * strong * film[at];
+      // Never up to white, or the lines on the road would be lost in it.
+      if (above > 0.3 && level[at] < 0.84) level[at] = Math.min(0.84, level[at] + Math.min(0.6, above - 0.3) * strong * film[at]);
     }
   }
 }

@@ -1,9 +1,10 @@
 // How a car drives in Night Drive: weight, tyres, slides and walls, sixty steps a second.
 // Everything is measured along the road: `at` metres on, `across` metres right of the middle,
 // and `facing`, how far the car is turned from the way the road goes. No React.
+import { onSlabs } from "./night-drive-airfield.js";
 import { worldOf } from "./night-drive-sky.js";
 import { holdOn, rollOn } from "./night-drive-laid.js";
-import { HALF_ROAD, LANE, SEG, along, bowAt, edgeAt, findRoad, inBay, inPuddle, markerAt, postOf, slopeAt } from "./night-drive-roads.js";
+import { HALF_ROAD, LANE, SEG, VERGE, along, bowAt, edgeAt, findRoad, inBay, inPuddle, markerAt, postOf, slopeAt } from "./night-drive-roads.js";
 
 const STEP = 1 / 60;
 const HALVES = 2; // each step is worked out in two
@@ -45,7 +46,7 @@ export const CARS = Object.freeze(Object.fromEntries([
     grip: 1.23, bite: 8.6, lock: 0.7, gears: [12, 20, 30, 41, 53], half: 0.86, eye: 1.28, tall: 1.6, tail: 0.1, voice: 0.8,
   }),
 ].map((car) => [car.id, car])));
-// Hands on the wheel, car by car: how far a key leans it across the road, how soon it answers, and how much its body moves on its springs.
+// Hands on the wheel, car by car: how hard a held key turns it, how soon it answers, and how much its body moves on its springs.
 const FEELS = Object.freeze({ wren: [4.4, 4.2, 1], alderman: [3.1, 2.3, 1.7], magpie: [5.4, 5.6, 0.45], parcel: [3.1, 2.7, 1.9], badger: [4.7, 4.3, 1.35], cab: [4, 3.2, 1.45] });
 /** The same for a car from the Garage, from the parts in it: sharp tyres and a light body answer sooner, and a tall or heavy one leans. */
 function feelFrom({ bite, weight, tall, plan }) {
@@ -62,6 +63,7 @@ export const carOf = (car) => (typeof car === "string" ? CARS[car] : car);
 
 const LOOSE = 0.07; // radians of slide before the car starts to steer into it for you
 const HARD = 6.5; // metres a second into a wall that breaks a lamp
+const NUDGE = 0.03; // radians the front slides round, each time it touches
 export const KNOCK = 1.2; // and what can be felt
 
 /** A car waiting to set off. `at` is how far round the road it stands, and `world` how the road holds. */
@@ -102,7 +104,7 @@ function shift(drive, car, gas) {
 /** A post by the edge gives way. It costs you a little, and stays down. */
 function meetPost(drive, road, half) {
   const side = Math.sign(drive.across);
-  if (Math.abs(drive.across) < edgeAt(road, drive.at, side) - 0.45 - half || speedOf(drive) < 2) return;
+  if (Math.abs(drive.across) < HALF_ROAD + VERGE - 0.45 - half || speedOf(drive) < 2) return;
   const i = Math.floor((((drive.at % road.length) + road.length) % road.length) / SEG) % road.count;
   const post = postOf(road, i, side);
   if (markerAt(road, i, side) !== "post" || drive.fallen.includes(post)) return;
@@ -147,13 +149,18 @@ function meetEdge(drive, road, edge, forward, out) {
   if (into <= 0) return;
   const rail = along(road, road.land[which], drive.at) < -0.35;
   drive.knock = Math.max(drive.knock, into);
-  drive.hit = rail ? "rail" : "stone";
+  const soft = road.beside[Math.floor((((drive.at % road.length) + road.length) % road.length) / SEG) % road.count] === "field"; // rope, tyres and empty drums: they stop you, and break nothing
+  drive.hit = rail ? "rail" : soft || along(road, road.give[which], drive.at) > 0 ? "thing" : "stone";
   drive.rubbing = drive.hit;
-  if (into > HARD * carOf(drive.car).guard * (rail ? 1.5 : 1)) drive.lamps[which] = false;
+  if (!soft && into > HARD * carOf(drive.car).guard * (rail ? 1.5 : 1)) drive.lamps[which] = false;
   const kept = forward * (1 - clamp(into * (rail ? 0.025 : 0.06), rail ? 0.004 : 0.011, 0.6));
   const back = side * (kept * lean - into * 0.3);
-  const wall = side * Math.atan(lean);
-  drive.facing = wall + (drive.facing - wall) * (into > KNOCK ? 0.72 : 0.96);
+  // At a slant the nose is knocked round a little, along what it's met. Head on it only stops you.
+  const wall = side * Math.atan(lean) + (Math.abs(drive.facing) > Math.PI / 2 ? Math.sign(drive.facing) * Math.PI : 0);
+  const slant = drive.facing - wall;
+  if (Math.abs(slant) < 0.8) drive.facing = wall + slant * (into > KNOCK ? 0.8 : 0.985);
+  // Nose to it and steering away, the front slides round until it's clear: you never have to back out unless you'd like to.
+  if (drive.ahead > 0 && drive.ahead < 4 && -side * Math.cos(drive.facing) * drive.steer > -0.3) drive.facing += drive.steer * NUDGE;
   if (drive.turning * side > 0) drive.turning *= 0.4; // only what turns it further in: steering away is never held back
   drive.ahead = kept * Math.cos(drive.facing) + back * Math.sin(drive.facing);
   drive.side = -kept * Math.sin(drive.facing) + back * Math.cos(drive.facing);
@@ -179,43 +186,35 @@ export function hitCar(drive, other, gap, aside, long) {
   other.speed *= 0.4;
 }
 
-// A steady pair of hands. A key is all or nothing, so on its own it throws a car about. With this, holding a key
-// keeps the car turning, round in a curve, for as long as it's held; letting go unwinds the wheel and it comes straight
-// again in its own time; and part of a bend is felt for you. It asks no more of the tyres than they have: too fast is still too fast.
-const STEADY = 0.92; // how much of the steering is steadied
-const FEEL = 0.55; // how much of a bend the car finds by itself: the rest is yours
-const [TURNED, PULL, UNWIND] = [1.7, 8.5, 1.15]; // how far a held key turns it, how hard, and how soon it straightens
-const PROMPT = 16; // how soon it goes from turning as it is to turning as it should
-const SAVING = 1.4; // how much more the tyres hold, at most, just before the edge
+// The wheel is yours. A key is all or nothing, so holding one winds the wheel on and letting go brings it back to the middle, but
+// the car goes on the way it's pointing. Nothing here knows where the road goes: not in a bend, not at the edge, and not once you're off it.
+const STEADY = 0.94; // how much of the steering is worked out from how fast it should turn, and not only from how far the wheels are over
+const [TIGHTEST, FINE] = [1.3, 1.35]; // radians a second at walking pace, and how much gentler the first of the wheel is than the last
+const SCRUB = 2.6; // metres a second lost each second with the wheel right over
+const PROMPT = 40; // how soon it goes from turning as it is to turning as it should: you stop, and it stops
 const mixed = (by, hands, share) => by + (hands - by) * share;
 /** None of it going backwards or crawling, and less once the tail is out or the handbrake's on, so slides are yours. */
 function steadyAt(drive, hand, speed) {
   if (hand || drive.ahead < 2) return 0; // `thrown` is seconds left of a slide you asked for
   const out = Math.abs(Math.atan2(drive.side, Math.max(speed, 3)));
-  return STEADY * (1 - Math.min(1, drive.thrown)) * clamp((speed - 2) / 5, 0, 1) * clamp(2 - out * 3.4, 0, 1) * clamp(2 - Math.abs(drive.facing) * 2.2, 0, 1);
+  return STEADY * (1 - Math.min(1, drive.thrown)) * clamp((speed - 2) / 5, 0, 1) * clamp(2 - out * 3.4, 0, 1);
+}
+/** Radians a second with the wheel right over, at this speed: tight when it's slow, wide when it's fast, and nearly all the tyres have. */
+const fullLock = (drive, speed) => Math.min(TIGHTEST, (6.6 + feelOf(drive.car)[0]) / Math.max(speed, 5));
+/** How far over the wheel has to be, from -1 to 1, to turn by this many radians a second. For anyone who isn't you. */
+export function wheelFor(drive, turn) {
+  const share = clamp(turn / fullLock(drive, Math.abs(drive.ahead)), -1, 1);
+  return Math.sign(share) * Math.abs(share) ** (1 / FINE);
 }
 function handsOn(drive, car, road, speed) {
-  const goes = drive.facing + Math.atan2(drive.side, Math.max(speed, 3)); // which way it's really going, next to the road
-  const [far, soon] = feelOf(drive.car);
-  const held = Math.abs(drive.steer);
-  const most = clamp((far * TURNED) / Math.max(speed, 8), 0.2, 0.85); // as far round from the way the road goes as it will turn
-  const quick = Math.min(1.05, (PULL * far) / 4.4 / Math.max(speed, 6)); // radians a second: tight when it's slow, wide when it's fast
-  const into = clamp((goes * Math.sign(drive.steer)) / most, -1, 1); // how much of that it has turned already
-  const carve = drive.steer * quick * (into > 0 ? 1 - into ** 3 : 1);
-  // The wheel unwinding, when it's let go or turned the other way.
-  const unwind = -clamp(goes * soon * UNWIND, -quick * 2.2, quick * 2.2) * (into > 0 ? 1 - held : 1);
-  const round = along(road, road.bend, drive.at + speed * 0.12);
-  // Let go and nearly half of a bend is yours to find. Turn into it and the car turns with you, all the way round.
-  const feel = mixed(FEEL, 1.1, clamp(drive.steer * Math.sign(round) * 1.6, 0, 1));
-  const bend = round * feel + drive.steer * 0.004;
-  const turn = bend * speed + carve + unwind; // radians a second it should be turning
-  const holds = (car.grip * drive.world.grip * GRAVITY * 0.95 * holdOn(laidAt(road, drive.at), car, drive.world)) / Math.max(speed, 3);
-  const wanted = clamp(turn, -holds, holds);
-  // The front wheels turn as far as that takes: past the way the car's going, by as much as the tyres have to slip to pull it round.
-  // Never past where they'd let go.
   const base = Math.max(speed, 3);
   const grip = car.grip * holdOf(car, drive.world) * GRAVITY * drive.world.gravity * holdOn(laidAt(road, drive.at), car, drive.world);
-  const pull = wanted * base + ((wanted - drive.turning) * PROMPT * car.swing) / (car.weight * car.front);
+  const holds = (grip * 0.95) / base;
+  const wanted = clamp(Math.sign(drive.steer) * Math.abs(drive.steer) ** FINE * fullLock(drive, speed), -holds, holds); // radians a second it should be turning
+  // The front wheels turn as far as that takes: past the way the car's going, by as much as the tyres have to slip to pull it round.
+  // Never past where they'd let go.
+  const back = -hold(Math.atan2(drive.side - car.rear * drive.turning, base), car.bite) * grip * 1.06; // what the back tyres are doing, so the nose stays where you leave it while they settle
+  const pull = back + ((wanted - drive.turning) * PROMPT * car.swing) / (car.weight * car.front);
   return Math.atan2(drive.side + car.front * drive.turning, base) + slipFor(clamp(pull / grip, -0.97, 0.97), car.bite);
 }
 
@@ -231,7 +230,7 @@ function move(drive, car, road, { gas, brake, hand }, dt) {
   const { weight, front, rear } = car;
   const speed = Math.abs(drive.ahead);
   const bay = inBay(road, drive.at, drive.across);
-  const rough = !bay && Math.abs(drive.across) > HALF_ROAD + 0.2;
+  const rough = !bay && Math.abs(drive.across) > HALF_ROAD + 0.2 && !onSlabs(road, drive.at, drive.across);
   drive.surface = rough ? "grass" : world.puddles && inPuddle(road, drive.at, drive.across) ? "puddle" : "road";
   const laid = rough ? "tar" : bay ? "gravel" : laidAt(road, drive.at);
   if (laid !== "tar" && drive.surface === "road") drive.surface = laid;
@@ -249,22 +248,15 @@ function move(drive, car, road, { gas, brake, hand }, dt) {
   const steady = steadyAt(drive, hand, speed);
   drive.wheel = clamp(mixed(by, handsOn(drive, car, road, speed), steady) + help, -0.7, 0.7);
 
-  // How much it's going out towards the edge while you steer away from it, from 0 to 1. The engine eases off, to let the tyres turn it.
-  const saving = !hand && drive.steer * drive.across < 0 && (drive.facing + drift) * drive.across > 0 ? clamp(Math.abs(drive.steer * (drive.facing + drift)) * 9, 0, 1) * steady : 0;
-  const push = (drive.shifting > 0 ? 0.25 : 1) * (1 - saving);
+  const push = drive.shifting > 0 ? 0.25 : 1;
   let force = gas * push * Math.min(car.pull * Math.min(1, bite + 0.12) * weight, car.power / Math.max(speed, 4));
   const stopping = Math.min(1, brake + (hand ? 0.35 : 0)) * car.brakes * bite * weight * Math.min(1, kept + 0.25);
   if (drive.ahead > 0.3) force -= stopping;
   else if (brake) force -= Math.min(car.pull * 0.5 * weight, 3000) * (drive.reversing > 0.25 && drive.ahead > -5 ? 1 : 0);
   const rolling = (rough ? 3750 * (1 - car.rough) : 150 + rollOn(laid)) * Math.min(1, speed) * Math.sign(drive.ahead);
   force -= rolling + car.drag * drive.ahead * speed;
-  // Turned into a bend and still running wide, the front tyres scrub: a car that's a bit too quick slows into it and comes round. Much too quick, and only the brakes will do.
-  const round = along(road, road.bend, drive.at);
-  const asked = (Math.abs(round) * speed * speed) / (car.grip * holds * gravity); // what the bend asks of the tyres: at 1, all they have
-  if (asked > 0.6 && drive.steer * round > 0) {
-    const wide = clamp((2 - drive.across * Math.sign(round)) / 2, 0, 1);
-    force -= weight * (1 - 0.85 * clamp((asked - 1) / 0.4, 0, 1)) * Math.min(9, (asked - 0.6) * car.grip * holds * gravity * 3) * Math.abs(drive.steer) * wide;
-  }
+  // Turned hard at speed the front tyres scrub, wherever you are, and it slows a little.
+  force -= weight * SCRUB * steady * drive.steer ** 2 * clamp((speed - 8) / 10, 0, 1) * Math.min(1, holds);
   force -= weight * gravity * slopeAt(road, drive.at) * Math.cos(drive.facing) * (speed < 0.4 && !gas ? 0 : 1);
 
   // The weight goes forward when you brake and back when you pull away, a moment after you do it.
@@ -272,15 +264,12 @@ function move(drive, car, road, { gas, brake, hand }, dt) {
   const [nose, back] = [1 + 0.12 * drive.load, 1 - 0.12 * drive.load];
   // Sideways: what each pair of tyres holds. Braking and the handbrake loosen the back, and so does a boot of power.
   const base = Math.max(speed, 3);
-  // In the last few metres a car that's trying to come back is held a little better than it would be, unless it came in much too fast.
-  const room = edgeAt(road, drive.at, drive.across) - car.half - Math.abs(drive.across);
-  const saved = 1 + SAVING * saving * clamp((1.1 - asked) / 0.25, 0, 1) * clamp(1.25 - room / 4, 0, 1);
   const slipFront = Math.atan2(drive.side + front * drive.turning, base) - drive.wheel * Math.sign(drive.ahead || 1);
   const slipRear = Math.atan2(drive.side - rear * drive.turning, base);
   const share = weight / (front + rear);
   const loose = (1 - 0.12 * brake * Math.min(1, speed / 12)) * (1 - car.tail * gas * Math.min(1, 14 / base) * (1 - 0.7 * steady)) * (hand && speed > 4 ? 0.42 : 1);
-  const holdFront = -hold(slipFront, car.bite) * grip * saved * share * rear * nose;
-  const holdRear = -hold(slipRear, car.bite) * grip * saved * share * front * loose * 1.06 * back;
+  const holdFront = -hold(slipFront, car.bite) * grip * share * rear * nose;
+  const holdRear = -hold(slipRear, car.bite) * grip * share * front * loose * 1.06 * back;
 
   const spin = (front * holdFront - rear * holdRear - drive.turning * weight * 0.55 - (Math.abs(drift) > 0.85 ? -Math.sign(drift) * 9000 : 0)) / car.swing;
   drive.ahead += (force / weight + drive.turning * drive.side) * dt;
@@ -298,13 +287,9 @@ function move(drive, car, road, { gas, brake, hand }, dt) {
   const bend = along(road, road.bend, drive.at);
   const on = (forward / Math.max(0.3, 1 - drive.across * bend)) * dt;
   drive.at += on;
-  drive.travelled += Math.max(0, on);
+  if (drive.ahead > 0) drive.travelled += Math.abs(on);
   drive.across += out * dt;
   drive.facing += drive.turning * dt - bend * on;
-  if (Math.abs(drive.facing) > 1.25) {
-    drive.facing = Math.sign(drive.facing) * 1.25;
-    drive.turning *= 0.5;
-  }
   meetPost(drive, road, car.half);
   if (road.solid) for (const thing of road.solid) meetThing(drive, thing, road, car.half);
   const edge = edgeAt(road, drive.at, drive.across) - car.half;
@@ -325,12 +310,13 @@ export function step(drive, input) {
   }
   // Hands take a moment to turn a wheel, and less to let it come back.
   const back = Math.sign(input.steer) !== Math.sign(drive.steer) || Math.abs(input.steer) < Math.abs(drive.steer);
-  drive.steer = toward(drive.steer, input.steer, STEP * (back ? 6.5 : 3.6));
+  drive.steer = toward(drive.steer, input.steer, STEP * (back ? 18 : 2 + feelOf(drive.car)[1] * 0.38));
   drive.reversing = input.brake && drive.ahead < 0.4 ? drive.reversing + STEP : 0;
   drive.thrown = input.hand ? 1.2 : Math.max(0, drive.thrown - STEP);
   drive.braking = input.brake > 0 || Boolean(input.hand);
   const lap = Math.floor(drive.at / road.length);
   for (let half = 0; half < HALVES; half += 1) move(drive, car, road, input, STEP / HALVES);
+  if (Math.abs(drive.facing) > Math.PI) drive.facing -= Math.sign(drive.facing) * Math.PI * 2; // right round, as often as you like
   shift(drive, car, input.gas);
   drive.spray = clamp(speedOf(drive) / 30, 0, 1) * (drive.surface === "puddle" ? 1.6 : 1);
   drive.time += STEP;

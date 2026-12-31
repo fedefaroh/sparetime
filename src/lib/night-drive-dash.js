@@ -38,8 +38,11 @@ export function drawDash(p, drive, { radio, still, passing = 0, air }) {
   if (!still) for (let i = 0; i < Math.round(40 * falling); i += 1) {
     const seed = Math.sin(i * 91.7 + Math.floor((drive.ticks + i * 7) / 48) * 3.1) * 43758.5;
     const [x, y] = [(seed - Math.floor(seed)) * width, (((i * 37) % 100) / 100) * (top - 6)];
-    p.disc(x, y, 1, 0.12);
-    p.set(x, y, 0.6);
+    if (p.drop) p.drop(x, y, 0.7 + ((i * 13) % 10) * 0.07);
+    else {
+      p.disc(x, y, 1, 0.12);
+      p.set(x, y, 0.6);
+    }
   }
   const long = Math.min(80, width * 0.25);
   for (const foot of [width * 0.27, width * 0.62]) {
@@ -162,7 +165,14 @@ function drawWheel(p, { x, y, radius }, turn) {
     for (let k = -2; k < 3; k += 1) p.line(x, y + k, x + Math.cos(angle) * radius, y + Math.sin(angle) * radius + k, 0.11);
   }
   p.disc(x, y, 12, 0.09);
-  for (let angle = 0; angle < Math.PI * 2; angle += 0.012) {
+  if (p.light) {
+    // Fine enough for a smooth rim: dark round the outside, lit along its middle, in shadow on the inside.
+    const turns = 72;
+    const at = (i, r) => [x + 0.5 + Math.cos((i / turns) * Math.PI * 2) * r * 1.08, y + 0.5 + Math.sin((i / turns) * Math.PI * 2) * r];
+    for (const [from, to, tone] of [[-3.6, 3, 0.02], [-3, 1, 0.17], [-1.4, 0.8, 0.44], [0, 0.6, 0.6]]) {
+      for (let i = turns / 2; i < turns; i += 1) p.shape([at(i, radius + from), at(i + 1.05, radius + from), at(i + 1.05, radius + to), at(i, radius + to)], tone);
+    }
+  } else for (let angle = 0; angle < Math.PI * 2; angle += 0.012) {
     for (let r = radius - 3; r <= radius + 2; r += 1) p.set(x + Math.cos(angle) * r * 1.08, y + Math.sin(angle) * r, r > radius ? 0.02 : r > radius - 2 ? 0.44 : 0.17);
   }
   for (const side of [-0.62, 0.62]) {

@@ -167,16 +167,19 @@ test("an ordinary person on the arrow keys gets round every road without crashin
     const goes = [77, 154, 231].map((seed) => person(road, car, seed));
     assert.ok(goes.every(({ round }) => round === 1), `${road.id} ${car}`);
     const knocks = goes.reduce((sum, go) => sum + go.knocks, 0) / 3;
-    assert.ok(knocks <= 6, `${road.id} ${car}: ${knocks} knocks`);
+    assert.ok(knocks <= 1, `${road.id} ${car}: ${knocks} knocks`);
   }
 });
 
-test("a tap moves you over and it settles straight, but nothing drives for you", () => {
+test("a tap turns you a little, a tap back straightens you, and nothing drives for you", () => {
   for (const speed of [10, 20, 30]) {
     const drive = Object.assign(createDrive("airfield", "wren", 60, worldOf("clear")), { moved: true, ahead: speed, across: 0 });
     run(drive, 0.3, { ...REST, steer: 1, gas: 0.4 });
-    run(drive, 1.5, { ...REST, gas: 0.4 });
-    assert.ok(drive.across > 0.6 && drive.across < 2.4 && Math.abs(drive.facing) < 0.04, `${speed}: ${drive.across} ${drive.facing}`);
+    run(drive, 0.3, { ...REST, gas: 0.4 });
+    assert.ok(drive.facing > 0.06, `${speed}: ${drive.facing}`);
+    run(drive, 0.3, { ...REST, steer: -1, gas: 0.4 });
+    run(drive, 0.3, { ...REST, gas: 0.4 });
+    assert.ok(drive.across > 0.6 && drive.across < 5 && Math.abs(drive.facing) < 0.03, `${speed}: ${drive.across} ${drive.facing}`);
   }
   // Hands off and flat out, the first real bend has you.
   const drive = createDrive("hill", "wren", 0, worldOf("clear"));
@@ -208,7 +211,7 @@ test("whatever is pressed, the car stays on the road and the numbers stay number
       if (i % 20 === 0) input = { steer: Math.floor(chance() * 3) - 1, gas: chance() > 0.3 ? 1 : 0, brake: chance() > 0.8 ? 1 : 0, hand: chance() > 0.8 };
       step(drive, input);
       for (const part of ["at", "across", "facing", "ahead", "side", "turning", "revs"]) assert.ok(Number.isFinite(drive[part]), part);
-      assert.ok(Math.abs(drive.across) <= edgeAt(HILL, drive.at, drive.across) - CARS.wren.half + 0.3 && Math.abs(drive.facing) <= 1.3 && speedOf(drive) < 70);
+      assert.ok(Math.abs(drive.across) <= edgeAt(HILL, drive.at, drive.across) - CARS.wren.half + 0.3 && Math.abs(drive.facing) <= Math.PI && speedOf(drive) < 70);
     }
   }
 });

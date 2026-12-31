@@ -72,16 +72,19 @@ const STARS = Array.from({ length: 420 }, () => [random() * ROUND, random(), ran
 
 /** `eye` has `g`, how many times finer than 320 by 180 the picture is. `sunAt` is where the sun is from this road, and `onRoad` whether it's drawn for driving, with the hills wooded, or for a cover. */
 export function drawFar(p, { middle, horizon, reach, g }, facing, drive, still, air, sunAt, onRoad = false) {
-  const { width, height, level } = p;
+  const { width, height, level, left, right } = p;
   const foot = Math.min(height, Math.ceil(horizon + 3 * g));
   clouds ??= lumps(31, 5);
   const thin = air.clear < 90; // and nothing far off can be seen at all
   for (let y = 0; y < height; y += 1) {
     const up = clamp(y / (horizon + 4));
     const tone = y < foot ? mix(mix(air.top, air.low, up ** 1.6), air.haze, thin ? up : 0) : thin ? air.haze : air.dark * (0.26 + 0.6 * Math.exp((foot - y) / (14 * g))) + air.snow * 0.16;
-    level.fill(tone, y * width, (y + 1) * width);
+    level.fill(tone, y * width + left, y * width + right);
   }
   const bearings = Float32Array.from({ length: width }, (_, x) => (((facing + Math.atan((x - middle) / reach)) % ROUND) + ROUND) % ROUND);
+  // Where the tops of the hills come in each column. Whatever's behind them is never drawn.
+  const hills = thin ? [] : (onRoad ? WOODED : RIDGES).map(([line]) => bearings.map((bearing) => horizon + 2 * g - line[Math.floor((bearing / ROUND) * 4096) & 4095] * g));
+  const skyline = Float32Array.from({ length: width }, (_, x) => hills.reduce((top, hill) => Math.min(top, hill[x]), Infinity));
   const across = (bearing) => {
     const turn = ((((bearing - facing + Math.PI) % ROUND) + ROUND) % ROUND) - Math.PI;
     return Math.abs(turn) < 1.2 ? middle + Math.tan(turn) * reach : null;
@@ -97,9 +100,11 @@ export function drawFar(p, { middle, horizon, reach, g }, facing, drive, still, 
     if (onRoad && bright > 0.93) for (const [dx, dy] of [[-1, 0], [size, 0], [0, -1], [0, size]]) p.add(x + dx, y + dy, shine * 0.34);
   }
   // On a clear night the band of the galaxy, right over the valley.
-  if (air.stars > 0.3 && onRoad) for (let y = 0; y < horizon * 0.86; y += 1) for (let x = 0; x < width; x += 1) {
+  const milky = air.stars > 0.3 && onRoad ? bearings.map((turn) => 0.16 + 0.62 * Math.sin((turn - 0.6) * 0.5) ** 2) : null;
+  if (milky) for (let y = 0; y < horizon * 0.86; y += 1) for (let x = left; x < right; x += 1) {
     const [up, turn] = [1 - y / horizon, bearings[x]];
-    const off = up - 0.16 - 0.62 * Math.sin((turn - 0.6) * 0.5) ** 2;
+    const off = up - milky[x];
+    if (off > 0.295 || off < -0.295 || y > skyline[x]) continue;
     const band = Math.exp(-((off / 0.17) ** 2));
     if (band < 0.05) continue;
     const dust = lumpsAt((turn / ROUND) * WIDE * 5, up * 90);
@@ -120,6 +125,8 @@ export function drawFar(p, { middle, horizon, reach, g }, facing, drive, still, 
 
   // Clouds in long streaks: lit from below by a low sun, or along their edges by the moon.
   const drift = still ? 0 : drive.ticks * 0.012;
+  const moonlit = bearings.map((_, x) => (moon === null ? 0 : air.moon * (onRoad ? 0.3 : 0.22) * Math.exp(-(((x - moon) / ((onRoad ? 95 : 70) * g)) ** 2))));
+  const sunlit = bearings.map((_, x) => (sun === null ? 0 : air.sun * 0.9 * Math.exp(-(((x - sun) / (120 * g)) ** 2))));
   const thick = 0.52 + (onRoad ? air.stars * 0.05 : 0) - (1 - air.moon) * 0.02 - (air.rain + air.snow > 0.1 ? 0.12 : 0);
   if (air.clear > 60) for (let y = 0; y < Math.min(foot, horizon); y += 1) {
     const up = y / horizon;
@@ -127,11 +134,12 @@ export function drawFar(p, { middle, horizon, reach, g }, facing, drive, still, 
     const [line, share] = [Math.floor(deep), deep % 1];
     const [here, below] = [(line % TALL) * WIDE, ((line + 1) % TALL) * WIDE];
     const strong = Math.min(1, (1 - up) * 5) * Math.min(1, 0.5 + up);
-    for (let x = 0; x < width; x += 1) {
+    for (let x = left; x < right; x += 1) {
+      if (y > skyline[x]) continue;
       const turn = Math.floor((bearings[x] / ROUND) * WIDE * 2 + drift) & (WIDE - 1);
       const lump = mix(clouds[here + turn], clouds[below + turn], share) - thick;
       if (lump <= 0) continue;
-      const bright = mix(air.top, air.low, 0.42 + up * 0.5) + (moon === null ? 0 : air.moon * (onRoad ? 0.3 : 0.22) * Math.exp(-(((x - moon) / ((onRoad ? 95 : 70) * g)) ** 2))) + (sun === null ? 0 : air.sun * 0.9 * up * Math.exp(-(((x - sun) / (120 * g)) ** 2)));
+      const bright = mix(air.top, air.low, 0.42 + up * 0.5) + moonlit[x] + sunlit[x] * up;
       const at = y * width + x;
       level[at] = mix(level[at], bright * (1.18 - Math.min(0.42, lump * 2.6)), strong * Math.min(1, lump * 14));
     }
@@ -143,13 +151,14 @@ export function drawFar(p, { middle, horizon, reach, g }, facing, drive, still, 
       const up = 1 - y / horizon;
       const line = 60 * up ** 0.7;
       const strong = deepest * Math.min(1, up * 4);
-      for (let x = 0; x < width; x += 2) {
+      for (let x = left; x < right; x += 2) {
+        if (y > skyline[x] && y > skyline[x + 1]) continue;
         const place = (bearings[x] / ROUND) * WIDE * 3 + by;
         const lump = lumpsAt(place, line) * 0.7 + lumpsAt(place * 2 + 300, line * 2 + 9) * 0.3 - 0.4;
         if (lump <= 0) continue;
         // Its edge catches what light there is; the middle of it has none.
         const [tone, share] = [(air.top * 0.35 + air.low * 0.45) * (1.55 - Math.min(1.15, lump * 9)), strong * Math.min(1, lump * 9)];
-        for (let row = y; row < Math.min(height, y + 2); row += 1) for (let at = row * width + x; at < Math.min(row * width + width, row * width + x + 2); at += 1) level[at] = mix(level[at], tone, share);
+        for (let row = y; row < Math.min(height, y + 2); row += 1) for (let at = row * width + x; at < row * width + Math.min(right, x + 2); at += 1) level[at] = mix(level[at], tone, share);
       }
     }
   }
@@ -179,12 +188,13 @@ export function drawFar(p, { middle, horizon, reach, g }, facing, drive, still, 
     }
   }
 
-  if (!thin) (onRoad ? WOODED : RIDGES).forEach(([line, against], which) => {
-    for (let x = 0; x < width; x += 1) {
+  if (!thin) (onRoad ? WOODED : RIDGES).forEach(([, against], which) => {
+    for (let x = left; x < right; x += 1) {
       const place = (bearings[x] / ROUND) * 4096;
-      const top = horizon + 2 * g - line[Math.floor(place) & 4095] * g;
+      const top = hills[which][x];
+      const until = Math.min(foot, Math.ceil(hills[which + 1]?.[x] ?? Infinity), Math.ceil(hills[which + 2]?.[x] ?? Infinity)); // the next line of hills is in front of it
       const tone = mix(against * (0.12 + air.dark * 0.5 + air.low * 0.62), air.haze, 0.1 + Math.min(0.5, air.rain * 0.16) * onRoad) + air.snow * 0.08;
-      for (let y = Math.max(0, Math.floor(top)); y < foot; y += 1) {
+      for (let y = Math.max(0, Math.floor(top)); y < until; y += 1) {
         // Woods and fields on them, a little lighter and darker.
         const rough = clouds[((Math.floor((y - horizon) / g) + 640) % TALL) * WIDE + (Math.floor(place * (1.5 + which)) & (WIDE - 1))];
         if (!onRoad) {
