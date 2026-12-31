@@ -14,6 +14,7 @@ import { plannedAs, stretchAs } from "./night-drive-back.js";
 import { drawCanal, drawLantern, drawStreet, drawString, planTown } from "./night-drive-town.js";
 import { TERRACES, drawHomes, drawTurf, overValley, riverPaint, valleyPaint } from "./night-drive-valley.js";
 import { drawnAs, isPaved, shakeOf } from "./night-drive-laid.js";
+import { showRide } from "./night-drive-ride.js";
 import { airOf, roadAir } from "./night-drive-sky.js";
 import { asSeen, lightLeft, lookedAt } from "./night-drive-turn.js";
 import { Magnified } from "./night-drive-light.js";
@@ -70,7 +71,8 @@ export function follow(camera, driven, still) {
   camera.slope += (slopeAt(road, drive.at + 4) - camera.slope) * 0.08;
   const [pull, push] = [drive.turning * drive.ahead, drive.ahead - camera.before];
   camera.before = drive.ahead;
-  if (!still) {
+  if (drive.ride) showRide(camera, drive, still);
+  else if (!still) {
     // The body on its springs: it leans, goes past, and comes back. A soft car takes longer about it.
     const soft = feelOf(drive.car)[2];
     camera.rolling = (camera.rolling + ((clamp(-pull * 0.0085 * soft, -0.15, 0.15) - camera.roll) * 0.05) / soft) * 0.8;
@@ -409,7 +411,7 @@ function drawAll(p, drive, camera, { view = "behind", still = false, radio = nul
     drawBody(p, drive.car, fixed, { x: 0, z: seat.back, ground: 0, yaw: 0, roll: 0, pitch: 0, steer: 0, light: Math.min(0.7, air.dark * 0.7 + air.moon * 0.06) + passing * 0.5 - 0.05, over: seat.back, tick: still ? null : drive.ticks });
   } else {
     const ground = along(road, road.height, drive.at);
-    const pose = { x: carX, z: carZ, ground, yaw: carAngle, roll: camera.roll, pitch: camera.pitch, steer: drive.wheel, light, braking: drive.braking && drive.moved, reversing: drive.ahead < -0.3, tick: still ? null : drive.ticks, fine: g > 2, words: g > 2 ? plateFor(car.name) : "" };
+    const pose = { x: carX, z: carZ, ground, yaw: carAngle, roll: camera.roll, pitch: camera.pitch, heave: camera.heave ?? 0, steer: drive.wheel, light, braking: drive.braking && drive.moved, reversing: drive.ahead < -0.3, tick: still ? null : drive.ticks, fine: g > 2, words: g > 2 ? plateFor(car.name) : "" };
     if (stand) {
       Object.assign(pose, { yaw: stand.turn, roll: 0, pitch: 0, steer: 0.2, lamps: stand.lamps, fine: true, empty: true, soft: true });
       stand.under(p, eye, pose);

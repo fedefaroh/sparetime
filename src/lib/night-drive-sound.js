@@ -31,9 +31,12 @@ export function soundOf(drive, { gas = 0, brake = 0, hand = false }, { rain = 0,
   const seat = inside ? 0.7 : 1;
   const loose = paved ? clamp(wet + buried) : 1; // tyres only sing on a dry road
   const stopping = clamp(brake + (hand ? 0.6 : 0)) * clamp(pace / 3);
-  const slide = drive.slide * clamp(pace / 5);
+  // Tyres speak up a moment before they let go, and when the engine's too much for them.
+  const warns = drive.ride ? clamp(Math.max(drive.ride.near ** 2 * 0.3, drive.ride.spin * 0.45)) : 0;
+  const slide = Math.max(drive.slide * clamp(pace / 5), warns * clamp(pace / 2));
+  const flares = 1 + (drive.ride?.spin ?? 0) * 0.14;
   return {
-    engine: { level: (0.03 + load * 0.026 + drive.revs * 0.008) * (inside ? 1.15 : 1) * loud, pitch: (34 + drive.revs * 118) * voice, open: 460 + drive.revs * 620 + load * (520 + drive.revs * 1300) },
+    engine: { level: (0.03 + load * 0.026 + drive.revs * 0.008) * (inside ? 1.15 : 1) * loud, pitch: (34 + drive.revs * 118 * flares) * voice, open: 460 + drive.revs * 620 + load * (520 + drive.revs * 1300) },
     breath: { level: load * drive.revs * 0.02 * (inside ? 1.1 : 0.8) * loud, pitch: (420 + drive.revs * 900) * voice },
     hiss: { level: speed * under.hiss * seat * (1 - buried * 0.35), pitch: mix(under.pitch * (0.8 + speed * 0.4), 620, buried) },
     grit: { level: rolling * mix(0.4, 1, speed) * (under.grit + (paved ? buried * 0.2 : 0)) * seat, pitch: paved ? 700 : 1500, rate: clamp(pace / 14, 0.15, 2.6) },
@@ -43,7 +46,7 @@ export function soundOf(drive, { gas = 0, brake = 0, hand = false }, { rain = 0,
     brakes: { level: stopping * mix(0.1, 0.26, speed), pitch: 620 + speed * 520 },
     // The last few yards before it stops, brakes sing a little. In the wet they don't.
     squeal: { level: brake * clamp(pace / 0.8) * clamp((5.5 - pace) / 3) * (1 - clamp(wet)) * (1 - buried) * 0.006, pitch: 1500 + pace * 70 },
-    slide: { level: slide * mix(0.3, 0.1, loose), pitch: mix(820 + speed * 300, 520, loose), sharp: mix(7, 0.7, loose) },
+    slide: { level: slide * mix(0.3, 0.1, loose), pitch: mix(820 + speed * 300, 520, loose) * (warns > drive.slide ? 0.8 : 1), sharp: mix(7, 0.7, loose) },
     scrape: { level: (drive.rubbing ? clamp(pace / 14) : 0) * 0.24, pitch: drive.rubbing === "rail" ? 2300 : 640, sharp: drive.rubbing === "rail" ? 4 : 1 },
     rain: { level: Math.min(1.9, rain) * (inside ? 0.017 : 0.028), pitch: inside ? 1500 : 2800 },
     roof: { level: Math.min(2, rain) * (inside ? 0.26 : 0.05), pitch: inside ? 780 : 2100, rate: 0.8 + Math.min(2.3, rain) * 0.35 },

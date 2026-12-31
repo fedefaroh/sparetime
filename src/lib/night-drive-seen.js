@@ -2,6 +2,7 @@
 import { homeward } from "./night-drive-land.js";
 import { shakeOf } from "./night-drive-laid.js";
 import { along, findRoad, slopeAt } from "./night-drive-roads.js";
+import { showRide } from "./night-drive-ride.js";
 import { KNOCK, feelOf, speedOf } from "./night-drive.js";
 
 export const MARKS = 240; // how many bits of tyre mark are kept
@@ -36,7 +37,8 @@ export function followAround(camera, drive, still) {
   seen.slope += (slopeAt(road, drive.at + 4 * round) * round - seen.slope) * 0.08;
   const [pull, push] = [drive.turning * drive.ahead, drive.ahead - camera.before];
   camera.before = drive.ahead;
-  if (!still) {
+  if (drive.ride) showRide(camera, drive, still);
+  else if (!still) {
     const soft = feelOf(drive.car)[2];
     camera.rolling = (camera.rolling + ((clamp(-pull * 0.0085 * soft, -0.15, 0.15) - camera.roll) * 0.05) / soft) * 0.8;
     camera.pitching = (camera.pitching + ((clamp(push * 0.3 * soft, -0.075, 0.05) - camera.pitch) * 0.045) / soft) * 0.8;
@@ -55,7 +57,9 @@ export function followAround(camera, drive, still) {
     if (marks.length > MARKS) marks.shift();
   }
   seen.slipping = slipping;
-  const rough = drive.surface === "grass" ? speedOf(drive) * 0.03 : speedOf(drive) * shakeOf(drive.surface);
+  // The springs do most of it. What's left is the buzz of the ground, and the tyres starting to let go.
+  const rough = drive.ride ? speedOf(drive) * (drive.surface === "grass" ? 0.012 : shakeOf(drive.surface) * 0.5) + drive.ride.near ** 2 * 0.35
+    : drive.surface === "grass" ? speedOf(drive) * 0.03 : speedOf(drive) * shakeOf(drive.surface);
   camera.shake = still ? 0 : Math.max(camera.shake * 0.86, rough, drive.knock > KNOCK ? Math.min(5, drive.knock * 0.5) : 0);
 }
 /** Which way the car's pointing. Turning round with Down held is one smooth swing, with nothing hidden. */

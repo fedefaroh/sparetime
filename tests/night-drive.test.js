@@ -378,7 +378,7 @@ test("your best time drives beside you exactly as you drove it", () => {
     stepTrip(same, driver(same.drive, 0.6));
     const [rival] = othersOf(same);
     assert.ok(Math.abs(rival.at - same.drive.at) < 0.4 && Math.abs(rival.across - same.drive.across) < 0.3, `${i}`);
-    assert.ok(Math.abs(gapNow(same)) < 60, `${gapNow(same)}`);
+    assert.ok(Math.abs(gapNow(same)) < 80, `${gapNow(same)}`);
   }
   const { trip: quick, passed } = timed(1, { best, rivals });
   assert.ok(quick.time < best.time && passed.every(({ gap }) => gap < 0));

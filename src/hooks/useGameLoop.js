@@ -6,7 +6,8 @@ const MAX_CATCH_UP = 5; // steps; a longer stall slows the game instead of skipp
 
 /**
  * Runs a game at a steady 60 steps a second on any screen while `running`.
- * `onStep` moves the game on; `onDraw` draws once a frame. `onAway` is called
+ * `onStep` moves the game on; `onDraw` draws once a frame, and is told how much
+ * of the next step has gone by, from 0 to 1, for a game that's drawn between its steps. `onAway` is called
  * when the page is hidden or loses focus, or the program's Menu opens, so the game can pause itself.
  */
 export function useGameLoop({ running, onStep, onDraw, onAway }) {
@@ -28,7 +29,7 @@ export function useGameLoop({ running, onStep, onDraw, onAway }) {
         owed = Math.max(0, owed - size);
         latest.current.onStep();
       }
-      latest.current.onDraw();
+      latest.current.onDraw(owed / size);
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);

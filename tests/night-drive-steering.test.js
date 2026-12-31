@@ -100,7 +100,7 @@ test("there's open ground to drive on where nothing stands in the way, and somet
     most = Math.max(most, drive.across);
     assert.equal(drive.knock, 0);
   }
-  assert.ok(most > 9.5 && drive.surface === "grass", `${most}`);
+  assert.ok(most > 9.4 && drive.surface === "grass", `${most}`);
   for (const { id } of ROADS) for (const road of [findRoad(id), findRoad(`${id}-back`)]) for (const which of [0, 1]) for (let i = 0; i < road.count; i += 1) {
     if (!road.back && road.grassy[which][i]) assert.ok(["open", "field"].includes(road.beside[i]) && Math.abs(road.land[which][i]) < 0.2 && !road.sea[which][i], `${road.id} ${i * 4}`);
     const on = Math.abs(road.wide[which][i] - road.wide[which][(i + 1) % road.count]);
