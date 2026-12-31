@@ -1,7 +1,10 @@
 // Night Drive's opening: where the road splits. The town and its lit letters one way, the coast and its board the other, and you
 // waiting between them with NIGHT DRIVE painted on the tar in front of you. No React.
+import { Light } from "./night-drive-light.js";
 import { bodyOf, drawBody } from "./night-drive-body.js";
-import { drawFar } from "./night-drive-far.js";
+import { carOf } from "./night-drive.js";
+import { plateFor } from "./night-drive-draw.js";
+import { drawFar, lumpsAt } from "./night-drive-far.js";
 import { drawHouse } from "./night-drive-house.js";
 import { drawPlace } from "./night-drive-places.js";
 import { drawSprite, drawStone, plant } from "./night-drive-scenery.js";
@@ -13,6 +16,14 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const mix = (a, b, t) => a + (b - a) * t;
 const speck = (x, y = 0) => { const h = Math.imul((x | 0) * 374761393 + (y | 0) * 668265263, 1274126177); return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
 const HALF = 5, SPLIT = 15, GATE = 30; // half the road, where it starts to split, and where the two signs stand
+// What the ground is made of: how many specks to a metre across and along, from far off, nearer, and at your feet.
+const [TAR, KERB, TURF] = [[30, 7, 45, 34, 150, 130], [12, 6, 40, 30, 130, 110], [12, 6, 40, 30, 130, 110]];
+function grain(m, z, fine, finest, [a, b, c, d, e, f]) {
+  const far = fine < 1 ? speck(Math.floor(m * a), Math.floor(z * b)) : 0;
+  if (fine <= 0) return far;
+  const near = finest < 1 ? speck(Math.floor(m * c), Math.floor(z * d)) : 0;
+  return mix(far, finest > 0 ? mix(near, speck(Math.floor(m * e), Math.floor(z * f)), finest) : near, fine);
+}
 const PAINT = ["NIGHT", "DRIVE"].map((word) => { const long = wide(word), on = new Set(); squares(word, (u, v) => on.add(v * 40 + u)); return { wide: long, on }; });
 
 /** Where you're looking from. The two signs always fit, however narrow it is, and `high` is how tall the car is, so that it never hides what's painted in front of it. */
@@ -48,13 +59,13 @@ export function drawFork(p, v, { lamps = 1, aim = 0, bulbs = 1, board = 1 } = {}
   // the sky: night over the town, and the last of the light over the sea
   drawFar(p, eye, 2.5, { ticks: 0, road: "mast" }, true, { ...air, low: 0.27, dark: 0.2, moon: 0 }, 0);
   const sunX = middle + Math.min(w * 0.42, v.spread * (v.tall ? 0.9 : 1.3) * reach / GATE);
-  for (let y = 0; y < horizon; y += 1) for (let x = 0; x < w; x += 1) {
+  for (let y = 0; y < horizon; y += 1) for (let x = p.left; x < p.right; x += 1) {
     const [dx, dy] = [(x - sunX) / (110 * g), (horizon - y) / (52 * g)];
     level[y * w + x] += 0.62 * Math.exp(-dx * dx - dy * dy) * (0.86 + 0.14 * Math.sin(y * 0.55 / g + Math.sin(x * 0.02 / g) * 3));
   }
   // the hill the town climbs, on the left
   const hill = (x) => 15 * Math.exp(-(((x + v.spread * 5.2) / 38) ** 2)) + 3 * Math.exp(-(((x + 14) / 20) ** 2));
-  for (let x = 0; x < w; x += 1) { const m = ((x - middle) * 118) / reach; if (m > 26) break; const top = to(0, hill(m) + speck(x >> 1, 4) * 0.5, 118)[1]; p.rect(x, top, 1, horizon - top + 2, (cx, cy) => 0.09 + speck((cx * 0.6) | 0, (cy * 0.6) | 0) * 0.07); }
+  for (let x = p.left; x < p.right; x += 1) { const m = ((x - middle) * 118) / reach; if (m > 26) break; const top = to(0, hill(m) + speck(x >> 1, 4) * 0.5, 118)[1]; p.rect(x, top, 1, horizon - top + 2, (cx, cy) => 0.09 + speck((cx * 0.6) | 0, (cy * 0.6) | 0) * 0.07); }
   const behind = places(v);
   const home = (x, y, z, k, light = 1) => {
     const [hx, hy, s] = to(x, y, z), wide = 7 * s;
@@ -74,7 +85,9 @@ export function drawFork(p, v, { lamps = 1, aim = 0, bulbs = 1, board = 1 } = {}
   const headland = v.tall ? v.spread * 5.4 : v.spread * 7.7;
   for (let y = Math.max(0, horizon); y < h; y += 1) {
     const z = (reach * up) / (y - horizon + 0.4), px = reach / z, c = bend(v, z), n = Math.hypot(1, lean(v, z));
-    for (let x = 0; x < w; x += 1) {
+    // As on the drives: over to a finer grain the nearer it is, so the road at your feet is never in blocks.
+    const cell = (up * px * px) / reach / 7, fine = clamp((cell - Math.min(3, g * 1.5)) / 4), finest = clamp((cell - 14) / 16);
+    for (let x = p.left; x < p.right; x += 1) {
       const m = (x + 0.5 - middle) / px;
       if (isSea(m, z)) { // the sea, with the light lying across it
         const line = Math.floor(Math.log(y - horizon + 3) * 19), place = x / g / (4 + (y - horizon) * 0.3) + speck(line, 91) * 9, crest = Math.abs((place % 1) * 2 - 1) < 0.8, swell = speck(Math.floor(place), line * 5);
@@ -87,7 +100,7 @@ export function drawFork(p, v, { lamps = 1, aim = 0, bulbs = 1, board = 1 } = {}
       let town = 0; for (const lz of [23, 34, 47, 62]) { const lx = -bend(v, lz) - HALF * Math.hypot(1, lean(v, lz)) - 1.2; town += 0.55 * Math.exp(-(((m - lx) / 4.4) ** 2) - ((z - lz) / 4.6) ** 2); }
       const thin = 0.45 / px, fog = clamp((z - 30) / 130) * 0.75; let tone;
       if (d < 0) {
-        const wet = 0.25 + speck((m * 15) | 0, (z * 8) | 0) * 0.08;
+        const wet = 0.25 + grain(m, z, fine, finest, TAR) * 0.08;
         tone = wet * (0.62 + lit * 1.7 + town * 1.2);
         if (d > -0.42 && d < -0.42 + 0.2 + thin && z < 90) tone = 0.27 + lit * 0.7 + town * 0.4;
         else if (Math.abs(lane) < 0.1 + thin * 0.8 && (own ? z > SPLIT + 9 : z < 10.4) && (z * ang) % 6 < 3) tone = 0.2 + lit * 0.7 + town * 0.4;
@@ -95,10 +108,10 @@ export function drawFork(p, v, { lamps = 1, aim = 0, bulbs = 1, board = 1 } = {}
         const from = v.paintAt, deep = v.tall ? 5 : 4.6;
         PAINT.forEach(({ wide: long, on }, row) => {
           const top = from + deep * (2 - row) + (1 - row) * 1.3, a = 7.6 / 27, u = Math.floor((m + (long * a) / 2) / a), q = Math.floor(((top - z) / deep) * 7);
-          if (z < top && z > top - deep && u >= 0 && u < long && on.has(q * 40 + u)) tone = (0.13 + Math.min(0.86, lit * 1.05)) * (speck((m * 9) | 0, (z * 7) | 0) > 0.93 ? 0.72 : 1);
+          if (z < top && z > top - deep && u >= 0 && u < long && on.has(q * 40 + u)) tone = (0.13 + lamps * 0.08 + Math.min(0.78, lit * 1.05)) * (1 - 0.2 * clamp((lumpsAt(m * 9 + 40, z * 7) - 0.56) * 7) - grain(m, z, fine, finest, TAR) * 0.09); // worn a little, in patches
         });
-      } else if (d < 0.35) tone = (0.3 + speck((m * 6) | 0, (z * 4) | 0) * 0.1) * (0.5 + lit * 1.2 + town);
-      else tone = (0.085 + town * 0.13 + lit * 0.34) * (0.55 + speck((m * 7) | 0, (z * 5) | 0) * 0.9);
+      } else if (d < 0.35) tone = (0.3 + grain(m, z, fine, finest, KERB) * 0.1) * (0.5 + lit * 1.2 + town);
+      else tone = (0.085 + town * 0.13 + lit * 0.34) * (0.55 + grain(m, z, fine, finest, TURF) * 0.8 + speck(Math.floor(m * 1.6), Math.floor(z * 0.8)) * 0.14);
       level[y * w + x] = mix(tone, m < 0 ? 0.12 : 0.2, fog);
     }
   }
@@ -151,7 +164,8 @@ function signs(p, v, to, { beam, bulbs, board }) {
     const [cx, cy] = to(x, base + 8 * one, z); p.glow(cx, cy, half * 1.5 * s, 0.26 * bulbs);
     words(["NIGHT", "SHIFT"], x, (a, b) => p.rect(a - 1, b - 1, dot + 2, dot + 2, 0.03));
     words(["NIGHT", "SHIFT"], x, (a, b) => p.rect(a, b, dot, dot, 0.16 + 0.7 * bulbs));
-    if (dot > 2 && bulbs > 0.4) words(["NIGHT", "SHIFT"], x, (a, b) => p.set(a + (dot >> 1), b + (dot >> 1), 1.2));
+    if (dot > 5 && bulbs > 0.4) words(["NIGHT", "SHIFT"], x, (a, b) => p.disc(a + (dot - 1) / 2, b + (dot - 1) / 2, dot * 0.24, 1.2));
+    else if (dot > 2 && bulbs > 0.4) words(["NIGHT", "SHIFT"], x, (a, b) => p.set(a + (dot >> 1), b + (dot >> 1), 1.2));
   }
   { // a painted board on two posts, over the road to the sea, that only shows when there's light on it
     const x = v.spread, lit = Math.min(1, 0.5 + beam(x, z) * 0.95) * board;
@@ -166,7 +180,7 @@ export function drawCar(p, v, car, { x = 0, z = v.carAt, yaw = 0, blink = 0, lam
   const { eye } = v, s = eye.reach / z, ground = eye.horizon + eye.up * s;
   const body = bodyOf(car);
   drawUnder(p, eye, { half: body.half - 0.12, long: halfLong({ body }) - 0.12, turn: yaw, much: 0.8, x, z });
-  drawBody(p, car, eye, { soft: true, x, z, ground: 0, yaw, roll: 0, pitch: 0, steer: 0, light: 0.5, braking, reversing: false, lamps: [lamps > 0, lamps > 0], tick });
+  drawBody(p, car, eye, { soft: true, x, z, ground: 0, yaw, roll: 0, pitch: 0, steer: 0, light: 0.5, braking, reversing: false, lamps: [lamps > 0, lamps > 0], tick, fine: eye.g > 2, words: eye.g > 2 ? plateFor(carOf(car).name) : "" });
   const [mx, my] = [eye.middle + x * s, ground];
   if (blink) { const bx = mx + blink * (car.body?.half ?? 0.85) * 0.86 * s * Math.cos(yaw), by = my - 0.86 * s; p.rect(bx - 0.13 * s, by - 0.1 * s, Math.max(2, 0.26 * s), Math.max(2, 0.2 * s), 1.3); p.glow(bx, by, 1.3 * s, 0.6); }
   if (!still) for (let k = 0; k < 7; k += 1) { const t = ((tick * 0.012 + k / 7) % 1); p.glow(mx - 0.55 * s - Math.sin(t * 5 + k) * 0.12 * s, my - (0.35 + t * 1.1) * s, (0.12 + t * 0.4) * s, 0.16 * (1 - t)); }
@@ -175,17 +189,56 @@ export function drawCar(p, v, car, { x = 0, z = v.carAt, yaw = 0, blink = 0, lam
 /** When things happen as you arrive, in sixtieths of a second: your headlights come on, then the town's letters, then there's light on the board. */
 export const INTRO = Object.freeze({ lamps: 34, letters: 70, board: 98, done: 126 });
 const flicker = (t) => (t < 0 ? 0 : t < 5 ? 0.7 : t < 10 ? 0.1 : t < 14 ? 0.85 : t < 20 ? 0.35 : 1);
-/** Puts the picture together `since` you got here. `shot(id)` gives the light in each of the pictures it's made from, and `side` is how far your headlights have swung to a way, -1 to 1. */
+/** Puts the picture together `since` you got here. `shot(id)` gives the light in each of the pictures it's made from, only as wide as what `p` is drawing, and `side` is how far your headlights have swung to a way, -1 to 1. */
 export function drawArriving(p, shot, since, side = 0) {
   const { lamps, letters, board, done } = INTRO;
   const [from, to, much] = since < letters - 2 ? ["dark", "road", flicker(since - lamps)]
     : since < board - 2 ? ["road", "town", flicker(since - letters)]
       : since < done - 2 ? ["town", "both", clamp((since - board) / 22)]
         : ["both", side < 0 ? "left" : "right", Math.abs(side)];
-  if (much <= 0 || much >= 1) {
-    p.level.set(shot(much <= 0 ? from : to));
-    return;
+  const [one, two] = [shot(much >= 1 ? to : from), much > 0 && much < 1 ? shot(to) : null];
+  const wide = p.right - p.left;
+  for (let y = 0; y < p.height; y += 1) {
+    const [row, at] = [y * wide, y * p.width + p.left];
+    if (two) for (let x = 0; x < wide; x += 1) p.level[at + x] = one[row + x] + (two[row + x] - one[row + x]) * much;
+    else p.level.set(one.subarray(row, row + wide), at);
   }
-  const [one, two] = [shot(from), shot(to)];
-  for (let i = 0; i < one.length; i += 1) p.level[i] = one[i] + (two[i] - one[i]) * much;
+}
+
+// The sort of evening each picture is of: what's lit, and which way the headlights point.
+const LIT = { dark: { lamps: 0, bulbs: 0, board: 0.25 }, road: { lamps: 1, bulbs: 0, board: 0.25 }, town: { lamps: 1, bulbs: 1, board: 0.25 }, both: {}, left: { aim: -1, board: 0.75 }, right: { aim: 1, bulbs: 0.72, board: 1 } };
+/** Draws the opening again and again. Each kind of light is drawn once and kept, and what you see is one fading into another, with the car over the top. */
+export function createOpening() {
+  let [known, view, kept, last] = ["", null, {}, null];
+  const shot = (id) => {
+    if (!kept[id]) {
+      const { width, height, left, right } = last;
+      const p = new Light(width, height).strip(left, right);
+      drawFork(p, view, LIT[id]);
+      const wide = right - left;
+      if (wide === width) kept[id] = p.level;
+      else {
+        kept[id] = new Float32Array(wide * height);
+        for (let y = 0; y < height; y += 1) kept[id].set(p.level.subarray(y * width + left, y * width + right), y * wide);
+      }
+    }
+    return kept[id];
+  };
+  return {
+    /** `scene` is { car, since, side, pose }: `side` how far the headlights have swung, and `pose` for drawCar. */
+    draw(p, { car, since, side, pose }) {
+      const high = carOf(car).tall;
+      const now = [p.width, p.height, p.left, p.right, high].join();
+      if (now !== known) [known, view, kept] = [now, look(p.width, p.height, high), {}];
+      last = { width: p.width, height: p.height, left: p.left, right: p.right };
+      drawArriving(p, shot, since, side);
+      drawCar(p, view, car, { z: view.carAt, ...pose });
+    },
+    /** Draws the next kind of light nobody's needed yet. True while there are more. */
+    ahead() {
+      const missing = Object.keys(LIT).filter((id) => !kept[id]);
+      if (last && missing.length) shot(missing[0]);
+      return missing.length > 1;
+    },
+  };
 }

@@ -46,7 +46,7 @@ const bell = (square) => (square < 9 ? BELL[(square * 256 + 0.5) | 0] : 0);
 const softly = (light) => (light > 0.75 ? 0.75 + (light - 0.75) * 0.3 : light); // leaves don't shine like paint
 const GLARE = 0.68; // the brightest the ground gets before it's held back, so the lines painted on it always stand out
 /** What's on the plate of a car nobody has given one: its name, or as many whole words of it as fit. */
-const plateFor = (name) => name.toUpperCase().replace(/^THE /, "").replace(/[^A-Z0-9 ]/g, "").replace(/^(.{1,7})(?: .*)?$/, "$1").slice(0, 7);
+export const plateFor = (name) => name.toUpperCase().replace(/^THE /, "").replace(/[^A-Z0-9 ]/g, "").replace(/^(.{1,7})(?: .*)?$/, "$1").slice(0, 7);
 const STONEWORK = 0.82; // how much of a bank's height the stone that holds it back is
 const wideAt = (road, which, i) => road.wide?.[which][i] ?? 0; // metres more, where there's a lay-by
 
