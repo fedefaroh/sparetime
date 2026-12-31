@@ -7,12 +7,12 @@ export const ONE_PRESS = ["jump", "shape", "turn", "careful", "undo", "use", "by
 /** The letters on the rail, and what each one opens. */
 export const TABS = { KeyE: "pockets", KeyT: "goals", KeyH: "guide", KeyM: "map", KeyP: "settings" };
 const REACH = 46; // how far a thumb goes before the stick comes along with it
-const fresh = () => ({ keys: new Set(), press: {}, dig: false, lay: false, asLay: false, dx: 0, dy: 0, px: 0, py: 0, inside: false, free: true, turning: [0, 0], by: "mouse", wheelAt: 0, stick: null });
+const fresh = () => ({ keys: new Set(), press: {}, dig: false, lay: false, asLay: false, dx: 0, dy: 0, edgeX: 0, edgeY: 0, settled: false, was: null, free: true, turning: [0, 0], wheelAt: 0, stick: null });
 
 /**
- * The hands in Plot: mouse and keys, keys alone, or two thumbs. `read(w, dt, toward)` gives what they're doing now, in the shape the
- * rules take, and `after(left)` puts back single presses that no step has had yet. When the browser won't give up the mouse, the pointer
- * itself is what aims, and the picture turns at its edges. `onOpen(what)` is for the letters on
+ * The hands in Plot: mouse and keys, keys alone, or two thumbs. `read(w, dt)` gives what they're doing now, in the shape the
+ * rules take, and `after(left)` puts back single presses that no step has had yet. The mark in the middle is always what aims, and moving
+ * the mouse turns you. When the browser won't give up the mouse, it carries on turning at the edges of the picture. `onOpen(what)` is for the letters on
  * the rail (`TABS`), and for Escape and losing the mouse, which open Settings.
  */
 export function usePlotHands({ playing, fieldRef, speed, onOpen, onDid }) {
@@ -39,7 +39,7 @@ export function usePlotHands({ playing, fieldRef, speed, onOpen, onDid }) {
       try {
         await field.requestPointerLock();
       } catch {
-        // The pointer aims instead.
+        // It turns at the edges of the picture instead.
       }
     }
   }, [fieldRef]);
@@ -58,22 +58,31 @@ export function usePlotHands({ playing, fieldRef, speed, onOpen, onDid }) {
   useEffect(() => {
     const field = fieldRef.current;
     if (!playing || !field) return undefined;
-    const point = (event) => {
-      const h = hand.current;
+    /** How far into the edge of the picture the mouse is, for when it can't go any further. Not until it's been in the middle, so coming in from the rail doesn't turn you. */
+    const edge = (event) => {
       const box = field.getBoundingClientRect();
       const [x, y] = [(event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height];
-      Object.assign(h, { by: "mouse", px: x * 2 - 1, py: 1 - y * 2, inside: x > 0 && x < 1 && y > 0 && y < 1 });
+      const inside = x >= 0 && x <= 1 && y >= 0 && y <= 1;
+      const into = (v, most) => (!inside ? 0 : v < most ? v / most - 1 : v > 1 - most ? (v - 1 + most) / most : 0);
+      const h = hand.current;
+      const [edgeX, edgeY] = [into(x, 0.12), -into(y, 0.08)];
+      h.settled = inside && (h.settled || (!edgeX && !edgeY));
+      Object.assign(h, h.settled ? { edgeX, edgeY } : { edgeX: 0, edgeY: 0 });
+      return inside;
     };
     const on = {
       mousemove(event) {
         const h = hand.current;
         if (latest.current.touching) return;
-        if (h.free) point(event);
-        else {
-          h.by = "mouse";
-          h.dx += clamp(event.movementX, -260, 260);
-          h.dy += clamp(event.movementY, -260, 260);
+        let [dx, dy] = [event.movementX, event.movementY];
+        if (h.free) { // measured from where it was: not every browser says how far it's moved until it's given up the mouse
+          const { was } = h;
+          h.was = edge(event) ? [event.clientX, event.clientY] : null; // null once it's gone to the rail, or away
+          if (!h.was || !was) return;
+          [dx, dy] = [event.clientX - was[0], event.clientY - was[1]];
         }
+        h.dx += clamp(dx, -260, 260);
+        h.dy += clamp(dy, -260, 260);
       },
       mouseup(event) {
         const h = hand.current;
@@ -97,7 +106,6 @@ export function usePlotHands({ playing, fieldRef, speed, onOpen, onDid }) {
       if (event.repeat) return;
       setTouching(false);
       if (/^Digit[1-9]$/.test(event.code)) hand.current.press.slot = Number(event.code[5]) - 1;
-      if (event.code.startsWith("Arrow") || event.code === "Enter" || event.code === "Slash") hand.current.by = "keys";
       press(event.code, event.shiftKey);
     };
     const onMouseDown = (event) => {
@@ -105,10 +113,7 @@ export function usePlotHands({ playing, fieldRef, speed, onOpen, onDid }) {
       event.preventDefault();
       field.focus({ preventScroll: true });
       const h = hand.current;
-      if (h.free) {
-        point(event);
-        take();
-      }
+      if (h.free) take();
       if (event.button === 2 || (event.button === 0 && event.ctrlKey)) { // Control and a click is a right-click on a Mac
         Object.assign(h, { lay: true, asLay: event.button === 0 });
         h.press.laid = true;
@@ -123,13 +128,15 @@ export function usePlotHands({ playing, fieldRef, speed, onOpen, onDid }) {
       h.press.by = event.deltaY > 0 ? 1 : -1;
     };
     const onMenu = (event) => event.preventDefault();
+    const onLeave = () => Object.assign(hand.current, { edgeX: 0, edgeY: 0, settled: false, was: null });
     const onLock = () => {
-      if (document.pointerLockElement === field) hand.current.free = false;
+      if (document.pointerLockElement === field) Object.assign(hand.current, { free: false, edgeX: 0, edgeY: 0 });
       else if (!hand.current.free) latest.current.onOpen("settings");
     };
     for (const [name, does] of Object.entries(on)) window.addEventListener(name, does);
     window.addEventListener("keydown", onKeyDown, true);
     field.addEventListener("mousedown", onMouseDown);
+    field.addEventListener("mouseleave", onLeave);
     field.addEventListener("wheel", onWheel, { passive: false });
     field.addEventListener("contextmenu", onMenu);
     document.addEventListener("pointerlockchange", onLock);
@@ -137,6 +144,7 @@ export function usePlotHands({ playing, fieldRef, speed, onOpen, onDid }) {
       for (const [name, does] of Object.entries(on)) window.removeEventListener(name, does);
       window.removeEventListener("keydown", onKeyDown, true);
       field.removeEventListener("mousedown", onMouseDown);
+      field.removeEventListener("mouseleave", onLeave);
       field.removeEventListener("wheel", onWheel);
       field.removeEventListener("contextmenu", onMenu);
       document.removeEventListener("pointerlockchange", onLock);
@@ -144,23 +152,16 @@ export function usePlotHands({ playing, fieldRef, speed, onOpen, onDid }) {
     };
   }, [playing, fieldRef, take, press]);
 
-  /** Whether the pointer is what's aiming, so there's no need of a mark in the middle. */
-  const pointing = useCallback(() => {
-    const h = hand.current;
-    return h.free && h.by === "mouse" && h.inside && !latest.current.touching;
-  }, []);
-  const read = useCallback((w, dt, toward) => {
+  const read = useCallback((w, dt) => {
     const h = hand.current;
     const down = (code) => (h.keys.has(code) ? 1 : 0);
     const rate = 0.0021 * latest.current.speed;
     let dyaw = -h.dx * rate;
     let dpitch = -h.dy * rate;
     h.dx = h.dy = 0;
-    const aims = pointing();
-    if (aims) {
-      const past = (v, a) => (Math.abs(v) > a ? Math.sign(v) * ((Math.abs(v) - a) / (1 - a)) : 0);
-      dyaw -= past(h.px, 0.45) * 2.3 * dt;
-      dpitch += past(h.py, h.py < 0 ? 0.42 : 0.6) * 1.3 * dt;
+    if (h.free) {
+      dyaw -= h.edgeX * 2.3 * dt;
+      dpitch += h.edgeY * 1.3 * dt;
     }
     const want = [down("ArrowLeft") - down("ArrowRight"), down("ArrowUp") - down("ArrowDown")];
     h.turning = h.turning.map((v, i) => v + (want[i] * [2.4, 1.4][i] - v) * (1 - Math.exp(-dt * (want[i] ? 9 : 20))));
@@ -170,7 +171,7 @@ export function usePlotHands({ playing, fieldRef, speed, onOpen, onDid }) {
     const doing = {
       mx: thumb ? thumb.x : down("KeyD") - down("KeyA"), my: thumb ? -thumb.z : down("KeyW") - down("KeyS"), dyaw, dpitch,
       run: down("ShiftLeft") || down("ShiftRight") || Boolean(thumb?.far), up: down("Space"), down: down("KeyC"), dig: h.dig || down("Enter"), lay: h.lay || down("Slash") || down("KeyV"),
-      aim: aims ? toward(h.px, h.py) : undefined, ...h.press,
+      ...h.press,
     };
     if (doing.laid) doing.lay = true;
     if (doing.pick && w.look) { // what you're looking at, if you've got some
@@ -179,7 +180,7 @@ export function usePlotHands({ playing, fieldRef, speed, onOpen, onDid }) {
     }
     h.press = {};
     return doing;
-  }, [pointing]);
+  }, []);
   const after = useCallback((left) => {
     for (const one of ONE_PRESS) if (left[one] !== undefined) hand.current.press[one] ??= left[one];
   }, []);
@@ -192,7 +193,6 @@ export function usePlotHands({ playing, fieldRef, speed, onOpen, onDid }) {
       onPointerDown(event) {
         if (event.pointerType !== "touch" || !playing) return;
         setTouching(true);
-        hand.current.by = "thumbs";
         event.currentTarget.setPointerCapture?.(event.pointerId);
         at.set(event.pointerId, [event.clientX, event.clientY]);
       },
@@ -232,7 +232,6 @@ export function usePlotHands({ playing, fieldRef, speed, onOpen, onDid }) {
         event.preventDefault();
         if (!playing || hand.current.stick) return;
         event.currentTarget.setPointerCapture?.(event.pointerId);
-        hand.current.by = "thumbs";
         hand.current.stick = { id: event.pointerId, x: event.clientX, y: event.clientY };
         push(event);
       },
@@ -255,7 +254,6 @@ export function usePlotHands({ playing, fieldRef, speed, onOpen, onDid }) {
       onPointerDown(event) {
         event.preventDefault();
         if (!playing) return;
-        hand.current.by = "thumbs";
         if (held) {
           hand.current[what] = true;
           if (what === "lay") hand.current.press.laid = true;
@@ -271,5 +269,5 @@ export function usePlotHands({ playing, fieldRef, speed, onOpen, onDid }) {
       onContextMenu: (event) => event.preventDefault(),
     };
   };
-  return { read, after, letGo, take, pointing, touching, knob, turnProps, stickProps, padProps };
+  return { read, after, letGo, take, touching, knob, turnProps, stickProps, padProps };
 }

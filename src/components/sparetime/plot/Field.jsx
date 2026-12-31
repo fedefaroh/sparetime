@@ -60,7 +60,6 @@ export default function Field({ w, begun, speed: quick, onKeep: keepIt, onAfresh
   const hostRef = useRef(null);
   const gameRef = useRef(null);
   const fieldRef = useRef(null);
-  const crossRef = useRef(null);
   const compass = useRef(null);
   const did = useRef(new Set());
   const say = useRef({ found: "", foundUntil: -1, hint: "", hintUntil: -1 });
@@ -82,7 +81,7 @@ export default function Field({ w, begun, speed: quick, onKeep: keepIt, onAfresh
   const hands = usePlotHands({
     playing, fieldRef, speed, onDid: (what) => did.current.add(what), onOpen: (what) => open(what),
   });
-  const { read, after, letGo, take, pointing, touching } = hands;
+  const { read, after, letGo, take, touching } = hands;
   const go = useCallback(() => {
     letGo();
     setFirst(false);
@@ -172,7 +171,7 @@ export default function Field({ w, begun, speed: quick, onKeep: keepIt, onAfresh
     const tick = (now) => {
       const dt = Math.min(0.05, before === null ? 0.016 : (now - before) / 1000);
       before = now;
-      const doing = read(w, dt, view.current.toward);
+      const doing = read(w, dt);
       owed += dt;
       const steps = Math.min(6, Math.floor(owed * RATE + 1e-6));
       if (steps > 0) {
@@ -214,7 +213,6 @@ export default function Field({ w, begun, speed: quick, onKeep: keepIt, onAfresh
         const hint = hintFor(w, robin.sure > 0 && Math.hypot(robin.at[0] - w.x, robin.at[2] - w.z) < 14);
         if (hint) Object.assign(say.current, { hint, hintUntil: w.time + 9 });
       }
-      crossRef.current.hidden = pointing();
       compass.current?.();
       paint(dt);
       const next = wordsOf(w, say.current, latest.current.touching);
@@ -238,7 +236,7 @@ export default function Field({ w, begun, speed: quick, onKeep: keepIt, onAfresh
       window.removeEventListener(AWAY_EVENT, away);
       document.removeEventListener("visibilitychange", hidden);
     };
-  }, [playing, w, paint, read, after, pointing]);
+  }, [playing, w, paint, read, after]);
 
   // While it's stopped, the picture's only drawn when it has to be.
   useEffect(() => {
@@ -288,11 +286,11 @@ export default function Field({ w, begun, speed: quick, onKeep: keepIt, onAfresh
     <div ref={gameRef} className={`st-plot-room ${touching ? "st-plot-touch" : ""} ${tall ? "st-plot-tall" : ""}`}>
       <Rail w={w} open={shown === "again" ? "settings" : shown} clock={words.clock} touching={touching} shut={shown === "dead" || ready !== "yes"} onOpen={open} showRef={compass} />
       <div className="st-plot-stage">
-        <div ref={fieldRef} tabIndex={0} role="group" aria-label={`${name}, seen through your own eyes`} {...hands.turnProps} className="st-plot-field">
+        <div ref={fieldRef} tabIndex={0} role="group" aria-label={`${name}, seen through your own eyes`} {...hands.turnProps} className={`st-plot-field ${playing && !touching ? "st-plot-on" : ""}`}>
           <div ref={hostRef} className="st-plot-picture" />
           {ready !== "yes" ? null : (
             <div className="st-plot-hud">
-              <div ref={crossRef} aria-hidden="true" className="st-plot-cross" hidden={!playing} />
+              <div aria-hidden="true" className="st-plot-cross" hidden={!playing} />
               <div className="st-plot-foot">
                 <p>{playing ? words.near : ""}</p>
                 <p>{words.hand}</p>

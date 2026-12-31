@@ -203,3 +203,12 @@ test("Settings knows about a plot, deleting takes the copies put aside too, and 
   assert.equal(line("{"), UNREADABLE);
   assert.doesNotThrow(() => { for (const type of ["dug", "laid", "step", "found", "nothing"]) plotSound({ type, c: M.stone }); plotRain(1, false); quietPlot(); });
 });
+
+test("the mark in the middle is the mouse: it always aims, and there's no arrow or trail while you play", () => {
+  const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
+  assert.ok(!/toward|aim:/.test(read("components/sparetime/plot/usePlotHands.js")) && !/doing\.aim/.test(read("lib/plot-rules.js")));
+  assert.match(read("components/sparetime/plot/Field.jsx"), /className="st-plot-cross" hidden=\{!playing\}/);
+  const css = read("index.css");
+  assert.match(css, /\.st-plot-on \{ --st-cursor: none; cursor: none; \}/);
+  assert.match(css, /:root:has\(\.st-plot-on:hover\) \.st-cursor-trail \{ visibility: hidden; \}/);
+});
