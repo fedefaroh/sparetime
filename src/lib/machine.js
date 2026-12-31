@@ -42,7 +42,7 @@ export const PROGRAM_META = [
   { id: "cards", category: "play", layout: "room", description: "Solitaire, Crazy Eights and Rummy, with one deck." },
   { id: "lamplight", category: "play", layout: "room", description: "Thirty dark houses to light by thinking." },
   { id: "night-post", category: "play", layout: "room", description: "Ten nights of smudged letters to sort." },
-  { id: "windowsill", category: "play", layout: "page", description: "Five pots that grow over real days." },
+  { id: "windowsill", category: "play", layout: "room", description: "Five pots that grow over real days." },
   { id: "night-drive", category: "play", layout: "stage", description: "Six roads, six cars, and whatever the sky is doing." },
   { id: "high-street", category: "play", layout: "room", description: "A town with twenty-seven shops to let, and one day to have the best of them." },
   { id: "blackout", category: "play", layout: "stage", description: "The valley’s power is off. Go and put it back on." },

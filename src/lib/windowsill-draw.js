@@ -1,8 +1,7 @@
-// The sill, the window behind it and the eight plants, drawn a pixel at a time. By day the plants
-// stand dark against the light; after dark the lamp in the room picks them out. Grays only; no React.
-import { PixelBuffer, seeded } from "./pixel-buffer.js";
+// The light and the weather at Windowsill's window, and the small plants and pots on its cover in the App Store. The ones on the
+// sill itself, seen close to, are in sill-plants.js. Grays only; no React.
+import { seeded } from "./pixel-buffer.js";
 
-export const SILL = { width: 240, height: 136, soil: 98, pots: [28, 74, 120, 166, 212] };
 const CLEAR = 247;
 
 /** The light outside at an hour from 0 to 24: 0 is night, 1 is noon. */
@@ -181,73 +180,4 @@ export function drawPot(p, index, x, y, { dry = false, dark = false, blank = fal
   if (!blank) p.rect(x - wide, y, wide * 2 + 1, 2, dry ? 122 : 30);
   if (!blank && dry) for (const a of [-7, -1, 6]) p.set(x + a, y, 52);
   p.rect(x - narrow - 3, y + 20, narrow * 2 + 7, 2, 13);
-}
-
-function drawWindow(p, date, time) {
-  const hour = date.getHours() + date.getMinutes() / 60;
-  // The lamp goes on well before dark, and next to it the evening outside looks darker than it is.
-  const lamp = daylight(hour) < 0.6;
-  const light = daylight(hour) * (lamp ? 0.4 : 1);
-  const weather = weatherOn(date);
-  const dull = weather === "clear" ? 0 : weather === "cloud" ? 0.1 : 0.2;
-  p.wash(0, 0, 240, 136, (_, y) => 0.03 + (y / 100) * 0.12 + light * (0.8 - dull - (y / 100) * 0.06));
-  const luck = seeded(77);
-  if (light <= 0.1 && weather !== "rain") for (let n = 0; n < (weather === "clear" ? 80 : 24); n += 1) { const [x, y] = [luck() * 240, luck() * 60]; if ((n + Math.floor(time / 9)) % 11) p.set(x, y, n % 4 ? 122 : CLEAR); }
-  if (weather === "clear") {
-    // the sun goes over from left to right, and the moon after it
-    const across = light > 0.1 ? (hour - 5.5) / 15 : ((hour + 24 - 20.5) % 24) / 9;
-    const [x, y] = [Math.round(20 + across * 200), Math.round(46 - Math.sin(across * Math.PI) * 32)];
-    p.disc(x, y, 6, light > 0.1 ? CLEAR : 204);
-    if (light <= 0.1) p.disc(x - 3, y - 2, 5, 30);
-  } else for (let n = 0; n < 6; n += 1) { const [x, y] = [((n * 47 + time * 0.05) % 280) - 20, 8 + (n * 13) % 34]; for (const [a, b, r] of [[0, 0, 5], [7, -3, 6], [14, 0, 5], [20, 1, 3]]) for (let j = -r; j <= r; j += 1) for (let i = -r; i <= r; i += 1) if (i * i + j * j < r * r && b + j < 3) p.shade(x + a + i, y + b + j, 0.1 + light * (weather === "rain" ? 0.42 : 0.85)); }
-  for (let x = 0; x < 240; x += 1) for (let y = Math.round(70 + Math.sin(x * 0.03 + 1) * 6); y < 114; y += 1) p.shade(x, y, 0.09 + light * 0.62);
-  for (let j = 0; j < 40; j += 1) { p.set(188 - j * 0.12, 32 + j, light > 0.4 ? 52 : 122); p.set(188 + j * 0.12, 32 + j, light > 0.4 ? 52 : 122); if (j % 6 === 5) p.line(188 - j * 0.12, 32 + j, 188 + j * 0.12, 32 + j, light > 0.4 ? 52 : 122); }
-  p.set(188, 30, Math.floor(time / 8) % 2 ? CLEAR : 84);
-  for (let x = 0; x < 240; x += 1) for (let y = Math.round(84 + Math.sin(x * 0.045) * 4); y < 114; y += 1) p.shade(x, y, 0.05 + light * 0.56);
-  for (const [x, y, w] of [[12, 80, 8], [50, 84, 10], [96, 82, 7], [140, 80, 9], [196, 84, 8], [225, 82, 7]]) { p.rect(x, y, w, 6, 13); for (let j = 0; j < 4; j += 1) p.rect(x - 1 + j, y - 1 - j, w + 2 - j * 2, 1, 13); p.rect(x + 2, y + 2, 2, 2, light < 0.3 ? CLEAR : 84); }
-  if (weather === "rain") for (let n = 0; n < 70; n += 1) { const x = (luck() * 260 - time * 1.2) % 240; const y = (luck() * 114 + time * 9) % 114; p.line(x, y, x - 1, y + 4, light > 0.4 ? CLEAR : 84); }
-  return lamp;
-}
-
-/** The whole sill. `views` holds { kind, along, lean, dry } or null for each pot. */
-export function drawSill(views, date, time = 0, chosen = -1) {
-  const p = new PixelBuffer(SILL.width, SILL.height);
-  const dark = drawWindow(p, date, time);
-  // the frame, and the sill
-  const wood = dark ? 0.24 : 0.94;
-  for (const x of [0, 95, 141, 235]) { p.wash(x, 0, 5, 118, (i) => wood - i * 0.04); p.rect(x - 1, 0, 1, 118, 13); p.rect(x + 5, 0, 1, 118, 13); }
-  p.wash(0, 0, 240, 4, wood);
-  p.rect(0, 4, 240, 1, 13);
-  p.wash(0, 118, 240, 18, (_, y) => (y < 9 ? wood : wood - 0.22));
-  p.rect(0, 117, 240, 1, 13);
-  p.rect(0, 127, 240, 1, dark ? 13 : 122);
-  views.forEach((view, index) => {
-    const x = SILL.pots[index];
-    // a shadow on the sill, falling into the room
-    for (let j = 0; j < 7; j += 1) for (let a = -13; a < 13; a += 1) if ((a + j) % 2 === 0) p.set(x + a - j, 120 + j, dark ? 13 : 122);
-    if (view) drawPlant(p, view.kind, x, SILL.soil, view.along, view.lean, dark);
-    drawPot(p, index, x, SILL.soil, { dry: view?.dry, dark, blank: !view });
-    if (index === chosen) { p.rect(x - 13, 131, 27, 3, 13); p.rect(x - 12, 132, 25, 1, CLEAR); }
-  });
-  return p;
-}
-export function paintSill(ctx, views, date, time, chosen) {
-  const { pixels, width, height } = drawSill(views, date, time, chosen);
-  const image = ctx.createImageData(width, height);
-  pixels.forEach((gray, at) => image.data.set([gray, gray, gray, 255], at * 4));
-  ctx.putImageData(image, 0, 0);
-}
-/** One plant, full grown, on paper: 60 by 84. `faint` leaves only its outline in pale gray. */
-export function paintSprig(ctx, kind, faint = false) {
-  const plant = new PixelBuffer(60, 84);
-  plant.rect(0, 0, 60, 84, 1); // 1 is no ink the plants use, so it marks the paper
-  drawPlant(plant, kind, 30, 82, 1, 0);
-  const image = ctx.createImageData(60, 84);
-  const at = (x, y) => (x < 0 || y < 0 || x > 59 || y > 83 ? 1 : plant.pixels[y * 60 + x]);
-  for (let y = 0; y < 84; y += 1) for (let x = 0; x < 60; x += 1) {
-    const edge = at(x, y) !== 1 && [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)].includes(1);
-    const gray = at(x, y) === 1 || (faint && !edge) ? 243 : faint ? 204 : at(x, y);
-    image.data.set([gray, gray, gray, 255], (y * 60 + x) * 4);
-  }
-  ctx.putImageData(image, 0, 0);
 }
