@@ -435,16 +435,7 @@
 @keyframes st-card-no-b { 25%, 75% { transform: translateX(-5px); } 50% { transform: translateX(5px); } }
 @media (prefers-reduced-motion: reduce) { .st-cards .st-card { animation: none !important; transition: none !important; } }
 [data-reduce-motion="true"] .st-cards .st-card { animation: none !important; transition: none !important; }
-.st-music-box [aria-disabled="true"].st-button, .st-windowsill [aria-disabled="true"].st-button { opacity: 0.45; cursor: default; }
-
-/* Windowsill: the sill is one picture, with a button over each pot. */
-.st-sill { position: relative; overflow: hidden; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius-lg); }
-.st-sill canvas { display: block; width: 100%; aspect-ratio: 240 / 136; image-rendering: pixelated; }
-.st-sill-pot { position: absolute; inset-block: 0; width: 19.17%; }
-.st-sill-pot:focus-visible { outline: 3px solid #f3f3f3; outline-offset: -4px; box-shadow: inset 0 0 0 5px #171717; }
-.st-seed, .st-page { display: flex; width: 100%; align-items: center; gap: 0.75rem; border: 1px solid var(--st-border-strong); border-radius: var(--st-radius); background: var(--st-surface); padding: 0.5rem; text-align: left; }
-.st-seed:hover { background: var(--st-paper-deep); }
-.st-sprig { flex: none; width: 60px; height: 84px; border-radius: 2px; background: #f3f3f3; image-rendering: pixelated; }
+.st-music-box [aria-disabled="true"].st-button { opacity: 0.45; cursor: default; }
 
 /* Music Box: the comb, the paper and the crank. The box keeps its own grays in light and dark. A step of paper is 28 pixels wide. */
 .st-music { display: flex; overflow: hidden; border: 6px solid #2b2b2b; border-radius: var(--st-radius); background: #2b2b2b; }
@@ -3905,6 +3896,68 @@ button.st-five-row:hover { background: #00000017; }
 .st-signal[data-shape="low"][data-small] .st-signal-sheet, .st-signal[data-shape="low"][data-small] .st-signal-sheet dl { font-size: 13px; line-height: 1.15; }
 .st-own-room .st-signal[data-shape="low"] .st-signal-answer .st-button { font-stretch: 76%; letter-spacing: -0.01em; }
 .st-own-room .st-signal[data-tight] :is(.st-signal-tab, .st-signal-answer[data-long]) .st-button { font-size: 12px; font-stretch: 75%; letter-spacing: -0.02em; }
+/* Windowsill: the kitchen window. Each pot's name is on a plate let into the edge of the sill, and the tools stand in the shelf under it. */
+.st-windowsill { color: #101010; }
+.st-sill-pot { touch-action: none; }
+.st-sill-pot b { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 5px); overflow: hidden; background: #0c0c0c; color: #f4f4f4; font-family: var(--font-display); font-size: calc(var(--u) * 16px); font-weight: 700; line-height: 1; white-space: nowrap; }
+.st-sill-pot[aria-pressed="true"] b { background: #f4f4f4; color: #0c0c0c; }
+.st-sill-pot[data-over] b, .st-sill-pot:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.st-sill-pot[data-over] b { box-shadow: 0 0 0 calc(var(--u) * 2px) #f4f4f4; }
+.st-windowsill:not([data-shape="wide"]) .st-sill-pot b { gap: 3px; font-size: 13px; font-stretch: 76%; }
+.st-windowsill[data-shape="narrow"] .st-sill-pot b { gap: 1px; font-size: 12px; font-stretch: 75%; letter-spacing: -0.02em; }
+@media (max-width: 374px) { .st-windowsill[data-shape="narrow"] .st-sill-pot b { font-size: 11px; letter-spacing: -0.03em; gap: 0; } }
+@media (max-width: 740px) { .st-windowsill[data-shape="low"] .st-sill-pot b { gap: 1px; font-size: 12px; font-stretch: 75%; letter-spacing: -0.02em; } .st-windowsill[data-shape="low"] .st-sill-thing[data-packet] b { font-size: 11.5px; font-stretch: 75%; } }
+.st-home-room :is(.st-sill-pot, .st-sill-spot):focus-visible { outline: none; box-shadow: none; }
+.st-home-room .st-sill-pot:focus-visible b { outline: calc(var(--u) * 3px) solid #f7f7f7; box-shadow: 0 0 0 calc(var(--u) * 5px) #0d0d0d; overflow: visible; }
+.st-home-room .st-sill-spot:focus-visible { outline: calc(var(--u) * 3px) solid #f7f7f7; box-shadow: 0 0 0 calc(var(--u) * 5px) #0d0d0d; }
+.st-sill-spot i { position: absolute; left: 25%; right: 25%; top: 40%; height: calc(var(--u) * 6px); border: calc(var(--u) * 1.5px) solid #0d0d0d; background: #e9e9e9; }
+.st-sill-spot:hover i { background: #fff; }
+.st-sill-says { display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 3px); overflow: hidden; font-size: calc(var(--u) * 16px); font-weight: 600; line-height: 1.25; text-wrap: pretty; }
+.st-sill-says > :first-child { font-family: var(--font-display); font-size: calc(var(--u) * 26px); font-weight: 800; line-height: 1.1; white-space: nowrap; }
+.st-windowsill:not([data-shape="wide"]) .st-sill-says { justify-content: flex-start; padding-top: 3px; font-size: 15.5px; line-height: 1.24; }
+.st-windowsill:not([data-shape="wide"]) .st-sill-says > :first-child { font-size: 22px; }
+.st-windowsill[data-short] .st-sill-says { gap: 0; padding-top: 0; font-size: 13.5px; line-height: 1.17; }
+.st-windowsill[data-short] .st-sill-says > :first-child { font-size: 18px; }
+.st-sill-thing { display: flex; flex-direction: column; justify-content: flex-end; touch-action: none; }
+.st-sill-thing b { display: flex; width: 100%; flex: none; align-items: center; justify-content: center; padding-bottom: calc(var(--u) * 1px); font-family: var(--font-display); font-size: calc(var(--u) * 15.5px); font-weight: 720; line-height: 1; white-space: nowrap; }
+.st-windowsill[data-shape="wide"] .st-sill-thing[data-packet] b { font-size: calc(var(--u) * 14.5px); font-stretch: 84%; }
+.st-windowsill[data-close] .st-sill-thing b { font-size: calc(var(--u) * 14px); font-stretch: 80%; }
+.st-windowsill[data-close] .st-sill-thing[data-packet] b { font-size: calc(var(--u) * 12.5px); font-stretch: 75%; }
+.st-windowsill:not([data-shape="wide"]) .st-sill-thing b { font-size: 14px; font-stretch: 82%; }
+.st-windowsill[data-short] .st-sill-thing b { font-size: 12.5px; font-stretch: 78%; }
+.st-sill-thing[data-ready] b { background: #161616; color: #f7f7f7; }
+.st-sill-thing[data-off] canvas { opacity: 0.5; }
+.st-sill-thing[data-off] b { color: #0f0f0f94; }
+.st-sill-thing[data-away] canvas { opacity: 0; }
+.st-sill-thing:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 2px; }
+.st-home-room .st-sill-thing:focus-visible { outline: calc(var(--u) * 3px) solid #f7f7f7; outline-offset: calc(var(--u) * -1px); box-shadow: none; }
+.st-sill-asked { display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.st-sill-carried { position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; }
+.st-sill-carried canvas { margin: -50% 0 0 -50%; transition: rotate 0.16s; }
+.st-sill-carried[data-tip] canvas { rotate: -26deg; }
+[data-reduce-motion="true"] .st-sill-carried canvas { transition: none; }
+.st-book-turn, .st-book-turn > div { pointer-events: none; }
+.st-book-words { overflow: hidden; pointer-events: none; padding-top: 4px; font-size: calc(var(--u) * 16px); font-weight: 560; line-height: 1.3; text-wrap: pretty; }
+.st-book-words h2 { font-size: calc(var(--u) * 32px); line-height: 1.15; }
+.st-book-words h3 { margin-top: calc(var(--u) * 14px); border-top: calc(var(--u) * 2px) solid #10101055; padding-top: calc(var(--u) * 10px); font-family: var(--font-display); font-size: calc(var(--u) * 18px); font-weight: 760; }
+.st-book-words li { margin-top: calc(var(--u) * 8px); }
+.st-book-words li b { display: block; font-weight: 740; }
+.st-book-number { pointer-events: none; font-size: calc(var(--u) * 19px); line-height: 1; text-align: right; }
+.st-windowsill:not([data-shape="wide"]) .st-book-words { font-size: 15px; line-height: 1.25; }
+.st-windowsill:not([data-shape="wide"]) .st-book-words h2 { font-size: 24px; }
+.st-windowsill:not([data-shape="wide"]) .st-book-words h3 { margin-top: 8px; padding-top: 6px; font-size: 16px; }
+.st-windowsill[data-short] .st-book-words { font-size: 13px; line-height: 1.16; }
+.st-windowsill[data-short] .st-book-words h2 { font-size: 19px; }
+.st-windowsill[data-short] .st-book-words h3 { margin-top: 5px; padding-top: 4px; font-size: 14px; }
+.st-windowsill[data-short] .st-book-words li { margin-top: 3px; }
+.st-book-turn[data-from] { animation: st-book-turn 0.28s ease-out; }
+@keyframes st-book-turn { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .st-book-turn { animation: none !important; } }
+[data-reduce-motion="true"] .st-book-turn { animation: none !important; }
+.st-own-room .st-windowsill .st-bench-keys .st-button[data-ready] { background: #1b1b1b; color: #f7f7f7; }
+.st-own-room .st-windowsill .st-bench-keys .st-button[aria-disabled="true"] { color: #0f0f0f8c; cursor: default; }
+.st-own-room .st-windowsill[data-shape="wide"] .st-bench-keys[data-fill] .st-button { font-size: calc(var(--u) * 16px); }
+
 /* Mothlight: a back porch after dark, with a lantern for each night, and the flight in its place */
 .st-moth { color: #101010; }
 .st-moth-says { display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 2px); overflow: hidden; font-size: calc(var(--u) * 16px); font-weight: 600; line-height: 1.25; text-wrap: pretty; }

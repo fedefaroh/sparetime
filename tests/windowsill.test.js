@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DAY, POTS, canWater, empty, firstSill, giftFor, give, grownBy, lookAtPot, pagesOf, parseSill, pick, sinceThen, sow, thanksFor, turn, water } from "../src/lib/windowsill.js";
-import { drawSill, weatherOn } from "../src/lib/windowsill-draw.js";
+import { weatherOn } from "../src/lib/windowsill-draw.js";
 import { PLANTS, plantOf, stageOf } from "../src/lib/windowsill-plants.js";
 
 const T = Date.UTC(2026, 11, 26, 12);
@@ -80,16 +80,13 @@ test("windowsill: saved sills come back, and damaged ones never break it", () =>
   assert.deepEqual([odd.pots[0], odd.pots[1].grown, odd.pots[1].watered, odd.pressed, odd.given], [null, 11, null, [], []]);
 });
 
-test("windowsill: every plant has words from seed to full, and draws at every age and hour", () => {
+test("windowsill: every plant has words from seed to full, and every weather comes round", () => {
   for (const plant of PLANTS) {
     assert.equal(plant.stages[0][0], 0);
     assert.equal(plant.stages.at(-1)[0], 1);
     assert.deepEqual(plant.stages.map(([from]) => from), plant.stages.map(([from]) => from).sort((a, b) => a - b));
     assert.notEqual(stageOf(plant, 0), stageOf(plant, 1));
   }
-  const ages = [0, 0.05, 0.2, 0.5, 0.8, 1];
-  for (const along of ages) for (const hour of [2, 7, 12, 20]) drawSill(kinds.slice(0, 5).map((kind) => ({ kind, along, lean: -1, dry: true })), new Date(2026, 5, 3, hour), 9, 0);
-  for (const kind of kinds) assert.notDeepEqual(drawSill([{ kind, along: 1, lean: 0 }, null, null, null, null], new Date(2026, 5, 3, 12)).pixels, drawSill([{ kind, along: 0.3, lean: 0 }, null, null, null, null], new Date(2026, 5, 3, 12)).pixels, kind);
   const year = Array.from({ length: 365 }, (_, day) => weatherOn(new Date(2026, 0, 1 + day)));
   for (const kind of ["clear", "cloud", "rain"]) assert.ok(year.filter((one) => one === kind).length > 50, kind);
 });

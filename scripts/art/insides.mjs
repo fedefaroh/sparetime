@@ -11,7 +11,8 @@ import { drawLantern } from "../../src/lib/moth-porch.js";
 import { drawMoth } from "../../src/lib/mothlight-draw.js";
 import { drawEnvelope, drawSmall } from "../../src/lib/post-things.js";
 import { reelAt } from "../../src/lib/signal-room.js";
-import { drawPlant, drawPot } from "../../src/lib/windowsill-draw.js";
+import { drawPot as fullPot, growPlant, outlined } from "../../src/lib/sill-plants.js";
+import { drawTool } from "../../src/lib/sill-things.js";
 import { drawCork } from "../../src/lib/bulletin-green.js";
 import { drawSheet } from "../../src/lib/bulletin-paper.js";
 import { PORTRAITS } from "../../src/lib/bulletin-portraits.js";
@@ -94,10 +95,14 @@ export const INSIDES = {
     p.rect(0, 62, W, H - 62, INK); p.rect(0, 62, W, 1, DIM); ring(p, 30, 88, 21, PALE, 3); p.rect(66, 68, 42, 11, DIM); p.rect(68, 70, 38, 5, PAPER); p.rect(82, 70, 2, 5, INK);
   },
   windowsill(p) {
-    // three pots at the window: one in flower, one on its way, one just begun
-    p.wash(0, 0, W, H, 0.97); p.rect(6, 5, 110, 56, INK); p.wash(7, 6, 108, 54, (x, y) => 0.88 - y / 400); hill(p, 7, 115, 42, 3, 0.6, 1); p.rect(7, 60, 108, 24, PAPER); p.rect(6, 60, 110, 1, INK); p.rect(41, 6, 3, 54, PAPER); p.rect(40, 6, 1, 54, INK); p.rect(44, 6, 1, 54, INK); p.rect(78, 6, 3, 54, PAPER); p.rect(77, 6, 1, 54, INK); p.rect(81, 6, 1, 54, INK);
-    for (const [kind, x, along, pot] of [["cress", 24, 0.8, 4], ["geranium", 61, 0.8, 1], ["cactus", 98, 1, 2]]) { drawPlant(p, kind, x, 38, along, 0.2); drawPot(p, pot, x, 38); }
-    key(p, 38, 65, 46, 14, true); text(p, 51, 69, "WATER", PAPER);
+    // The kitchen window: three pots in front of the valley, and the shelf with its tools. The plants, pots and tools are the app's own drawing.
+    const l = new Light(W, 64), piece = (w, h, x, y, draw) => { const q = new Light(w, h); q.level.fill(-1); draw(q); q.level.forEach((v, i) => { if (v >= 0) l.set(x + (i % w), y + ((i / w) | 0), v); }); };
+    l.rect(0, 0, W, 64, (_, y) => 0.78 + y / 500); for (const [y, high, long, v] of [[34, 3, 15, 0.64], [42, 2, 10, 0.48]]) for (let x = 0; x < W; x += 1) l.rect(x, Math.round(y + Math.sin(x / long) * high), 1, 64, v);
+    for (const x of [0, 40, 79, 118]) { l.rect(x - 1, 0, 6, 57, 0.03); l.rect(x, 0, 4, 57, 0.92); } l.rect(0, 0, W, 4, 0.92); l.rect(0, 4, W, 1, 0.03); l.rect(0, 56, W, 8, 0.92); l.rect(0, 56, W, 1, 0.03); l.rect(0, 63, W, 1, 0.03);
+    for (const [kind, x, face] of [["cress", 22, 0], ["geranium", 61, 1], ["cactus", 100, 2]]) { piece(48, 50, x - 24, -4, (q) => { growPlant(q, kind, 24, 48, 0.72, { along: 1 }); outlined(q, 0.03); }); fullPot(l, face, x, 43, 0.72); }
+    l.level.forEach((v, i) => p.shade(i % W, (i / W) | 0, v)); p.rect(0, 64, W, 20, SOFT); p.rect(0, 64, W, 1, 232);
+    [["water", 3], ["pick", 28], ["seeds", 53]].forEach(([id, x]) => { p.rect(x, 66, 24, 16, INK); const q = new Light(22, 14); q.level.fill(0.56); drawTool(q, 22, 14, id); q.level.forEach((v, i) => p.shade(x + 1 + (i % 22), 67 + ((i / 22) | 0), v)); });
+    p.rect(81, 67, 37, 14, INK); middle(p, 72, "WATER", PAPER, 1, 99.5);
   },
   "music-box"(p) {
     // a strip going under the comb, and the crank that pulls it

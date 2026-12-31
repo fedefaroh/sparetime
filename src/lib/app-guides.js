@@ -31,7 +31,7 @@ export const APP_GUIDES = {
     goesWith: { "pixel-draw": "Make the picture that goes with the tune.", "pattern-maker": "Another thing that’s better repeated." },
   },
   windowsill: {
-    steps: ["Press a pot to choose it. Water the plant that’s there, or sow an empty one from the seed tin.", "Come back tomorrow, or whenever you like. Plants only grow on the water they have, and wait when it’s gone.", "When one’s full grown, pick from it for the book, or give it away."],
+    steps: ["Press a pot to choose it, then a tool to use on it, or carry the tool to any pot. Seeds opens the tin, for an empty pot.", "Come back tomorrow, or whenever you like. Plants only grow on the water they have, and wait when it’s gone.", "When one’s full grown, pick from it for the book, or give it away. Drag a pot to stand it somewhere else, or hold Shift and press Left or Right."],
     goesWith: { "night-post": "The same people. You’ll know them when they write.", radio: "Something on while you water." },
   },
   "night-drive": {

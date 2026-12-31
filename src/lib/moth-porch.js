@@ -56,7 +56,8 @@ export function drawPorchRoom(plan) {
 }
 
 const GRAYS = Array.from({ length: MOST_TONES }, (_, i) => toneGray(i));
-const LEVEL = Float32Array.from({ length: 256 }, (_, gray) => { let i = GRAYS.findLastIndex((one) => one <= gray); if (i < 0) return 0; if (i >= MOST_TONES - 1) return 0.999; return (i + (gray - GRAYS[i]) / (GRAYS[i + 1] - GRAYS[i])) / (MOST_TONES - 1) + 0.0005; });
+/** How light, from 0 to 1, each of the wood's grays is, so what's drawn in wood can stand in a picture made of light. */
+export const LEVEL = Float32Array.from({ length: 256 }, (_, gray) => { let i = GRAYS.findLastIndex((one) => one <= gray); if (i < 0) return 0; if (i >= MOST_TONES - 1) return 0.999; return (i + (gray - GRAYS[i]) / (GRAYS[i + 1] - GRAYS[i])) / (MOST_TONES - 1) + 0.0005; });
 
 /** A lantern `s` high under its cord. `flame` from 0, shuttered, to 1, and `rays` when every light of its night was made bright. */
 export function drawLantern(p, cx, top, s, { flame = 0, rays = false, time = 0 } = {}) {

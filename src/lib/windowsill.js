@@ -36,6 +36,9 @@ export const sow = (sill, index, kind, now) => withPot(sill, index, { kind, sown
 export const water = (sill, index, now) => withPot(sill, index, { ...sill.pots[index], grown: grownBy(sill.pots[index], now), watered: now });
 export const canWater = (pot, now) => lookAtPot(pot, now).water < plantOf(pot.kind).holds / 2;
 export const turn = (sill, index, now) => withPot(sill, index, { ...sill.pots[index], turned: grownBy(sill.pots[index], now) });
+/** The five pots, in the order they stand in. Two change places by being moved, each with whatever's in it. */
+export const facesOf = ({ faces }) => faces ?? Array.from({ length: POTS }, (_, index) => index);
+export const move = (sill, from, to) => { const swap = (list) => list.map((one, at) => (at === from ? list[to] : at === to ? list[from] : one)); return { ...sill, pots: swap(sill.pots), faces: swap(facesOf(sill)) }; };
 export const empty = (sill, index) => withPot(sill, index, null);
 /** Picks from a full plant: a page for the book, and it grows back from part of the way. */
 export function pick(sill, index, now) {
@@ -87,7 +90,9 @@ export function parseSill(raw) {
   }
   if (!Array.isArray(value?.pots)) return firstSill();
   const list = (items) => (Array.isArray(items) ? items.filter((one) => plantOf(one?.kind) && isTime(one.at)).slice(-KEPT) : []);
+  const { faces } = value, moved = Array.isArray(faces) && faces.length === POTS && Array.from({ length: POTS }, (_, face) => faces.includes(face)).every(Boolean);
   return {
+    ...(moved ? { faces: [...faces] } : null),
     seen: isTime(value.seen) ? value.seen : null,
     pots: Array.from({ length: POTS }, (_, index) => parsePot(value.pots[index])),
     pressed: list(value.pressed).map(({ kind, at }) => ({ kind, at })),
