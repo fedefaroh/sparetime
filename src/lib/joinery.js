@@ -91,7 +91,13 @@ export function ledge(p, w, y, hour, tall = SILL) {
   lay(p, 0, y, w, tall, hour.lip, 23, { strength: 0.9 }); tint(p, 0, y, w, 1, 46);
   p.rect(0, y + tall - 4, w, 1, hour.dark); tint(p, 0, y + tall - 3, w, 2, -78); p.rect(0, y + tall - 1, w, 1, 13);
 }
-export function plinth(p, w, h) { p.rect(0, h - PLINTH, w, PLINTH, 26); p.rect(0, h - PLINTH, w, 2, 13); }
+/** What a room stands on: one long board, proud of the front, as Home's is. */
+export function plinth(p, w, h, hour) {
+  const y = h - PLINTH; p.rect(0, y, w, 1, 13);
+  lay(p, 0, y + 1, w, PLINTH - 1, hour.wood + 6, 97, { knots: Math.max(1, Math.round(w / 260)), strength: 0.9 });
+  tint(p, 0, y + 1, w, 1, 50); tint(p, 0, y + 2, w, 1, 22); tint(p, 0, h - 2, w, 1, -44); p.rect(0, h - 1, w, 1, 13);
+  for (const x of [2, w - 5]) peg(p, x, y + 5);
+}
 /** Shelves of any depth: three rows, a board to each column, to repeat. */
 export function shelves(width, columns, row, lip, hour) {
   const p = new PixelBuffer(width, row * 3), deep = row - lip;

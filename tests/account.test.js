@@ -33,13 +33,14 @@ test("account: deleting removes this account first, then only its own records, a
     CreditAccount: [{ id: "c1", account_id: "u1", balance_cents: 0 }, { id: "c2", account_id: "u2", balance_cents: 500 }],
     ProgramOwnership: [{ id: "p1", account_id: "u1" }, { id: "p2", account_id: "u2" }],
     PreviewAccess: [{ id: "v1", account_id: "u1" }],
+    AgeCheck: [{ id: "a1", account_id: "u1" }, { id: "a2", account_id: "u2" }],
     BulletinProfile: [{ id: "b1", account_id: "u1" }, { id: "b2", account_id: "u2" }],
     BulletinPost: [{ id: "n1", account_id: "u1" }, { id: "n2", account_id: "u1" }, { id: "n3", account_id: "u2" }],
     SparetimeOrder: [{ id: "o1", account_id: "u1", status: "settled" }],
   });
   assert.deepEqual(await removeAccount(context, " ada@EXAMPLE.com "), { deleted: true });
   assert.equal(deleted[0], "User:u1");
-  assert.deepEqual(deleted.slice(1).sort(), ["BulletinPost:n1", "BulletinPost:n2", "BulletinProfile:b1", "CreditAccount:c1", "PreviewAccess:v1", "ProgramOwnership:p1"]);
+  assert.deepEqual(deleted.slice(1).sort(), ["AgeCheck:a1", "BulletinPost:n1", "BulletinPost:n2", "BulletinProfile:b1", "CreditAccount:c1", "PreviewAccess:v1", "ProgramOwnership:p1"]);
 });
 
 test("account: nothing is deleted for the wrong email, the owner, waiting credit, an open payment or an outage", async () => {

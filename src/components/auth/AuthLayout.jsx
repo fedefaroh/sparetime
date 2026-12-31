@@ -1,32 +1,43 @@
+import { useCallback } from "react";
+import { useNavigate, useRouter } from "@tanstack/react-router";
+import { usePreferences } from "@/components/sparetime/PreferencesProvider";
+import Room from "@/components/sparetime/room/Room";
+import { createAccount, planAccount } from "@/lib/account-room";
 import { safeReturnTo } from "@/lib/authReturnTo";
-import SystemSurface from "@/components/sparetime/SystemSurface";
 
-// The Sparetime system surface shared by the auth pages. Visual only: every flow, redirect and check lives in the pages.
-export function AuthLayout({ icon: Icon, title, subtitle, footer, children }) {
-  const back = safeReturnTo();
+/** The room every account page is in (account-room.js). What's asked is on the boards of its open drawer, and the way back is in the beam. */
+export function AccountRoom({ heading = "Account", onStep, children }) {
+  const navigate = useNavigate();
+  const router = useRouter();
+  const { name } = usePreferences();
+  const draw = useCallback((plan, part) => createAccount(plan, part, { name }), [name]);
+  const leave = () => {
+    const back = safeReturnTo();
+    if (back === "/") navigate({ to: "/desktop" });
+    else router.history.push(back);
+  };
   return (
-    <SystemSurface
-      below={
-        <>
-          {footer && <p className="mt-6 text-center text-[15px] text-[var(--st-ink-soft)]">{footer}</p>}
-          <p className="mt-4 text-center text-[15px]">
-            <a href={back === "/" ? "/desktop" : back} className="st-tap inline-block text-[var(--st-ink-soft)] underline hover:text-[var(--st-ink)]">
-              Cancel and return to Sparetime
-            </a>
-          </p>
-        </>
-      }
-    >
-      <div className="mb-6 flex items-start gap-3">
-        <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--st-radius)] border border-[var(--st-line)] bg-[var(--st-paper-deep)]">
-          <Icon className="h-5 w-5 text-[var(--st-ink)]" aria-hidden="true" />
-        </span>
-        <div className="min-w-0">
-          <h1 className="st-title text-2xl leading-tight">{title}</h1>
-          {subtitle && <p className="mt-1 text-[15px] text-[var(--st-ink-soft)]">{subtitle}</p>}
-        </div>
+    <main className="h-[100dvh]">
+      <Room programId="settings" title="Account" heading={heading} goesTo="Sparetime" planOf={planAccount} draw={draw} shrinks onStep={onStep} onClose={leave}>
+        {({ plan, place }) => (
+          // Escape leaves a room, but never with a form half filled in.
+          <div className="st-planks st-account" style={place(plan.pane)} onKeyDown={(event) => { if (event.key === "Escape") event.stopPropagation(); }}>{children}</div>
+        )}
+      </Room>
+    </main>
+  );
+}
+
+// Visual only: every flow, redirect and check lives in the pages.
+export function AuthLayout({ title, subtitle, footer, children, onStep }) {
+  return (
+    <AccountRoom heading={typeof title === "string" ? title : "Account"} onStep={onStep}>
+      <div>
+        <h2>{title}</h2>
+        {subtitle && <p className="st-account-lead">{subtitle}</p>}
       </div>
-      {children}
-    </SystemSurface>
+      <div>{children}</div>
+      {footer && <p>{footer}</p>}
+    </AccountRoom>
   );
 }

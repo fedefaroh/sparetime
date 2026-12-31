@@ -155,7 +155,7 @@ function drawWood(plan, car, gray) {
     for (const { id, cx, w: slot } of things) DRAW[id](p, cx, shelf.y, slot, car);
   }
   drawer(p, pane); for (const key of Object.values(keys)) keyhole(p, key);
-  plinth(p, w, h);
+  plinth(p, w, h, LAMP);
   beamOver(p, plan); if (tag) keyhole(p, tag);
   return p;
 }

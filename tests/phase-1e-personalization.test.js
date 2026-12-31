@@ -95,8 +95,8 @@ test("1E appearance: one owner; System listens only while chosen and removes its
 // palettes (see tests/phase-1f-identity.test.js); the structure is unchanged.
 test("1E appearance: one light and one dark palette block, categories kept as metadata, no inversion", () => {
   const css = read("src/index.css");
-  const light = css.match(/:root,\s*\.st-appearance-light \{([\s\S]*?)\n  \}/)[1];
-  const dark = css.match(/:root\[data-appearance="dark"\],\s*\.st-appearance-dark \{([\s\S]*?)\n  \}/)[1];
+  const light = css.match(/:root,\s*\.st-appearance-light \{([\s\S]*?)\n {2}\}/)[1];
+  const dark = css.match(/:root\[data-appearance="dark"\],\s*\.st-appearance-dark \{([\s\S]*?)\n {2}\}/)[1];
   assert.match(light, /color-scheme: light;/);
   assert.match(dark, /color-scheme: dark;/);
   for (const [name, value] of [["everyday", "#8db4ff"], ["make", "#ffc93c"], ["play", "#ff8b6a"], ["listen", "#7fd3a6"], ["system", "#c9c2b2"]]) {

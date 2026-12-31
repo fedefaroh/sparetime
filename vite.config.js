@@ -37,7 +37,7 @@ export default defineConfig({
     base44({
       hmrNotifier: true,
       navigationNotifier: true,
-      analyticsTracker: true,
+      analyticsTracker: false, // nobody using Sparetime is counted or followed (see base44Client.js too)
       visualEditAgent: true,
     }),
     // No inspector: a restarted dev server would race the old one for port 9229 and crash.

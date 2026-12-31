@@ -129,7 +129,6 @@ export default function JustDrive({ drives, nights, left, garage, roads, working
   return (
     <Ready
       title="Just Drive"
-      says="No clock. Go wherever you like"
       set={{ car: chosen, road: way.id, time, weather, traffic: rules.traffic }}
       picture={{ car: chosen, road: open === "car" ? null : way.id, at: start ? way.starts[start] : null, time, weather }}
       cells={cells}

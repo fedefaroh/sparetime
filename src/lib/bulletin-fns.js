@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import * as age from "@/lib/age.server";
 import { requireUser } from "@/lib/auth-middleware";
 import * as bulletin from "@/lib/bulletin.server";
 
@@ -25,8 +26,9 @@ export const checkHandle = createServerFn({ method: "POST" })
 export const joinBulletin = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(z.object({ handle: words(60), agreed: z.boolean(), ...details }))
-  .handler(({ data, context }) => {
+  .handler(async ({ data, context }) => {
     bulletin.assertOpen(context.user);
+    if (!(await age.hasPassed(context))) return { problem: "There’s a question to answer first, in Settings, under You." };
     return bulletin.join(context, data);
   });
 

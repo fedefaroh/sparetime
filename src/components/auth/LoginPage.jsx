@@ -163,9 +163,7 @@ export function LoginPage() {
   // Until the settings arrive, no form: the wrong one would flash first.
   if (!appInfo) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" aria-label="Loading" />
-      </div>
+      <AuthLayout icon={LogIn} title="Sign in"><p role="status">One moment…</p></AuthLayout>
     );
   }
 
@@ -220,7 +218,7 @@ export function LoginPage() {
 
   if (emailCodeEnabled && !usePassword) {
     return (
-      <AuthLayout icon={LogIn} title="Welcome" subtitle="Sign in or create your account">
+      <AuthLayout icon={LogIn} title="Sign in" subtitle="Welcome back to Sparetime.">
         {googleEnabled && (
           <>
             <GoogleButton returnTo={returnTo} onError={setError} />
@@ -240,7 +238,7 @@ export function LoginPage() {
             Continue
           </SubmitButton>
           <p className="text-center text-sm text-muted-foreground">
-            We'll email you a 6-digit code to sign in or create your account. No password needed.
+            We'll email you a 6-digit code to sign in. No password needed.
           </p>
           {passwordEnabled && (
             <button type="button" onClick={() => { setError(""); setUsePassword(true); }} className="st-tap block w-full text-center text-sm font-medium text-primary hover:underline">

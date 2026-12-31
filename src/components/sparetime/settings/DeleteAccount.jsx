@@ -4,7 +4,7 @@ import { sameEmail } from "@/lib/account";
 import { isProgramLaunchable } from "@/lib/availability";
 
 const REFUSED = {
-  owner: "This account runs Sparetime, so it can’t be deleted here.",
+  owner: "This account can’t be deleted here.",
   credit: "This account still has credit or an unfinished payment, so it wasn’t deleted.",
 };
 

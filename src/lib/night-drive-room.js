@@ -135,7 +135,7 @@ export const keyhole = (p, b) => { p.rect(b.x - 1, b.y - 1, b.w + 2, b.h + 2, 13
 export const standing = (p, x, w, floor) => { tint(p, x + 2, floor - 3, w + 3, 1, -30); p.rect(x, floor - 2, w, 1, 40); };
 /** The finished picture, for Room. Nothing in the wood itself moves, so it's painted once. */
 export function finished(p, plan) {
-  plinth(p, plan.w, plan.h);
+  plinth(p, plan.w, plan.h, LAMP);
   beamOver(p, plan);
   const base = Uint32Array.from(p.pixels, opaque);
   return { width: plan.w, height: plan.h, steady: true, back: plan.back, display: plan.display, frame: (target) => target.set(base) };

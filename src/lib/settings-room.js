@@ -1,19 +1,23 @@
-// Settings as a room: six things on a shelf, each showing how it's set, over one open drawer that holds the controls.
+// Settings as a room: seven things on a shelf, each showing how it's set, over one open drawer that holds the controls.
 // Artwork, so it keeps its own grays in Light and Dark. No React.
 import { capitals } from "./home-lettering.js";
 import { HEAD, PLINTH, beam, brushes, glow, hollow, opaque, plinth, shader, wall, windowOn } from "./joinery.js";
 import { PixelBuffer } from "./pixel-buffer.js";
 import { HOUR, lay, peg, tint } from "./wood.js";
 
+export const THINGS = ["you", "appearance", "sound", "programs", "privacy", "work", "about"]; // from the left
 export const BAND = 20; // the shelf's front edge, where the names are
 /** Where everything is, in drawn pixels. */
 export function planSettings(W, H) {
-  const scale = W >= 1600 && H >= 1035 ? 3 : 2, w = Math.ceil(W / scale), h = Math.max(300, Math.ceil(H / scale)), wide = w >= 470, across = w >= 290 ? 6 : 3;
-  const deep = across === 3 ? (h >= 400 ? 52 : 44) : h >= 395 ? 124 : h >= 350 ? 74 : 58, rows = 6 / across, row = deep + BAND, foot = HEAD + rows * row, each = w / across;
-  const places = Array.from({ length: 6 }, (_, i) => ({ x: Math.round((i % across) * each), y: HEAD + Math.floor(i / across) * row, w: Math.round(((i % across) + 1) * each) - Math.round((i % across) * each), h: row, floor: HEAD + Math.floor(i / across) * row + deep, cx: Math.round(((i % across) + 0.5) * each) }));
+  const scale = W >= 1600 && H >= 1035 ? 3 : 2, w = Math.ceil(W / scale), h = Math.max(300, Math.ceil(H / scale)), wide = w >= 470, lines = w >= 340 ? [7] : [3, 4];
+  const deep = lines.length > 1 ? (h >= 400 ? 52 : 44) : h >= 395 ? 124 : h >= 350 ? 74 : 58, rows = lines.length, row = deep + BAND, foot = HEAD + rows * row;
+  const places = lines.flatMap((count, r) => Array.from({ length: count }, (_, i) => {
+    const [x, to] = [i, i + 1].map((n) => Math.round((n * w) / count)), y = HEAD + r * row;
+    return { x, y, w: to - x, h: row, floor: y + deep, cx: Math.round(((i + 0.5) * w) / count) };
+  }));
   const pane = { x: 7, y: foot + 7, w: w - 14, h: h - PLINTH - 7 - foot - 7 };
   const glass = deep > 100 ? { x: wide ? 60 : 24, y: HEAD + 11, w: w - (wide ? 120 : 48), h: 56 } : null;
-  return { kind: wide ? "wide" : "narrow", scale, w, h, wide, across, glass, deep, rows, row, places, pane, display: wide ? { x: w - 114, y: 7, w: 108, h: 16 } : w >= 290 ? { x: w - 63, y: 7, w: 57, h: 16 } : null };
+  return { kind: wide ? "wide" : "narrow", scale, w, h, wide, glass, deep, rows, row, places, pane, display: wide ? { x: w - 114, y: 7, w: 108, h: 16 } : w >= 290 ? { x: w - 63, y: 7, w: 57, h: 16 } : null };
 }
 let kept = { key: "", bare: null }; // the room with nothing on its shelf, which only the hour and the size change
 function bareRoom(plan, part) {
@@ -63,7 +67,7 @@ function bareRoom(plan, part) {
   tint(p, pane.x, pane.y + 5, 2, pane.h - 5, -40);
   tint(p, pane.x + pane.w - 1, pane.y + 5, 1, pane.h - 5, -24);
   tint(p, pane.x - 1, pane.y + pane.h + 1, pane.w + 3, 1, 48);
-  plinth(p, w, h);
+  plinth(p, w, h, hour);
   kept = { key, bare: { p, back, weather } };
   return kept.bare;
 }
@@ -83,7 +87,7 @@ export function createSettings(plan, part, set) {
   p.open.set(bare.open);
   const shade = shader(p, w, HEAD + rows * row);
   // The lamp lights the wall round it, and no further than its own shelf.
-  const lamp = places[1];
+  const lamp = places[THINGS.indexOf("appearance")];
   const much = LAMP[set.appearance] * (day ? 34 : 120);
   if (much) {
     const under = glass ? glass.y + glass.h + 5 : lamp.y;
@@ -94,9 +98,9 @@ export function createSettings(plan, part, set) {
       glow(p, { x: glass.x + glass.w + 6, y: glass.y - 1, w: w - glass.x - glass.w - 6, h: under - glass.y + 1 }, lamp.cx, lamp.floor - 30, much, 74);
     }
   }
-  [plate, lampOf, metronome, books, chest, globe].forEach((draw, i) => draw(p, places[i].cx, places[i].floor, { set, shade, hour, day }));
+  [plate, lampOf, metronome, books, strongbox, chest, globe].forEach((draw, i) => draw(p, places[i].cx, places[i].floor, { set, shade, hour, day }));
   const base = Uint32Array.from(p.pixels, opaque);
-  const [beat, snow] = [places[2], places[5]];
+  const [beat, snow] = [places[THINGS.indexOf("sound")], places[THINGS.indexOf("about")]];
   const long = Math.min(32, deep - 20);
   return {
     width: w,
@@ -129,12 +133,12 @@ export function createSettings(plan, part, set) {
   };
 }
 const ground = (p, shade, x, w, floor) => { shade(x + 2, floor - 8, w + 3, 6, 22); for (let i = 0; i < w; i += 1) p.set(x + i, floor - 2, 40); };
-function plate(p, cx, floor, { set, shade, hour }) { // Their name on a plate, and a pencil in a cup.
+export function plate(p, cx, floor, { set, shade, hour }) { // Their name on a plate, and a pencil in a cup.
   const name = (set.name.normalize("NFD").toUpperCase().replace(/[^A-Z]/g, "") || "YOU").slice(0, 8), w = Math.max(28, name.length * 4 + 9), x = cx - Math.round(w / 2) - 4, y = floor - 18; ground(p, shade, x, w + 12, floor);
   p.rect(x - 1, y - 1, w + 2, 17, 13); lay(p, x, y, w, 12, hour.light - 14, 161, { strength: 0.6 }); tint(p, x, y, w, 1, 30); lay(p, x, y + 12, w, 3, hour.wood - 40, 162); capitals(p, x + w / 2, y + 4, name, 13);
   const c = x + w + 3; p.line(c + 2, floor - 24, c + 4, floor - 12, 13); p.line(c + 3, floor - 24, c + 5, floor - 12, 220); p.line(c + 6, floor - 21, c + 5, floor - 12, 13); p.rect(c, floor - 13, 9, 11, 13); p.rect(c + 1, floor - 12, 7, 9, 110); p.rect(c + 1, floor - 12, 2, 9, 170);
 }
-function lampOf(p, x, floor, { set, shade }) {
+export function lampOf(p, x, floor, { set, shade }) {
   const on = set.appearance === "light", half = set.appearance === "system", y = floor - 46; ground(p, shade, x - 9, 19, floor);
   for (let j = 0; j < 17; j += 1) { const a = 9 + (j >> 1); p.rect(x - a - 1, y + j, a * 2 + 3, 1, 13); for (let i = -a; i <= a; i += 1) p.set(x + i, y + j, on || (half && i < 0) ? (j < 2 || j > 14 ? 200 : 243) : j < 2 || j > 14 ? 70 : 100); }
   p.rect(x - 10, y - 1, 21, 1, 13); p.rect(x - 18, y + 17, 37, 1, 13); p.rect(x - 2, y + 18, 5, 22, 13); p.rect(x - 1, y + 18, 3, 22, 104); p.rect(x - 1, y + 18, 1, 22, 190); p.rect(x - 9, floor - 8, 19, 6, 13); p.rect(x - 8, floor - 7, 17, 4, 104); p.rect(x - 8, floor - 7, 17, 1, 190); for (let j = 0; j < 7; j += 2) p.set(x + 8, y + 18 + j, 200); p.rect(x + 7, y + 25, 3, 3, 13); p.set(x + 8, y + 26, 232);
@@ -152,6 +156,17 @@ function books(p, cx, floor, { shade }) {
 function chest(p, cx, floor, { set, shade, hour }) {
   const x = cx - 20, y = floor - 38; ground(p, shade, x, 40, floor); p.rect(x - 1, y - 1, 42, 37, 13); lay(p, x, y, 40, 35, hour.wood - 18, 181, { strength: 0.8 }); tint(p, x, y, 40, 1, 56); p.rect(x - 2, y - 3, 44, 3, 13); lay(p, x - 1, y - 2, 42, 1, hour.light, 182);
   for (let r = 0; r < 3; r += 1) for (let c = 0; c < 2; c += 1) { const a = x + 3 + c * 18, b = y + 3 + r * 11, out = set.section === "work" && r === 1 && c === 0 ? 1 : 0; p.rect(a - 1, b - 1, 18, 11, 13); lay(p, a, b + out, 16, 9, hour.lip - 10 + out * 18, 183 + r * 2 + c, { strength: 0.7 }); tint(p, a, b + out, 16, 1, 34); p.rect(a + 6, b + 3 + out, 4, 3, 13); p.set(a + 7, b + 3 + out, 236); }
+}
+export function strongbox(p, cx, floor, { shade, hour }) { // A small iron-bound box, shut, with a padlock on its hasp.
+  const x = cx - 18, y = floor - 31; ground(p, shade, x, 36, floor);
+  p.rect(x + 1, y + 11, 34, 19, 13); lay(p, x + 2, y + 12, 32, 17, hour.wood - 22, 202, { strength: 0.9 }); tint(p, x + 2, y + 20, 32, 1, -50); // its boards
+  for (let j = 0; j < 11; j += 1) p.rect(x + ([4, 2, 1][j] ?? 0), y + j, 36 - 2 * ([4, 2, 1][j] ?? 0), 1, 13); // a rounded lid, wider than the box
+  for (let j = 1; j < 10; j += 1) { const inset = [0, 4, 2][j] ?? 1; p.rect(x + inset, y + j, 36 - inset * 2, 1, Math.max(40, hour.wood + (j < 3 ? 26 : 2 - j * 4))); }
+  for (const a of [x + 4, x + 29]) { p.rect(a - 1, y + 1, 5, 29, 13); p.rect(a, y + 1, 3, 28, 84); p.rect(a, y + 1, 1, 28, 150); for (const b of [4, 15, 25]) p.set(a + 1, y + b, 236); }
+  for (const a of [x + 1, x + 32]) p.rect(a, y + 27, 3, 3, 13);
+  p.rect(x + 14, y + 7, 8, 7, 13); p.rect(x + 15, y + 8, 6, 5, 150); // the hasp, and what hangs on it
+  p.rect(x + 14, y + 11, 8, 1, 13); for (const [a, b, w, h] of [[15, 12, 6, 1], [14, 13, 2, 4], [20, 13, 2, 4]]) p.rect(x + a, y + b, w, h, 236);
+  p.rect(x + 11, y + 16, 14, 12, 13); p.rect(x + 12, y + 17, 12, 10, 200); p.rect(x + 12, y + 17, 12, 1, 247); p.rect(x + 12, y + 26, 12, 1, 120); p.rect(x + 17, y + 19, 2, 3, 13); p.rect(x + 17, y + 22, 2, 3, 13);
 }
 function globe(p, x, floor, { shade, hour, day }) {
   ground(p, shade, x - 13, 27, floor); const y = floor - 23;

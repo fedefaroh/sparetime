@@ -3,7 +3,7 @@
 // account's id or email is never given back.
 import { DAILY_REPORTS, ENOUGH_REPORTS, FIND_WITHIN, FOR_GOOD, HOURLY_ANSWERS, HOURLY_POSTS, MOST_BLOCKS, MOST_FOLLOWS, MOST_POCKET, NOTE_LENGTH, PAGE, VISIT_GAP, asHandle, cleanFacts, cleanLine, cleanPaper, cleanPicture, cleanWallpaper, drawnPicture, matches, matchesPerson, pageOf, readAnswer, readDetails, readHandle, readPost, wordsOf } from "./bulletin.js";
 import { FIRST_PICTURE } from "./bulletin-pictures.js";
-import { YOUNGEST, isReason } from "./bulletin-rules.js";
+import { isReason } from "./bulletin-rules.js";
 import { findResident, isResidentPin } from "./bulletin-residents.js";
 
 const refuse = (status, message) => Object.assign(new Error(message), { status });
@@ -67,7 +67,7 @@ export async function handleIsFree(context, raw) {
 export async function join(context, { handle: raw, agreed, ...details }) {
   const already = await profileOf(context);
   if (already) return { profile: showProfile(already) };
-  if (agreed !== true) return { problem: `Read the house rules first, and join if you’re ${YOUNGEST} or older.` };
+  if (agreed !== true) return { problem: "Read the house rules first, and join if you’ll keep them." };
   const { handle, problem } = await handleIsFree(context, raw);
   if (problem) return { problem };
   const { profiles } = stores(context);

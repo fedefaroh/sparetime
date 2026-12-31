@@ -1,3 +1,4 @@
+import AgeDoor from "@/components/auth/AgeDoor";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import Blocks from "@/components/sparetime/bulletin/Blocks";
@@ -138,7 +139,7 @@ export default function BulletinProgram() {
   if (state === "error") inside = onSheet(<Trouble onRetry={() => auth.refresh().catch(() => {})} />);
   else if (me.isError) inside = onSheet(<Trouble busy={me.isFetching} onRetry={() => me.refetch()} />);
   else if (visit.isError) inside = onSheet(<Trouble busy={visit.isFetching} onRetry={() => visit.refetch()} />);
-  else if (me.isSuccess && !profile) inside = onSheet(<Join onJoined={setMe} />);
+  else if (me.isSuccess && !profile) inside = onSheet(alone ? <Join onJoined={setMe} /> : <AgeDoor lead="One thing before you join." className=""><Join onJoined={setMe} /></AgeDoor>);
   else if (!profile || !visit.data) inside = () => <Strip role="status">One moment…</Strip>;
   else {
     const { lastVisit, joinedAt, pausedUntil, owner } = visit.data;

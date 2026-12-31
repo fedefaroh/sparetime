@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronsUpDown, Copy, ShieldCheck } from "lucide-react";
+import { Check, ChevronsUpDown, Copy } from "lucide-react";
+import { AccountRoom } from "@/components/auth/AuthLayout";
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Input } from "@/components/ui/input";
@@ -32,9 +33,7 @@ export function useAppInfo() {
 // shows them returns <MfaScreen> in place of its own layout instead of nesting them in its card.
 export function MfaScreen({ children }) {
   return (
-    <main className="min-h-[100dvh] flex items-center justify-center bg-[var(--st-app)] px-3 py-8">
-      <div className="st-system-surface w-full max-w-[480px] p-6 sm:p-8">{children}</div>
-    </main>
+    <AccountRoom><div>{children}</div></AccountRoom>
   );
 }
 
@@ -42,12 +41,9 @@ export function MfaScreen({ children }) {
 // name is null until it loads, so the right text appears once instead of replacing a placeholder.
 export function MfaHeader({ title, description }) {
   return (
-    <div className="flex flex-col items-center text-center mb-6">
-      <div className="inline-flex items-center justify-center w-14 h-14 rounded-[var(--st-radius)] border border-[var(--st-line)] bg-[var(--st-paper-deep)] mb-4">
-        <ShieldCheck className="w-7 h-7 text-[var(--st-ink)]" aria-hidden="true" />
-      </div>
-      <h1 className="st-title text-2xl text-foreground min-h-[2rem]">{title}</h1>
-      {description && <p className="text-muted-foreground mt-2">{description}</p>}
+    <div className="mb-6">
+      <h2 className="min-h-[2rem]">{title}</h2>
+      {description && <p>{description}</p>}
     </div>
   );
 }

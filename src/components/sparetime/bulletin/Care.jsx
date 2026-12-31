@@ -19,7 +19,7 @@ function ReportForm({ kind, id, name, care, handle, onDone, onCancel }) {
       const result = await care.onReport({ kind, id, reason, note });
       if (result.problem) setProblem(result.problem);
       else {
-        onDone(blockToo ? `Thank you. It’s been passed on, and you won’t see ${name} any more.` : "Thank you. It’s been passed on to whoever runs Sparetime.");
+        onDone(blockToo ? `Thank you. It’s been passed on, and you won’t see ${name} any more.` : "Thank you. It’s been passed on.");
         if (blockToo) await care.onBlock(handle, true);
         return;
       }

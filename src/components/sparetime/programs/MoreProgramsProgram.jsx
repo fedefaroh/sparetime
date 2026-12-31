@@ -155,7 +155,7 @@ export default function MoreProgramsProgram() {
   );
 
   return (
-    <Room programId="more-programs" title="App Store" planOf={planStore} draw={createStore} bell={rang} says="Everything’s free" onClose={closeProgram}>
+    <Room programId="more-programs" title="App Store" planOf={planStore} draw={createStore} bell={rang} onClose={closeProgram}>
       {({ plan, place, room, part }) => (
         <StoreInside restore={restore}>
           {room.board ? <p aria-hidden="true" className="st-shop-board" style={place(room.board)}><Cut>Everything</Cut><Cut>is free</Cut></p> : null}
