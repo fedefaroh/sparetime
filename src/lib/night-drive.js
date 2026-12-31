@@ -4,6 +4,7 @@
 import { onSlabs } from "./night-drive-airfield.js";
 import { worldOf } from "./night-drive-sky.js";
 import { holdOn, rollOn } from "./night-drive-laid.js";
+import { createRide, engineAt, holdsBack, isRidden, press, reachOf, sway } from "./night-drive-ride.js";
 import { HALF_ROAD, LANE, SEG, VERGE, along, bowAt, edgeAt, findRoad, inBay, inPuddle, markerAt, postOf, slopeAt } from "./night-drive-roads.js";
 
 const STEP = 1 / 60;
@@ -62,7 +63,9 @@ export const CAR_LIST = Object.freeze(Object.values(CARS));
 export const carOf = (car) => (typeof car === "string" ? CARS[car] : car);
 
 const LOOSE = 0.07; // radians of slide before the car starts to steer into it for you
+const CLIMBS = 4.6; // metres a second a second it can always find to pull away with
 const HARD = 6.5; // metres a second into a wall that breaks a lamp
+const ROUND = 0.02; // and by itself, when it's pushed at a slant
 const NUDGE = 0.03; // radians the front slides round, each time it touches
 export const KNOCK = 1.2; // and what can be felt
 
@@ -77,6 +80,7 @@ export function createDrive(roadId = "hill", car = "wren", at = 0, world = world
     hit: null, rubbing: null, // what the knock was against, and what it's scraping along: "rail", "stone", "post", "thing" or "car"
     lamps: [true, true], // left, right
     load: 0, // how far the weight has gone forward, on its springs: below 0 is back
+    ride: isRidden(roadId) ? createRide() : null, // its springs and your feet, on the roads that have them
     fallen: [], // the posts you've knocked over: see postOf
     turn: null, asking: 0, // turning round in the road: see night-drive-turn.js
     time: 0, laps: 0, last: null, travelled: 0, moved: false, ticks: 0,
@@ -143,7 +147,7 @@ function meetThing(drive, { at, out, round }, road, half) {
 function meetEdge(drive, road, edge, forward, out) {
   const side = Math.sign(drive.across);
   const which = side > 0 ? 1 : 0;
-  drive.across = side * edge;
+  drive.across = side * Math.min(Math.abs(drive.across), edge);
   const lean = road.wide ? (along(road, road.wide[which], drive.at + 1) - along(road, road.wide[which], drive.at - 1)) / 2 : 0;
   const into = out * side - forward * lean;
   if (into <= 0) return;
@@ -153,17 +157,22 @@ function meetEdge(drive, road, edge, forward, out) {
   drive.hit = rail ? "rail" : soft || along(road, road.give[which], drive.at) > 0 ? "thing" : "stone";
   drive.rubbing = drive.hit;
   if (!soft && into > HARD * carOf(drive.car).guard * (rail ? 1.5 : 1)) drive.lamps[which] = false;
-  const kept = forward * (1 - clamp(into * (rail ? 0.025 : 0.06), rail ? 0.004 : 0.011, 0.6));
-  const back = side * (kept * lean - into * 0.3);
+  // Along it, steel lets you go by and stone holds you back.
+  const kept = drive.ride ? toward(forward * (1 - clamp(into * (rail ? 0.025 : 0.06), 0, 0.6)), 0, (((rail ? 0.4 : 1) + (rail ? 1.5 : 4) * Math.abs(Math.sin(drive.facing))) * STEP) / HALVES)
+    : forward * (1 - clamp(into * (rail ? 0.025 : 0.06), rail ? 0.004 : 0.011, 0.6));
+  const back = side * (kept * lean - into * (drive.ride && into < KNOCK ? 0 : 0.3));
   // At a slant the nose is knocked round a little, along what it's met. Head on it only stops you.
   const wall = side * Math.atan(lean) + (Math.abs(drive.facing) > Math.PI / 2 ? Math.sign(drive.facing) * Math.PI : 0);
   const slant = drive.facing - wall;
+  // Pushed at a wall from an angle, the nose slides along it. Square on, it stops there.
+  if (drive.ride && drive.ahead > 0 && drive.ride.gas > 0) drive.facing -= Math.sign(slant) * Math.min(Math.abs(slant), Math.max(0, Math.cos(slant)) * ROUND * drive.ride.gas * clamp(1 - drive.ahead / 8, 0, 1));
   if (Math.abs(slant) < 0.8) drive.facing = wall + slant * (into > KNOCK ? 0.8 : 0.985);
   // Nose to it and steering away, the front slides round until it's clear: you never have to back out unless you'd like to.
   if (drive.ahead > 0 && drive.ahead < 4 && -side * Math.cos(drive.facing) * drive.steer > -0.3) drive.facing += drive.steer * NUDGE;
   if (drive.turning * side > 0) drive.turning *= 0.4; // only what turns it further in: steering away is never held back
   drive.ahead = kept * Math.cos(drive.facing) + back * Math.sin(drive.facing);
   drive.side = -kept * Math.sin(drive.facing) + back * Math.cos(drive.facing);
+  if (drive.ride && into < KNOCK && drive.ahead > 0) [drive.ahead, drive.side] = [Math.abs(kept), 0]; // leaning on it, it rolls along and round
 }
 
 /** Another car, `gap` metres ahead and `aside` metres to the right, is touching this one. Both give way. */
@@ -224,8 +233,11 @@ export const laidAt = (road, at) => road.laid?.[Math.floor((((at % road.length) 
 /** How the road holds this car. Tyres made for it get some of their hold back on snow and ice. */
 export const holdOf = (car, { grip }) => (grip < 1 ? grip + (1 - grip) * car.sure : grip);
 
-function move(drive, car, road, { gas, brake, hand }, dt) {
-  const { world } = drive;
+function move(drive, car, road, input, dt) {
+  const { world, ride } = drive;
+  if (ride) press(ride, input, dt);
+  const { gas, brake } = ride ?? input;
+  const { hand } = input;
   const gravity = GRAVITY * world.gravity;
   const { weight, front, rear } = car;
   const speed = Math.abs(drive.ahead);
@@ -234,7 +246,7 @@ function move(drive, car, road, { gas, brake, hand }, dt) {
   drive.surface = rough ? "grass" : world.puddles && inPuddle(road, drive.at, drive.across) ? "puddle" : "road";
   const laid = rough ? "tar" : bay ? "gravel" : laidAt(road, drive.at);
   if (laid !== "tar" && drive.surface === "road") drive.surface = laid;
-  drive.weight = clamp(1 + (drive.ahead ** 2 * bowAt(road, drive.at)) / gravity, 0.4, 1.5);
+  if (!ride) drive.weight = clamp(1 + (drive.ahead ** 2 * bowAt(road, drive.at)) / gravity, 0.4, 1.5);
   const kept = ({ puddle: car.wet, grass: car.rough }[drive.surface] ?? 1) * holdOn(laid, car, world);
   const holds = holdOf(car, world);
   const grip = car.grip * holds * kept * drive.weight * gravity * (1 + car.wing * Math.min(1, (speed / 48) ** 2));
@@ -250,26 +262,44 @@ function move(drive, car, road, { gas, brake, hand }, dt) {
 
   const push = drive.shifting > 0 ? 0.25 : 1;
   let force = gas * push * Math.min(car.pull * Math.min(1, bite + 0.12) * weight, car.power / Math.max(speed, 4));
-  const stopping = Math.min(1, brake + (hand ? 0.35 : 0)) * car.brakes * bite * weight * Math.min(1, kept + 0.25);
+  let stopping = Math.min(1, brake + (hand ? 0.35 : 0)) * car.brakes * bite * weight * Math.min(1, kept + 0.25);
+  if (ride) {
+    // The tyres can only push or stop with what they're holding, so grass, snow and standing water all take longer.
+    const [wants, most] = [Math.min(car.pull, (car.power * engineAt(drive.revs)) / Math.max(speed, 4) / weight), Math.max(grip * 0.6, CLIMBS * Math.min(1, world.gravity))]; // never so little that it can't get off a snowy verge uphill
+    force = gas * push * Math.min(wants, most) * weight;
+    ride.spin = clamp((wants / most - 1) * 2, 0, 1) * gas * push;
+    stopping = Math.min(1, brake + (hand ? 0.35 : 0)) * Math.min(car.brakes * Math.min(1.1, holds * kept), grip * 0.9) * weight;
+    force -= Math.sign(drive.ahead) * (1 - gas) * holdsBack(drive.revs, speed) * Math.min(1, holds) * weight;
+  }
   if (drive.ahead > 0.3) force -= stopping;
   else if (brake) force -= Math.min(car.pull * 0.5 * weight, 3000) * (drive.reversing > 0.25 && drive.ahead > -5 ? 1 : 0);
-  const rolling = (rough ? 3750 * (1 - car.rough) : 150 + rollOn(laid)) * Math.min(1, speed) * Math.sign(drive.ahead);
+  const rolling = (rough ? (ride ? weight * 5.3 : 3750) * (1 - car.rough) : 150 + rollOn(laid)) * Math.min(1, speed) * Math.sign(drive.ahead);
   force -= rolling + car.drag * drive.ahead * speed;
   // Turned hard at speed the front tyres scrub, wherever you are, and it slows a little.
   force -= weight * SCRUB * steady * drive.steer ** 2 * clamp((speed - 8) / 10, 0, 1) * Math.min(1, holds);
+  const shoved = force / weight;
   force -= weight * gravity * slopeAt(road, drive.at) * Math.cos(drive.facing) * (speed < 0.4 && !gas ? 0 : 1);
 
   // The weight goes forward when you brake and back when you pull away, a moment after you do it.
   drive.load += (clamp(-force / weight / 9, -0.6, 1) - drive.load) * Math.min(1, dt * 7);
-  const [nose, back] = [1 + 0.12 * drive.load, 1 - 0.12 * drive.load];
+  const goes = ride ? 0.2 : 0.12; // how much of it
+  const [nose, back] = [1 + goes * drive.load, 1 - goes * drive.load];
   // Sideways: what each pair of tyres holds. Braking and the handbrake loosen the back, and so does a boot of power.
   const base = Math.max(speed, 3);
   const slipFront = Math.atan2(drive.side + front * drive.turning, base) - drive.wheel * Math.sign(drive.ahead || 1);
   const slipRear = Math.atan2(drive.side - rear * drive.turning, base);
   const share = weight / (front + rear);
   const loose = (1 - 0.12 * brake * Math.min(1, speed / 12)) * (1 - car.tail * gas * Math.min(1, 14 / base) * (1 - 0.7 * steady)) * (hand && speed > 4 ? 0.42 : 1);
-  const holdFront = -hold(slipFront, car.bite) * grip * share * rear * nose;
+  const busy = ride && speed > 3 ? Math.sqrt(1 - (0.55 * brake) ** 2) : 1; // tyres that are stopping you have less left to turn with
+  const holdFront = -hold(slipFront, car.bite) * grip * share * rear * nose * busy;
   const holdRear = -hold(slipRear, car.bite) * grip * share * front * loose * 1.06 * back;
+
+  if (ride) {
+    sway(ride, drive, road, { soft: feelOf(drive.car)[2], push: shoved, pull: (holdFront + holdRear) / weight, gravity }, dt);
+    // How near the tyres are to letting go. You hear and feel it before they do.
+    const asked = Math.max(Math.abs(hold(slipFront, car.bite)), Math.abs(hold(slipRear, car.bite)));
+    ride.near += (clamp((asked - 0.7) / 0.25, 0, 1) * Math.min(1, speed / 9) - ride.near) * Math.min(1, dt * 12);
+  }
 
   const spin = (front * holdFront - rear * holdRear - drive.turning * weight * 0.55 - (Math.abs(drift) > 0.85 ? -Math.sign(drift) * 9000 : 0)) / car.swing;
   drive.ahead += (force / weight + drive.turning * drive.side) * dt;
@@ -292,8 +322,11 @@ function move(drive, car, road, { gas, brake, hand }, dt) {
   drive.facing += drive.turning * dt - bend * on;
   meetPost(drive, road, car.half);
   if (road.solid) for (const thing of road.solid) meetThing(drive, thing, road, car.half);
-  const edge = edgeAt(road, drive.at, drive.across) - car.half;
-  if (Math.abs(drive.across) <= edge) return;
+  const edge = edgeAt(road, drive.at, drive.across) - (ride ? reachOf(car.half, drive.facing) : car.half);
+  // Still leaning on it from the last moment, it hasn't let go until there's a gap you could see.
+  const leaning = ride?.leaning && drive.ahead > 0 && drive.ahead < 5 ? 0.12 : 0;
+  if (ride) ride.leaning = Math.abs(drive.across) > edge - leaning;
+  if (Math.abs(drive.across) <= edge - leaning) return;
   meetEdge(drive, road, edge, forward, out);
 }
 

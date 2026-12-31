@@ -366,7 +366,7 @@ export async function createAround(id, breathe = async () => {}) {
   const post = { a: (FAR + NEAR) / (FAR - NEAR), b: (-2 * FAR * NEAR) / (FAR - NEAR) };
 
   function draw({ width, height, drive, camera, look }) {
-    const { view = "behind", still = false, radio = null, others = [], shown = "all", call = null, reading = null } = look;
+    const { view = "behind", still = false, radio = null, others = [], shown = "all", call = null, reading = null, part = 0 } = look; // `part` is how much of the next step has gone by
     const own = findRoad(drive.road);
     const [inside, bonnet] = [view === "inside", view === "bonnet"];
     const riding = inside || bonnet;
@@ -421,6 +421,7 @@ export async function createAround(id, breathe = async () => {}) {
       const now = (base + up - here.y) / (back - TAIL);
       if (now > normal) horizon -= (now - normal) * reach * 0.9; // however high up it is, the car stays where it was in the picture
     }
+    if (riding) up += camera.heave ?? 0; // you rise and fall with the car
     const eyeUp = base + up;
 
     u.eye.value.set(ex, eyeUp, ez);
@@ -440,7 +441,7 @@ export async function createAround(id, breathe = async () => {}) {
     for (const key of ["haze", "clear", "snow", "wet", "low", "moon", "stars", "sun", "sunUp", "rain"]) u[key].value = air[key];
     u.topLight.value = air.top;
     u.sunAt.value = road.sunset && air.sunAt > 3 ? road.sunset : air.sunAt;
-    u.tick.value = tick;
+    u.tick.value = still ? 0 : tick + part;
     u.g.value = g;
     u.size.value.set(width, height);
     [u.reach.value, u.horizon.value, u.facing.value, u.calm.value] = [reach, horizon, turn, still ? 1 : 0];
@@ -545,7 +546,7 @@ export async function createAround(id, breathe = async () => {}) {
     }
     const light = 0.44 + Math.min(0.5, air.dark * 0.6) + passing * 0.4;
     if (!riding) paint(here, 3.7, 2.7, (p, from, x, z) => {
-      const pose = { x, z, ground: here.y, yaw: about(heading - turn), roll: camera.roll, pitch: camera.pitch, steer: drive.wheel, light, braking: drive.braking && drive.moved, reversing: drive.ahead < -0.3, tick: still ? null : drive.ticks, fine: g > 2, words: g > 2 ? plateFor(car.name) : "" };
+      const pose = { x, z, ground: here.y, yaw: about(heading - turn), roll: camera.roll, pitch: camera.pitch, heave: camera.heave ?? 0, steer: drive.wheel, light, braking: drive.braking && drive.moved, reversing: drive.ahead < -0.3, tick: still ? null : drive.ticks, fine: g > 2, words: g > 2 ? plateFor(car.name) : "" };
       drawSpray(p, from, pose, drive, tick, air);
       drawBody(p, drive.car, from, pose);
       if (air.wet > 0.3) drawShine(p, from, pose, tick, Math.min(1.2, air.wet));

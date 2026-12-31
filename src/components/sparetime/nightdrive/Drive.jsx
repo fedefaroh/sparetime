@@ -20,6 +20,7 @@ import { createCamera, drawDrive, follow, dashGrain } from "@/lib/night-drive-dr
 import { Light } from "@/lib/night-drive-light";
 import { blinking, drawPulledOver } from "@/lib/night-drive-pulled-over";
 import { driveSound, soundOf } from "@/lib/night-drive-sound";
+import { goOn, noteOf } from "@/lib/night-drive-onward";
 import { findRoad, homeOf, nameAt } from "@/lib/night-drive-roads";
 import { followAround, isAround } from "@/lib/night-drive-seen";
 import { createShare, nextSize, workersFor } from "@/lib/night-drive-share";
@@ -48,7 +49,7 @@ function sizedTo(canvas, { width, height }) {
   return canvas.getContext("2d");
 }
 
-/** What's outside: the road from where you're sitting, or the car from the side of it once you've pulled over. `drawing` is told how to draw it, for the loop that drives. */
+/** What's outside: the road from where you're sitting, or the car from the side of it once you've pulled over. `drawing` is told how to draw it, for the loop that drives: at once or not, how much of the next step has gone by, and where everything was a step ago. */
 function Outside({ box: { width: W, height: H, stage, dots }, trip, camera, goal, view, shown, pulled, around, drawing, thumbProps, canvasRef, label, radio, children }) {
   const { drive, timed, run } = trip;
   const { reduceMotion } = useSparetime();
@@ -100,7 +101,7 @@ function Outside({ box: { width: W, height: H, stage, dots }, trip, camera, goal
     };
   }, [helpers, canvasRef, setPlain]);
   const begun = useRef(false);
-  const draw = useCallback((atOnce = false) => {
+  const draw = useCallback((atOnce = false, part = 0, note = null) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const lookNow = () => (pulled ? { tick: tick.current, still: reduceMotion, call: run?.lamps }
@@ -111,7 +112,9 @@ function Outside({ box: { width: W, height: H, stage, dots }, trip, camera, goal
         context.fillRect(0, 0, width, height);
         return;
       }
-      context.drawImage(around.world.draw({ width, height, drive, camera, look: lookNow() }), 0, 0);
+      const putBack = goOn(trip, camera, note, part);
+      context.drawImage(around.world.draw({ width, height, drive, camera, look: { ...lookNow(), part } }), 0, 0);
+      putBack();
       const [now, taken] = [performance.now(), spent.current];
       const since = taken.at === null ? STOPPED : now - taken.at;
       taken.at = now;
@@ -211,7 +214,8 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
     () => (hasRadio ? { on: radio.playing, name: radio.station.name, dial: stationIndex(radio.stationId) / (STATIONS.length - 1) } : null),
     [hasRadio, radio.playing, radio.station, radio.stationId],
   );
-  const draw = useCallback(() => drawing.current?.(), []);
+  const draw = useCallback((part, before) => drawing.current?.(false, part, before), []);
+  const note = useRef(null); // where everything was a step ago
   useEffect(() => {
     if (state === "driving") canvasRef.current?.focus({ preventScroll: true });
   }, [state]);
@@ -279,6 +283,7 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
       stepped.current = true;
       const input = read();
       const [lamps, way] = [drive.lamps.join(), drive.road];
+      if (around) note.current = noteOf(trip, camera);
       const { round, passed, what } = stepTrip(trip, input);
       (around ? followAround : follow)(camera, drive, reduceMotion);
       easeAir(camera.air, goal);
@@ -332,8 +337,9 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
         setResting(!timed && !drive.turn && canTurn(drive));
       }
     },
-    onDraw: () => {
-      if (stepped.current) draw();
+    onDraw: (part) => {
+      if (around && drive.moved) draw(part, note.current); // as often as the screen can show it
+      else if (stepped.current) draw();
       stepped.current = false;
     },
     onAway: pause,

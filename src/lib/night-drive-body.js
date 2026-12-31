@@ -68,14 +68,14 @@ function ahead(lower, from) {
   return [[from, lower[0][1]], [from, low + ((high - low) * (from - a)) / (b - a)], ...lower.slice(lower.indexOf(top[after]))];
 }
 
-/** Draws one of the six by its id, or a car from the Garage. `eye`: { middle, horizon, reach, up }. `pose`: { x, z, ground, yaw, roll, pitch, steer, light, braking, reversing, lamps, dark, tick }. `dark` leaves its lamps off. `fine` draws it in more detail, for standing close, `empty` leaves nobody in it, and `soft` leaves its shadow to whoever's drawing the floor. `over` draws only the bonnet, seen from that many metres behind the middle. */
+/** Draws one of the six by its id, or a car from the Garage. `eye`: { middle, horizon, reach, up }. `pose`: { x, z, ground, yaw, roll, pitch, heave, steer, light, braking, reversing, lamps, dark, tick }. `heave` is how far it has risen on its springs. `dark` leaves its lamps off. `fine` draws it in more detail, for standing close, `empty` leaves nobody in it, and `soft` leaves its shadow to whoever's drawing the floor. `over` draws only the bonnet, seen from that many metres behind the middle. */
 export function drawBody(p, car, eye, pose) {
   const whole = bodyOf(car);
   const body = pose.over === undefined ? whole : { ...whole, lower: ahead(whole.lower, 0.16 - pose.over) };
-  const { x: carX, z: carZ, ground, yaw, roll, pitch, light } = pose;
+  const { x: carX, z: carZ, ground, yaw, roll, pitch, light, heave = 0 } = pose;
   const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
   const place = ([right, up, forward], still = false) => {
-    const leant = still ? up : up + right * roll * 0.5 + forward * pitch;
+    const leant = still ? up : up + heave + right * roll * 0.5 + forward * pitch;
     const over = still ? right : right + up * roll;
     return [carX + over * cos + forward * sin, ground + leant, carZ + forward * cos - over * sin];
   };
