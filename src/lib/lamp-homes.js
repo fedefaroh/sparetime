@@ -65,7 +65,7 @@ export function drawLantern(p, cx, foot, s, flame = 1, edge = 0.03) {
  * A house from the front, its middle at `cx` and its foot at `foot`, `k` pixels to a unit. `on` says which windows are lit (a number of
  * them, or true). `near` is the light of somebody's lantern on it, from 0 to 1. With `far` it's too small for what's about it, and `plain` leaves that and its door off, for a hotel's other bays.
  */
-export function drawHome(p, id, cx, foot, k, { on = 0, near = 0, far = false, plain = false, time = 0 } = {}) {
+export function drawHome(p, id, cx, foot, k, { on = 0, near = 0, far = false, plain = false, time = 0, day = false } = {}) {
   const home = homeOf(id), { roof, wall, wide, tall, windows } = home, door = plain ? null : home.door, about = plain && !["balcony", "boxes", "shades"].includes(home.about) ? null : home.about, left = cx - (wide * k) / 2, count = on === true ? windows.length : on, any = count > 0;
   const X = (a) => Math.round(left + a * k), Y = (b) => Math.round(foot - b * k), dim = (v) => v * (1 + near * 1.1) + near * 0.05;
   const box = (a, b, w, h, v) => { const [x, y] = [X(a), Y(b + h)]; p.rect(x, y, Math.max(1, X(a + w) - x), Math.max(1, Y(b) - y), typeof v === "function" ? v : dim(v)); };
@@ -75,7 +75,7 @@ export function drawHome(p, id, cx, foot, k, { on = 0, near = 0, far = false, pl
   const tiles = (base) => (x, y) => dim(base + (far ? 0 : ((y - Y(0) + 900) % Math.max(3, Math.round(2.4 * k)) === 0 ? 0.09 : (x + ((y >> 2) % 2) * 3) % 7 === 0 ? -0.03 : 0)));
   const mid = wide / 2;
   if (about === "mast") { for (const s of [-1, 1]) line(wide + 5, 42, wide + 5 + s * 6, 0, 0.4); for (let b = 4; b < 40; b += 6) { const w = (1 - b / 42) * 6; line(wide + 5 - w, b, wide + 5 + w, b, 0.4); if (!far) line(wide + 5 - w, b, wide + 5 + w * 0.85, b + 6, 0.28); } box(wide + 4.4, 42, 1.2, 1.4, Math.floor(time * 0.8) % 2 ? 0.99 : 0.5); }
-  if (["slope", "thatch", "gable"].includes(roof)) { const cxs = about === "one" ? 3 : wide - 8; box(cxs, tall + 3, 4, RISE[roof] - (roof === "slope" ? 0 : 2), face("brick", 0.2)); box(cxs - 0.6, tall + RISE[roof] + (roof === "slope" ? 2 : 0.4), 5.2, 1.2, 0.3); if (any && !far) for (let i = 0; i < 4; i += 1) { const up = ((time * 0.16 + i / 4) % 1); p.disc(X(cxs + 2 + Math.sin(up * 5 + i) * 1.6 + up * 3), Y(tall + RISE[roof] + 3 + up * 4.6), 0.6 + up * 1.7 * k * 0.6, 0.3 - up * 0.17); } }
+  if (["slope", "thatch", "gable"].includes(roof)) { const cxs = about === "one" ? 3 : wide - 8; box(cxs, tall + 3, 4, RISE[roof] - (roof === "slope" ? 0 : 2), face("brick", 0.2)); box(cxs - 0.6, tall + RISE[roof] + (roof === "slope" ? 2 : 0.4), 5.2, 1.2, 0.3); if (any && !far) for (let i = 0; i < 4; i += 1) { const up = ((time * 0.16 + i / 4) % 1); p.disc(X(cxs + 2 + Math.sin(up * 5 + i) * 1.6 + up * 3), Y(tall + RISE[roof] + 3 + up * 4.6), 0.6 + up * 1.7 * k * 0.6, (day ? 0.78 : 0.3) - up * (day ? 0.05 : 0.17)); } }
   if (about === "bell") { box(mid - 3, tall + 9, 6, 6, 0.2); box(mid - 1.8, tall + 9.6, 3.6, 4.4, 0.03); box(mid - 0.9, tall + 10.6, 1.8, 2, 0.62); poly([[mid - 4, tall + 15], [mid + 4, tall + 15], [mid, tall + 19]], 0.13); }
   // The walls, and the roof on them.
   if (roof === "cap") { poly([[0, 0], [wide, 0], [wide - 3, tall], [3, tall]], face(wall, 0.25)); poly([[1, tall], [wide - 1, tall], [mid + 1.5, tall + 9], [mid - 1.5, tall + 9]], tiles(0.12)); }
