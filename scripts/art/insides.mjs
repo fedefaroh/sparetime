@@ -5,6 +5,8 @@ import { CARD_W, drawCard } from "./deck.mjs";
 import { LAMP, lookAt, openHouse, solve } from "../../src/lib/lamplight.js";
 import { HOUSES } from "../../src/lib/lamplight-houses.js";
 import { createHouse, drawOutside } from "../../src/lib/lamp-house.js";
+import { drawHome, heightOf } from "../../src/lib/lamp-homes.js";
+import { drawEnvelope, drawSmall } from "../../src/lib/post-things.js";
 import { drawPlant, drawPot } from "../../src/lib/windowsill-draw.js";
 import { drawCork } from "../../src/lib/bulletin-green.js";
 import { drawSheet } from "../../src/lib/bulletin-paper.js";
@@ -102,13 +104,14 @@ export const INSIDES = {
     key(p, 10, 61, 36, 14, true); text(p, 20, 65, "PLAY", PAPER); p.disc(94, 68, 11, INK); p.disc(94, 68, 9, PALE); limb(p, 94, 68, 102, 62, 1.8, 1.8, INK); p.disc(103, 61, 3, INK); p.set(103, 61, PAPER);
   },
   "night-post"(p) {
-    // one smudged letter, and the holes it might belong in
-    p.wash(0, 0, W, H, 0.97); p.rect(7, 13, 64, 42, INK); p.rect(8, 14, 62, 40, PAPER);
-    p.rect(58, 17, 9, 11, INK); p.rect(59, 18, 7, 9, MID); p.disc(63, 21, 2, PAPER); p.disc(64, 20, 1, MID);
-    for (let a = 0; a < 6.3; a += 0.06) p.set(49 + Math.cos(a) * 6, 23 + Math.sin(a) * 6, MID); p.rect(45, 22, 9, 1, MID);
-    text(p, 14, 33, "THE", INK); text(p, 14, 43, "ALDER ST", INK); text(p, 46, 33, "RY", INK); const r = seeded(8); for (let i = 0; i < 60; i++) p.disc(29 + r() * 13, 33 + r() * 5, r() > 0.6 ? 1 : 0, r() > 0.35 ? INK : DIM);
-    for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) { const x = 79 + i * 19, y = 7 + j * 18; p.rect(x, y, 17, 14, INK); p.rect(x + 1, y + 1, 15, 9, DIM); p.rect(x + 4, y + 11, 9, 2, PAPER); if ((i + j * 2) % 3 === 0) { p.rect(x + 4, y + 3, 9, 7, PAPER); p.rect(x + 10, y + 4, 2, 2, INK); } }
-    p.rect(16, 62, 46, 12, INK); text(p, 21, 65, "TURN OVER", PAPER);
+    // The desk under the lamp: a smudged letter, the others along its edge, and pigeonholes with the houses painted in them. All but the smudges are the app's own drawings.
+    const onto = (x, y, w, h, draw) => { const l = new Light(w, h); l.level.fill(-1); draw(l); l.level.forEach((v, i) => { if (v >= 0) p.shade(x + (i % w), y + ((i / w) | 0), v); }); };
+    for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) p.shade(x, y, 0.1 + Math.max(0, 0.42 - Math.hypot(x - 36, (y - 12) * 1.2) / 110));
+    p.rect(36, 0, 1, 5, INK); for (let i = 0; i < 5; i += 1) p.rect(33 - i * 2, 5 + i, 7 + i * 4, 1, INK); p.rect(35, 10, 3, 2, PAPER);
+    onto(4, 15, 66, 43, (l) => drawEnvelope(l, 66, 43, { side: "front", seed: 3, from: "Town", shape: "key" }));
+    text(p, 10, 38, "THE", INK); text(p, 10, 48, "ALDER ST", INK); text(p, 42, 38, "RY", INK); const r = seeded(8); for (let i = 0; i < 60; i += 1) p.disc(25 + r() * 13, 38 + r() * 5, r() > 0.6 ? 1 : 0, r() > 0.35 ? INK : DIM);
+    p.rect(0, 77, 74, 7, SOFT); p.rect(0, 77, 74, 1, PAPER); for (let i = 0; i < 4; i += 1) onto(4 + i * 17, 61, 16, 19, (l) => drawSmall(l, 16, 19, { n: i + 1, state: i === 1 ? "hand" : "" }));
+    p.rect(75, 0, 47, H, INK); ["cottages-1", "street-1", "cottages-2", "hill-2"].forEach((id, i) => { const y = 2 + i * 21; p.rect(77, y, 45, 13, 30); p.rect(77, y + 13, 45, 6, SOFT); p.rect(77, y + 13, 45, 1, PALE); lines(p, 80, y + 16, [[21, 17, 24, 15][i]], INK); onto(98, y, 24, 13, (l) => drawHome(l, id, 11, 13, 12 / (heightOf(id) + 2), { near: 0.5, far: true })); if (i === 1 || i === 2) onto(79, y, 16, 13, (l) => drawSmall(l, 16, 13, { n: i === 1 ? 6 : 5 })); });
   },
   lamplight(p) {
     // Fern Cottage with its front off and one lamp still to find, and the lamplighter's cart beside it. The house is the app's own drawing.

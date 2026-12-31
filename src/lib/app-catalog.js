@@ -96,7 +96,7 @@ const ENTRIES = [
     note: "Free",
     details: [
       "You have the night shift at the valley’s post office. The addresses are smudged, so read what’s left, turn the letter over, or hold it against the lamp, and work out which house it’s for.",
-      "There are ten nights, and the letters are for the same thirty houses you light in Lamplight. By morning you hear what came of each one, and some of it carries on from night to night.",
+      "There are ten nights, each a sack on the sorting room’s shelves, and the letters are for the same thirty houses you light in Lamplight. By morning the round goes out by bicycle, and at each door you hear what came of the letter. Some of it carries on from night to night.",
       "Every night has one right answer. Letters in the wrong hole just come back to your desk, and a hint gives you the reason. Your sorting is kept on this device.",
     ],
   },

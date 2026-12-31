@@ -23,7 +23,7 @@ export const APP_GUIDES = {
     goesWith: { radio: "Rain at the window while you think.", "signal-room": "Another quiet thing to work out." },
   },
   "night-post": {
-    steps: ["Read what’s left of the address, then turn the letter over or hold it against the lamp.", "Press the house you think it’s for. Under each one is who lives there and what they’re known for.", "When every letter has a house, send the round. By morning you’ll hear what came of them."],
+    steps: ["Take a night’s sack from the shelves. Read what’s left of the address, then turn the letter over or hold it to the lamp.", "Drag the letter into the pigeonhole you think it’s for, or press the hole. Each one tells you who lives there and what they’re known for.", "When every letter has a house, send the round. By morning you can follow it from door to door and hear what came of them."],
     goesWith: { lamplight: "Light the same houses you deliver to.", radio: "Something low, for a night shift." },
   },
   "music-box": {

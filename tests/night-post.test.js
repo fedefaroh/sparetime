@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { NIGHTS } from "../src/lib/night-post-letters.js";
 import { HOLES, aboutHole, holeOf } from "../src/lib/night-post-people.js";
 import { comesBack, fitting, hintFor, holesOf, nextLetter, piecesOf, reads } from "../src/lib/night-post.js";
-import { SHAPES, drawSorting, pathOf, smudgePath } from "../src/lib/night-post-draw.js";
+import { SHAPES, pathOf, smudgePath } from "../src/lib/night-post-draw.js";
 import { doneCount, emptyPost, isSorted, isStarted, keepNight, newNight, nextNight, nightOf, parsePost, putLetter, sendRound } from "../src/lib/night-post-saved.js";
 
 test("people: thirty houses, nobody listed twice, and every fact known by one set of words", () => {
@@ -87,9 +87,7 @@ test("saving: a night comes back as it was, and nonsense is left out", () => {
   for (const raw of [null, "", "{", "7", "[]", '{"at":"x","nights":7}', '{"at":null,"nights":{"1":{"placed":{"0":"nowhere","9":"cottages-1"},"back":{"0":"x"},"sent":[0]},"99":{"done":true}}}']) assert.deepEqual(parsePost(raw), emptyPost(), String(raw));
 });
 
-test("pictures: every shape is drawn, and a card goes up for each night", () => {
+test("pictures: every shape is drawn", () => {
   for (const { letters } of NIGHTS) for (const { lamp } of letters) assert.ok(pathOf(SHAPES[lamp[0]]), lamp[0]);
   assert.match(smudgePath(3, 1), /^M0 /);
-  const seen = new Set(Array.from({ length: 11 }, (_, done) => drawSorting(done).pixels.join("")));
-  assert.equal(seen.size, 11);
 });
