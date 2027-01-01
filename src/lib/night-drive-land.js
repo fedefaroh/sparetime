@@ -201,6 +201,7 @@ export function* sheetSteps(land, spare = 540, wildAt = null) {
   const [wide, deep] = [Math.ceil((Math.max(...map.x) + spare - left) / COARSE), Math.ceil((Math.max(...map.z) + spare + beyond - near) / COARSE)];
   const close = new Uint8Array(wide * deep); // the squares that are cut up small
   for (let b = 0; b < deep; b += 1) for (let a = 0; a < wide; a += 1) {
+    if (a === 0) yield;
     const [x, z] = [left + (a + 0.5) * COARSE, near + (b + 0.5) * COARSE];
     let least = Infinity;
     if (beyond) least = x * x; else if (land.made && land.made.offAt(x, z) > 90) least = land.made.offAt(x, z) ** 2; else for (let i = 0; i < land.road.count; i += 2) least = Math.min(least, (map.x[i] - x) ** 2 + (map.z[i] - z) ** 2);
@@ -237,8 +238,8 @@ export function* sheetSteps(land, spare = 540, wildAt = null) {
     return n;
   };
   for (let b = 0; b < deep; b += 1) {
-    if (b % 6 === 5) yield;
     for (let a = 0; a < wide; a += 1) {
+      if (a % 16 === 0) yield;
       const step = close[b * wide + a] ? 1 : parts;
       for (let v = b * parts; v < (b + 1) * parts; v += step) for (let u = a * parts; u < (a + 1) * parts; u += step) {
         const [p, q, r, s] = [point(u, v), point(u + step, v), point(u + step, v + step), point(u, v + step)];

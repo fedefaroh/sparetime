@@ -15,7 +15,7 @@ import { drawUnder, halfLong } from "./night-drive-workshop.js";
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const mix = (a, b, t) => a + (b - a) * t;
 const speck = (x, y = 0) => { const h = Math.imul((x | 0) * 374761393 + (y | 0) * 668265263, 1274126177); return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
-const HALF = 5, SPLIT = 15, GATE = 30; // half the road, where it starts to split, and where the two signs stand
+export const HALF = 5, SPLIT = 15, GATE = 30; // half the road, where it starts to split, and where the two signs stand
 // What the ground is made of: how many specks to a metre across and along, from far off, nearer, and at your feet.
 const [TAR, KERB, TURF] = [[30, 7, 45, 34, 150, 130], [12, 6, 40, 30, 130, 110], [12, 6, 40, 30, 130, 110]];
 function grain(m, z, fine, finest, [a, b, c, d, e, f]) {
@@ -34,8 +34,9 @@ export function look(w, h, high = 1.5) {
   const spread = Math.min(12, room * 0.52), k = spread / (GATE - SPLIT) ** 1.35;
   return { w, h, tall, k, spread, one: Math.min(0.4, (Math.min(spread * 2 - 1, (room - 0.5) * 0.98) - 1.6) / 27), eye: { middle: w / 2, horizon, reach, up, g: reach / 200 }, carAt, paintAt: Math.max(tall ? 13.3 : 14.2, (carAt * up) / (up - Math.max(1.5, high)) + 1.6) };
 }
-const bend = (v, z) => (z > SPLIT ? v.k * (z - SPLIT) ** 1.35 : 0);
-const lean = (v, z) => (z > SPLIT ? v.k * 1.35 * (z - SPLIT) ** 0.35 : 0);
+/** How far out from the middle each road has gone by here, and how much it's leaning. */
+export const bend = (v, z) => (z > SPLIT ? v.k * (z - SPLIT) ** 1.35 : 0);
+export const lean = (v, z) => (z > SPLIT ? v.k * 1.35 * (z - SPLIT) ** 0.35 : 0);
 /** Where the car is `far` along, going `way` (-1 left, 1 right). */
 export function onTheWay(v, way, far) { const z = v.carAt + far; return { x: way * bend(v, z), z, yaw: Math.atan(way * lean(v, z)) }; }
 /** Where each sign and its road are in the picture, to press. */

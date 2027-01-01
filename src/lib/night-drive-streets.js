@@ -202,8 +202,9 @@ export function dataOf(buildings) {
 }
 
 /** Puts up everything about the buildings that isn't the front of one: `p` is the pile, and `kinds` what things can be made of. */
-export function roofsOn(p, { houses }, { PLAIN, STONEWORK, TILES, WEATHERED, LAMP }, lit) {
+export function* roofsOn(p, { houses }, { PLAIN, STONEWORK, TILES, WEATHERED, LAMP }, lit) {
   for (const { one, point, long, y, deep, path, under, corner } of houses) {
+    yield;
     const { shape, eaves, rise, id, tone, kind } = one;
     const wallOf = one.wall === "plaster" || one.wall === "timber" ? WEATHERED : STONEWORK;
     p.stand(0, 0, 0, 0);

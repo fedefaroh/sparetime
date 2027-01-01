@@ -35,24 +35,31 @@ function onRock(road, land, put, most) {
   }
 }
 /** Up the mountain it's pines and firs, thinner the higher you go and none at the top; heather and ferns where there's rock; and hedges again down in the valley. */
-function peakGrowing(road, land, all) {
+function* peakGrowing(road, land, all) {
   const { peak } = land;
   const TREES = 84; // metres up: nothing tall grows higher
   const craggy = (x, z, i, out) => peak.craggy[i] && out < 5;
-  const kept = all.flatMap((one) => {
+  const kept = [];
+  for (let n = 0; n < all.length; n += 500) {
+    yield;
+    kept.push(...all.slice(n, n + 500).flatMap(asHigh));
+  }
+  function asHigh(one) {
     const { y, tall, kind, which } = one;
     const { i, out, which: side } = land.groundAt(one.x, one.z);
     if (tall > 1.2 && craggy(one.x, one.z, i, out) && land.banks[side][i] > 0.4 && out < 3.4) return [];
     if (tall < 4) return [one];
     if (y > TREES - speck(which, 7) * 22) return [];
     return [kind === "broadleaf" && y > 14 ? { ...one, kind: speck(which, 8) > 0.5 ? "pine" : "conifer", tall: tall * 1.15 } : one];
-  });
+  }
   const put = (kind, which, x, y, z, tall, dim, near, i) => kept.push({ kind, which, x, y, z, tall, dim, near, i });
   onRock(road, land, put, TREES);
   const random = seeded(83);
   const { map } = land;
   const [left, right, near, far] = [Math.min(...map.x) - 460, Math.max(...map.x) + 460, Math.min(...map.z) - 460, Math.max(...map.z) + 460];
+  yield;
   for (let n = 0; n < 60_000 && kept.length < 26_000; n += 1) {
+    if (n % 250 === 0) yield;
     const [x, z, chance, size] = [left + random() * (right - left), near + random() * (far - near), random(), random()];
     const stand = Math.sin(x / 61 + Math.sin(z / 83) * 2) * Math.sin(z / 57 + Math.sin(x / 97) * 2); // where the woods are, in patches with edges
     const { y, out, shore, i } = land.groundAt(x, z);
@@ -73,10 +80,14 @@ function peakGrowing(road, land, all) {
 }
 /** Every plant: { kind, which, x, y, z, tall, dim, near }, in the order of the road, then the ones out in the country. */
 /** Nothing tall grows inside the airfield's fence, and nothing on the concrete: a bush or two that nobody's cut, thistles, and a hedge all round the outside. */
-function fieldGrowing(road, land, all) {
+function* fieldGrowing(road, land, all) {
   const { inside, gapAt, fence } = fieldMap(road);
   const solid = solidsOn(road);
-  const kept = all.filter(({ x, z }) => inside(x, z) < -12);
+  const kept = [];
+  for (let n = 0; n < all.length; n += 200) {
+    yield;
+    kept.push(...all.slice(n, n + 200).filter(({ x, z }) => inside(x, z) < -12));
+  }
   const put = (kind, which, x, z, tall, dim, near = FULL) => { const { y, i } = land.groundAt(x, z); kept.push({ kind, which, x, y: y - 0.1, z, tall, dim, near, i }); };
   fence.forEach(([ax, az], n) => {
     const [bx, bz] = fence[(n + 1) % fence.length];
@@ -92,6 +103,7 @@ function fieldGrowing(road, land, all) {
   const random = seeded(29);
   const [left, right, near, far] = [Math.min(...fence.map(([x]) => x)), Math.max(...fence.map(([x]) => x)), Math.min(...fence.map(([, z]) => z)), Math.max(...fence.map(([, z]) => z))];
   for (let n = 0; n < 5200; n += 1) {
+    if (n % 50 === 0) yield;
     const [x, z] = [left + random() * (right - left), near + random() * (far - near)];
     const [a, b] = [random(), random()];
     if (inside(x, z) < 3 || gapAt(x, z) < 1.2 || land.groundAt(x, z).out < 1 || solid.near(x, z).some((one) => Math.hypot(one.x - x, one.z - z) < (one.r ?? Math.hypot(one.long, one.wide)) + 0.5)) continue;
@@ -100,6 +112,13 @@ function fieldGrowing(road, land, all) {
   return kept.sort((p, q) => p.i - q.i);
 }
 export function growingOn(road) {
+  const steps = growingSteps(road);
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
+}
+/** The same a little at a time, for something else to be got on with between. */
+export function* growingSteps(road) {
   const land = landOf(road);
   const forest = hasWoods(road); // where the trees, and what's under them, are another matter
   const all = [];
@@ -130,6 +149,7 @@ export function growingOn(road) {
   }));
   const standsBy = (i, side) => [0, 1, 2, 3, 4].some((on) => road.landmarks[i + on]?.some(({ out }) => Math.sign(out) === side));
   for (let i = 0; i < road.count; i += 1) for (const side of [-1, 1]) {
+    if (side < 0 && i % 8 === 0) yield;
     const kind = road.beside[i];
     const which = side > 0 ? 1 : 0;
     const chance = speck(i, side + 5);
@@ -219,6 +239,7 @@ export function growingOn(road) {
     return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
   };
   for (let n = 0; (!forest || road.made) && !land.peak && n < 26_000 && all.length < 24_000; n += 1) {
+    if (n % 250 === 0) yield;
     const [x, z] = [left + random() * (right - left), near + random() * (far - near)];
     const [a, b] = [(x + Math.sin(z / 97) * 26 + Math.sin(z / 41) * 7) / 58, (z + Math.sin(x / 113) * 34 + Math.sin(x / 47) * 8) / 76];
     const [m, k] = [Math.floor(a), Math.floor(b)];
@@ -231,7 +252,7 @@ export function growingOn(road) {
     all.push({ kind: copse && field(m + 5, k) > 0.5 ? "conifer" : "broadleaf", which: pick, x, y: y - 0.2, z, tall: 6 + random() * 6, dim: 0.9, near: FULL, i });
   }
   if (road.endless) return growOn(road, all);
-  if (hasField(road)) return fieldGrowing(road, land, all);
-  if (land.peak) return peakGrowing(road, land, all.filter(({ x, z, tall }) => tall < 1 || !taken.some(([tx, tz, r]) => Math.hypot(tx - x, tz - z) < r)));
+  if (hasField(road)) return yield* fieldGrowing(road, land, all);
+  if (land.peak) return yield* peakGrowing(road, land, all.filter(({ x, z, tall }) => tall < 1 || !taken.some(([tx, tz, r]) => Math.hypot(tx - x, tz - z) < r)));
   return all.filter(({ x, z, tall }) => tall < 1 || !taken.some(([tx, tz, r]) => Math.hypot(tx - x, tz - z) < r)).sort((p, q) => p.i - q.i);
 }

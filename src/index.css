@@ -2099,6 +2099,10 @@ button.st-post-name:hover { text-decoration-color: currentcolor; }
 .st-wheel-out > button { position: absolute; }
 .st-wheel-out > canvas:focus-visible { outline: none; }
 .st-wheel-veil { position: absolute; inset: 0; background: #0d0d0d; opacity: 0; pointer-events: none; }
+.st-gone-by { position: fixed; z-index: 60; inset: 0; overflow: hidden; background: #0d0d0d; pointer-events: none; animation: st-gone-by 420ms ease-in both; }
+.st-gone-by canvas { display: block; transform-origin: 50% 45%; animation: st-gone-on 420ms ease-in both; }
+@keyframes st-gone-by { to { opacity: 0; } }
+@keyframes st-gone-on { to { transform: scale(1.16); } }
 .st-wheel-dash { position: absolute; right: 0; bottom: 0; left: 0; }
 .st-wheel-key { position: absolute; overflow: hidden; padding: 7px 2px 0; border-radius: 0; font-family: var(--font-display); font-size: 16px; font-weight: 750; line-height: 1; text-align: center; white-space: nowrap; }
 .st-wheel-key:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
