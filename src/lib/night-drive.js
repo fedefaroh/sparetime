@@ -18,9 +18,9 @@ const toward = (value, goal, most) => value + clamp(goal - value, -most, most);
 
 // What makes one car unlike another. Lengths in metres, weight in kilograms. `tail` is how easily
 // power loosens the back; `rough` and `wet` are what it keeps of its grip on grass and in standing
-// water; `eye` is how high you sit, `tall` how high it is, and `voice` how its engine sounds.
+// water; `eye` is how high you sit, and `tall` how high it is.
 const make = (id, name, kind, about, parts) => Object.freeze({
-  id, name, kind, about, tail: 0.16, rough: 0.6, wet: 0.5, eye: 1.16, tall: 1.42, voice: 1,
+  id, name, kind, about, tail: 0.16, rough: 0.6, wet: 0.5, eye: 1.16, tall: 1.42,
   // These are the same for all six, and are for cars from the Garage to change.
   loud: 1, sure: 0, wing: 0, beam: 1, spread: 1, row: 0, guard: 1, snub: false, ...parts,
 });
@@ -31,23 +31,23 @@ export const CARS = Object.freeze(Object.fromEntries([
   }),
   make("alderman", "The Alderman", "Big and old", "Slow to turn and slow to stop, but nothing knocks it about.", {
     weight: 1650, front: 1.38, rear: 1.5, swing: 3000, power: 168_000, pull: 5.6, brakes: 8.6, drag: 0.8,
-    grip: 1.17, bite: 7.2, lock: 0.52, gears: [14, 24, 35, 47, 60], half: 0.9, eye: 1.2, tall: 1.46, tail: 0.13, voice: 0.72,
+    grip: 1.17, bite: 7.2, lock: 0.52, gears: [14, 24, 35, 47, 60], half: 0.9, eye: 1.2, tall: 1.46, tail: 0.13,
   }),
   make("magpie", "The Magpie", "Fast and wild", "The quickest here. Be gentle with the pedal coming out of a bend.", {
     weight: 1040, front: 1.2, rear: 1.18, swing: 1500, power: 178_000, pull: 8.4, brakes: 11.4, drag: 0.55,
-    grip: 1.27, bite: 9.4, lock: 0.56, gears: [17, 27, 38, 51, 66], half: 0.86, eye: 1.02, tall: 1.2, tail: 0.3, wet: 0.42, voice: 1.22,
+    grip: 1.27, bite: 9.4, lock: 0.56, gears: [17, 27, 38, 51, 66], half: 0.86, eye: 1.02, tall: 1.2, tail: 0.3, wet: 0.42,
   }),
   make("parcel", "The Parcel", "A bakery van", "Tall, steady and in no hurry. You see over the walls.", {
     weight: 1300, front: 1.2, rear: 1.35, swing: 2100, power: 88_000, pull: 5.4, brakes: 9.4, drag: 1.02,
-    grip: 1.13, bite: 7.6, lock: 0.62, gears: [11, 18, 27, 37, 48], half: 0.86, eye: 1.62, tall: 2.12, tail: 0.08, voice: 0.84, snub: true,
+    grip: 1.13, bite: 7.6, lock: 0.62, gears: [11, 18, 27, 37, 48], half: 0.86, eye: 1.62, tall: 2.12, tail: 0.08, snub: true,
   }),
   make("badger", "The Badger", "Built for rallies", "At home on wet grass, where the others give up.", {
     weight: 1080, front: 1.12, rear: 1.2, swing: 1420, power: 128_000, pull: 7.4, brakes: 10.6, drag: 0.72,
-    grip: 1.22, bite: 8, lock: 0.64, gears: [13, 21, 30, 41, 53], half: 0.84, eye: 1.2, tall: 1.44, tail: 0.24, rough: 0.92, wet: 0.82, voice: 1.1,
+    grip: 1.22, bite: 8, lock: 0.64, gears: [13, 21, 30, 41, 53], half: 0.84, eye: 1.2, tall: 1.44, tail: 0.24, rough: 0.92, wet: 0.82,
   }),
   make("cab", "The Night Cab", "The last taxi home", "Turns in its own length, and knows this road.", {
     weight: 1420, front: 1.22, rear: 1.42, swing: 2050, power: 116_000, pull: 5.8, brakes: 10.2, drag: 0.74,
-    grip: 1.23, bite: 8.6, lock: 0.7, gears: [12, 20, 30, 41, 53], half: 0.86, eye: 1.28, tall: 1.6, tail: 0.1, voice: 0.8,
+    grip: 1.23, bite: 8.6, lock: 0.7, gears: [12, 20, 30, 41, 53], half: 0.86, eye: 1.28, tall: 1.6, tail: 0.1,
   }),
 ].map((car) => [car.id, car])));
 // Hands on the wheel, car by car: how hard a held key turns it, how soon it answers, and how much its body moves on its springs.

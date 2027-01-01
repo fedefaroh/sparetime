@@ -1,56 +1,69 @@
-// What Night Drive sounds like: the engine, the road, the brakes, the weather and whatever you hit, all worked out from
-// what the car is really doing. Everything goes out through one gate, so when the drive stops, all of it does. No React.
-import { made } from "./game-beds.js";
+// What Night Drive sounds like: the engine, the road, the brakes, the weather, where you are and whatever you hit, all worked
+// out from what the car is really doing. Everything goes out through one gate, so when the drive stops, all of it does. No React.
+import { BANDS, bandsAt, engineLoop, engineOf, isElectric, popsWhenLetGo, turnsAt } from "./night-drive-engine.js";
+import { MADE_AT, groundLoop, streetEcho } from "./night-drive-ground.js";
 import { outFor, wakeSound } from "./system-sounds.js";
 
 const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, value));
 const mix = (from, to, share) => from + (to - from) * share;
 
-// How each thing you can be driving on sounds: the hiss of the tyres and its pitch, how much stones crackle under them, and how much joints thump.
+// Which stretch of ground is heard under each thing you can be driving on, how loud, and how bright it is at a fair speed.
 const UNDER = Object.freeze({
-  road: { hiss: 0.06, pitch: 1700, grit: 0, thump: 0 },
-  puddle: { hiss: 0.05, pitch: 1300, grit: 0, thump: 0 },
-  pavement: { hiss: 0.06, pitch: 1450, grit: 0, thump: 0.7 },
-  grass: { hiss: 0.3, pitch: 560, grit: 0.36, thump: 0.3 },
-  gravel: { hiss: 0.08, pitch: 900, grit: 0.6, thump: 0 },
-  dirt: { hiss: 0.24, pitch: 560, grit: 0.4, thump: 0.3 },
-  cobbles: { hiss: 0.14, pitch: 640, grit: 0, thump: 1.5 },
+  road: ["tar", 0.46, 1500], puddle: ["tar", 0.36, 1200], pavement: ["flags", 0.5, 1900],
+  grass: ["grass", 0.62, 1700], gravel: ["gravel", 0.66, 4200], dirt: ["grass", 0.5, 900], cobbles: ["cobbles", 0.74, 1500],
 });
+const GROUND = Object.freeze(["tar", "flags", "grass", "gravel", "cobbles", "snow"]);
+const NOWHERE = Object.freeze({ sea: 0, side: 0, high: 0, leaves: 0, close: 0 });
 
 /**
- * How loud and how high everything is at this moment. `drive` is the car as it's going, `input` the hands and feet,
- * and `air` the weather: { rain, wet, snow }. From behind the car you hear more of the road, and inside more of the engine and the roof.
+ * How loud and how high everything is at this moment. `drive` is the car as it's going, `input` the hands and feet, and `air` the
+ * weather: { rain, wet, snow }. `place` is what's round about, `near` the nearest other car and `slope` how steep it is, from
+ * night-drive-heard.js. From behind the car you hear the exhaust and the road, and inside the engine comes through the metal.
  */
-export function soundOf(drive, { gas = 0, brake = 0, hand = false }, { rain = 0, wet = 0, snow = 0 }, inside, { voice, loud }) {
+export function soundOf(drive, { gas = 0, brake = 0, hand = false }, { rain = 0, wet = 0, snow = 0 }, inside, { loud = 1 }, { place = NOWHERE, near = null, slope = 0 } = {}) {
   const pace = Math.abs(drive.ahead);
   const speed = clamp(pace / 42);
-  const rolling = clamp(pace / 6);
-  const under = UNDER[drive.surface] ?? UNDER.road;
+  const rolling = clamp(pace / 5);
+  const [ground, heavy, bright] = UNDER[drive.surface] ?? UNDER.road;
   const paved = drive.surface === "road" || drive.surface === "pavement" || drive.surface === "puddle";
-  const buried = clamp(snow); // snow takes the hiss out of a road, and creaks
-  const load = drive.shifting > 0 ? 0.1 : gas; // it lets go for a moment as it changes gear
-  const seat = inside ? 0.7 : 1;
+  const buried = clamp(snow) * (paved ? 1 : 0.6); // snow hushes a road, and creaks
+  const foot = drive.ride ? drive.ride.gas : gas;
+  // Uphill it has to work for it, and down the other side it hardly does. It lets go for a moment as it changes gear.
+  const load = drive.shifting > 0 ? 0.08 : foot * clamp(0.82 + slope * Math.cos(drive.facing) * 2.2, 0.45);
   const loose = paved ? clamp(wet + buried) : 1; // tyres only sing on a dry road
   const stopping = clamp(brake + (hand ? 0.6 : 0)) * clamp(pace / 3);
   // Tyres speak up a moment before they let go, and when the engine's too much for them.
   const warns = drive.ride ? clamp(Math.max(drive.ride.near ** 2 * 0.3, drive.ride.spin * 0.45)) : 0;
   const slide = Math.max(drive.slide * clamp(pace / 5), warns * clamp(pace / 2));
   const flares = 1 + (drive.ride?.spin ?? 0) * 0.14;
+  const wanders = 1 + Math.sin(drive.ticks * 0.071) * Math.sin(drive.ticks * 0.0293) * 0.012 * (1 - speed); // nothing ticks over perfectly evenly
+  const revs = drive.revs * flares * wanders;
+  const under = rolling * mix(0.3, 1, speed ** 0.7) * heavy * (inside ? 0.62 : 1);
+  const hush = 1 - place.leaves * 0.3;
   return {
-    engine: { level: (0.03 + load * 0.026 + drive.revs * 0.008) * (inside ? 1.15 : 1) * loud, pitch: (34 + drive.revs * 118 * flares) * voice, open: 460 + drive.revs * 620 + load * (520 + drive.revs * 1300) },
-    breath: { level: load * drive.revs * 0.02 * (inside ? 1.1 : 0.8) * loud, pitch: (420 + drive.revs * 900) * voice },
-    hiss: { level: speed * under.hiss * seat * (1 - buried * 0.35), pitch: mix(under.pitch * (0.8 + speed * 0.4), 620, buried) },
-    grit: { level: rolling * mix(0.4, 1, speed) * (under.grit + (paved ? buried * 0.2 : 0)) * seat, pitch: paved ? 700 : 1500, rate: clamp(pace / 14, 0.15, 2.6) },
-    thump: { level: rolling * mix(0.5, 1, speed) * under.thump, rate: clamp(pace / 12, 0.15, 3) },
-    water: { level: seat * speed * (paved ? clamp(wet, 0, 1.4) * 0.036 + (drive.surface === "puddle" ? 0.13 : 0) : 0), pitch: 3600 },
-    wind: { level: speed ** 2 * (inside ? 0.03 : 0.05), pitch: 260 + speed * 420 },
-    brakes: { level: stopping * mix(0.1, 0.26, speed), pitch: 620 + speed * 520 },
+    engine: { level: (0.21 + load * 0.35 + drive.revs * 0.17) * (inside ? 1.5 : 1) * loud, load, revs, open: (inside ? 520 : 1000) + drive.revs * (inside ? 900 : 2200) + load * (inside ? 1100 : 3600) * clamp(loud, 0.4, 1.5) },
+    echo: { level: place.close * (inside ? 0.16 : 0.5) },
+    ...Object.fromEntries(GROUND.map((each) => [each, {
+      level: each === "snow" ? under * buried * 1.1 : each === ground ? under * (1 - buried * 0.75) : 0,
+      pitch: (each === ground ? bright : 1300) * (0.55 + speed * 0.9) * (inside ? 0.7 : 1),
+      // Stones go by exactly as fast as they're drawn. Everything else only gets busier.
+      rate: each === "cobbles" || each === "flags" ? clamp(pace / MADE_AT, 0.08, 3.4) : clamp((pace / MADE_AT) ** 0.55, 0.3, 1.7),
+    }])),
+    water: { level: speed * (inside ? 0.6 : 1) * (paved ? clamp(wet, 0, 1.4) * 0.72 + (drive.surface === "puddle" ? 0.9 : 0) : 0), pitch: 2400 + speed * 1800 },
+    wind: { level: (speed ** 2 * (inside ? 0.7 : 0.85) + place.high * (inside ? 0.25 : 0.5) * (0.7 + Math.sin(drive.ticks * 0.011) * 0.2 + Math.sin(drive.ticks * 0.0043) * 0.2)) * hush, pitch: 240 + speed * 460 + place.high * 90 },
+    brakes: { level: stopping * mix(0.2, 0.7, speed), pitch: 620 + speed * 520 },
     // The last few yards before it stops, brakes sing a little. In the wet they don't.
     squeal: { level: brake * clamp(pace / 0.8) * clamp((5.5 - pace) / 3) * (1 - clamp(wet)) * (1 - buried) * 0.006, pitch: 1500 + pace * 70 },
-    slide: { level: slide * mix(0.3, 0.1, loose), pitch: mix(820 + speed * 300, 520, loose) * (warns > drive.slide ? 0.8 : 1), sharp: mix(7, 0.7, loose) },
-    scrape: { level: (drive.rubbing ? clamp(pace / 14) : 0) * 0.24, pitch: drive.rubbing === "rail" ? 2300 : 640, sharp: drive.rubbing === "rail" ? 4 : 1 },
-    rain: { level: Math.min(1.9, rain) * (inside ? 0.017 : 0.028), pitch: inside ? 1500 : 2800 },
-    roof: { level: Math.min(2, rain) * (inside ? 0.26 : 0.05), pitch: inside ? 780 : 2100, rate: 0.8 + Math.min(2.3, rain) * 0.35 },
+    slide: { level: slide * (1 - loose) * 0.34, rate: (0.82 + speed * 0.3) * (warns > drive.slide ? 0.86 : 1) },
+    scrabble: { level: slide * loose * 0.5, pitch: mix(900, 560, buried) },
+    scrape: { level: (drive.rubbing ? clamp(pace / 14) : 0) * 2.6, pitch: drive.rubbing === "rail" ? 2300 : 640, sharp: drive.rubbing === "rail" ? 4 : 1, pan: Math.sign(drive.across) * 0.5 * Math.cos(drive.facing) },
+    rain: { level: Math.min(1.9, rain) * (inside ? 0.12 : 0.33) * (1 - place.leaves * 0.25), pitch: inside ? 1300 : 2800 },
+    roof: { level: Math.min(2, rain) * (inside ? 0.34 : 0.06), pitch: inside ? 900 : 2100, rate: 0.8 + Math.min(2.3, rain) * 0.2 },
+    sea: { level: place.sea * (inside ? 0.3 : 0.62) * (1 - speed * 0.35), pitch: inside ? 700 : 2600, pan: place.side * 0.75 },
+    leaves: { level: place.leaves * (inside ? 0.08 : 0.2) * (1 + clamp(rain) * 0.4) * (1 - speed * 0.4), pitch: inside ? 900 : 2600 },
+    passing: near
+      ? { level: (inside ? 0.55 : 1) / (1 + (near.far / 7) ** 2), pitch: inside ? 700 : 2200, rate: 1 / (1 - near.comes / 343), pan: clamp(near.side * 0.9, -0.9, 0.9) }
+      : { level: 0 },
   };
 }
 
@@ -69,20 +82,23 @@ export function knockOf(hit, hard) {
   return { dull: { pitch: dull, level: 0.07 + share * 0.45, length: 0.08 + share * 0.22 }, thud: { pitch: thud, level: 0.03 + share * 0.15, length: 0.12 + share * 0.2 }, rings: rings.map((pitch, i) => ({ pitch, level: (0.006 + share * 0.02) / (i + 1), length: long * (0.5 + share) })) };
 }
 
-const noise = (audio) => made(audio, "drive-air", 3, (data) => {
-  for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1;
-});
-/** So many small knocks a second, no two alike, each dying away in `long` seconds. `even` is how regular they are. */
-const knocks = (audio, name, { each, long, even }) => made(audio, name, 3, (data, rate) => {
-  const count = Math.round(each * 3);
-  for (let n = 0; n < count; n += 1) {
-    const at = Math.floor((((n + (Math.random() - 0.5) * (1 - even) * 6) / count + 1) % 1) * data.length);
-    const loud = 0.35 + Math.random() * 0.65;
-    const length = Math.round(long * rate);
-    // Round the end and back to the start, so there's no join to hear.
-    for (let i = 0; i < length; i += 1) data[(at + i) % data.length] += (Math.random() * 2 - 1) * loud * (1 - i / length) ** 3;
+const LOOP_RATE = 32_000; // as fine as any of it needs
+const SLOW = Object.freeze({ sea: 16_000, leaves: 16_000 }); // long, and with nothing high in them
+const loops = new WeakMap();
+/** A loop, worked out once for each audio context and kept. */
+function kept(audio, name, make, rate = LOOP_RATE) {
+  if (!loops.has(audio)) loops.set(audio, new Map());
+  const all = loops.get(audio);
+  if (!all.has(name)) {
+    const data = make(rate);
+    const buffer = audio.createBuffer(1, data.length, rate);
+    buffer.getChannelData(0).set(data);
+    all.set(name, buffer);
   }
-});
+  return all.get(name);
+}
+const ground = (audio, name) => kept(audio, name, (rate) => groundLoop(name, rate), SLOW[name]);
+const engineBuffer = (audio, id, band, pulling) => kept(audio, `${id} ${band} ${pulling}`, (rate) => engineLoop(id, turnsAt(id, BANDS[band]), pulling, rate));
 
 /** One thing that goes on sounding. Asked sixty times a second, it passes on only what's changed enough to hear. */
 function layer(audio, out, sources, { type = "bandpass", pitch = 800, sharp = 0.7 } = {}) {
@@ -91,8 +107,11 @@ function layer(audio, out, sources, { type = "bandpass", pitch = 800, sharp = 0.
   filter.frequency.value = pitch;
   filter.Q.value = sharp;
   volume.gain.value = 0;
-  for (const source of sources) source.connect(filter);
-  filter.connect(volume).connect(out);
+  const join = (source) => source.connect(filter);
+  sources.forEach(join);
+  const aside = audio.createStereoPanner?.(); // which side it's on, where the browser can
+  if (aside) filter.connect(volume).connect(aside).connect(out);
+  else filter.connect(volume).connect(out);
   const now = new Map();
   const move = (param, to, smooth) => {
     const was = now.get(param) ?? param.value;
@@ -100,26 +119,34 @@ function layer(audio, out, sources, { type = "bandpass", pitch = 800, sharp = 0.
     now.set(param, to);
     param.setTargetAtTime(to, audio.currentTime, smooth);
   };
-  return { filter, volume, move, set: ({ level, pitch: high, sharp: tight, smooth = 0.09 }) => {
+  return { filter, volume, move, join: (source) => { sources.push(source); join(source); }, set: ({ level, pitch: high, sharp: tight, rate, pan, smooth = 0.09 }) => {
     move(volume.gain, level, smooth);
     move(filter.frequency, high, smooth);
     move(filter.Q, tight, smooth);
+    if (rate !== undefined) for (const source of sources) move(source.playbackRate, rate, 0.05);
+    if (aside) move(aside.pan, pan, 0.12);
   } };
 }
 
-const SILENT = Object.freeze({ set() {}, start() {}, knock() {}, glass() {}, thunder() {}, handbrake() {}, stop() {} });
+const SILENT = Object.freeze({ set() {}, start() {}, knock() {}, glass() {}, thunder() {}, handbrake() {}, over() {}, pops() {}, gear() {}, stop() {} });
 
 /** Everything to be heard on one drive, going out to `out`. `stop` ends all of it, whatever was still to come. */
-export function makeDriveSound(audio, out) {
+export function makeDriveSound(audio, out, car) {
   const gate = audio.createGain();
   gate.gain.value = 1;
-  gate.connect(out);
+  // Everything at once can be a lot. This only ever holds down the loudest moments.
+  const holds = audio.createDynamicsCompressor();
+  Object.entries({ threshold: -5, knee: 6, ratio: 7, attack: 0.004, release: 0.16 }).forEach(([name, value]) => { holds[name].value = value; });
+  const whole = audio.createGain();
+  whole.gain.value = 0.6;
+  gate.connect(holds).connect(whole).connect(out);
+  let over = false;
   const running = [];
-  const loop = (buffer) => {
+  const loop = (buffer, from = Math.random() * buffer.duration) => {
     const source = audio.createBufferSource();
     source.buffer = buffer;
     source.loop = true;
-    source.start(audio.currentTime, Math.random() * buffer.duration);
+    source.start(audio.currentTime, from);
     running.push(source);
     return source;
   };
@@ -131,37 +158,63 @@ export function makeDriveSound(audio, out) {
     running.push(source);
     return source;
   };
-  const through = (source, level) => {
-    const part = audio.createGain();
-    part.gain.value = level;
-    source.connect(part);
-    return part;
-  };
-  const air = () => loop(noise(audio));
 
-  // Two rough tones and a round one under them. The lower ones beat against it, which is what makes it an engine and not a note.
-  const firing = [[tone("sawtooth", 50), 0.62, 1], [tone("sawtooth", 25), 0.34, 0.5], [tone("triangle", 25), 0.6, 0.5], [tone("sawtooth", 75), 0.16, 1.503], [tone("sawtooth", 200), 0.2, 4.01]];
-  const engine = layer(audio, gate, firing.map(([source, level]) => through(source, level)), { type: "lowpass", pitch: 260, sharp: 0.9 });
-  const [grit, thump, drops] = [
-    loop(knocks(audio, "drive-grit", { each: 90, long: 0.012, even: 0.1 })), loop(knocks(audio, "drive-stones", { each: 13, long: 0.05, even: 0.7 })), loop(knocks(audio, "drive-drops", { each: 46, long: 0.02, even: 0 })),
-  ];
+  // The engine: every loop runs in step with the others, and what you hear goes from one to the next.
+  const id = engineOf(car);
+  const engine = layer(audio, gate, [], { type: "lowpass", pitch: 900, sharp: 0.5 });
+  const echo = audio.createConvolver();
+  const back = layer(audio, gate, [echo], { type: "lowpass", pitch: 2600, sharp: 0.5 });
+  const walls = audio.createBuffer(1, Math.round(audio.sampleRate * 0.42), audio.sampleRate);
+  walls.getChannelData(0).set(streetEcho(audio.sampleRate).subarray(0, walls.length));
+  echo.buffer = walls;
+  engine.volume.connect(echo);
   const singing = [tone("sine", 1500), tone("sine", 1530)];
   const layers = {
-    breath: layer(audio, gate, [air()], { sharp: 1.4 }), hiss: layer(audio, gate, [air()], { sharp: 0.5 }), grit: layer(audio, gate, [grit], { pitch: 1500, sharp: 0.6 }),
-    thump: layer(audio, gate, [thump], { type: "lowpass", pitch: 760, sharp: 0.8 }), water: layer(audio, gate, [air()], { pitch: 3600, sharp: 0.4 }), wind: layer(audio, gate, [air()], { pitch: 300, sharp: 0.6 }),
-    brakes: layer(audio, gate, [air()], { sharp: 2.4 }), squeal: layer(audio, gate, singing, { type: "lowpass", pitch: 5000 }), slide: layer(audio, gate, [air()], { sharp: 5 }), scrape: layer(audio, gate, [air()], { sharp: 3 }),
-    rain: layer(audio, gate, [air()], { pitch: 2600, sharp: 0.4 }), roof: layer(audio, gate, [drops], { sharp: 0.9 }),
+    echo: back,
+    ...Object.fromEntries(GROUND.map((name) => [name, layer(audio, gate, [], { type: "lowpass", pitch: 1200, sharp: 0.4 })])),
+    water: layer(audio, gate, [], { pitch: 3000, sharp: 0.4 }), wind: layer(audio, gate, [], { pitch: 300, sharp: 0.6 }),
+    brakes: layer(audio, gate, [], { sharp: 2.4 }), squeal: layer(audio, gate, singing, { type: "lowpass", pitch: 5000 }),
+    slide: layer(audio, gate, [], { type: "lowpass", pitch: 3800, sharp: 0.4 }), scrabble: layer(audio, gate, [], { sharp: 0.5 }), scrape: layer(audio, gate, [], { sharp: 3 }),
+    rain: layer(audio, gate, [], { pitch: 2600, sharp: 0.4 }), roof: layer(audio, gate, [], { sharp: 0.9 }),
+    sea: layer(audio, gate, [], { type: "lowpass", pitch: 2600, sharp: 0.3 }), leaves: layer(audio, gate, [], { type: "lowpass", pitch: 2600, sharp: 0.3 }),
+    passing: layer(audio, gate, [], { type: "lowpass", pitch: 2200, sharp: 0.4 }),
   };
+  let firing = null;
+  const wanted = BANDS.flatMap((_, band) => [true, false].map((pulling) => [band, pulling]));
+  // Made a piece at a time, so the picture never waits: the engine first, while the key's still turning, and all of it in step.
+  const toMake = [
+    ...wanted.map(([band, pulling]) => () => engineBuffer(audio, id, band, pulling)),
+    () => {
+      firing = wanted.map(([band, pulling]) => {
+        const volume = audio.createGain();
+        volume.gain.value = 0;
+        const source = loop(engineBuffer(audio, id, band, pulling), 0);
+        source.connect(volume).connect(engine.filter);
+        return { source, volume, band, pulling };
+      });
+    },
+    ...[
+      ...GROUND.map((name) => [name, name]), ...["water", "wind", "brakes", "scrape", "rain"].map((name) => [name, "air"]),
+      ["slide", "squeal"], ["scrabble", "gravel"], ["roof", "drops"], ["passing", "tar"], ["leaves", "leaves"], ["sea", "sea"],
+    ].map(([name, sound]) => () => layers[name].join(loop(ground(audio, sound)))),
+    () => layers.passing.join(loop(engineBuffer(audio, "middling", 3, true))),
+  ];
+  const make = () => {
+    const until = performance.now() + 4;
+    while (!over && toMake.length && performance.now() < until) toMake.shift()();
+    if (!over && toMake.length) setTimeout(make, 4);
+  };
+  make();
 
   /** A short rush of noise, and a note that dies away: what everything that happens once is made of. */
   const rush = ({ after = 0, length, pitch, sharp = 0.8, level }) => {
     const [source, filter, volume, from] = [audio.createBufferSource(), audio.createBiquadFilter(), audio.createGain(), audio.currentTime + after];
-    source.buffer = noise(audio);
+    source.buffer = ground(audio, "air");
     filter.type = "bandpass";
     filter.frequency.value = pitch;
     filter.Q.value = sharp;
     volume.gain.setValueAtTime(0, from);
-    volume.gain.linearRampToValueAtTime(level, from + 0.004);
+    volume.gain.linearRampToValueAtTime(level * 4, from + 0.004); // the air it's made of is quiet
     volume.gain.exponentialRampToValueAtTime(0.0001, from + length);
     source.connect(filter).connect(volume).connect(gate);
     source.start(from, Math.random() * 2);
@@ -180,12 +233,20 @@ export function makeDriveSound(audio, out) {
   };
 
   return {
-    set({ engine: { level, pitch, open }, ...rest }) {
+    set({ engine: { level, load, revs, open }, ...rest }) {
       engine.set({ level, pitch: open });
-      for (const [source, , times] of firing) engine.move(source.frequency, pitch * times, 0.045);
-      for (const [name, each] of Object.entries(rest)) layers[name].set(each);
-      for (const [source, name] of [[grit, "grit"], [thump, "thump"], [drops, "roof"]]) layers[name].move(source.playbackRate, rest[name].rate, 0.1);
-      singing.forEach((source, i) => layers.squeal.move(source.frequency, rest.squeal.pitch * (1 + i * 0.02), 0.05));
+      if (firing) {
+        const turns = turnsAt(id, revs);
+        const shares = bandsAt(revs);
+        for (const { source, volume, band, pulling } of firing) {
+          engine.move(source.playbackRate, turns / turnsAt(id, BANDS[band]), 0.03);
+          engine.move(volume.gain, shares[band] * (pulling ? load : 1 - load), 0.03);
+        }
+      }
+      for (const [name, { pitch, ...each }] of Object.entries(rest)) {
+        layers[name].set(name === "squeal" ? each : { ...each, pitch });
+        if (name === "squeal") singing.forEach((source, i) => layers.squeal.move(source.frequency, pitch * (1 + i * 0.02), 0.05));
+      }
     },
     /** The key: it turns over three times, and catches. */
     start() {
@@ -201,6 +262,26 @@ export function makeDriveSound(audio, out) {
     glass() {
       [0.04, 0.09, 0.17].forEach((after, i) => rush({ after, length: 0.06, pitch: 4200 + i * 900, sharp: 6, level: 0.11 - i * 0.025 }));
     },
+    /** What the wheels have just gone over, from passedOver. */
+    over({ what, hard }) {
+      if (what === "splash") rush({ length: 0.34, pitch: 1500, sharp: 0.5, level: hard * 0.26 });
+      else {
+        rush({ length: 0.06, pitch: what === "kerb" ? 300 : 420, sharp: 0.9, level: hard * (what === "kerb" ? 0.25 : 0.2) });
+        ring({ length: 0.13, pitch: 78, to: 52, level: hard * 0.14 });
+      }
+    },
+    /** Let go of it high up, and what's left in the exhaust goes off. */
+    pops() {
+      if (!popsWhenLetGo(id)) return;
+      const count = 2 + Math.floor(Math.random() * 3);
+      for (let i = 0, after = 0.07; i < count; i += 1, after += 0.05 + Math.random() * 0.13) {
+        rush({ after, length: 0.05, pitch: 420 + Math.random() * 260, sharp: 0.7, level: 0.13 * (1 - i * 0.16) });
+        ring({ after, length: 0.07, pitch: 120, to: 70, level: 0.07 });
+      }
+    },
+    gear() {
+      if (!isElectric(id)) rush({ length: 0.045, pitch: 240, sharp: 1.2, level: 0.07 });
+    },
     /** `away` is from 0, overhead, to 1. */
     thunder(away) {
       rush({ after: 0.5 + away * 1.6, length: 1.6, pitch: 110, sharp: 0.6, level: 0.34 - away * 0.16 });
@@ -210,6 +291,7 @@ export function makeDriveSound(audio, out) {
       [0, 0.035, 0.07].forEach((after) => rush({ after, length: 0.022, pitch: 1900, sharp: 3, level: 0.07 }));
     },
     stop() {
+      over = true;
       const now = audio.currentTime;
       gate.gain.setTargetAtTime(0, now, 0.03);
       for (const source of running) source.stop(now + 0.25);
@@ -219,7 +301,7 @@ export function makeDriveSound(audio, out) {
 }
 
 /** The sound of a drive, or silence when games are turned off in Settings. */
-export function driveSound() {
+export function driveSound(car) {
   const audio = wakeSound("games");
-  return audio ? makeDriveSound(audio, outFor(audio, "games")) : SILENT;
+  return audio ? makeDriveSound(audio, outFor(audio, "games"), car) : SILENT;
 }
