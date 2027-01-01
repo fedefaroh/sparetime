@@ -1,7 +1,7 @@
 // Everything Blackout writes over the picture, read off the night as it goes. No React.
 import { HOURS, close, leftOf } from "./blackout-dead.js";
 import { countOf, othersLeft } from "./blackout-everybody.js";
-import { TO } from "./blackout-teams.js";
+import { BACK } from "./blackout-teams.js";
 import { DARK, GUNS, MAPS, fitted, gunOf, held, hourOf } from "./blackout-rules.js";
 
 /** What time it is, to the nearest five minutes gone. */
@@ -17,12 +17,11 @@ export function taskOf(w) {
   if (w.back) return "";
   if (w.yard) return "Nobody here shoots back. Try whatever you like.";
   if (w.sides) {
-    const last = w.news.at(-1); if (last) return last.text;
-    return w.state === "down" ? "You’ll be back in a moment." : `Stay with the others. First side to ${TO} wins.`;
+    if (w.state === "down") return `You’re down. Back in ${Math.max(1, Math.ceil(BACK - w.downFor))}.`;
+    return bigOf(w)?.text ?? `First side to ${w.firstTo} wins.${w.crew.some((e) => e.ours) ? " Stay with the others." : ""}`;
   }
   if (w.all) {
-    const left = othersLeft(w), last = w.news.at(-1);
-    if (last && left) return last.text; // who got whom, in the same place
+    const left = othersLeft(w);
     return left === 1 ? shownOne(w) ? "One left. The strip shows where." : "Just you and one other. Find them first." : left ? `${countOf(left)} others. Be the last one up.` : "That’s everybody.";
   }
   if (w.hours) {
@@ -79,8 +78,29 @@ export function taskOf(w) {
 /** The rooms in the book that you haven't looked in. Once you've found it, only that one. */
 const roomsLeft = ({ search: { maybe, seen, room } }) => (seen.includes(room) ? [room] : maybe.filter((n) => !seen.includes(n)));
 
-/** What brings that line back in Last One Up: somebody going down, or there being only one of them left. */
-export const freshOf = (w) => `${w.tells}${w.all && shownOne(w) && !w.news.length ? " one" : ""}`;
+/** What should be stopped for, if there's been anything. Everything else that happens goes on the list. */
+const bigOf = (w) => w.news.findLast((n) => n.big);
+/** What brings that line back in a match: one side nearly having it, or there being only one of them left. */
+export const freshOf = (w) => `${bigOf(w)?.text ?? ""}${w.all && shownOne(w) ? " one" : ""}`;
+/** The same line as a few big words and the rest of it. */
+export function headOf(task) { const [, head, rest] = /^(.+?[.!?…])(?: (.+))?$/.exec(task) ?? [null, task]; return [head.replace(/\.$/, ""), rest ?? ""]; }
+const LISTED = 4, SHOUTED = 3.5;
+/** The last few things to happen, oldest first: who got whom as { by, gun, of, mine }, and anything else, or anything shouted, as { who, text }. */
+export function listOf(w) {
+  const shouts = w.says.filter((one) => w.time - one.at < SHOUTED).map(({ at, who, text }) => ({ at, who: w.sides ? who.name : "", text: `“${text}”` }));
+  return [...(w.news ?? []).filter((n) => !n.big).map(({ at, text, by, of, gun, mine }) => (by ? { at, by, of, gun, mine } : { at, text })), ...shouts].sort((a, b) => a.at - b.at).slice(-LISTED);
+}
+/** Where whatever you could use is, so that what to press is written on it. Nothing if it's a zombie, who won't hold still, or it hasn't a place. */
+export function spotOf(w) {
+  const { SWITCH } = w.place;
+  if (w.back || w.state !== "play" || (w.hours && close(w).length)) return null;
+  if (w.box) return { x: w.box.x, y: w.box.y + 0.3, z: w.box.z };
+  if (w.hours && w.atSwitch && !w.power) return { x: SWITCH.x, y: SWITCH.y, z: SWITCH.z };
+  if (w.behind) return { x: w.behind.x, y: (w.behind.y ?? 0) + 1.2, z: w.behind.z };
+  if (w.time - (w.stuck ?? -9) < 1.6 && w.stuckOn !== undefined) { const d = w.place.doors[w.stuckOn]; return { x: d.x, y: w.eye - 0.5, z: d.z }; }
+  if (w.atSwitch && !w.power) return { x: SWITCH.x, y: SWITCH.y, z: SWITCH.z };
+  return w.near ? { x: w.near.x, y: w.near.y, z: w.near.z } : null;
+}
 /** Whether the strip gives the last of them away. If it was only ever the two of you, you have to look first. */
 const shownOne = (w) => othersLeft(w) === 1 && (w.all > 1 || w.time > 45);
 
@@ -189,8 +209,6 @@ export function goalsOf(w) {
   if (w.fuse.got) return [SWITCH];
   return w.job.fuses.filter((at) => at.z === w.fuse.z || !w.looked?.includes(at.z)); // a shop you've been in and found nothing in isn't one of them
 }
-/** The last thing anybody shouted, for as long as it takes to read. */
-export const saidOf = (w) => { const one = w.says.at(-1); return one && w.time - one.at < 2.4 ? `${w.sides ? `${one.who.name}: ` : ""}“${one.text}”` : ""; };
 
 /** The gun in your hands and the one you aren't holding. */
 export function gunsOf(w) {

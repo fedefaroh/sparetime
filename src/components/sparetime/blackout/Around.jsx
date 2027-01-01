@@ -1,15 +1,35 @@
 import GunMark from "@/components/sparetime/blackout/GunMark";
-import { LIGHT, actionOf } from "@/lib/blackout-words";
+import { useMemo } from "react";
+import { LIGHT, actionOf, headOf } from "@/lib/blackout-words";
 
 /** A key, or a button on a phone, as it looks under your finger. */
 const Cap = ({ children, on }) => <kbd className="st-cap" data-on={on ? "true" : undefined}>{children}</kbd>;
 
-/** The one thing you can do right here, or while you're new to it, the next thing to learn. It's always in the same place, low down in the middle. */
-export function Here({ line, lesson, hint, fillRef }) {
+/** Top left: what there is to do, for as long as it takes to read, or what can't wait. */
+export function Job({ line, urgent }) {
+  const [head, rest] = headOf(line);
+  return <p className="st-blackout-task" data-urgent={urgent ? "true" : undefined}><b>{head}</b>{rest ? <span>{rest}</span> : null}</p>;
+}
+/** Over your own things, low on the left: what's just happened, the newest at the bottom, so nothing ever moves but to make room. */
+function List({ text }) {
+  const list = useMemo(() => JSON.parse(text), [text]);
+  return (
+    <ul className="st-blackout-list">
+      {list.map(({ at, by, of, gun, mine, who, text: said }) => (
+        <li key={`${at} ${by ?? who ?? ""} ${of ?? said}`} data-mine={mine ? "true" : undefined}>
+          {by ? <><b>{by}</b>{gun ? <GunMark kind={gun} /> : <span>quietly got</span>}<b>{of === "you" ? "You" : of}</b></> : <>{who ? <b>{who}</b> : null}<span>{said}</span></>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The one thing you can do right here, written on whatever you'd do it to: `hereRef` is what gets put there. While you're new to it, it's the next thing to learn, low down in the middle. */
+export function Here({ line, lesson, hint, hereRef, fillRef }) {
   const { hold, keys, words } = actionOf(line);
   const learning = !line && lesson;
   return (
-    <div className="st-blackout-here">
+    <div ref={hereRef} className="st-blackout-here">
       {line ? (
         <p className="st-blackout-act" data-key={keys ? "true" : undefined}>
           {hold ? <span>Hold</span> : null}
@@ -27,9 +47,10 @@ export function Here({ line, lesson, hint, fillRef }) {
 }
 
 /** Low on the left: you. How easily they can see you, and your torch. */
-export function You({ light, torch, wanted, about, ours = null, theirs, touching, plain }) {
+export function You({ list, light, torch, wanted, about, ours = null, theirs, touching, plain }) {
   return (
     <div className="st-blackout-you">
+      <List text={list} />
       {ours === null ? null : [[ours, "You"], [theirs, "Them"]].map(([n, who], k) => <p key={who} className="st-blackout-side"><i data-band={k ? undefined : "true"} /><b>{n}</b><span>{who}</span></p>)}
       {about ? <p className="st-blackout-about">{about.split(", ").map((part) => <b key={part}>{part}</b>)}</p> : null}
       {plain ? null : <p className="st-blackout-light" data-light={light}><span className="st-blackout-bars"><i /><i /><i /></span><span>{LIGHT[light]}</span></p>}

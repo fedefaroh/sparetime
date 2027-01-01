@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { OTHERS, countOf, createEverybody, othersLeft } from "../src/lib/blackout-everybody.js";
 import { clear, step } from "../src/lib/blackout-rules.js";
-import { ALL_WORTH, aboutOf, freshOf, stoppedWords, taskOf } from "../src/lib/blackout-words.js";
+import { ALL_WORTH, aboutOf, freshOf, listOf, stoppedWords, taskOf } from "../src/lib/blackout-words.js";
 import { parseBlackout, blackoutText, withLast } from "../src/lib/blackout-saved.js";
 
 const seeded = (n) => () => { n = (n + 0x6d2b79f5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -46,12 +46,13 @@ test("how often you've been last is kept, and older saves still open", () => {
   assert.equal(parseBlackout(blackoutText(all)).last, 1);
   assert.equal(parseBlackout('{"version":1,"mornings":2}').last, 0); assert.ok(clear(0, 1, -30, 0, 1, -30.5));
 });
-test("what there is to do can always be asked for, and somebody going down brings the line back", () => {
+test("what there is to do can always be asked for, and somebody going down only goes on the list", () => {
   const w = round(5); w.time = 60;
   assert.equal(taskOf(w), "Seven others. Be the last one up.");
   const before = freshOf(w);
-  for (let k = 0; k < 60 * 120 && !w.tells; k++) { w.x = 400; w.z = 400; step(w, still, 1 / 60); w.events.length = 0; }
-  assert.notEqual(freshOf(w), before); assert.match(taskOf(w), / got .+ left\.$/);
+  for (let k = 0; k < 60 * 120 && !w.news.length; k++) { w.x = 400; w.z = 400; step(w, still, 1 / 60); w.events.length = 0; }
+  assert.equal(freshOf(w), before); assert.match(taskOf(w), /Be the last one up/); // the job stays put
+  const [got] = listOf(w); assert.ok(got.by && got.of && got.gun && !got.mine);
   w.news = []; w.crew.slice(1).forEach((e) => { e.dead = 1; e.fall = [0, -1]; }); w.crew[0].dead = 0;
   assert.match(taskOf(w), /^One left/); assert.match(freshOf(w), /one$/);
   assert.ok(ALL_WORTH.length <= 6);

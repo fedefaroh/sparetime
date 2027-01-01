@@ -1,6 +1,6 @@
 // Teams. You and four others against five, and whoever goes down is back in a moment. They think as they do in Last One Up (blackout-everybody.js), and this is
 // what being on a side adds: staying with you, covering you, calling out, and somewhere safe to start again from. No drawing in here.
-import { OTHERS, every, everyone, forget, loose, me, middle, news, somebody, turnOn, up as up0 } from "./blackout-everybody.js";
+import { LONG_ON, OTHERS, countOf, every, everyone, forget, gotBy, loose, me, middle, news, somebody, turnOn, up as up0 } from "./blackout-everybody.js";
 import { BOTTLES, beside, clear, covers, createNight, fitted, path, stand, visit } from "./blackout-rules.js";
 import { CALLED, roomAt } from "./blackout-squad.js";
 
@@ -11,9 +11,15 @@ export const SIDES = [[0, 3, 4, 9], [1, 5, 7, 2, 8]];
 const BESIDE = [0, 9];
 /** How well each side shoots at the other, yours first, so that it's close if you don't do your part. How hard they are on you is as it is anywhere. */
 const EDGE = { easy: [0.92, 1], fair: [0.8, 1.15], hard: [0.72, 1.3] };
-/** How many it takes. */
+/** How many it takes, until you say otherwise. */
 export const TO = 25;
-const BACK = 4, LIES = 14; // seconds until you're up again, and how long anybody stays lying there
+/** Who's first to be out there on each side as it gets bigger. Yours is one shorter, because you're the other. */
+const JOIN = [[0, 9, 3, 4], [8, 1, 5, 7, 2]];
+export const sidesOf = (each = 5) => SIDES.map((all, side) => all.filter((n) => JOIN[side].slice(0, side ? each : each - 1).includes(n)));
+/** How it's played, in a line. */
+export const teamsLine = (each, to) => `${each === 1 ? "You against one of them" : `You and ${countOf(each - 1).toLowerCase()} ${each === 2 ? "other" : "others"}, in white armbands, against ${countOf(each).toLowerCase()}`}. First side to ${to} wins.`;
+export const BACK = 4;
+const LIES = 14; // seconds until you're up again, and how long anybody stays lying there
 const far = (a, b) => hypot(a.x - b.x, a.z - b.z);
 
 /** Somewhere at that side's end (each place says where its `ends` are) to start from, where nobody on the other side can see them. If that end's been overrun, it's wherever's safest. */
@@ -28,15 +34,14 @@ export function freshSpot(w, side) {
 }
 const join = (w, n, side, at) => Object.assign(somebody(w, OTHERS[n], at), { n, side, ours: side === 0, by: BESIDE.includes(n) });
 
-/** One down, and one more to the other side. Only what's to do with you is written up; the rest is in the count. */
+/** One down, and one more to the other side. It all goes on the list, and what's to do with you stands out on it. */
 function count(w, e, by) {
   if (w.ended) return;
   const { sides } = w, won = ++sides[by.side];
   if (!e.you) Object.assign(e, { upAt: w.time + BACK + w.random() * 1.5, gone: w.time + LIES });
-  if (by.you) news(w, `You got ${e.name}.`);
-  else if (e.you) news(w, `${by.name} got you. You’ll be back in a moment.`);
-  else if (won === TO - 5) news(w, by.side ? "They only need five more." : "Five more, and it’s yours.");
-  if (won >= TO) { w.ended = w.time; w.won = by.side === 0; }
+  news(w, `${by.you ? "You" : by.name} got ${e.you ? "you" : e.name}.`, gotBy(w, e, by));
+  if (won === w.firstTo - 5) news(w, by.side ? "They only need five more." : "Five more, and it’s yours.", { big: true });
+  if (won >= w.firstTo) { w.ended = w.time; w.won = by.side === 0; }
 }
 const say = (w, e, every, text) => {
   if (w.time - (w.saidAt ?? -9) < every || w.state !== "play" || far(e, w) > 45) return false;
@@ -123,11 +128,12 @@ function step(w, i, dt) {
   if (w.ended && w.time - w.ended > 1.4) { if (w.won) { w.back = w.time; w.state = "done"; if (!w.power) w.events.push({ type: "power" }); } else w.state = "lost"; }
 }
 
-export function createTeams({ random = Math.random, hard = "fair", kit, place = "street" } = {}) {
+export function createTeams({ random = Math.random, hard = "fair", kit, place = "street", each = 5, to = TO, lights = false } = {}) {
   const w = loose(createNight({ random, hard, kit, place }), hard, { step, roam, count, going, down: (one, dt) => step(one, STILL, dt) });
-  visit(w.place); w.sides = [0, 0]; w.edge = EDGE[hard]; w.me.side = 0;
+  visit(w.place); w.sides = [0, 0]; w.firstTo = to; if (lights) w.power = LONG_ON; w.edge = EDGE[hard]; w.me.side = 0;
   stand(w, { ...w.place.START });
-  w.crew = SIDES.flatMap((all, side) => all.map((n, k) => join(w, n, side, beside(...w.place.match.rows[side][k]))));
+  const out = sidesOf(each);
+  w.crew = SIDES.flatMap((all, side) => all.map((n, k) => out[side].includes(n) && join(w, n, side, beside(...w.place.match.rows[side][k]))).filter(Boolean));
   me(w);
   return w;
 }

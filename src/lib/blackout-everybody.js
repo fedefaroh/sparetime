@@ -1,6 +1,6 @@
 // Last One Up. You and some others, loose in the same place, and nobody's with anybody. They see, hear and shoot at each
 // other just as they do at you. No drawing in here.
-import { BOTTLES, HARD, beside, boards, clear, covers, createNight, fitted, hide, hurt, hush, lightAt, look, open, path, person, pierce, reach, settle, stand, tallOf, toss, visit, walk } from "./blackout-rules.js";
+import { BOTTLES, HARD, beside, boards, clear, covers, createNight, fitted, held, hide, hurt, hush, lightAt, look, open, path, person, pierce, reach, settle, stand, tallOf, toss, visit, walk } from "./blackout-rules.js";
 
 import { beam, lit, waits } from "./blackout-beam.js";
 import { landed } from "./blackout-hits.js";
@@ -30,6 +30,8 @@ export const OTHERS = [
   { name: "Bowler Hat", kind: "steady", hat: "bowler", gun: "smg", way: "bold", pace: 4.2, ears: 1, does: "A quick gun, and plenty of nerve." },
   { name: "Rain Hat", kind: "steady", hat: "rain", gun: "rifle", way: "doors", pace: 3.5, ears: 1.1, does: "A rifle, and watches the doors." },
 ];
+/** When the switch was thrown, if they chose to start with the lights on: long enough ago that they've settled. */
+export const LONG_ON = -20;
 const USUAL = [0, 1, 2, 3, 4, 5, 6];
 export const othersLeft = (w) => w.crew.filter((e) => !e.dead).length;
 /** Whether they've got the better of you, so they should be somewhere else. Not once it's gone on long enough. */
@@ -45,12 +47,15 @@ export const together = (w, a, b) => Boolean(w.sides) && a.side === b.side;
 /** Everybody somebody would shoot at. */
 export const everyone = (w, e) => [w.me, ...w.crew].filter((o) => o !== e && !o.dead && !together(w, e, o));
 const topOf = (o) => (o.you ? o.top : tallOf(o) - 0.15);
-export const news = (w, text) => { w.tells += 1; w.news.push({ at: w.time, text }); };
+/** Something that's happened. `by`, `of` and `gun` are for when it's somebody getting somebody, and `big` is for what you should stop and read. */
+export const news = (w, text, more) => { w.news.push({ at: w.time, text, ...more }); };
+/** Who got whom, and with what: nothing, if it was quietly. */
+export const gotBy = (w, e, by) => ({ by: by.you ? "You" : by.name, of: e.you ? "you" : e.name, gun: by.you ? (w.hush > 0.9 ? null : held(w).kind) : by.gun, mine: Boolean(by.you || e.you) });
 const COUNT = ["Nobody", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 /** Somebody's down. `by` is whoever did it. */
 function fell(w, e, by) {
   const left = othersLeft(w); if (e.told) return; e.told = true;
-  if (w.sides) w.game.count(w, e, by); else news(w, `${by.you ? "You" : by.name} got ${e.name}. ${left ? `${COUNT[left]} left.` : ""}`.trim());
+  if (w.sides) w.game.count(w, e, by); else news(w, `${by.you ? "You" : by.name} got ${e.name}. ${left ? `${COUNT[left]} left.` : ""}`.trim(), gotBy(w, e, by));
   forget(w, e);
 }
 /** Nobody's after them any more. */
@@ -289,7 +294,7 @@ export function every(w, i, dt) {
   if (i.take && w.behind) { hush(w, w.behind); w.behind = null; i.take = false; }
   me(w);
   throwing(w, i, dt);
-  if (w.sweep) beam(w, dt, { tell: (x, z, far, who) => heard(w, x, z, far, true, who), news: (text) => news(w, text) });
+  if (w.sweep) beam(w, dt, { tell: (x, z, far, who) => heard(w, x, z, far, true, who), news: (text) => news(w, text, { big: true }) });
   if (!w.sides) w.late ||= w.time > 100 || othersLeft(w) <= 2; // it's gone on long enough: they all start looking
   if ((w.late || (w.sides && w.time > 9)) && w.time > (w.nudge ?? 0)) { // whoever's got nothing to go on gets a rough idea of where somebody is
     w.nudge = w.time + 9; for (const e of w.crew) { if (e.dead || e.foe || e.noise?.new || e.by) continue; const o = everyone(w, e).sort((a, b) => hypot(a.x - e.x, a.z - e.z) - hypot(b.x - e.x, b.z - e.z))[0]; if (o) { e.noise = { y: up(w, o), x: o.x + about(w, 5), z: o.z + about(w, 5), at: w.time, sure: true, new: true }; e.wait = w.random() * 1.2; e.until = 0; } }
@@ -309,11 +314,11 @@ export const middle = (w, [x, z]) => atan2(x, z - w.place.match.mid);
 /** One of OTHERS, standing somewhere and not after anybody yet. */
 export const somebody = (w, o, [x, z]) => ({ ...person({ kind: o.kind, x, z, part: 0 }), ...o, way0: o.way, way: [], k: USED[o.gun], mag: USED[o.gun].mag, yaw: middle(w, [x, z]), foe: null, sees: null, mind: null, clear: 0, noise: null, goal: null, hitAt: -9, loud: 0, lit: 0, shine: 0, at: w.random() * 0.14, until: 1.5 + w.random() * 3, mid: middle(w, [x, z]) });
 /** What's the same however they're playing it. */
-export const loose = (w, hard, game) => Object.assign(w, { job: null, wits: null, fuse: null, pump: null, search: null, sweep: lit(w.place), mend: null, raise: null, hard: HARD[hard], bottles: BOTTLES, news: [], tells: 0, shots: [], late: false, me: { you: true, name: "you" }, game: { step: every, hear, lure, struck, dark: (one) => news(one, "You shot the searchlight out."), behind: true, mend: 5, ...game } });
+export const loose = (w, hard, game) => Object.assign(w, { job: null, wits: null, fuse: null, pump: null, search: null, sweep: lit(w.place), mend: null, raise: null, hard: HARD[hard], bottles: BOTTLES, news: [], shots: [], late: false, me: { you: true, name: "you" }, game: { step: every, hear, lure, struck, dark: (one) => news(one, "You shot the searchlight out."), behind: true, mend: 5, ...game } });
 /** `who` is which of OTHERS are out there, and can be anything from one of them to all ten. */
-export function createEverybody({ random = Math.random, hard = "fair", kit, place = "street", who = USUAL } = {}) {
+export function createEverybody({ random = Math.random, hard = "fair", kit, place = "street", who = USUAL, lights = false } = {}) {
   const w = loose(createNight({ random, hard, kit, place }), hard), out = OTHERS.filter((_, n) => who.includes(n));
-  visit(w.place); w.all = out.length;
+  visit(w.place); w.all = out.length; if (lights) w.power = LONG_ON;
   const [mine, ...theirs] = spread(w, out.length + 1).sort(() => random() - 0.5);
   const { perch } = w.place.match, n = perch ? out.findIndex((o) => o.way === "far") : -1;
   if (n >= 0) { const by = ([x, z]) => hypot(x - perch[0][0], z - perch[0][1]), k = theirs.indexOf([...theirs].sort((a, b) => by(a) - by(b))[0]); [theirs[n], theirs[k]] = [theirs[k], theirs[n]]; } // whoever wants to be up high starts where they might get there

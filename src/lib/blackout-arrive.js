@@ -1,6 +1,7 @@
 // Getting to a map: where you stand, where everybody you'd be up against stands in front of you, and where each of them is in the picture. No drawing in here.
 import { OTHERS, somebody } from "./blackout-everybody.js";
 import { createNight, stand, visit } from "./blackout-rules.js";
+import { DEAD } from "./blackout-dead.js";
 import { SIDES } from "./blackout-teams.js";
 
 const { atan2, cos, max, PI, sin, tan } = Math;
@@ -15,25 +16,49 @@ const PLANS = {
 const TEAM = SIDES.flat();
 export const withYou = (n) => SIDES[0].includes(n);
 
-/** The place, with nobody in it yet. */
-export function createArrival(place) {
+/** Who's waiting in Dead Hours, as [which sort, how far to the right, how far ahead]: one of each to the front, where you can see what you're in for. */
+const WAITING = {
+  wide: [["runner", -3.1, 6.6], ["walker", -1.1, 6.4], ["crawler", 0.75, 5.6], ["big", 2.7, 7.4], ["walker", -4.9, 9.4], ["walker", -2.3, 10], ["walker", 0.4, 10.6], ["runner", 4.9, 10.2], ["walker", 1.9, 13.5], ["walker", -3.6, 14.5]],
+  tall: [["runner", -1.5, 6.9], ["walker", -0.3, 6.6], ["crawler", 0.55, 5.9], ["big", 1.75, 8.4], ["walker", -2.3, 10.4], ["walker", -0.5, 10.8], ["walker", 0.9, 12.6], ["walker", -1.6, 14.4], ["runner", 2.7, 12.2], ["walker", 1.9, 15.5]],
+};
+/** What each of them is, when you point at one. */
+export const SORTS = {
+  walker: ["Walker", "Slow until it’s heard you, and there are always more behind it."],
+  crawler: ["Crawler", "Low down, under where you’re looking."],
+  runner: ["Runner", "Not much to it, but it’ll be on you before you’ve finished loading."],
+  big: ["Big One", "Takes a whole magazine, and you can’t push it far."],
+};
+const standIn = (kind, n) => { const k = DEAD[kind]; return { kind, look: n % 3, part: 0, state: "up", hp: k.hp, tall: k.tall, wide: k.wide, stride: n * 0.37, moving: 0, dead: 0, hurt: 0, flash: 0, aim: 0, shots: 0, gap: 0, up: 1, roused: 0, grab: 0, rest: 0, vx: 0, vz: 0, blind: 0, cover: 0, sees: false, at: 0, way: n, slow: 1 }; };
+
+/** The place, with nobody in it yet. `dead` is for Dead Hours. */
+export function createArrival(place, dead = false) {
   const w = createNight({ place });
+  if (dead) w.hours = { n: 0, shown: 0, phase: "quiet", until: 0, due: [], all: 0, ready: false, ups: 0, boxes: [] };
   visit(w.place);
-  return Object.assign(w, { job: null, fuse: null, pump: null, search: null, sweep: null, mend: null, raise: null, loose: [], crew: [], people: new Map(), posed: { fov: 41, light: 0.5 } });
+  return Object.assign(w, { job: null, fuse: null, pump: null, search: null, sweep: null, mend: null, raise: null, game: {}, loose: [], crew: [], people: new Map(), posed: { fov: 41, light: 0.5 } });
 }
 /** Stands everybody where they go, for a picture `aspect` as wide as it's tall. `home` is who's been sent home, and `on` is who you're pointing at, who looks back at you. Gives back { n, spot } for all of them, gone or not. */
-export function gather(w, { teams, home, on, tall, aspect, dt }) {
+export function gather(w, { teams, home, on, tall, aspect, dt, out = TEAM }) {
   const plan = PLANS[tall ? "tall" : "wide"], from = FROM[w.place.id], eye = plan.eye[Number(teams)], key = `${teams} ${tall}`;
   if (w.gathered !== key) { w.gathered = key; w.people.clear(); }
   stand(w, { ...from, yaw: 0 }); Object.assign(w, { eye, pitch: plan.pitch, time: w.time + dt });
   w.posed.fov = aspect >= plan.across ? plan.fov : (atan2(tan((plan.fov * PI) / 360) * plan.across, max(0.2, aspect)) * 360) / PI;
+  if (w.hours) {
+    const all = WAITING[tall ? "tall" : "wide"];
+    if (!w.crew.length || w.waiting !== all) { w.waiting = all; w.crew = all.map(([kind], n) => standIn(kind, n)); }
+    return all.map(([kind, right, ahead], n) => {
+      const e = w.crew[n], sway = sin(w.time * 0.5 + n * 1.7);
+      Object.assign(e, { x: from.x + right, z: from.z - ahead, yaw: atan2(right, -ahead) + (((n * 7) % 5) - 2) * 0.12 + sway * 0.05 });
+      return { n, kind, spot: [right, ahead] };
+    });
+  }
   const spots = (teams ? TEAM : OTHERS.map((_, n) => n)).map((n, k) => {
     const spot = (teams ? plan.teams : plan.all)[k], [x, z] = [from.x + spot[0], from.z - spot[1]], facing = atan2(x - from.x, z - from.z) + (teams ? (withYou(n) ? -0.75 : 0.75) : (((n * 7) % 5) - 2) * 0.13);
     if (!w.people.has(n)) w.people.set(n, Object.assign(somebody(w, OTHERS[n], [x, z]), { n, ours: teams && withYou(n), yaw: facing }));
     const e = w.people.get(n), off = turn((on === n ? atan2(x - from.x, z - from.z) : facing) - e.yaw); e.yaw += dt ? off * Math.min(1, dt * 5) : off;
     return { n, spot };
   });
-  w.crew = spots.filter(({ n }) => teams || !home.includes(n)).map(({ n }) => w.people.get(n));
+  w.crew = spots.filter(({ n }) => (teams ? out.includes(n) : !home.includes(n))).map(({ n }) => w.people.get(n));
   return spots;
 }
 /** The part of the picture somebody takes up, as [left, top, right, bottom] in CSS pixels, in one `W` by `H`. */
