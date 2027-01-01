@@ -1,12 +1,12 @@
 // The car on its springs: four tyres on the ground, and a body that dips, squats, leans and rises over them.
 // What the springs press down with is what the tyres have to hold with, so what you see is what you feel. No React.
-import { HALF_ROAD, SEG, bowAt } from "./night-drive-roads.js";
+import { HALF_ROAD, SEG, bowAt, isMade } from "./night-drive-roads.js";
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const toward = (value, goal, most) => value + clamp(goal - value, -most, most);
 
-/** Which roads are driven like this. The others are still to come. */
-export const isRidden = (id) => /^(hill|coast|town|forest|airfield|mast)(-back)?$/.test(id);
+/** Which roads are driven like this: all six, and any that somebody's made. */
+export const isRidden = (id) => /^(hill|coast|town|forest|airfield|mast)(-back)?$/.test(id) || isMade(id);
 /** How far the nose is in front of the middle of the car, in metres. */
 export const NOSE = 1.95;
 
@@ -18,8 +18,8 @@ const JOINT = 0.028; // the step where a bridge meets the road
 
 export const createRide = () => ({ up: 0, rising: 0, pitch: 0, pitching: 0, roll: 0, rolling: 0, gas: 0, brake: 0, near: 0, spin: 0, leaning: false, before: null, swung: 0, spot: null });
 
-/** Whether it's a town, with flagstones either side and not grass. Made roads keep to grass. */
-export const hasPavement = (road) => !road.made && road.beside[0] === "street";
+/** Whether there are flagstones either side here, and not grass: all the way round the town, and along any street on a road somebody's made. */
+export const hasPavement = (road, at) => (road.made ? !road.tangled && road.beside[Math.floor((((at % road.length) + road.length) % road.length) / SEG) % road.count] === "street" : road.beside[0] === "street");
 const STEP_UP = 0.05; // how much of a kerb gets past the tyres to the springs, in metres
 
 const waveAt = (at, across) => Math.sin(at * 1.31 + across * 0.9) * 0.45 + Math.sin(at * 2.17 - across * 1.7 + 1.3) * 0.35 + Math.sin(at * 0.53 + across * 0.31 + 4.1) * 0.6;
@@ -30,7 +30,7 @@ function bumpAt(road, at, across, much) {
   const on = road.beside[i] === "bridge";
   const near = (((at % SEG) + SEG) % SEG) / SEG;
   const joins = on !== (road.beside[(i + 1) % road.count] === "bridge") ? Math.max(0, 1 - Math.abs(near - 0.88) * 8) : 0;
-  const kerb = hasPavement(road) && Math.abs(across) > HALF_ROAD + 0.1 ? STEP_UP : 0;
+  const kerb = hasPavement(road, at) && Math.abs(across) > HALF_ROAD + 0.1 ? STEP_UP : 0;
   return wave * much + joins * JOINT + kerb;
 }
 

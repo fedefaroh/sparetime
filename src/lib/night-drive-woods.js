@@ -1,12 +1,12 @@
 // The forest as one real place: where every tree in it stands, how thick it is, and how far in among them a car can
 // get. What you see, what throws a shadow and what you can drive into are all this one list. No React.
 import { EDGE, homeward, landOf, speck, spreadOut } from "./night-drive-land.js";
-import { HALF_ROAD, SEG, VERGE, along, markerAt } from "./night-drive-roads.js";
+import { HALF_ROAD, SEG, TAKES, VERGE, along, markerAt } from "./night-drive-roads.js";
 import { seeded } from "./pixel-buffer.js";
 
 const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, value));
 /** Whether it's a road through a forest made this way. Woods beside the other roads are as they were. */
-export const hasWoods = (road) => !road.made && /^forest/.test(road.id);
+export const hasWoods = (road) => (road.made ? !road.tangled && road.beside.includes("wood") : /^forest/.test(road.id));
 const usual = (road) => road.from ?? road;
 
 // What grows in each part of it: how much of it is which tree.
@@ -41,7 +41,8 @@ function deepOf(road) {
       if (!(road.give[which][i] > 0)) return 0;
       // Never so far that the inside of a bend runs out.
       const inside = road.bend[i] * side > 0 ? 0.6 / Math.abs(road.bend[i]) - EDGE - AMONG : Infinity;
-      return Math.max(0, Math.min(DEEP, inside));
+      const shared = road.near ? road.near[which][i] / 2 - EDGE - AMONG - 2 : Infinity; // nor as far as another part of the road
+      return Math.max(0, Math.min(DEEP, inside, shared));
     });
     for (let n = 0; n < count * 2; n += 1) deep[(n + 1) % count] = Math.min(deep[(n + 1) % count], deep[n % count] + 1.3);
     for (let n = count * 2; n > 0; n -= 1) deep[(n - 1) % count] = Math.min(deep[(n - 1) % count], deep[n % count] + 1.3);
@@ -86,7 +87,7 @@ function* plantAll(road) {
     if (road.solid.some((thing) => thing.at === i * SEG && Math.sign(thing.out) === Math.sign(out))) return { kind, ...land.placeAt(i * SEG, across), clear: CLEAR[kind] ?? 2, met: true }; // what's in a lay-by is the road's own
     const back = { cabin: 2.5, hide: 1.2, logs: 2.6 }[kind] ?? 0; // they're measured from their fronts
     const { x, z } = land.placeAt(i * SEG, across + Math.sign(across) * back);
-    return { kind, x, z, clear: CLEAR[kind] ?? 2 };
+    return { kind, x, z, clear: CLEAR[kind] ?? (road.made ? (TAKES[kind] ?? 1) + 1.5 : 2) };
   }));
   const hold = (one) => { const key = keyOf(one.x, one.z); if (!grid.has(key)) grid.set(key, []); grid.get(key).push(one); };
   const about = (x, z, reach = 1) => { const list = []; for (let a = -reach; a <= reach; a += 1) for (let b = -reach; b <= reach; b += 1) list.push(...(grid.get(keyOf(x + a * CELL, z + b * CELL)) ?? [])); return list; };
@@ -104,6 +105,8 @@ function* plantAll(road) {
     if (about(x, z).some((one) => Math.hypot(one.x - x, one.z - z) < Math.max(least, kind === "oak" && one.kind === "oak" ? 5.5 : 0) + r + one.r)) return false;
     const ground = land.groundAt(x, z);
     if (ground.out < (far ? 6 : 1.15) + r || ground.shore < 2.5) return false;
+    if (land.made && (land.made.overhead(x, z) || (ground.out > 8 && land.homes.some((home) => Math.hypot(home.x - x, home.z - z) < 14)))) return false;
+    if (road.made && ground.out < 24 && [-2, -1, 0, 1, 2].some((on) => ["houses", "street"].includes(road.beside[land.round(ground.i + on)]))) return false; // the next part along has houses in it
     if (!far && steep(x, z, ground)) return false;
     const one = { kind, which: Math.floor(speck(n, 31) * MANY) % MANY, x, y: ground.y - 0.12, z, size, turn: lean || speck(n, 32) * Math.PI * 2, tone: 0.86 + speck(n, 33) * 0.28, r, i: ground.i, out: ground.out };
     trees.push(one);
@@ -192,6 +195,7 @@ function* plantAll(road) {
     if (n % 500 === 499) yield;
     const [x, z] = [left + random() * (right - left), near + random() * (far - near)];
     const nearest = land.groundAt(x, z);
+    if (land.made ? nearest.out > 130 || road.beside[nearest.i] !== "wood" : false) continue;
     if (nearest.out > 260 || (road.beside[nearest.i] === "open" ? nearest.out < 24 + speck(nearest.i, 51) * 9 : nearest.out < 40 && road.beside[nearest.i] === "wood")) continue;
     const part = Math.sin(x / 83 + 1) + Math.sin(z / 67) + Math.sin((x + z) / 131);
     stand(pickOf(part > 1 ? "pines" : part > 0 ? "firs" : part > -1 ? "mixed" : "oaks", n + 5), n + 9000, x, z, 1.8, { far: true, big: 1.08 });

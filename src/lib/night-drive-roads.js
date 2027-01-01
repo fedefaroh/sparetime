@@ -1,6 +1,7 @@
 // Night Drive's roads. Each is a list of stretches, turned into one reading every few metres:
 // how sharply it bends, how high it is, which way it heads and what stands beside it. No React.
 import { plannedAs, turnRound } from "./night-drive-back.js";
+import { levelsOf } from "./night-drive-levels.js";
 import { seeded } from "./pixel-buffer.js";
 
 export const SEG = 4; // metres between readings
@@ -93,15 +94,16 @@ const STOUT = { lookout: 1.5, shelter: 1.5, hide: 1.4, logs: 1.8, van: 2.2 };
 const OPEN = { open: 9, field: 14 };
 const AMONG = 1.4; // and in a wood, as far as the first of the trunks
 // How much room the biggest things take, in metres from their middle. Anything else takes two.
-const TAKES = { airliner: 12, bomber: 12, hangar: 11, tower: 7, huts: 8, observatory: 8, farmhouse: 8, barn: 8, biplane: 7, radar: 6, tail: 6, mast: 6, cabin: 5, tank: 5, caravan: 3.5, bowser: 4, engine: 3, cairn: 3 };
+export const TAKES = { airliner: 12, bomber: 12, hangar: 11, tower: 7, huts: 8, observatory: 8, farmhouse: 8, barn: 8, biplane: 7, radar: 6, tail: 6, mast: 6, cabin: 5, tank: 5, caravan: 3.5, bowser: 4, engine: 3, cairn: 3 };
 /** How much open ground there is at each reading, on the left and the right. It narrows for anything that stands there, for street lamps, and next to a lay-by. */
-function openGround({ count, beside, land, sea, bend, lamps, wide, places }) {
+function openGround({ count, beside, land, sea, bend, lamps, wide, places, near: others = null }) {
   return [0, 1].map((which) => {
     const side = which ? 1 : -1;
     const room = Float32Array.from({ length: count }, (_, i) => {
       if (Math.abs(land[which][i]) > 0.12 || sea[which][i] || lamps[i] === which + 1) return 0;
       const inside = bend[i] * side > 0 ? 0.55 / Math.abs(bend[i]) - HALF_ROAD - VERGE : Infinity; // never as far as the middle of the bend
-      return Math.max(0, Math.min(OPEN[beside[i]] ?? 0, inside));
+      const shared = others ? others[which][i] / 2 - HALF_ROAD - VERGE - 0.8 : Infinity; // nor past half way to another part of the road
+      return Math.max(0, Math.min(OPEN[beside[i]] ?? 0, inside, shared));
     });
     const narrow = (at, by, most) => {
       for (let near = -by; near <= by; near += 1) room[(at + near + count) % count] = Math.min(room[(at + near + count) % count], Math.max(0, most));
@@ -197,6 +199,7 @@ export function build(id, name, about, stretches, names, places, checks, starts,
     heading[i] = facing;
     facing += bend[i] * SEG;
   }
+  const levels = made ? settled({ heading, height, beside, lies, sea, loose: more.loose }) : null;
   // The land goes from one shape to the next, not all at once.
   const land = lies.map((list) => list.map((_, i) => {
     let sum = 0;
@@ -208,6 +211,7 @@ export function build(id, name, about, stretches, names, places, checks, starts,
   const lamps = new Uint8Array(count);
   let last = -99;
   for (let i = 0; i < count; i += 1) {
+    if (levels?.over[i] || levels?.under[i]) continue; // there's a bridge in the way
     if (lit?.[i] === "none") continue;
     if (lit?.[i] === "all") lamps[i] = i % 10 === 0 ? 2 : i % 10 === 5 ? 1 : 0;
     else if (beside[i] === "houses" || beside[i] === "street") lamps[i] = i % 10 === 0 ? 2 : i % 10 === 5 ? 1 : 0;
@@ -228,7 +232,7 @@ export function build(id, name, about, stretches, names, places, checks, starts,
   const woods = more.trees ? Array.from({ length: count }, (_, i) => more.trees[names.findLast(([from]) => from <= i * SEG)[1]] ?? "mixed") : null;
   const grown = more.grown ?? { turf, bare, woods };
   const bays = more.bays ? openedOut(more.bays, count) : null;
-  const ground = openGround({ count, beside, land, sea, bend, lamps, wide: bays, places });
+  const ground = openGround({ count, beside, land, sea, bend, lamps, wide: bays, places, near: levels?.near });
   const wide = ground.map((list, which) => list.map((room, i) => Math.max(room, bays?.[which][i] ?? 0)));
   const grassy = ground.map((list) => Uint8Array.from(list, (room) => (room > 0 ? 1 : 0))); // where it's open ground and not a lay-by
   const give = land.map((list) => list.map((lie, i) => (beside[i] === "wood" && Math.abs(lie) < 0.12 ? AMONG : 0)));
@@ -242,7 +246,26 @@ export function build(id, name, about, stretches, names, places, checks, starts,
   const puddles = Array.from({ length: Math.round(count * SEG / 260) }, (_, index) => ({
     at: 90 + index * 260 + random() * 120, across: (random() - 0.5) * 7.4, long: 5 + random() * 6, wide: 1.1 + random() * 0.9,
   }));
-  return Object.freeze({ ...more, ...grown, wide, grassy, give, solid: solidIn(landmarks, wide, beside), id, name, about, count, sea, length: count * SEG, bend, height, heading, beside, boards, lamps, lamplit, land, landmarks, names, checks, starts, puddles, low: Math.min(...height), high: Math.max(...height) });
+  return Object.freeze({ ...more, ...grown, wide, grassy, give, ...(levels ? { over: levels.over, under: levels.under, near: levels.near, tangled: levels.tangled } : {}), solid: solidIn(landmarks, wide, beside), id, name, about, count, sea, length: count * SEG, bend, height, heading, beside, boards, lamps, lamplit, land, landmarks, names, checks, starts, puddles, low: Math.min(...height), high: Math.max(...height) });
+}
+
+const [BY_SEA, INLAND] = [3.6, 1.2]; // metres, for the lowest part of a road somebody's made: how far above the sea, or the fields, it is
+/** Puts a made road where it can be a real place: one part over another where they cross, and the lowest of it just above the ground. Changes what it's given. */
+function settled({ heading, height, beside, lies, sea, loose }) {
+  const levels = loose ? { over: [], under: [], near: null, tangled: true } : levelsOf(heading, height);
+  const lowest = height.reduce((least, high, i) => Math.min(least, high + (levels.lift?.[i] ?? 0)), Infinity) - (sea.some((side) => side.includes(1)) ? BY_SEA : INLAND);
+  for (let i = 0; i < height.length; i += 1) {
+    height[i] += (levels.lift?.[i] ?? 0) - lowest;
+    if (levels.tangled) continue;
+    if (levels.over[i]) { beside[i] = "bridge"; for (const list of lies) list[i] = -1; }
+    if (levels.under[i] && !levels.over[i] && beside[i] === "bridge") beside[i] = "wall"; // it can't be over a river and under a road
+    if (levels.over[i] || levels.under[i]) for (const list of sea) list[i] = 0;
+    if (levels.under[i] && !levels.over[i]) for (const list of lies) list[i] = 0;
+    // Where there's no room for a row of houses, or for trees, there's a wall.
+    const least = Math.min(levels.near[0][i], levels.near[1][i]);
+    if ((beside[i] === "street" && least < 30) || (beside[i] === "houses" && least < 40) || (beside[i] === "wood" && least < 27)) beside[i] = "wall";
+  }
+  return levels;
 }
 
 const written = {};

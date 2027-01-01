@@ -333,7 +333,7 @@ function move(drive, car, road, input, dt) {
   const strayed = open ? astray(drive.across) : 0; // what the road does is nothing to you out there
   if (open && !ride.spot) ride.spot = spotOf(road, drive);
   const beyond = open ? !hardAt(road, ride.spot.x, ride.spot.z, drive.across) : !bay && Math.abs(drive.across) > HALF_ROAD + 0.2 && !onSlabs(road, drive.at, drive.across);
-  const flags = beyond && Boolean(ride) && hasPavement(road); // flagstones, up a kerb: as good to drive on as the road
+  const flags = beyond && Boolean(ride) && hasPavement(road, drive.at); // flagstones, up a kerb: as good to drive on as the road
   const rough = beyond && !flags;
   drive.surface = rough ? "grass" : flags ? "pavement" : world.puddles && inPuddle(road, drive.at, drive.across) ? "puddle" : "road";
   const laid = rough ? "tar" : bay ? "gravel" : laidAt(road, drive.at);

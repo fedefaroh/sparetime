@@ -493,7 +493,7 @@ function hare(p, n) {
   p.pose();
 }
 
-const MADE = { airliner, bomber, biplane, tail, hangar, tower, huts, radar, engine, bowser, caravan, tank, lights, sock, searchlight, hare };
+export const MADE = { airliner, bomber, biplane, tail, hangar, tower, huts, radar, engine, bowser, caravan, tank, lights, sock, searchlight, hare };
 export const STANDS = Object.keys(MADE);
 
 /** One empty drum, and a stack of old tyres. */
@@ -505,7 +505,7 @@ export function drumOn(p, n, down = false) {
   p.rod(at(0.36), at(0.64), 0.305, PLAIN, n % 2 ? 0.85 : 0.12, { sides: 14 });
   for (const t of [0.33, 0.66]) p.rod(at(t - 0.015), at(t + 0.015), 0.32, PLAIN, tone * 0.8, { sides: 14 });
 }
-function tyres(p, n) {
+export function tyres(p, n) {
   for (let k = 0; k < 4; k += 1) {
     const [x, z, up] = [(speck(n, k) - 0.5) * 0.08, (speck(n, k + 9) - 0.5) * 0.08, k * 0.22];
     p.rod([x, up + 0.02, z], [x, up + 0.07, z], 0.33, PLAIN, 0.07, { sides: 14, tip: 0.38 });

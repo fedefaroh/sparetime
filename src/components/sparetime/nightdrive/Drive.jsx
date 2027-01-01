@@ -23,9 +23,9 @@ import { hasPeak } from "@/lib/night-drive-peak";
 import { blinking, drawPulledOver } from "@/lib/night-drive-pulled-over";
 import { driveSound, soundOf } from "@/lib/night-drive-sound";
 import { goOn, noteOf } from "@/lib/night-drive-onward";
-import { findRoad, homeOf, nameAt } from "@/lib/night-drive-roads";
+import { findRoad, homeOf, isMade, nameAt } from "@/lib/night-drive-roads";
 import { followAround, isAround } from "@/lib/night-drive-seen";
-import { createShare, nextSize, workersFor } from "@/lib/night-drive-share";
+import { createShare, nextSize, nextStep, workersFor } from "@/lib/night-drive-share";
 import { VIEWS, gapTo, nextOf, timeText } from "@/lib/night-drive-saved";
 import { TIMES, WEATHERS, airOf, easeAir, hourOf, lightningAt, skyName, timeAt } from "@/lib/night-drive-sky";
 import { canTurn } from "@/lib/night-drive-turn";
@@ -36,7 +36,7 @@ import { STATIONS, stationIndex } from "@/lib/radio-stations";
 const PIXELS = [900_000, 520_000, 330_000, 180_000, 100_000, 57_600]; // about how many the picture is drawn with, whatever its size on screen
 const ALONE = 3; // where in that list a machine starts that has to draw it all by itself
 const [TIMED, TOO_LONG] = [90, 11]; // so many pictures, taking this many ms each, and on its own it moves on to fewer pixels
-const [SLOW, STOPPED, FEWEST] = [24, 100, 3]; // where the graphics chip draws it: ms between pictures that are too many, that mean the page was put aside, and the furthest along that list it goes
+const [SLOW, EASY, STOPPED, FEWEST] = [24, 17.5, 100, 3]; // where the graphics chip draws it: ms between pictures that are too many, that are few enough to try for more, that mean the page was put aside, and the furthest along that list it goes
 let settled = {}; // where in the list this machine came to rest on each road, for the next drive on it
 const WORDS_LAST = 5000; // ms a line of news stays
 const INSTRUCTIONS = [["st-with-keys", "Up to go, Left and Right to steer."], ["st-with-thumbs", "Left thumb steers. The right side brakes."]];
@@ -58,7 +58,7 @@ function Outside({ box: { width: W, height: H, stage, dots }, trip, camera, goal
   // Whole pixels, as near as they come to the same number of them on any screen.
   const helpers = typeof navigator === "undefined" ? 0 : workersFor(navigator.hardwareConcurrency ?? 2);
   // How much simpler the picture is, on a machine that needs it. Rain takes more drawing than a clear night does, and some roads more than others.
-  const round = around && (!pulled || hasField(findRoad(drive.road)) || hasPeak(findRoad(drive.road))); // it can be looked at all the way round
+  const round = around && (!pulled || isMade(drive.road) || hasField(findRoad(drive.road)) || hasPeak(findRoad(drive.road))); // it can be looked at all the way round
   const where = `${drive.road}${goal.rain > 0.3 ? ", wet" : ""}${round ? ", all round" : ""}`;
   const [steps, setSteps] = useState(settled);
   const start = round ? 0 : helpers ? (helpers < 4 ? 1 : 0) : ALONE;
@@ -125,7 +125,9 @@ function Outside({ box: { width: W, height: H, stage, dots }, trip, camera, goal
       taken.sum += since;
       taken.count += 1;
       if (taken.count < TIMED) return;
-      if (taken.sum / TIMED > SLOW) setPlain((step) => Math.min(FEWEST, step + 1));
+      const next = nextStep({ ...taken.pace, step: plain }, taken.sum / TIMED, { slow: SLOW, easy: EASY, fewest: FEWEST });
+      taken.pace = next;
+      if (next.step !== plain) setPlain(() => next.step);
       Object.assign(taken, { count: 0, sum: 0 });
       return;
     }
@@ -143,8 +145,8 @@ function Outside({ box: { width: W, height: H, stage, dots }, trip, camera, goal
     taken.count += 1;
     if (taken.count < TIMED) return;
     if (taken.sum / TIMED > TOO_LONG) setPlain((step) => Math.min(PIXELS.length - 1, step + 1));
-    spent.current = { count: 0, sum: 0, at: null };
-  }, [round, around, picture, width, height, drive, trip, run, timed, camera, view, shown, pulled, reduceMotion, radio, canvasRef, setPlain]);
+    spent.current = { ...taken, count: 0, sum: 0, at: null };
+  }, [round, around, picture, plain, width, height, drive, trip, run, timed, camera, view, shown, pulled, reduceMotion, radio, canvasRef, setPlain]);
   useLayoutEffect(() => {
     drawing.current = draw;
     if (!pulled || (round && !camera.around)) (round ? followAround : follow)(camera, drive, reduceMotion);

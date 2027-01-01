@@ -19,11 +19,14 @@ const [WALLS, BELOWS, SHAPES] = [["plaster", "timber", "stone", "brick"], ["shop
 /** Whether a road goes through a town that's been made like this. Made roads can have streets too, but they keep the painted ones. */
 export const hasStreets = (road) => !road.made && road.beside.includes("street");
 
+/** Whether it's paved here, up a kerb, as it is all through the town. */
+export const pavedAt = (road, i) => (road.made ? !road.tangled && road.beside[i] === "street" : hasStreets(road));
 /** Where the canal is: how high the water lies, and how far any place is from the edge of it (less than nothing is in it). */
 export function canalOf(road, placeAt) {
-  const first = road.beside.indexOf("bridge");
-  const last = road.beside.lastIndexOf("bridge") + 1;
+  const first = road.made ? road.canal?.indexOf(1) ?? -1 : road.beside.indexOf("bridge");
+  const last = (road.made ? road.canal?.lastIndexOf(1) ?? -1 : road.beside.lastIndexOf("bridge")) + 1;
   if (first < 0) return null;
+  if (road.made && !roomFor(road, first, last)) return null; // it's a river, then
   let low = Infinity;
   for (let i = first; i < last; i += 1) low = Math.min(low, road.height[i]);
   const level = low + WATER;
@@ -41,7 +44,22 @@ export function canalOf(road, placeAt) {
     const [along, across] = into(x, z);
     return Math.min(box(outside(along, -half[0], half[1]), outside(across, -edge, edge)), box(Math.abs(along) - CHANNEL, outside(across, -(edge + OUTWARD), edge + INWARD)));
   };
+  // On a road somebody's made there may be another part of it in the way.
+  for (let i = 0; road.made && i < road.count; i += 1) {
+    if (i > first - 24 && i < last + 24) continue;
+    const { x, z } = placeAt(i * SEG);
+    const [u, across] = into(x, z);
+    const along = Math.abs(u);
+    if (along < CHANNEL + WALK + 28 && across > -(edge + OUTWARD + 26) && across < edge + INWARD + 34) return null;
+    if (along < Math.max(...half) + 12 && Math.abs(across) < edge + WALK + 22) return null;
+  }
   return { level, quay: level + QUAY, middle, half, edge, at, into, shoreAt, h: from.h, first, last };
+}
+/** A canal wants one straight bridge, long enough for the quays and not so long that it's out of the town. */
+function roomFor(road, first, last) {
+  if ((last - first) * SEG < 56 || (last - first) * SEG > 220) return false;
+  for (let i = first; i < last; i += 1) if (!road.canal[i] || road.over[i] || Math.abs(Math.sin(road.heading[i] - road.heading[first])) > 0.06) return false;
+  return !road.lake && !road.sea.some((side) => side.includes(1));
 }
 
 /** How far back the fronts stand at a reading, on the left (0) or the right (1), or null where there are none. */
@@ -125,10 +143,11 @@ export function streetsOf(road, land, lamps) {
         deep = Math.min(deep, room(which, land.round(i + k)));
       }
       const y = sum / (b.bays + 1);
-      raise(b, path, y, i, { deep });
+      raise(road.made ? { ...b, ends: [-1, 1].map((way) => !nearest(list, i, way < 0 ? -1 : b.bays) && land.round(way < 0 ? i : i + b.bays) !== land.round((way < 0 ? canal?.last : canal?.first) ?? -99)) } : b, path, y, i, { deep });
       // The sides of a square, and of the water: more houses, looking across it.
       for (const [way, metres, next] of [[-1, i, nearest(list, i, -1)], [1, i + b.bays, nearest(list, i, b.bays)]]) {
-        const open = !next ? BANK - b.line : next.line > b.line + 1 ? next.line - b.line : 0;
+        const byWater = canal && (!road.made || land.round(metres) === land.round(way < 0 ? canal.last : canal.first));
+        const open = !next ? (byWater ? BANK - b.line : 0) : next.line > b.line + 1 ? next.line - b.line : 0;
         if (!open) continue;
         const base = placeAt(metres * SEG).y;
         for (const house of acrossOf(b, open)) { // here its `out` is how far along the row it stands
@@ -195,6 +214,25 @@ export function roofsOn(p, { houses }, { PLAIN, STONEWORK, TILES, WEATHERED, LAM
       p.flat([spot(at, 0, -under), spot(at, deep, -under), spot(at, deep, eaves), spot(at, 0, eaves)], wallOf, tone * 0.95, [[0, 0], [deep, 0], [deep, eaves + 1], [0, eaves + 1]], id % 50);
       if (peak) p.flat([spot(at, 0, eaves), spot(at, deep, eaves), spot(at, deep / 2, eaves + peak), spot(at, deep / 2, eaves + peak)], wallOf, tone * 0.95, [[0, eaves], [deep, eaves], [deep / 2, eaves + peak], [deep / 2, eaves + peak]], id % 50);
     }
+    // At the end of a street there's nothing next door, so it has windows that way.
+    one.ends?.forEach((bare, end) => {
+      if (!bare || deep < 5) return;
+      const at = end ? long - 0.12 : 0.12;
+      const [ax, az, ix, iz] = point(at);
+      const [bx, bz] = point(end ? long - 1 : 1);
+      const away = Math.hypot(ax - bx, az - bz) || 1;
+      const [nx, nz] = [((ax - bx) / away) * 0.03, ((az - bz) / away) * 0.03];
+      const pane = (into, up, wide, tall, kind, shade, out = 1) => p.flat([[into - wide / 2, up], [into + wide / 2, up], [into + wide / 2, up + tall], [into - wide / 2, up + tall]].map(([k, h]) => [ax + ix * k + nx * out, y + h, az + iz * k + nz * out]), kind, shade, [[0, 0], [1, 0], [1, 1], [0, 1]], id % 50);
+      const floors = Math.max(1, Math.floor((eaves - 1) / 3));
+      for (let f = 0; f < floors; f += 1) for (const share of deep > 7 ? [0.28, 0.72] : [0.5]) {
+        const up = 1.1 + f * ((eaves - 0.9) / floors);
+        const on = speck(id, 70 + f * 4 + Math.round(share * 10) + end) < lit * 0.45;
+        pane(deep * share, up - 0.12, 1.24, 1.74, PLAIN, 0.62, 1);
+        pane(deep * share, up, 1, 1.5, on ? LAMP : PLAIN, on ? 0.62 : 0.06, 2);
+        pane(deep * share, up, 0.06, 1.5, PLAIN, 0.5, 3);
+        pane(deep * share, up + 0.74, 1, 0.06, PLAIN, 0.5, 3);
+      }
+    });
     // What's over it.
     const slate = 0.2 + speck(id, 21) * 0.09;
     for (let n = 1; n < path.length; n += 1) {

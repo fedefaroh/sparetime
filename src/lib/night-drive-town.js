@@ -1,6 +1,7 @@
 // The town: every building along its streets, planned once and drawn four metres at a time as you pass. Each part
 // has its own kind: the square opens out, the narrows lean in, and there are houses across the canal. No React.
 import { FONT } from "./night-drive-light.js";
+import { TAKES } from "./night-drive-roads.js";
 import { drawSprite, plant } from "./night-drive-scenery.js";
 
 const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, value));
@@ -80,6 +81,19 @@ function turnedList(list, count) {
   });
 }
 
+/** Where somebody's put something in a street of their own, the fronts go round behind it: how far back they are at a reading, if so. */
+function setBack(road, i, which, kind, line) {
+  let back = 0;
+  for (let on = -7; on <= 7; on += 1) for (const { kind: what, out } of road.landmarks[(i + on + road.count) % road.count] ?? []) {
+    if (Math.sign(out) !== (which ? 1 : -1) || Math.abs(out) < line + 1.5 || Math.abs(out) > 60) continue;
+    if (["clocktower", "chimney", "mast"].includes(what) && !["grand", "mill"].includes(kind)) continue; // they stand up over the roofs
+    const wide = Math.max(4, TAKES[what] ?? 2);
+    const far = Math.ceil(Math.abs(out) + wide + 1);
+    if (Math.abs(on + 0.5) * BAY < wide + 5 && (road.near?.[which][i] ?? 999) > far + 26) back = Math.max(back, far);
+  }
+  return back;
+}
+
 const planned = new WeakMap();
 /** Every building in a road's streets: two lists, left and right, with what stands beside each four metres, or null. */
 export function planTown(road) {
@@ -95,7 +109,7 @@ export function planTown(road) {
     const list = Array(road.count).fill(null);
     const about = (i) => {
       if (road.beside[i] !== "street") return null;
-      if (road.streets) return road.streets[i][side > 0 ? 1 : 0];
+      if (road.streets) { const [kind, line] = road.streets[i][side > 0 ? 1 : 0]; return [kind, Math.max(line, setBack(road, i, side > 0 ? 1 : 0, kind, line))]; }
       const special = APART.find(([which, from, to]) => which === side && i * BAY >= from && i * BAY < to);
       return special ? [special[3], special[4]] : [PARTS[road.names.findLast(([at]) => at <= i * BAY)?.[1]] ?? "market", LINE];
     };

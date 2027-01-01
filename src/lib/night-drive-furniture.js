@@ -2,7 +2,7 @@
 // fountain, the clock tower, the mill's chimney, and lights strung over the narrows. All in metres. No React.
 import { EDGE, speck } from "./night-drive-land.js";
 import { SEG } from "./night-drive-roads.js";
-import { frontAt, lineAt } from "./night-drive-streets.js";
+import { frontAt, lineAt, pavedAt } from "./night-drive-streets.js";
 import { planTown } from "./night-drive-town.js";
 
 const [PLAIN, STONEWORK, TILES, PLANKS, LAMP] = [0, 1, 2, 3, 9];
@@ -31,7 +31,7 @@ export function lampPost(p, x, z, { pair = false, s = 1 } = {}) {
   for (const a of [-0.75, 0.75]) glass(p, x + a, 3.5, z, 0.95);
 }
 
-const LANDMARKS = {
+export const LANDMARKS = {
   fountain(p) {
     const ring = (r, low, high, tone, k = 12) => p.rod([0, low, 0], [0, high, 0], r, STONEWORK, tone, { sides: k, ends: PLAIN, endTone: tone * 1.2 });
     for (let k = 0; k < 12; k += 1) {
@@ -100,13 +100,17 @@ const bench = (p) => {
   for (const up of [0.62, 0.8]) p.box([-0.95, 0.95], [up, up + 0.12], [0.42, 0.46], PLANKS, 0.5);
 };
 
+/** Whether somebody's put something on this side of a made road, within so many readings. */
+export const placedBy = (road, which, i, by) => Boolean(road.made) && Array.from({ length: by * 2 + 1 }, (_, n) => road.landmarks[(i + n - by + road.count) % road.count]).some((all) => all?.some(({ out }) => Math.sign(out) === (which ? 1 : -1) && Math.abs(out) > 9));
+
 /** Everything that stands in the streets, told to the pile. `lights` and `wires` are added to. */
 export function furnish(p, road, land, lights, wires) {
   const sides = planTown(road);
   const by = (metres, across) => { const { x, y, z, h } = land.placeAt(metres, across); return p.stand(x, y, z, h + (Math.sign(across) * Math.PI) / 2); };
   const light = (x, up, z, much) => lights.push([...p.at([x, up, z]), much]);
-  for (const [i, all] of Object.entries(road.landmarks)) for (const { kind, out } of all) if (LANDMARKS[kind]) { by(i * SEG, out); LANDMARKS[kind](p); if (kind === "fountain") light(0, 2.6, 0, 0.6); }
+  if (!road.made) for (const [i, all] of Object.entries(road.landmarks)) for (const { kind, out } of all) if (LANDMARKS[kind]) { by(i * SEG, out); LANDMARKS[kind](p); if (kind === "fountain") light(0, 2.6, 0, 0.6); }
   for (let i = 0; i < road.count; i += 1) for (const which of [0, 1]) {
+    if (!pavedAt(road, i) && !(road.beside[i] === "bridge" && land.canal && i >= land.canal.first && i < land.canal.last)) continue;
     const side = which ? 1 : -1;
     const [b, line] = [sides[which][i], lineAt(road, which, i)];
     const open = !b || line > EDGE + 1;
@@ -147,7 +151,7 @@ export function furnish(p, road, land, lights, wires) {
       for (const up of [0.34, 0.9]) p.box([-0.02, 0.02], [up, up + 0.045], [0, long], PLAIN, IRON * 1.5);
       for (let n = 1; n < 12; n += 1) p.box([-0.011, 0.011], [0.34, 0.9], [(n * long) / 12 - 0.011, (n * long) / 12 + 0.011], PLAIN, IRON * 1.2);
       if (!b) continue;
-      const clear = [-2, -1, 0, 1, 2].some((near) => road.landmarks[i + near]?.some(({ kind }) => kind === "fountain"));
+      const clear = [-2, -1, 0, 1, 2].some((near) => road.landmarks[i + near]?.some(({ kind }) => kind === "fountain")) || placedBy(road, which, i, 4);
       if (line > 20 && !clear && (i % 5 === 4 || i % 5 === 0)) { by(i * SEG, side * (14.5 + (i % 3))); stall(p, i); if (i % 2) light(0, 2, 0, 0.45); }
       if (i % 5 === 2 && !clear) { by(i * SEG, side * (line > 20 ? 21 : 15)); bench(p); }
     }

@@ -5,7 +5,7 @@ import { createCamera, dashGrain, drawDrive, follow } from "../src/lib/night-dri
 import { dashParts } from "../src/lib/night-drive-dash.js";
 import { Light } from "../src/lib/night-drive-light.js";
 import { drawPulledOver } from "../src/lib/night-drive-pulled-over.js";
-import { SPILL, balanced, createShare, evenly, nextSize, workersFor } from "../src/lib/night-drive-share.js";
+import { SPILL, balanced, createShare, evenly, nextSize, nextStep, workersFor } from "../src/lib/night-drive-share.js";
 import { FIRST, buildCar } from "../src/lib/night-drive-garage.js";
 import { TEMPLATES, roadOf } from "../src/lib/night-drive-maker.js";
 import { airOf } from "../src/lib/night-drive-sky.js";
@@ -134,4 +134,17 @@ test("everything there is to draw can be handed to a worker, with a road and a c
     drawDrive(there, scene.drive, scene.camera, scene.look);
     assert.deepEqual(there.level, here.level);
   }
+});
+
+test("where the graphics chip draws it, a slow moment never leaves the picture coarse for good", () => {
+  const limits = { slow: 24, easy: 17.5, fewest: 3 };
+  const run = (pace, list) => list.reduce((now, ms) => nextStep(now, ms, limits), pace);
+  const coarse = run({ step: 0 }, [33, 33, 33, 33, 33]);
+  assert.equal(coarse.step, 3);
+  assert.equal(run(coarse, Array(9).fill(8.3)).step, 0, "it comes back by itself");
+  assert.equal(run(coarse, Array(20).fill(20)).step, 3, "but not while it's only just keeping up");
+  // A machine that can't manage the finer one tries it less and less often: eight times here, where it would have been a hundred.
+  let [pace, changes] = [{ step: 1 }, 0];
+  for (let n = 0; n < 400; n += 1) { const next = nextStep(pace, pace.step === 0 ? 30 : 12, limits); changes += next.step !== pace.step ? 1 : 0; pace = next; }
+  assert.ok(changes <= 16, `${changes} changes`);
 });

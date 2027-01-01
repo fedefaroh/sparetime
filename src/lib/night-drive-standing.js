@@ -6,7 +6,7 @@ import { EDGE, landOf, speck, spreadOut } from "./night-drive-land.js";
 import { stretchAs } from "./night-drive-back.js";
 import { SEA } from "./night-drive-shore.js";
 import { BOOTH, SEG, markerAt, postOf } from "./night-drive-roads.js";
-import { canalOn, hasStreets, roofsOn, streetsOf } from "./night-drive-streets.js";
+import { canalOn, hasStreets, pavedAt, roofsOn, streetsOf } from "./night-drive-streets.js";
 
 const [PLAIN, STONEWORK, TILES, PLANKS, LIT, UNLIT, WEATHERED, LOGS, ENDS, LAMP, BOARD, ROCK] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 const LANTERN = 77; // marks the glass of the lighthouse, which can be dark
@@ -540,6 +540,7 @@ function house(p, number, lit) {
   }
 }
 
+const flatOf = ({ x, z }) => [x, z];
 /** Everything along the road that never moves: { pile, lights, studs, wires, posts, wheels }. `lit` is how many are still up. */
 export function standingOn(road, lit) {
   const land = landOf(road);
@@ -551,10 +552,13 @@ export function standingOn(road, lit) {
     const ground = Math.abs(across) > land.edgeOf(across > 0 ? 1 : 0, Math.floor(metres / SEG)) ? land.groundAt(x, z).y : y;
     return p.stand(x, up === null ? ground : y + up, z, h + (Math.sign(across) * Math.PI) / 2);
   };
+  const isTar = (i) => (road.laid?.[i] ?? "tar") === "tar"; // nobody puts reflecting studs in gravel
   const town = hasStreets(road);
+  const lined = town || (land.made && road.beside.includes("street")); // with a street on it somewhere
   for (const [i, all] of Object.entries(road.landmarks)) for (const { kind, out } of all) {
     if (!BUILT[kind]) continue;
-    by(i * SEG, town && kind === "phone" ? Math.sign(out) * (BOOTH - 0.45) : spreadOut(out), town ? 0 : null);
+    const paved = pavedAt(road, Number(i));
+    by(i * SEG, paved && kind === "phone" ? Math.sign(out) * (BOOTH - 0.45) : spreadOut(out), paved && (town || Math.abs(spreadOut(out)) < 25) ? 0 : null);
     BUILT[kind](p, Number(i));
     if (kind === "watermill") wheels.push({ x: p.at([-4.3, 2.1, 4])[0], y: p.y + 1.3, z: p.at([-4.3, 2.1, 4])[2], h: Math.atan2(p.sin, p.cos) });
     if (kind === "cabin") smoke.push(p.at([2.6, 6.8, 2.6]));
@@ -566,10 +570,10 @@ export function standingOn(road, lit) {
     if (kind === "hollow") for (const x of [-0.08, 0.08]) studs.push([...p.at([0, 1, -1.24]), 30 + x]);
   }
   let streets = null;
-  if (town) {
+  if (lined) {
     const made = { PLAIN, STONEWORK, TILES, PLANKS, LAMP };
     furnish(p, road, land, lights, wires);
-    canalOn(p, land.canal, made, lights, lampPost, AFLOAT);
+    if (land.canal) canalOn(p, land.canal, made, lights, lampPost, AFLOAT);
     streets = streetsOf(road, land, lights);
     roofsOn(p, streets, made, lit);
   }
@@ -583,7 +587,7 @@ export function standingOn(road, lit) {
       beacon.y = ground + lighthouse(p.stand(beacon.x, ground - 0.2, beacon.z, Math.atan2(beacon.x - ax, beacon.z - az)));
       lights.push([...p.at([8, 2.4, -1.2]), 0.5]);
     }
-    harbour(p, road, land, lights);
+    if (!land.made) harbour(p, road, land, lights);
     for (const [i, all] of Object.entries(road.landmarks)) for (const { kind, out } of all) if (kind === "boat") {
       // Two pulled up out of the water, on trestles.
       by(i * SEG, spreadOut(out) + Math.sign(out) * 1.5);
@@ -602,7 +606,7 @@ export function standingOn(road, lit) {
     }
     for (const side of [-1, 1]) {
       const which = side > 0 ? 1 : 0;
-      if (road.lamps[i] === which + 1 && !town) {
+      if (road.lamps[i] === which + 1 && !pavedAt(road, i)) {
         by(i * SEG, side * (7.3 + (road.wide?.[which][i] ?? 0)), 0);
         p.box([-0.12, 0.12], [0, 0.9], [-0.12, 0.12], PLAIN, 0.3);
         p.rod([0, 0.9, 0], [0, 5.6, 0], 0.07, PLAIN, 0.36, { sides: 7, tip: 0.05 });
@@ -619,18 +623,18 @@ export function standingOn(road, lit) {
         p.box([-0.06, 0.06], [0, 1.1], [0.02, 0.1], PLAIN, 0.3);
         p.flat([[-1.15, 1, 0], [1.15, 1, 0], [1.15, 2.2, 0], [-1.15, 2.2, 0]], BOARD, 0.75, [[0, 0], [1, 0], [1, 1], [0, 1]], -side);
       } else if (marker) posts.push({ id: postOf(road, i, side), i, side, across: side * (edge - 0.35) });
-      if (Math.abs(road.bend[i]) > 1 / 170) {
+      if (Math.abs(road.bend[i]) > 1 / 170 && isTar(i)) {
         const { x, y, z } = land.placeAt(i * SEG, side * 5.78);
         studs.push([x, y + 0.05, z, 0]);
       }
     }
-    if (i % 2 === 0) {
+    if (i % 2 === 0 && isTar(i)) {
       const { x, y, z } = land.placeAt(i * SEG);
       studs.push([x, y + 0.03, z, 1]);
     }
     if (i % 10 !== 3) continue;
     // Telegraph poles, on the left, with the wire hanging between them.
-    if (town || road.land[0][i] <= -0.35 || kind === "bridge" || kind === "wood" || kind === "field") { pole = null; continue; }
+    if (pavedAt(road, i) || (land.made && (land.made.overhead(...flatOf(land.placeAt(i * SEG, -12)), 8) || road.under[i] || road.near[0][i] < 34 || road.sea[0][i])) || road.land[0][i] <= -0.35 || kind === "bridge" || kind === "wood" || kind === "field") { pole = null; continue; }
     by(i * SEG, -(land.edgeOf(0, i) + 1.2 + land.banks[0][i] * 0.4));
     p.rod([0, 0, 0], [0, 6.6, 0], 0.11, PLAIN, 0.26, { sides: 7, tip: 0.08 });
     p.box([-0.05, 0.05], [6.1, 6.2], [-0.7, 0.7], PLAIN, 0.28);

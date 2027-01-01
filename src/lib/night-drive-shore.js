@@ -13,6 +13,42 @@ const QUAY = 24; // metres from the edge of the road to the harbour's own wall
 const KNOLL = 14; // how high the rock is that the lighthouse stands on
 const ROCKS = { rocks: 7, stack: 9 }; // metres round their feet where the water's shallow
 
+/** What stands out in the water, { feet, light }, and how they raise the ground round them: `raised` is given how high it would be. */
+export function rocksOf(road, placeAt) {
+  // What stands out in the water, and the rock the lighthouse is on.
+  const feet = [];
+  let light = null;
+  for (const [i, all] of Object.entries(road.landmarks)) for (const { kind, out } of all) {
+    const across = out + Math.sign(out) * 1.6;
+    const { x, z } = placeAt(i * SEG, across);
+    if (ROCKS[kind]) feet.push({ x, z, round: ROCKS[kind], kind, n: Number(i) });
+    if (kind === "lighthouse") {
+      const edge = placeAt(i * SEG, Math.sign(out) * 9);
+      light = { x, z, from: [edge.x, edge.z, road.height[i]] };
+    }
+  }
+  // Rock's never smooth: it stands out in buttresses, with gullies between.
+  const craggy = (x, z) => Math.sin(x / 6.1 + Math.sin(z / 9.7) * 1.7) * 1.25 + Math.sin(z / 5.3 + Math.sin(x / 11.3) * 1.9 + 1) * 1.25 + Math.sin((x + z) / 2.9) * 0.5;
+  const raised = (x, z, y, top = null) => {
+    let up = y;
+    if (top !== null && y > SEA - 1 && y < top) up += craggy(x, z) * clamp((top - y - 1.5) / 6) * clamp((y - SEA + 1) / 5);
+    for (const foot of feet) up = Math.max(up, SEA - 0.6 - Math.max(0, Math.hypot(x - foot.x, z - foot.z) - foot.round) * 0.42);
+    if (!light) return up;
+    const away = Math.hypot(x - light.x, z - light.z);
+    if (away > 70) return up;
+    const rough = Math.sin(x / 5.3) * Math.sin(z / 4.1 + 1) * 1.6;
+    const knoll = KNOLL - Math.max(0, away - 15.5 + rough) * 2.1;
+    // A path out to it, down from the road.
+    const [ax, az, high] = light.from;
+    const [dx, dz] = [light.x - ax, light.z - az];
+    const t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz));
+    const neck = mix(high - 1.2, KNOLL, ease(clamp(t * 1.5))) - Math.max(0, Math.hypot(x - ax - dx * t, z - az - dz * t) - 2.6 + rough * 0.4) * 1.9;
+    const best = Math.max(knoll, neck);
+    const foot = SEA + 1.4;
+    return Math.max(up, best > foot ? best : foot - (foot - best) * 0.3);
+  };
+  return { feet, light, raised };
+}
 /** Everything about the shore of `road`, or null if it hasn't got one. `placeAt` is the land's own. */
 export function shoreOf(road, map, placeAt) {
   if (road.made || !road.sea.some((side) => side.includes(1))) return null;
@@ -71,38 +107,7 @@ export function shoreOf(road, map, placeAt) {
   /** The land a long way from the road: fields to the south, and nothing but sea to the north. */
   const farAt = (x, z) => (inside(x, z) ? BED : mix(3.4 + Math.sin(x / 71 + 1) * Math.sin(z / 93) * 2, BED, beyond(x, z)));
 
-  // What stands out in the water, and the rock the lighthouse is on.
-  const feet = [];
-  let light = null;
-  for (const [i, all] of Object.entries(road.landmarks)) for (const { kind, out } of all) {
-    const across = out + Math.sign(out) * 1.6;
-    const { x, z } = placeAt(i * SEG, across);
-    if (ROCKS[kind]) feet.push({ x, z, round: ROCKS[kind], kind, n: Number(i) });
-    if (kind === "lighthouse") {
-      const edge = placeAt(i * SEG, Math.sign(out) * 9);
-      light = { x, z, from: [edge.x, edge.z, road.height[i]] };
-    }
-  }
-  // Rock's never smooth: it stands out in buttresses, with gullies between.
-  const craggy = (x, z) => Math.sin(x / 6.1 + Math.sin(z / 9.7) * 1.7) * 1.25 + Math.sin(z / 5.3 + Math.sin(x / 11.3) * 1.9 + 1) * 1.25 + Math.sin((x + z) / 2.9) * 0.5;
-  const raised = (x, z, y, top = null) => {
-    let up = y;
-    if (top !== null && y > SEA - 1 && y < top) up += craggy(x, z) * clamp((top - y - 1.5) / 6) * clamp((y - SEA + 1) / 5);
-    for (const foot of feet) up = Math.max(up, SEA - 0.6 - Math.max(0, Math.hypot(x - foot.x, z - foot.z) - foot.round) * 0.42);
-    if (!light) return up;
-    const away = Math.hypot(x - light.x, z - light.z);
-    if (away > 70) return up;
-    const rough = Math.sin(x / 5.3) * Math.sin(z / 4.1 + 1) * 1.6;
-    const knoll = KNOLL - Math.max(0, away - 15.5 + rough) * 2.1;
-    // A path out to it, down from the road.
-    const [ax, az, high] = light.from;
-    const [dx, dz] = [light.x - ax, light.z - az];
-    const t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz));
-    const neck = mix(high - 1.2, KNOLL, ease(clamp(t * 1.5))) - Math.max(0, Math.hypot(x - ax - dx * t, z - az - dz * t) - 2.6 + rough * 0.4) * 1.9;
-    const best = Math.max(knoll, neck);
-    const foot = SEA + 1.4;
-    return Math.max(up, best > foot ? best : foot - (foot - best) * 0.3);
-  };
+  const { feet, light, raised } = rocksOf(road, placeAt);
 
   // The harbour's houses go on behind the ones along the road, and there are farms further round.
   const homes = [];
