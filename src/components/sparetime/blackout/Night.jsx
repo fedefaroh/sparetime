@@ -11,15 +11,16 @@ import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { useEscape } from "@/components/sparetime/sportsground/useYard";
 import { AWAY_EVENT } from "@/hooks/useGameLoop";
 import { createDead } from "@/lib/blackout-dead";
-import { createEverybody } from "@/lib/blackout-everybody";
-import { DARK, again, arm, clamp, createMorning, createNight, step } from "@/lib/blackout-rules";
+import { OTHERS, createEverybody } from "@/lib/blackout-everybody";
+import { DARK, again, arm, clamp, clear, createMorning, createNight, step, tallOf } from "@/lib/blackout-rules";
 import { keepNight } from "@/lib/blackout-saved";
 import { blackoutSound, quietBlackout } from "@/lib/blackout-sound";
+import { createTeams } from "@/lib/blackout-teams";
 import { LESSONS, YARD_LESSONS, aboutOf, freshOf, goalsOf, gunSays, gunsOf, hereOf, lessonsOf, lightOf, nearOf, risingOf, saidOf, stoppedWords, taskOf, wantsTorch, warnOf } from "@/lib/blackout-words";
 
 const RATE = 120; // steps a second
 const LEARN = 7; // seconds a lesson stays if you don't do it
-export const newNight = (mode, { hard, kit }, place, before) => (mode === "dead" ? createDead({ hard, kit }) : mode === "everybody" ? createEverybody({ hard, kit }) : mode === "morning" ? createMorning({ hard, kit }) : createNight({ hard, place, before, kit }));
+export const newNight = (mode, { hard, kit, home }, place, before) => (mode === "dead" ? createDead({ hard, kit }) : mode === "everybody" ? createEverybody({ hard, kit, place, who: OTHERS.map((_, n) => n).filter((n) => !home.includes(n)) }) : mode === "teams" ? createTeams({ hard, kit, place }) : mode === "morning" ? createMorning({ hard, kit }) : createNight({ hard, place, before, kit }));
 const COMPASS_WIDE = 170;
 const CURVE = "M -21 -32 Q 0 -44 21 -32 L 19 -28 Q 0 -39 -19 -28 Z"; // over the middle, pointing at whoever hit you once it's turned
 const same = (a, b) => Object.keys(b).every((key) => a[key] === b[key]);
@@ -39,7 +40,7 @@ const wordsOf = (w, lesson, touching) => ({
   slot: w.slot,
   kind: w.guns[w.slot].kind,
   task: taskOf(w),
-  fresh: w.all ? freshOf(w) : taskOf(w),
+  fresh: w.all || w.sides ? freshOf(w) : taskOf(w),
   dark: Boolean(w.morning && !w.power && !w.back),
   near: nearOf(w, touching),
   here: hereOf(w, touching),
@@ -51,6 +52,8 @@ const wordsOf = (w, lesson, touching) => ({
   stalled: Boolean(((w.pump?.started && !w.pump.on) || w.raise?.tripped) && !w.back),
   light: lightOf(w),
   about: aboutOf(w),
+  ours: w.sides?.[0] ?? null,
+  theirs: w.sides?.[1] ?? null,
   said: saidOf(w),
   lesson: (!w.back && !warnOf(w) && lessonsOf(w)[lesson]?.[touching ? "thumbs" : "keys"]) || null,
   note: w.yard?.note ?? null,
@@ -60,13 +63,14 @@ const wordsOf = (w, lesson, touching) => ({
 });
 /** Whether the night has come to one of its ends, once there's been time to see it. */
 function endOf(w) {
+  if (w.state === "lost" && w.sides) return "lost";
   if (w.state === "lost") return w.time - w.offAt > DARK + 0.1 ? "lost" : null;
   if (w.state === "done") return w.time - w.back > (w.morning || w.game ? 7.5 : 8.5) ? "done" : null;
-  return w.state === "down" && !w.morning && w.downFor > 1.1 ? "down" : null;
+  return w.state === "down" && !w.morning && !w.sides && w.downFor > 1.1 ? "down" : null;
 }
 
 /**
- * One night, `first`, from wherever it was left. `mode` is "night", "morning", "dead", "everybody", or "yard" for the practice yard. `onDone` is told the moment the lights are
+ * One night, `first`, from wherever it was left. `mode` is "night", "morning", "dead", "everybody", "teams", or "yard" for the practice yard. `onDone` is told the moment the lights are
  * back or the morning's come, `onSet` saves how you like it, `onFront` goes back to the valley and `onLeave` goes home. It opens stopped when `stopped` says so.
  */
 export default function Night({ first, mode, all, stopped, onSet, onDone, onFront, onLeave }) {
@@ -79,6 +83,7 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
   const crossRef = useRef(null);
   const markRef = useRef(null);
   const fromRef = useRef(null);
+  const withRef = useRef(null); // a mark over each of the ones with you
   const fillRef = useRef(null); // how far through holding something down you are
   const risingRef = useRef(null);
   const learnt = useRef({ at: mode === "yard" ? (all.knows ? YARD_LESSONS.length - 1 : 0) : all.knows ? LESSONS.length : 0, long: 0, did: new Set() });
@@ -179,6 +184,14 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
       mark.style.opacity = hit ? Math.min(1, 1.6 * (1 - (w.time - hit.at) / 2.4)).toFixed(2) : 0;
       if (hit) mark.setAttribute("transform", `rotate(${((wayTo(w, hit) * 180) / Math.PI).toFixed(1)})`);
     });
+    if (w.sides) {
+      const mates = w.crew.filter((e) => e.side === 0 && !e.dead);
+      [...withRef.current.children].forEach((mark, k) => {
+        const e = mates[k], at = e && !w.back ? view.current.seen(e.x, tallOf(e) + 0.34, e.z) : null;
+        mark.style.opacity = !at ? 0 : clear(w.x, w.eye, w.z, e.x, tallOf(e) - 0.2, e.z) ? 1 : 0.4;
+        if (at) mark.style.translate = `${(at[0] * fieldRef.current.clientWidth).toFixed(1)}px ${(at[1] * high).toFixed(1)}px`;
+      });
+    }
     fillRef.current.style.setProperty("--full", w.back || w.state === "down" ? 0 : Math.min(1, w.use).toFixed(3));
     risingRef.current?.style.setProperty("--full", (risingOf(w)?.full ?? 0).toFixed(3));
     drawCompass(compassRef.current.getContext("2d"), COMPASS_WIDE, w, goalsOf(w));
@@ -291,7 +304,8 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
   const [page, setPage] = useState(null); // "controls" or "guns", over a stopped night
   const paused = shown === "paused";
   useEscape(first.yard && page === "guns" ? carryOut : page ? () => setPage(null) : paused ? go : shown === "play" ? pause : undefined);
-  const valley = { label: "Back to the valley", onClick: () => onFront(shown === "done") };
+  const match = Boolean(first.all || first.sides); // played on one of the maps, which is where you go back to
+  const valley = { label: match ? `Back to ${first.place.name.replace("The", "the")}` : "Back to the valley", onClick: () => onFront(shown === "done") };
   const home = { label: "Home", onClick: onLeave };
   const shed = { label: "To the shed", onClick: () => onFront(false) };
   const guns = { label: "Change guns", onClick: () => setPage("guns") };
@@ -300,7 +314,7 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
     paused: first.yard ? [{ label: "Carry on", onClick: go }, guns, { label: "How to Play", onClick: () => setPage("controls") }, ...screen, shed, home] : [{ label: "Carry on", onClick: go }, { label: "How to Play", onClick: () => setPage("controls") }, { label: "Start again", onClick: afresh }, ...screen, valley, home],
     down: first.all ? [{ label: "Go again", onClick: afresh }, guns, valley] : [{ label: "Get up", onClick: getUp }, guns, { label: "Start again", onClick: afresh }, valley],
     lost: [{ label: "Try again", onClick: afresh }, guns, valley],
-    done: mode === "everybody" ? [{ label: "Go again", onClick: afresh }, guns, valley, home] : [valley, { label: mode !== "night" ? "Another night" : "Play it again", onClick: afresh }, guns, home],
+    done: match ? [{ label: "Go again", onClick: afresh }, guns, valley, home] : [valley, { label: mode !== "night" ? "Another night" : "Play it again", onClick: afresh }, guns, home],
   };
   const { title, text } = shown === "play" ? {} : stoppedWords(night.current, shown);
   const urgent = words.dark || words.warn || words.stalled;
@@ -317,12 +331,13 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
             {words.rising ? <p className="st-blackout-rising"><span>{words.rising}</span><i ref={risingRef} /></p> : null}
             {words.said ? <p className="st-blackout-said">{words.said}</p> : null}
           </div>
+          {first.sides ? <div ref={withRef} className="st-blackout-with"><i /><i /><i /><i /></div> : null}
           <div ref={crossRef} className="st-blackout-cross"><i /><i /><i /><i /></div>
           <div ref={markRef} className="st-blackout-mark" />
           <svg ref={fromRef} viewBox="-50 -50 100 100" className="st-blackout-from">{[0, 1, 2].map((i) => <g key={i}><path d={CURVE} /><path d={CURVE} /></g>)}</svg>
           {words.over ? null : (
             <>
-              {first.yard ? <ShotNote note={words.note} /> : <You light={words.light} torch={words.torch} wanted={words.wanted} about={words.about} touching={touching} plain={mode === "dead"} />}
+              {first.yard ? <ShotNote note={words.note} /> : <You light={words.light} torch={words.torch} wanted={words.wanted} about={words.about} ours={words.ours} theirs={words.theirs} touching={touching} plain={mode === "dead"} />}
               <Carried words={words} naming={naming} touching={touching} />
             </>
           )}

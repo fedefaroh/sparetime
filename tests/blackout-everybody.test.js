@@ -7,11 +7,11 @@ import { parseBlackout, blackoutText, withLast } from "../src/lib/blackout-saved
 
 const seeded = (n) => () => { n = (n + 0x6d2b79f5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const still = { mx: 0, my: 0, dyaw: 0, dpitch: 0 };
-const round = (seed, hard = "fair") => createEverybody({ random: seeded(seed), hard, kit: [{ kind: "rifle" }, { kind: "pistol" }] });
+const round = (seed, hard = "fair", who) => createEverybody({ random: seeded(seed), hard, who, kit: [{ kind: "rifle" }, { kind: "pistol" }] });
 
 test("everybody starts somewhere different, and nobody can shoot straight away", () => {
-  for (const [hard, many] of [["easy", 6], ["fair", 7], ["hard", 9]]) for (let s = 1; s <= 10; s++) {
-    const w = round(s, hard), all = [w, ...w.crew];
+  for (const [hard, many] of [["easy", 1], ["fair", 7], ["hard", 10]]) for (let s = 1; s <= 10; s++) {
+    const w = round(s, hard, OTHERS.map((_, n) => n).slice(0, many)), all = [w, ...w.crew];
     assert.equal(othersLeft(w), many);
     all.forEach((a, i) => all.slice(i + 1).forEach((b) => assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 5)));
     for (let k = 0; k < 280; k++) step(w, still, 1 / 60);

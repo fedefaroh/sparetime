@@ -21,10 +21,15 @@ const kitOf = (raw) => KIT.map((usual, i) => {
   if (!WALL[i].includes(one?.kind)) return usual;
   return { kind: one.kind, fit: fitsFor(one.kind).some(([id]) => id === one.fit) ? one.fit : "plain" };
 });
+/** What you've last played on a map: everybody for themselves, or two sides. */
+export const WAYS = [["everybody", "Last One Up"], ["teams", "Teams"]];
+export const PEOPLE = 10;
+const HOME = [7, 8, 9]; // who isn't out there, as they are in blackout-everybody.js, until you say
+const homeOf = (raw) => { const all = Array.isArray(raw) ? [...new Set(raw)].filter((n) => Number.isInteger(n) && n >= 0 && n < PEOPLE).sort((a, b) => a - b) : HOME; return all.length < PEOPLE ? all : HOME; };
 const count = (value) => (Number.isSafeInteger(value) && value > 0 ? value : 0);
 const between = (value, { least, most }) => (Number.isFinite(value) ? Math.max(least, Math.min(most, value)) : 1);
 
-/** What was saved, with anything missing or damaged put right: { hard, speed, aim, by, kit, knows, lit, mornings, dead, last }. `last` is how many times you've been the last one up. `dead` is how many Dead Hours you've seen through. `knows` is whether you've been shown how. */
+/** What was saved, with anything missing or damaged put right: { hard, speed, aim, by, kit, knows, lit, mornings, dead, last, way, home }. `way` is how you last played a map and `home` is who you sent home. `last` is how many times you've been the last one up. `dead` is how many Dead Hours you've seen through. `knows` is whether you've been shown how. */
 export function parseBlackout(raw) {
   let saved = null;
   try {
@@ -44,9 +49,11 @@ export function parseBlackout(raw) {
     mornings: count(from.mornings),
     dead: count(from.dead),
     last: count(from.last),
+    way: WAYS.some(([id]) => id === from.way) ? from.way : "everybody",
+    home: homeOf(from.home),
   };
 }
-export const blackoutText = ({ hard, speed, aim, by, kit, knows, lit, mornings, dead, last }) => JSON.stringify({ version: 1, hard, speed, aim, by, kit, knows, lit, mornings, dead, last });
+export const blackoutText = ({ hard, speed, aim, by, kit, knows, lit, mornings, dead, last, way, home }) => JSON.stringify({ version: 1, hard, speed, aim, by, kit, knows, lit, mornings, dead, last, way, home });
 export const withLights = (all, id) => ({ ...all, lit: READY.filter((one) => one === id || all.lit.includes(one)) });
 export const withLast = (all) => ({ ...all, last: all.last + 1 });
 export const withDead = (all) => ({ ...all, dead: all.dead + 1 });

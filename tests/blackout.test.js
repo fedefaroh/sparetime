@@ -134,7 +134,7 @@ test("Until Morning: with nobody at the switch it's lost, and left alone it's si
 
 test("what's saved survives, and damage never does harm", () => {
   const plain = (...kinds) => kinds.map((kind) => ({ kind, fit: "plain" }));
-  const fresh = { hard: "fair", speed: 1, aim: 1, by: "both", kit: plain("rifle", "pistol"), knows: false, lit: [], mornings: 0, dead: 0, last: 0 };
+  const fresh = { hard: "fair", speed: 1, aim: 1, by: "both", kit: plain("rifle", "pistol"), knows: false, lit: [], mornings: 0, dead: 0, last: 0, way: "everybody", home: [7, 8, 9] };
   for (const raw of [null, "", "{", "7", "null", "[]", '{"version":2,"mornings":9}', '{"version":1,"hard":"toString","speed":"x","lit":"street","mornings":-1}', '{"version":1,"lit":["moon","nowhere"],"mornings":1.5}', '{"version":1,"by":"feet","aim":null,"knows":1,"kit":[{"kind":"pistol"},{"kind":"toString"}]}']) assert.deepEqual(parseBlackout(raw), fresh, raw);
   const mine = withMorning(withLights({ ...fresh, hard: "hard", speed: 1.5 }, "street"));
   assert.deepEqual(parseBlackout(blackoutText(mine)), { ...fresh, hard: "hard", speed: 1.5, lit: ["street"], mornings: 1 });
@@ -579,7 +579,8 @@ test("the valley fits any screen, with every place on its own ground", () => {
     const scale = scaleFor(w, h);
     const [W, H] = [Math.ceil(w / scale), Math.ceil(h / scale)];
     const { boxes } = createValley(W, H);
-    for (const id of [...PLACES.map((one) => one.id), MORNING, DEAD, EVERYBODY]) {
+    assert.ok(!SPOTS.includes(MORNING) && !SPOTS.includes(EVERYBODY)); // the clock and the inn are only there to look at
+    for (const id of [...PLACES.map((one) => one.id), DEAD]) {
       const [l, t, r, b] = boxes[id];
       assert.ok(l >= 0 && t >= 0 && r <= W && b <= H && b > t, `${id} at ${w} by ${h}: ${[l, t, r, b].map(Math.round)} in ${W} by ${H}`);
       assert.ok((r - l) * scale >= 44 && (b - t) * scale >= 36, `${id} at ${w} by ${h}`);

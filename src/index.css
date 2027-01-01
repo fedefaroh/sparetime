@@ -2832,6 +2832,13 @@ input.st-night-name { filter: url("#st-cut"); }
 .st-blackout-you .st-blackout-about { flex-direction: column; align-items: flex-start; gap: 5px; }
 .st-blackout-about b { font-weight: inherit; white-space: nowrap; }
 .st-blackout-about b:first-child { font-family: var(--font-display); font-size: 19px; font-weight: 750; }
+/* The two sides: yours has the white band on. */
+.st-blackout-you .st-blackout-side { gap: 10px; }
+.st-blackout-side + .st-blackout-side { margin-bottom: 3px; }
+.st-blackout-side b { min-width: 25px; font-family: var(--font-display); font-size: 21px; font-weight: 750; font-variant-numeric: tabular-nums; line-height: 0.95; }
+.st-blackout-side i { position: relative; width: 11px; height: 21px; margin: 0 6px 0 7px; background: #3a3a3a; box-shadow: 0 0 0 1px #000, 0 0 0 2px #bdbdbd; }
+.st-blackout-side i[data-band]::after { position: absolute; inset: 6px -2px auto; height: 8px; background: #fff; content: ""; }
+.st-blackout-with i { position: absolute; top: -12px; left: -10px; width: 20px; height: 7px; opacity: 0; background: #fff; box-shadow: 0 0 0 2px #0a0a0a; }
 .st-blackout-note { position: absolute; bottom: 14px; left: 18px; display: flex; align-items: flex-end; gap: 12px; }
 .st-blackout-note canvas { width: 75px; height: 138px; flex: none; image-rendering: pixelated; }
 .st-blackout-note p { max-width: 230px; padding-bottom: 5px; font-size: 15px; text-wrap: balance; }
@@ -4514,3 +4521,18 @@ button.st-parade-tray:hover .st-parade-dice canvas:last-child { transform: rotat
 @media (prefers-reduced-motion: reduce) { .st-parade :is(.st-parade-stages canvas, .st-parade-bills button, .st-parade-shutter, .st-parade-dice canvas) { transition: none !important; } .st-parade-purses em { display: none; } }
 [data-reduce-motion="true"] .st-parade :is(.st-parade-stages canvas, .st-parade-bills button, .st-parade-shutter, .st-parade-dice canvas) { transition: none !important; }
 [data-reduce-motion="true"] .st-parade-purses em { display: none; }
+/* Blackout: getting to a map, with everybody you'd be up against standing about in it. */
+.st-arrive-one { position: absolute; }
+.st-arrive-one:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.st-arrive-one[data-on]:not([data-gone])::after { position: absolute; top: -12px; left: 50%; border: solid transparent; border-width: 8px 7px 0; border-top-color: #fff; translate: -50% 0; content: ""; }
+.st-arrive-one i { position: absolute; inset: 26% 20%; }
+.st-arrive-one i::before, .st-arrive-one i::after { position: absolute; top: 50%; left: 0; width: 100%; height: 3px; background: repeating-linear-gradient(90deg, #cfcfcf 0 5px, #8d8d8d 5px 7px); content: ""; }
+.st-arrive-one i::before { rotate: 17deg; } .st-arrive-one i::after { rotate: -17deg; }
+.st-arrive-one[data-on] i::before, .st-arrive-one[data-on] i::after { background: #fff; }
+.st-arrive-many { display: flex; align-items: center; gap: 8px; }
+.st-arrive-many output { min-width: 34px; color: #fff; font-family: var(--font-display); font-size: 27px; font-weight: 750; text-align: center; }
+.st-dark-wide .st-arrive-bar .st-dark-line { min-height: 84px; }
+.st-dark-tall .st-arrive-bar .st-dark-line { min-height: 112px; }
+.st-dark-tall .st-arrive-many .st-fuse { flex: 1; }
+.st-dark-short .st-arrive-bar .st-dark-line { min-height: 62px; }
+.st-dark-short .st-arrive-bar .st-dark-line b { margin-right: 8px; font-size: 14px; }

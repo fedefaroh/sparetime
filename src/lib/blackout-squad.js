@@ -5,7 +5,7 @@ const { abs, hypot, min, sin } = Math;
 /** How much of this they do: how many go in, how many places each of them looks, how long before they make a move, and how often somebody keeps your head down while they do. */
 const NOUS = { easy: { pair: 1, looks: 1, slow: 4, pin: 0 }, fair: { pair: 2, looks: 3, slow: 2.4, pin: 0.3 }, hard: { pair: 3, looks: 5, slow: 1.5, pin: 0.55 } };
 /** What each place is called by somebody shouting. */
-const CALLED = { HATS: "the hat shop", BAKERY: "the bakery", CHEESE: "the cheese shop", CHEMIST: "the chemist’s", POST: "the post office", RADIOS: "the radio shop", IRON: "the ironmonger’s", BARBER: "the barber’s", HONEY: "the honey shop", BOOKS: "the bookshop", TEA: "the tea shop", CLOCKS: "the clock shop", FINCH: "Finch’s", REGAL: "the Regal" };
+export const CALLED = { HATS: "the hat shop", BAKERY: "the bakery", CHEESE: "the cheese shop", CHEMIST: "the chemist’s", POST: "the post office", RADIOS: "the radio shop", IRON: "the ironmonger’s", BARBER: "the barber’s", HONEY: "the honey shop", BOOKS: "the bookshop", TEA: "the tea shop", CLOCKS: "the clock shop", FINCH: "Finch’s", REGAL: "the Regal" };
 /** The room somewhere's in, or null out in the road. */
 export const roomAt = (place, x, z) => place.rooms?.find((r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1) ?? null;
 const far = (e, [x, z]) => hypot(e.x - x, e.z - z);
