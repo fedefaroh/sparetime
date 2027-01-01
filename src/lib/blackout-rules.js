@@ -68,6 +68,7 @@ export function cast(x, y, z, dx, dy, dz, far, low = 0) {
     a = (b.y0 - y) * iy; c = (b.y1 - y) * iy; if (a > c) [a, c] = [c, a]; if (a > t0) { t0 = a; n = 2; } if (c < t1) t1 = c; if (t0 > t1) continue;
     a = (b.z0 - z) * iz; c = (b.z1 - z) * iz; if (a > c) [a, c] = [c, a]; if (a > t0) { t0 = a; n = 3; } if (c < t1) t1 = c; if (t0 > t1) continue;
     if (n && b.hole) { const t = ((b.x0 + b.x1) / 2 - x) * ix, hy = y + dy * t, hz = z + dz * t; if (hy > b.hole.y0 && hy < b.hole.y1 && hz > b.hole.z0 && hz < b.hole.z1) continue; } // a door with no glass in it
+    if (n && b.holes) { const k = b.flat === "x", t = k ? ((b.z0 + b.z1) / 2 - z) * iz : ((b.x0 + b.x1) / 2 - x) * ix, hy = y + dy * t, u = k ? x + dx * t : z + dz * t; if (b.holes.some((h) => hy > h.y0 && hy < h.y1 && u > (k ? h.x0 : h.z0) && u < (k ? h.x1 : h.z1))) continue; } // or with a panel out of it
     if (n && b.gaps) { // a car with its glass out: in through one window, and out through another or into the far side
       const on = b.gaps.map((g) => through(g, [x, y, z], [dx, dy, dz])).filter(Boolean);
       if (on.some((g) => !g.out)) {
@@ -237,6 +238,8 @@ export const BOTTLES = 3;
 function hang(w) {
   visit(w.place);
   w.place.doors?.forEach((d, i) => { d.box.open = w.doors[i].open; if (d.shop) { const at = paneOf(w.place.glass, i); d.box.hole = w.broken?.[at] ? w.place.glass[at] : undefined; } });
+  if (w.place.match?.rooms) for (const d of w.place.doors) d.box.holes = undefined;
+  if (w.broken && w.place.match?.rooms) for (const i in w.broken) { const g = w.place.glass[i]; if (w.broken[i].down && (g.kind === "panel" || g.kind === "port")) { const d = w.place.doors[g.leaf]; (d.box.holes ??= []).push(g); d.box.flat = d.along; } }
   w.place.autos?.forEach((one) => { one.hollow.gaps = w.gaps?.[one.n]; });
 }
 const PANES = new WeakMap();
@@ -275,13 +278,15 @@ function boards(w, from, way, far) {
     const s = -Math.sign(way[k]), face = (k ? d.z : d.x) + s * 0.03, t = (face - from[k]) / way[k]; if (t <= 0 || t > far) return;
     const at = from.map((v, n) => v + way[n] * t), off = at[o] - (k ? d.x : d.z); if (abs(off) > d.wide / 2 || at[1] < 0 || at[1] > 2.2) return;
     const h = d.box.hole; if (h && at[1] > h.y0 && at[1] < h.y1 && at[2] > h.z0 && at[2] < h.z1) return;
-    const normal = k ? [0, 0, s] : [s, 0, 0]; out.push({ at, normal, stuff: "wood", out: 0.02, door: i, glass: Boolean(d.shop && at[1] > 1.15 && at[1] < 2.02 && abs(off) < 0.38) });
-    if (abs(off - LOCK) < 0.2 && abs(at[1] - 1.03) < 0.24) swing(w, i, s, true, true);
+    if (d.box.holes?.some((g) => at[1] > g.y0 && at[1] < g.y1 && at[o] > (k ? g.x0 : g.z0) && at[o] < (k ? g.x1 : g.z1))) return;
+    const normal = k ? [0, 0, s] : [s, 0, 0]; out.push({ at, normal, stuff: "wood", out: 0.02, door: i, glass: Boolean(w.place.glass.some((g) => g.leaf === i && g.kind === "port" && at[1] > g.y0 && at[1] < g.y1 && at[o] > (k ? g.x0 : g.z0) && at[o] < (k ? g.x1 : g.z1)) || (d.shop && at[1] > 1.15 && at[1] < 2.02 && abs(off) < 0.38)) });
+    if (abs(off - lockOf(d)) < 0.2 && abs(at[1] - 1.03) < 0.24) swing(w, i, s, true, true);
   });
   return out;
 }
 /** How far from the middle of a door its lock is. */
 export const LOCK = 0.45;
+const lockOf = (d) => (d.wide > 1.3 ? 0 : d.along === "z" && !(d.s < 0) ? -LOCK : LOCK);
 /** Which room the key's in, and the three the book gives, with at least one along each corridor. */
 function hidden(rooms, random) {
   const any = (list) => list[Math.floor(random() * list.length)], room = any(rooms), across = any(rooms.filter((r) => r.x * room.x < 0)), third = any(rooms.filter((r) => r !== room && r !== across));
@@ -331,7 +336,7 @@ export function lightAt(w, x, y, z) {
   if (w.power && !(w.game && (w.place.lanterns || w.place.strung))) return 0.6;
   let sum = w.place.sky; // what there is without a lamp
   if (w.power && w.place.strung) { sum += 0.12; for (const s of w.place.strung) { const d = hypot(s.x - x, s.z - z); if (d < 7) sum += (1 - d / 7) * 0.24 * (w.broken ? s.i.filter((i) => !w.broken[i]).length / s.i.length : 1); } } // strung overhead, so there's nothing much to be behind
-  else if (w.power) { sum += 0.17; for (const g of w.place.lanterns) { const a = (g.x0 + g.x1) / 2, c = (g.z0 + g.z1) / 2, d = hypot(a - x, g.y0 - y, c - z); if (!w.broken?.[g.i] && d < 13 && clear(x, y, z, a, g.y0 - 0.15, c)) sum += (1 - d / 13) * 0.55; } } // each of the road's own that hasn't been shot out
+  else if (w.power) { sum += 0.17; for (const g of w.place.lanterns) { const far = g.reach ?? 13, a = (g.x0 + g.x1) / 2, c = (g.z0 + g.z1) / 2, d = hypot(a - x, g.y0 - y, c - z); if (!w.broken?.[g.i] && d < far && clear(x, y, z, a, g.y0 - 0.15, c)) sum += (1 - d / far) * 0.55; } } // each of the road's own that hasn't been shot out
   for (const f of w.flares) { const d = hypot(f.x - x, f.y + 0.3 - y, f.z - z); if (d < 9 && clear(x, y, z, f.x, f.y + 0.3, f.z)) sum += (1 - d / 9) * 0.9; }
   if (w.pump?.stage && z > w.place.litTo(0) && z < w.place.litTo(w.pump.stage)) sum += 0.35; // among the trees the pump has lit
   if (inBeam(w, x, y, z)) sum += 0.9;

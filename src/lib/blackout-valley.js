@@ -11,7 +11,7 @@ const soft = (x, y = 0) => { const [i, j] = [floor(x), floor(y)], [u, v] = [x - 
 export const PLACES = [
   { id: "street", name: "Bell Row", what: "A narrow street, with a shop to go into behind every door.", ready: true, ways: true },
   { id: "orchard", name: "The orchard", what: "Long rows of old apple trees, a shed, a tank and a pump house, and crates of apples to get down behind.", ready: true, ways: true },
-  { id: "hotel", name: "The hotel", what: "Find out from the front desk which rooms to search, find the key, and get into the boiler room.", ready: true },
+  { id: "hotel", name: "The hotel", what: "Two long corridors of bedrooms with a ballroom between them, and more than one way into nearly every room.", ready: true, ways: true },
   { id: "airfield", name: "The airfield", what: "Over the runway with a searchlight going back and forth, and up the control tower.", ready: true },
   { id: "forest", name: "The forest", what: "Deep snow and tall trees, with a track through the middle and somebody behind every trunk.", ready: true, ways: true },
   { id: "mast", name: "The mast", what: "Bring it up a landing at a time, and keep them off the cables.", ready: true },
