@@ -1,10 +1,11 @@
-// The Garage as a room: the workshop fills it, a bench runs along the front with a thing on it for each part of the car, and under the bench is one
-// open drawer. No React.
+// The Garage as a room: a window on the workshop, a shelf under it with a thing on it for each part of the car, and one open drawer, laid out as
+// getting ready to drive is. Where it's narrow the workshop fills the top of it. No React.
 import { spell } from "./home-lettering.js";
-import { HEAD, PLINTH, opaque, plinth } from "./joinery.js";
+import { HEAD, PLINTH, hollow, opaque, plinth } from "./joinery.js";
 import { Light } from "./night-drive-light.js";
 import { drawSide } from "./night-drive-parked.js";
 import { BAND, LAMP, beamOver, drawer, edge, keyhole, standing } from "./night-drive-room.js";
+import { windowWall } from "./night-drive-sill.js";
 import { Z, eyeOf, halfLong } from "./night-drive-workshop.js";
 import { PixelBuffer } from "./pixel-buffer.js";
 import { lay, tint } from "./wood.js";
@@ -15,7 +16,7 @@ const NAME = [1, 2].map((gap) => spell("Garage", gap));
 
 /**
  * Where everything goes. `open` is what the drawer's turned to, or null while it's parts of the car: "cars", "shoot" or "photographs", and "empty"
- * before there's a car. The bench is cleared then unless there's room for both, and the drawer takes what it leaves.
+ * before there's a car. Where it's narrow the bench is cleared then, and the drawer takes what it leaves.
  */
 export function planGarage(W, H, open = null) {
   const scale = W >= 1600 && H >= 1035 ? 3 : 2;
@@ -31,35 +32,30 @@ export function planGarage(W, H, open = null) {
   const end = tag?.x ?? w;
   const base = { scale, w, h, wide, tight, small, foot, back, tag, kind: wide ? "wide" : "tall", deep: 0, things: [], hung: null, slate: null, open, name: { ...name, x: wide ? left + 12 : left + Math.max(2, Math.round((end - left - name.wide) / 2)), y: 5 } };
 
-  // A small window with the drawer turned to something: the picture on one side, and the drawer on the other.
-  if (open && wide && small) {
-    const x = Math.round(w * 0.46);
-    const pane = { x: x + 8, y: HEAD + 5, w: w - x - 15, h: foot - HEAD - 40 };
-    return { ...base, beside: true, view: { x: 0, y: HEAD, w: x, h: foot - HEAD }, pane, keys: keysIn({ x: pane.x, y: foot - 30, w: pane.w, h: 25 }, open) };
+  // Wide, it's laid out as every room here is: the window, the shelf that's its sill, and beside them the drawer with the keys under it.
+  if (wide) {
+    const across = Math.min(w - 17 - Math.ceil(316 / scale), Math.max(188, Math.min(290, Math.round(w * 0.36)))); // leaving every thing on the shelf wide enough to press
+    const x = w - across - 7;
+    const sill = h >= 370 ? 58 : 46;
+    const shelf = { x: 0, y: foot - BAND, w: x - 10 };
+    const view = { x: 14, y: HEAD + 13, w: shelf.w - 28, h: shelf.y - sill - 2 - HEAD - 13 };
+    const things = THINGS.map(([id, words], i) => {
+      const [a, b] = [i, i + 1].map((n) => Math.round((n * shelf.w) / THINGS.length));
+      return { id, words, x: a, w: b - a, cx: (a + b) >> 1, y: shelf.y - sill, h: sill + BAND };
+    });
+    const go = { x, y: foot - 36, w: across, h: 29 };
+    const keys = small ? keysIn(go, open) : { ...keysIn({ x, y: go.y - 32, w: across, h: 27 + 5 + 29 }, open, 27), go };
+    const over = Math.min(...Object.values(keys).map((key) => key.y)) - 7;
+    const slate = small || open ? null : { x, y: over - 30, w: across, h: 30 };
+    const top = HEAD + 9;
+    return { ...base, sill: true, shelf, view, things, keys, slate, pane: { x, y: top, w: across, h: (slate ? slate.y - 7 : over) - top } };
   }
-  const deep = open && !wide ? 0 : small ? 36 : 46;
-  const list = !deep || open === "empty" ? [] : wide ? THINGS : THINGS.slice(0, 6); // where it's narrow the camera hangs from the beam
+  const deep = open ? 0 : small ? 36 : 46;
+  const list = open ? [] : THINGS.slice(0, 6); // where it's narrow the camera hangs from the beam
   const slots = (box) => list.map(([id, words], i) => {
     const [a, b] = [i, i + 1].map((n) => Math.round((n * box.w) / list.length));
     return { id, words, x: box.x + a, w: b - a, cx: box.x + ((a + b) >> 1), y: box.y - deep, h: deep + BAND };
   });
-  if (wide) {
-    const tray = small ? 62 : open === "cars" ? Math.min(168, Math.round(h * 0.34)) : Math.min(open ? 124 : 112, Math.max(92, Math.round(h * 0.25)));
-    const shelf = { x: 0, y: foot - tray - BAND - 12, w };
-    const side = Math.min(188, Math.round(w * 0.3));
-    const [top, x] = [shelf.y + BAND + 5, w - side - 7];
-    const things = slots({ x: Math.round(w * 0.04), y: shelf.y, w: Math.round(w * 0.92) }).map((thing, i) => {
-      if (!small) return thing;
-      const one = Math.min(50, Math.floor((w - 122) / 7)); // the car stands between them
-      const at = i < 4 ? 2 + i * one : w - 2 - (7 - i) * one;
-      return { ...thing, x: at, w: one, cx: at + (one >> 1) };
-    });
-    return {
-      ...base, deep, shelf, things, view: { x: 0, y: HEAD, w, h: shelf.y - HEAD }, pane: { x: 7, y: top, w: x - 17, h: foot - top - 6 },
-      slate: small || (open && open !== "cars") ? null : { x: Math.round(w * 0.018) + 6, y: HEAD + 26, w: 112, h: 62 },
-      keys: keysIn({ x, y: top, w: side, h: foot - 6 - top }, open, small ? 25 : 28),
-    };
-  }
   const tray = open === "cars" ? Math.round((h - HEAD) * 0.5) : open ? Math.min(Math.round((h - HEAD) * 0.42), 160) : h >= 380 ? 122 : small ? 70 : 98;
   const row = { x: 7, y: foot - 30, w: w - 14, h: 25 };
   const shelf = { x: 0, y: row.y - 8 - tray - BAND, w };
@@ -89,9 +85,9 @@ function keysIn({ x, y, w, h }, open, one = h) {
 }
 
 /** How the workshop is seen while you build: from the beam to the bench, with the car clear of what's standing on it, and far enough back that all of it shows. */
-export function lookIn({ view: { w, h }, deep, wide, small }, car = null) {
-  const floor = h - (wide && small ? 7 : Math.max(14, deep * (wide ? 0.62 : 0.86))); // on a small one it stands between the things
-  const usual = wide ? Math.max(1.02, Math.min(small ? 1.75 : 1.5, (w / h) * 0.55)) : 1.02;
+export function lookIn({ view: { w, h }, deep, wide }, car = null) {
+  const floor = wide ? h * 0.88 : h - Math.max(14, deep * 0.86); // with the whole of its shadow in the picture
+  const usual = 1.02;
   const look = { up: 1.75, near: usual, low: floor / h, aside: wide ? 0.02 : 0 };
   if (!car) return look;
   const metre = eyeOf(w, h, look).reach / Z;
@@ -137,6 +133,14 @@ const DRAW = {
 /** The wood round the workshop, over a flat `gray` where the workshop is. */
 function drawWood(plan, car, gray) {
   const { w, h, view, shelf, pane, keys, things, tag, slate, open } = plan, p = new PixelBuffer(w, h);
+  if (plan.sill) {
+    windowWall(p, plan);
+    for (const { id, cx, w: slot } of things) DRAW[id](p, cx, shelf.y, slot, car);
+    drawer(p, pane); for (const key of Object.values(keys)) keyhole(p, key);
+    if (slate) hollow(p, slate.x, slate.y, slate.w, slate.h, 23, LAMP);
+    plinth(p, w, h, LAMP); beamOver(p, plan); if (tag) keyhole(p, tag);
+    return p;
+  }
   p.rect(0, HEAD, w, h - HEAD, gray);
   const dark = (x, y, a, b, by) => tint(p, x, y, a, b, by);
   dark(0, HEAD, w, 3, -34); dark(0, HEAD + 3, w, 3, -16);
@@ -146,14 +150,10 @@ function drawWood(plan, car, gray) {
     p.rect(slate.x + 4, slate.y + 4, slate.w - 8, slate.h - 8, 13); for (let y = 0; y < slate.h - 10; y += 1) for (let x = 0; x < slate.w - 10; x += 1) p.set(slate.x + 5 + x, slate.y + 5 + y, 30 + (((x * 7 + y * 13) % 11) === 0 ? 8 : 0) + Math.round(5 * Math.sin((x + y * 2.4) * 0.09))); tint(p, slate.x + 4, slate.y + slate.h - 4, slate.w - 8, 1, 40);
   }
   if (plan.hung) { const { x, y, w: a } = plan.hung, m = x + (a >> 1); p.line(m - 12, y + 22, m, y, 13); p.line(m - 11, y + 22, m + 1, y, 143); p.line(m + 12, y + 22, m, y, 13); p.line(m + 11, y + 22, m + 1, y, 122); DRAW.camera(p, m, y + 42); for (let i = -14; i < 14; i += 1) p.set(m + i, y + 40, 13); p.rect(x - 1, y + 41, a + 2, 17, 13); lay(p, x, y + 42, a, 15, LAMP.lip, 88); tint(p, x, y + 42, a, 1, 40); tint(p, x, y + 56, a, 1, -50); }
-  if (plan.beside) {
-    lay(p, view.w, HEAD, w - view.w, h - HEAD, LAMP.wood, 51, { strength: 0.9, upright: true }); p.rect(view.w, HEAD, 1, h, 13); tint(p, view.w + 1, HEAD, 1, h, 40); tint(p, view.w + 1, HEAD, w, 3, -34);
-  } else {
-    if (open !== "shoot" && open !== "photographs") { dark(0, shelf.y - 9, w, 9, -14); dark(0, shelf.y - 4, w, 4, -20); }
-    lay(p, 0, shelf.y + BAND, w, h - shelf.y - BAND, LAMP.wood, 51, { strength: 0.9 }); tint(p, 0, shelf.y + BAND, w, 2, -52);
-    edge(p, 0, shelf.y, w, BAND, 24);
-    for (const { id, cx, w: slot } of things) DRAW[id](p, cx, shelf.y, slot, car);
-  }
+  if (open !== "shoot" && open !== "photographs") { dark(0, shelf.y - 9, w, 9, -14); dark(0, shelf.y - 4, w, 4, -20); }
+  lay(p, 0, shelf.y + BAND, w, h - shelf.y - BAND, LAMP.wood, 51, { strength: 0.9 }); tint(p, 0, shelf.y + BAND, w, 2, -52);
+  edge(p, 0, shelf.y, w, BAND, 24);
+  for (const { id, cx, w: slot } of things) DRAW[id](p, cx, shelf.y, slot, car);
   drawer(p, pane); for (const key of Object.values(keys)) keyhole(p, key);
   plinth(p, w, h, LAMP);
   beamOver(p, plan); if (tag) keyhole(p, tag);
@@ -172,6 +172,7 @@ export function createGarage(plan, car) {
     width: w, height: h, steady: true, back: plan.back, display: null,
     frame(target) { for (let i = 0; i < one.length; i += 1) target[i] = opaque(one[i] === two[i] ? one[i] : 13); },
     front(target) {
+      if (plan.sill) { target.fill(0); return; } // it's all beside the picture, and nothing's in front of it
       for (let y = 0; y < view.h; y += 1) for (let x = 0; x < view.w; x += 1) {
         const at = (y + view.y) * w + x + view.x;
         const by = one[at] - 100;

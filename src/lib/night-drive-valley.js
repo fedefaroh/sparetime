@@ -29,6 +29,7 @@ export function valleyOf(road) {
   // The end is where it began. Whatever's left over is shared out all the way round.
   const [overX, overZ] = [x[road.count], z[road.count]];
   for (let i = 0; i <= road.count; i += 1) {
+    if (road.endless) break; // that one only ever goes on
     x[i] -= (overX * i) / road.count;
     z[i] -= (overZ * i) / road.count;
   }
@@ -65,7 +66,7 @@ export function valleyOf(road) {
     for (let n = which * 40; n < which * 40 + (which ? 16 : 34); n += 1) add(vx + (random() - 0.5) * 210, vz + (random() - 0.5) * 210, "house", n);
   });
   if (road.valley?.length) for (let n = 0; n < 90; n += 1) add(mix(left, right, random()), mix(near, far, random()), n % 3 ? "house" : "farm", n + 90);
-  const made = { x, z, bridge, bridges, homes, lake, floor: road.low - BELOW };
+  const made = { x, z, bridge, bridges, homes: road.endless ? homes.filter((home) => home.z >= 0 && home.z < road.length) : homes, lake, floor: road.low - BELOW };
   known.set(road, made);
   return made;
 }

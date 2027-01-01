@@ -16,6 +16,14 @@ const THINGS = {
     standing(p, x - half, half * 2, floor); p.rect(x - half - 1, floor - 7, half * 2 + 2, 5, 13); lay(p, x - half, floor - 6, half * 2, 3, LAMP.wood - 26, 141); tint(p, x - half, floor - 6, half * 2, 1, 44);
     for (let j = 0; j < h; j += 1) for (let i = 0; i < w; i += 1) { const v = under[j * w + i]; if (Math.abs(v - 0.52) < 1e-4 || Math.abs(v - 0.3) < 1e-4) continue; const y = floor - 7 - (h - 4) + j; if (y < floor - 6) p.shade(a + i, y, Math.min(0.99, v * 1.25 + 0.06)); }
   },
+  garage(p, x, floor, s, room) { // the Garage itself, its door up, the light on and somebody's car in it
+    const w = Math.min(50, room - 6), a = x - (w >> 1), t = floor - 36; standing(p, a, w, floor);
+    p.rect(a - 1, t + 5, w + 2, 31, 13); for (let j = 0; j < 28; j += 1) for (let i = 0; i < w; i += 1) p.set(a + i, t + 6 + j, j % 4 === 3 || (i + (j >> 2) % 2 * 4) % 8 === 7 ? 104 : 143);
+    p.rect(a - 3, t, w + 6, 7, 13); p.rect(a - 2, t + 1, w + 4, 4, 68); p.rect(a - 2, t + 1, w + 4, 1, 184);
+    const d = a + 5, e = w - 10; p.rect(d - 1, t + 11, e + 2, 23, 13); p.rect(d, t + 12, e, 4, 184); p.rect(d, t + 13, e, 1, 104); p.rect(d, t + 15, e, 1, 104); p.rect(d, t + 17, e, 17, 232); p.rect(d, t + 31, e, 3, 184);
+    const c = x - 9; p.rect(c + 3, t + 20, 12, 5, 13); p.rect(c + 4, t + 21, 10, 3, 84); p.rect(c, t + 24, 18, 8, 13); p.rect(c + 1, t + 25, 16, 5, 68); p.rect(c + 2, t + 26, 3, 3, 250); p.rect(c + 13, t + 26, 3, 3, 250); p.rect(c + 6, t + 27, 6, 1, 13); p.rect(c + 1, t + 31, 3, 3, 13); p.rect(c + 14, t + 31, 3, 3, 13);
+    p.rect(x - 2, t + 7, 5, 3, 13); p.rect(x - 1, t + 8, 3, 2, 250);
+  },
   road(p, x, floor, s, room) { // a map, folded in four, with the road on it
     const w = Math.min(34, room - 4), h = w + 2, fold = w / 4, [a, b] = [x - (w >> 1), floor - 2 - h]; standing(p, a, w, floor);
     p.rect(a - 1, b - 1, w + 2, h + 1, 13); for (let i = 0; i < 4; i += 1) p.rect(a + Math.round(i * fold), b, Math.round((i + 1) * fold) - Math.round(i * fold), h, i % 2 ? 204 : 232); p.rect(a, b + (h >> 1), w, 1, 163);
@@ -52,9 +60,9 @@ function flask(p, x, floor) { // something hot for the road
   p.rect(x - 11, top - 1, 13, 35, 13); for (let i = 0; i < 11; i += 1) p.rect(x - 10 + i, top + 9, 1, 24, i < 2 ? 122 : i < 4 ? 163 : i > 8 ? 40 : 84); p.rect(x - 10, top + 9, 11, 1, 13); p.rect(x - 9, top, 9, 8, 204); p.rect(x - 9, top, 2, 8, 247); p.rect(x - 2, top, 2, 8, 122); p.rect(x - 10, top + 22, 11, 2, 204);
   p.rect(x + 4, floor - 13, 11, 11, 13); p.rect(x + 5, floor - 12, 9, 9, 204); p.rect(x + 5, floor - 12, 2, 9, 247); p.rect(x + 5, floor - 12, 9, 1, 40); p.rect(x + 14, floor - 10, 4, 6, 13); p.rect(x + 14, floor - 9, 2, 4, 84);
 }
-/** Getting ready. `set` is what stands on the sill: { car, road, time, weather, traffic }. */
-export function createSill(plan, set) {
-  const { w, h, view, shelf, pane, go, things } = plan, p = new PixelBuffer(w, h), end = shelf.y + BAND;
+/** The wall with a window in it, the shelf that's its sill, and the wood beside it where the drawer and the keys are. Every room with a picture to look at is built like this. */
+export function windowWall(p, plan) {
+  const { w, h, view, shelf, pane } = plan, end = shelf.y + BAND;
   wall(p, w, h, LAMP.wall, [[shelf.x + shelf.w * 0.5, shelf.y - 30, 26, shelf.w * 0.4]]); const shade = shader(p, w, h);
   // the frame round the window is the same wood as the beam, with its sill the shelf the things stand on
   const f = 6, o = { x: view.x - f, y: view.y - f, w: view.w + f * 2, h: view.h + f * 2 };
@@ -66,6 +74,11 @@ export function createSill(plan, set) {
   shade(0, HEAD, w, 3, 40); shade(0, HEAD + 3, w, 3, 18);
   glow(p, { x: shelf.x, y: o.y + o.h + 1, w: shelf.w, h: shelf.y - o.y - o.h - 3 }, shelf.x + shelf.w / 2, shelf.y - 14, 60, shelf.w * 0.36);
   edge(p, shelf.x, shelf.y, shelf.w, BAND, 24);
+}
+/** Getting ready. `set` is what stands on the sill: { car, road, time, weather, traffic }. */
+export function createSill(plan, set) {
+  const { w, h, shelf, pane, go, things } = plan, p = new PixelBuffer(w, h);
+  windowWall(p, plan);
   things.forEach(({ id, cx, w: slot }) => THINGS[id](p, cx, shelf.y, set, slot)); if (things.length === 2 && plan.wide) flask(p, shelf.x + (shelf.w >> 1), shelf.y);
   drawer(p, pane); keyhole(p, go); 
   return finished(p, plan);

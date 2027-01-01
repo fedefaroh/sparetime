@@ -34,7 +34,7 @@ function anyRoad(seed) {
 
 test("a copy of a valley road is that road, to the metre, and the road itself never changes", () => {
   const before = JSON.stringify(ROADS);
-  for (const road of ROADS) {
+  for (const road of ROADS.filter(({ endless }) => !endless)) {
     const plan = copyOf(road.id);
     assert.deepEqual(problemsOf(plan), []);
     const copy = roadOf({ name: "Mine", plan });

@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { Pick, Tile } from "@/components/sparetime/nightdrive/PartTiles";
+import { evenRows } from "@/lib/even-rows";
 import { drawShot } from "@/lib/night-drive-develop";
 import { FIRST_SHOT, FRAMES, LIGHTS, PLACES, REACHES, placeOf } from "@/lib/night-drive-shoot";
 import { TIMES, WEATHERS } from "@/lib/night-drive-sky";
@@ -9,9 +10,10 @@ const SLIDERS = [["up", "Height"], ["near", "Closeness"], ["aside", "Left or rig
 
 /** Buttons side by side, one chosen. `options` is a list of [id, label]. */
 export function Switch({ label, options, value, onChange }) {
+  const spans = evenRows(options.map(([, words]) => words));
   return (
     <div role="group" aria-label={label} className="st-night-switch st-night-many">
-      {options.map(([id, words]) => <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)} className={`st-hand st-button ${value === id ? "st-on" : ""}`}>{words}</button>)}
+      {options.map(([id, words], i) => <button key={id} type="button" style={{ "--span": spans[i] }} aria-pressed={value === id} onClick={() => onChange(id)} className={`st-hand st-button ${value === id ? "st-on" : ""}`}>{words}</button>)}
     </div>
   );
 }

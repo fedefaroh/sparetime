@@ -7,7 +7,7 @@ import { LONGEST_CAR_NAME, MOST_CARS, MOST_EARLIER } from "@/lib/night-drive-gar
 export default function YourCars({ works, cars, work, words, name, full, earlier, changed, gone, onChoose, onNew, onCopy, onSurprise, onApart, onPutBack, onEarlier, onAsSaved }) {
   return (
     <>
-      <div className="st-night-line">
+      <div className="st-night-about st-night-yours">
         <input
           type="text"
           value={name.text}
@@ -19,12 +19,10 @@ export default function YourCars({ works, cars, work, words, name, full, earlier
           onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
           className="st-inlay"
         />
-        <div className="st-night-steps">
           <button type="button" disabled={full} onClick={onNew} className="st-hand st-button">New car</button>
           <button type="button" disabled={full} onClick={onCopy} className="st-hand st-button">Copy it</button>
           <button type="button" onClick={onSurprise} className="st-hand st-button">Surprise me</button>
           {gone ? <button type="button" onClick={onPutBack} className="st-hand st-button">Put {gone} back</button> : <button type="button" onClick={onApart} className="st-hand st-button">Take it apart</button>}
-        </div>
       </div>
       <div role="group" aria-label="Your cars" className="st-night-tiles">
         {works.map((one) => (
@@ -34,15 +32,15 @@ export default function YourCars({ works, cars, work, words, name, full, earlier
           </Pick>
         ))}
       </div>
-      <div className="st-night-line">
-        <p className="min-w-0 max-w-[60ch] flex-1 basis-72 text-[15px]">{words}</p>
+      <div className="st-night-measured">
+        <p>{words}</p>
         <CarBars car={cars.find(({ id }) => id === work.id)} />
       </div>
       <div className="flex flex-wrap items-center gap-2 text-[15px] text-[var(--st-ink-soft)]">
         {changed ? <button type="button" onClick={onAsSaved} className="st-hand st-button text-[var(--st-ink)]">As you saved it</button> : null}
         {earlier.length ? <span>How it was before</span> : null}
         {earlier.map((version) => <button key={version.at} type="button" onClick={() => onEarlier(version)} className="st-hand st-button text-[var(--st-ink)]">{dayText(version.at)}</button>)}
-        <span className="ml-auto">{full ? "The Garage is full. Take one apart to make room." : `${works.length} of ${MOST_CARS}.${earlier.length ? "" : ` Each keeps the last ${MOST_EARLIER} ways you saved it.`}`}</span>
+        <span className="basis-full">{full ? "The Garage is full. Take one apart to make room." : `${works.length} of ${MOST_CARS}.${earlier.length ? "" : ` Each keeps the last ${MOST_EARLIER} ways you saved it.`}`}</span>
       </div>
     </>
   );

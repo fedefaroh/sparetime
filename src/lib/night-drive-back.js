@@ -9,6 +9,7 @@ const ABOUT = {
   forest: "Into the dark part first, then up through the bends, and out by the first trees.",
   airfield: "The barrels before the long runway, and the chicane when you’re nearly home.",
   mast: "Up through the trees and along the shelf to the red light, then down the four turns.",
+  straight: "The same straight road, going the other way. It doesn’t end there either.",
 };
 
 /** The road the other way round, as `build` in the roads makes them. `from` is the one it came from. */

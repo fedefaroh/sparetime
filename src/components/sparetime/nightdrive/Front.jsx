@@ -123,17 +123,17 @@ function Fork({ box: { width, height, stage, dots }, car, side, going, state, on
 }
 
 /**
- * The front of Night Drive: the road splits, and you choose which way tonight goes. `car` is the one you last chose, or your own, `left` the drive
+ * The front of Night Drive: the road splits, and you choose which way tonight goes. `road` and `car` are the ones you last chose, or your own, `left` the drive
  * you left part of the way round, or null, and `unkept` whether the browser won't save. `arriving` starts it in the dark, as the program opens.
  */
-export default function Front({ car, left, unkept, arriving, onChoose, onCarryOn, onClose }) {
+export default function Front({ road, car, left, unkept, arriving, onChoose, onCarryOn, onClose }) {
   // The road you left is made ready to carry on along, once the lights have come up and there's nothing moving to hold up.
   const [settled, setSettled] = useState(!arriving);
   useEffect(() => {
     const timer = setTimeout(() => setSettled(true), (INTRO.done / 60) * 1000 + 300);
     return () => clearTimeout(timer);
   }, []);
-  useAround(left && settled ? wayId(left) : "");
+  useAround(settled ? (left ? wayId(left) : road) : "");
   const { reduceMotion } = useSparetime();
   const router = useRouter();
   const radio = useRadioKey();

@@ -28,7 +28,7 @@ const lastOwn = ({ pieces }) => (pieces.findLast(({ join }) => !join) ?? pieces.
 // Where a new road can begin: from nothing, from one that's half made, or a copy of one in the valley.
 const startsOf = () => [
   ...TEMPLATES.map(({ id, name, about, plan }) => ({ id, name, about, plan: plan(), called: null })),
-  ...ROADS.map(({ id, name }) => ({ id: `copy-${id}`, name: `A copy of ${inside(name)}`, about: "The road itself stays as it is, whatever you do to yours.", plan: copyOf(id), called: `My ${name.replace(/^The /, "")}` })),
+  ...ROADS.filter(({ endless }) => !endless).map(({ id, name }) => ({ id: `copy-${id}`, name: `A copy of ${inside(name)}`, about: "The road itself stays as it is, whatever you do to yours.", plan: copyOf(id), called: `My ${name.replace(/^The /, "")}` })),
 ];
 
 /** The road's name, cut in the board's rail, to press and change. A long one takes a narrower cut of the same letters. */

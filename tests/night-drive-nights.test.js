@@ -104,7 +104,7 @@ test("a night is kept whole, named for where and when, and there's room for twel
   assert.equal(tidyNightName("x".repeat(90)).length, LONGEST_NIGHT_NAME);
   for (let i = 0; i < 20; i += 1) nights = keepNight(nights, { ...USUAL, start: i % 4 });
   assert.deepEqual([nights.length, new Set(nights.map(({ id }) => id)).size, nights.at(-1).name], [MOST_NIGHTS, MOST_NIGHTS, "Home by the sea"], "a full list never pushes one out");
-  assert.equal(new Set(ROADS.flatMap(({ id }) => [0, 1, 2, 3].map((start) => nightName({ ...USUAL, road: id, start })))).size, 24);
+  assert.equal(new Set(ROADS.flatMap(({ id }) => [0, 1, 2, 3].map((start) => nightName({ ...USUAL, road: id, start })))).size, 28);
   for (const bad of [null, "{", "7", '{"version":2,"nights":[]}', '{"version":1,"nights":[null,{"id":1,"road":"moon","time":"dusk","weather":"rain","car":"wren"},{"id":2,"road":"hill","time":"dusk","weather":"rain","car":"toString"}]}']) assert.deepEqual(parseNights(bad), [], `${bad}`);
 });
 

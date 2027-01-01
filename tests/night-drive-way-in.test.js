@@ -129,7 +129,7 @@ test("the Garage is painted whole, and what stands in front of the workshop lets
     room.front(front);
     assert.ok(all.every((value) => value >>> 24 === 255), `${W} by ${H}, ${mode}`);
     const clear = front.filter((value) => value === 0).length / front.length;
-    assert.ok(clear > 0.4 && (mode || clear < 1), `${W} by ${H}, ${mode}: ${clear}`);
+    assert.ok(clear > 0.4 && (mode || (plan.sill ? clear === 1 : clear < 1)), `${W} by ${H}, ${mode}: ${clear}`);
   }
 });
 

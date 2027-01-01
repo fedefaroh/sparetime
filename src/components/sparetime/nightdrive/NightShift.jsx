@@ -2,7 +2,6 @@ import { useState } from "react";
 import { CarGrid } from "@/components/sparetime/nightdrive/CarGrid";
 import JobHill from "@/components/sparetime/nightdrive/JobHill";
 import Ready from "@/components/sparetime/nightdrive/Ready";
-import { useAround } from "@/components/sparetime/nightdrive/useAround";
 import Switch from "@/components/sparetime/settings/Choice";
 import { CARS } from "@/lib/night-drive";
 import { JOBS, callText, carFor, clockText, findJob, roadOf } from "@/lib/night-drive-jobs";
@@ -11,9 +10,17 @@ import { skyName } from "@/lib/night-drive-sky";
 
 const SET_OFF = 6; // metres on from the start, where the picture's taken
 
-/** What's in the last column: your time, how it went, or how long there is. */
+/** What's under its name: your time, how it went, or how long there is. */
 const wordOn = (job, kept) => (isDone(kept) ? clockText(kept.time) : kept ? (kept.late ? "Late" : "Not done") : clockText(job.allow * 1000));
 const whereOf = (job) => roadOf(job).name.replace(/^The (.)/, (_, letter) => letter.toUpperCase());
+
+/** The twelve in order, a pair for each road: { where, jobs }. */
+const ROUNDS = JOBS.reduce((rounds, job) => {
+  const where = whereOf(job);
+  if (rounds.at(-1)?.where === where) rounds.at(-1).jobs.push(job);
+  else rounds.push({ where, jobs: [job] });
+  return rounds;
+}, []);
 
 const Tick = () => (
   <>
@@ -31,7 +38,6 @@ export default function NightShift({ shift, car: liked, picked, hasBest, hasTime
   const [open, setOpen] = useState(picked ? null : "job");
   const [first, setFirst] = useState(!picked); // still in the drawer it opened with, so the way back leaves
   const job = findJob(shift.on);
-  useAround(roadOf(job).id); // so it's ready when you set off
   const car = carFor(job, liked);
   const kept = shift.jobs[job.id];
   const turnTo = (next) => {
@@ -42,16 +48,16 @@ export default function NightShift({ shift, car: liked, picked, hasBest, hasTime
   const cells = [
     ["job", "The job", job.name, `${whereOf(job)}. ${sky}`, "Job"],
     ["car", "Car", CARS[car].name, job.cars.length > 1 ? CARS[car].kind : "The one for this job"],
+    ["times", "Times", hasTimes ? "Your logbook" : "Nothing yet", hasTimes ? "Every time you’ve kept" : "Finish a job and it’s written down", null, hasTimes ? onTimes : null],
   ];
   return (
     <Ready
       id="job"
       title="Night Shift"
       says={`${doneCount(shift)} of ${JOBS.length} jobs done`}
-      picture={{ car, road: job.road, at: job.from + SET_OFF, time: job.time, weather: job.weather }}
+      picture={{ car, road: job.road, at: job.from + SET_OFF, time: job.time, weather: job.weather, faced: open === "car" }}
       set={{ car, road: job.road, time: job.time, weather: job.weather }}
       cells={cells}
-      extra={hasTimes ? [{ id: "times", label: "Times", onClick: onTimes }] : []}
       open={open}
       stays={first}
       onOpen={turnTo}
@@ -72,20 +78,31 @@ export default function NightShift({ shift, car: liked, picked, hasBest, hasTime
     >
       {open === "job" ? (
         <ol aria-label="Jobs" className="st-night-jobs">
-          {JOBS.map((each, i) => {
-            const how = shift.jobs[each.id];
-            return (
-              <li key={each.id}>
-                <button type="button" aria-pressed={each.id === job.id} onClick={() => { onPick(each.id); turnTo(null); }} className="st-hand">
-                  <span className="tabular-nums">{isDone(how) ? <Tick /> : i + 1}</span>
-                  <b>{each.name}</b>
-                  <span className="tabular-nums">{wordOn(each, how)}{how ? null : <span className="sr-only"> allowed</span>}</span>
-                  <i>{whereOf(each)}</i>
-                </button>
-              </li>
-            );
-          })}
+          {ROUNDS.map(({ where, jobs }) => (
+            <li key={where}>
+              <h3>{where}</h3>
+              <ol>
+                {jobs.map((each) => {
+                  const how = shift.jobs[each.id];
+                  return (
+                    <li key={each.id}>
+                      <button type="button" aria-pressed={each.id === job.id} onClick={() => { onPick(each.id); turnTo(null); }} className="st-hand">
+                        <span className="tabular-nums">{isDone(how) ? <Tick /> : JOBS.indexOf(each) + 1}</span>
+                        <b>{each.name}</b>
+                        <i className="tabular-nums">{wordOn(each, how)}{how ? null : <span className="sr-only"> allowed</span>}</i>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </li>
+          ))}
         </ol>
+      ) : open === "times" ? (
+        <>
+          <h2>Nothing yet.</h2>
+          <p>Finish a job in time and your time for it goes in the logbook, with your best kept at the top.</p>
+        </>
       ) : (
         <>
           <CarGrid label="Cars for this job" cars={job.cars.map((id) => CARS[id])} value={car} onChange={onCar} />

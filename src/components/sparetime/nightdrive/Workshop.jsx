@@ -1,5 +1,4 @@
-import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { RoomScale } from "@/components/sparetime/room/RoomScale";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { useSize } from "@/hooks/use-size";
 import { useGameLoop } from "@/hooks/useGameLoop";
@@ -10,6 +9,7 @@ import { frameOf, placeOf, within } from "@/lib/night-drive-shoot";
 import { partAt } from "@/lib/night-drive-workshop";
 
 const FULL = Math.PI * 2;
+const FINE = 420_000; // the most pixels it's drawn in while it might be turning
 const PRESS = 7; // pixels a finger can wander and still be a press
 const REST = 200; // milliseconds after the last change before it's drawn as finely as the photograph
 const FALLS = ["rain", "storm", "snow"];
@@ -20,11 +20,10 @@ const between = (from, to) => ((((to - from + Math.PI) % FULL) + FULL) % FULL) -
  * The car, standing where `shot` says: see night-drive-shoot.js. It can be dragged round, or turned with the arrow keys. `view` is { turn }, and a new one
  * turns the car that way; `facing` is a ref kept at which way it's turned. While you're building, `onPart` is called with the part you press. While you're
  * photographing, `onShot` is called with what a drag up or down, or the wheel, changes, the picture has the photograph's shape, and Enter calls `onTake`.
- * Once nothing has moved for a moment, what you see is the photograph you'd get. `thingAt(x, y)` is which other thing in the room is there, for `onThing`, and `nameOf` what it's called. `prints` are the photographs on the wall, opened, and `children` lie over the picture.
+ * Once nothing has moved for a moment, what you see is the photograph you'd get. `thingAt(x, y)`, from 0 to 1 across and down the picture, is which other thing in the room is there, for `onThing`, and `nameOf` what it's called. `prints` are the photographs on the wall, opened, and `children` lie over the picture.
  */
 export default function Workshop({ car, label, shot, view, facing, prints, onPart = null, onShot = null, onTake = null, thingAt = null, onThing = null, nameOf = null, canvasRef, children }) {
   const { reduceMotion } = useSparetime();
-  const roomScale = useContext(RoomScale); // while you build, its pixels are the room's
   const boxRef = useRef(null);
   const fineRef = useRef(null);
   const drag = useRef(null);
@@ -37,10 +36,10 @@ export default function Workshop({ car, label, shot, view, facing, prints, onPar
     const [, , wide, high] = frameOf(shot.frame);
     const ratio = onShot ? Math.min(size.width / wide, size.height / high) : 0;
     const [w, h] = ratio ? [wide * ratio, high * ratio] : [size.width, size.height];
-    const step = roomScale && !ratio ? roomScale : Math.max(1, Math.round(h / 190));
+    const step = Math.max(1, Math.round(Math.sqrt((w * h) / FINE) * 2) / 2); // as fine as the road is when you drive, or nearly
     const fill = ratio ? Math.floor : Math.ceil;
     return [step, Math.max(80, fill(w / step)), Math.max(60, fill(h / step))];
-  }, [size, shot.frame, onShot, roomScale]);
+  }, [size, shot.frame, onShot]);
   const picture = useMemo(() => new Light(width, height), [width, height]);
 
   const [fineWide, fineHigh] = frameOf(shot.frame).slice(2);
@@ -144,7 +143,7 @@ export default function Workshop({ car, label, shot, view, facing, prints, onPar
     const { left, top } = event.currentTarget.getBoundingClientRect();
     const [x, y] = [(event.clientX - left) / scale, (event.clientY - top) / scale];
     const part = partAt(car, { width, height, turn: now.current.turn, up: shot.up, near: shot.near, aside: shot.aside, low: shot.low }, x, y);
-    const thing = part ? null : thingAt?.(x, y);
+    const thing = part ? null : thingAt?.(x / width, y / height);
     return part ? { part, name: partLabel(part) } : thing ? { thing, name: nameOf(thing) } : null;
   };
   const point = (event) => {

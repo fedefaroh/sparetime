@@ -7,6 +7,7 @@ import { leftText, leftWords, parseLeft } from "../src/lib/night-drive-nights.js
 import { buildCar, parsePlan } from "../src/lib/night-drive-garage.js";
 import { ROADS, findRoad, milesRound, roadId } from "../src/lib/night-drive-roads.js";
 import { parseDrives } from "../src/lib/night-drive-saved.js";
+import { evenRows } from "../src/lib/even-rows.js";
 import { createTrip } from "../src/lib/night-drive-trip.js";
 import { SAVED_DATA } from "../src/lib/saved-data.js";
 
@@ -43,6 +44,36 @@ test("Just Drive still has everything there was to choose, and Night Shift takes
   for (const kept of ["CarGrid", "RoadGrid", "OwnRoads", "SkyChoices", "RuleChoices", "ShownChoice", "Keeping", "elsewhere(drives)", "onGarage", "onRoads", "Set off from", "The other way round", "onCarryOn", "Show all"]) assert.ok(just.includes(kept), kept);
   const shift = part("NightShift");
   assert.doesNotMatch(shift, /garage|built|onRoads|Locked/, "built cars and made roads stay in Just Drive");
+});
+
+test("the Garage has a place of its own in Just Drive, on the shelf and in tonight's list, and the sections lead to the rooms they belong to", () => {
+  const just = part("JustDrive");
+  assert.match(just, /\["garage", "Garage", .*onGarage\],/);
+  assert.match(just, /label: "Garage", onClick: onGarage/);
+  assert.match(just, /label: "Road Maker", onClick: onRoads/);
+  assert.match(part("NightShift"), /\["times", "Times", .*onTimes/, "Night Shift always has the same three things on its shelf");
+});
+
+test("a row of keys always reaches both sides, whatever's in it", () => {
+  const sets = [["Dusk", "Night", "The small hours", "First light"], ["Clear", "Rain", "Storm", "Fog", "Snow"], ["Empty", "A few cars", "Busy"], ["On", "Off"], ["One"], ["A", "B", "C", "D", "E", "F", "G"], ["The time stays", "It goes by slowly"]];
+  for (const labels of sets) {
+    const spans = evenRows(labels);
+    assert.equal(spans.length, labels.length);
+    let across = 0;
+    for (const span of spans) {
+      assert.ok(Number.isInteger(span) && across + span <= 12, `${labels}: ${spans}`);
+      across = (across + span) % 12;
+    }
+    assert.equal(across, 0, `${labels}: the last row is whole`);
+  }
+});
+
+test("the window shows the road itself, and never one that's been put away", () => {
+  const picture = part("Picture");
+  assert.match(picture, /useAround\(/);
+  assert.match(picture, /if \(!world\) return;/);
+  assert.match(picture, /failed/, "with the painted one if it can't be made");
+  assert.match(read(`${FOLDER}/useAround.js`), /state\.of === round \? state : NONE/);
 });
 
 test("the grip, the gravity and the traffic only change once the car has stopped", () => {

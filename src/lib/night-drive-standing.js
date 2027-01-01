@@ -1,6 +1,7 @@
 // What stands along a road you can look all round, made solid: houses with four walls, a barn you can see the back of,
 // gates, lamps and standing stones. Everything's measured in metres. No React.
 import { HOUSE } from "./night-drive-house.js";
+import { buildOn } from "./night-drive-endless.js";
 import { furnish, lampPost } from "./night-drive-furniture.js";
 import { EDGE, landOf, speck, spreadOut } from "./night-drive-land.js";
 import { stretchAs } from "./night-drive-back.js";
@@ -596,6 +597,11 @@ export function standingOn(road, lit) {
     }
   }
   let pole = null;
+  const strung = (tops) => tops.forEach((to, n) => {
+    const from = pole[n];
+    for (let k = 0; k < 12; k += 1) wires.push(...[k, k + 1].flatMap((step) => from.map((part, axis) => part + ((to[axis] - part) * step) / 12 - (axis === 1 ? Math.sin((step / 12) * Math.PI) * 0.85 : 0))));
+  });
+  let firstPole = null;
   for (let i = 0; i < road.count; i += 1) {
     const kind = road.beside[i];
     if (kind === "houses") for (const side of [-1, 1]) {
@@ -639,12 +645,11 @@ export function standingOn(road, lit) {
     p.rod([0, 0, 0], [0, 6.6, 0], 0.11, PLAIN, 0.26, { sides: 7, tip: 0.08 });
     p.box([-0.05, 0.05], [6.1, 6.2], [-0.7, 0.7], PLAIN, 0.28);
     const top = [-0.62, 0.62].map((on) => p.at([0, 6.24, on]));
-    if (pole) top.forEach((to, n) => {
-      const from = pole[n];
-      for (let k = 0; k < 12; k += 1) wires.push(...[k, k + 1].flatMap((step) => from.map((part, axis) => part + ((to[axis] - part) * step) / 12 - (axis === 1 ? Math.sin((step / 12) * Math.PI) * 0.85 : 0))));
-    });
+    if (pole) strung(top);
     pole = top;
+    firstPole ??= top;
   }
+  if (road.endless) strung(firstPole.map(([x, y, z]) => [x, y, z + road.length])); // and on to the next stretch
   // Farms, houses and the church, down in the valley.
   for (const { x, z, kind, n } of land.homes) {
     const ground = land.groundAt(x, z);
@@ -668,7 +673,8 @@ export function standingOn(road, lit) {
     p.box([18, 30], [0, 6], [0, 9], PLANKS, 0.4);
     p.roof([18, 30], [0, 9], 6, 4, { tone: 0.2, ends: PLANKS, endTone: 0.38 });
   }
-  return { land, pile: p, lights, studs, wires, posts, wheels, smoke, beacon, streets };
+  const standing = { land, pile: p, lights, studs, wires, posts, wheels, smoke, beacon, streets };
+  return road.endless ? buildOn(road, standing) : standing;
 }
 /** The posts along the edge: the ones that have been knocked down lie where they fell. */
 export function postsOn(land, posts, fallen) {

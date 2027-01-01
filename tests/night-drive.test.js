@@ -58,10 +58,10 @@ function lap(nerve, car = "wren") {
 }
 
 test("every road goes once round, meets itself, and is never too steep or too tight", () => {
-  assert.deepEqual(ROADS.map(({ id }) => id), ["hill", "town", "coast", "forest", "airfield", "mast"]);
+  assert.deepEqual(ROADS.map(({ id }) => id), ["hill", "town", "coast", "forest", "airfield", "mast", "straight"]);
   for (const road of ROADS) {
     const turned = road.bend.reduce((sum, bend) => sum + bend * SEG, 0);
-    assert.ok(Math.abs(Math.abs(turned) - Math.PI * 2) < 1e-3, `${road.id} ${turned}`);
+    assert.ok(Math.abs(Math.abs(turned) - (road.endless ? 0 : Math.PI * 2)) < 1e-3, `${road.id} ${turned}`);
     assert.ok(Math.abs(road.height[0] - road.height.at(-1)) < 1, `${road.id}: no step at the join`);
     for (let i = 0; i < road.count; i += 1) {
       assert.ok(Math.abs(slopeAt(road, i * SEG)) < 0.16, `${road.id}: too steep at ${i * SEG}`);
@@ -281,7 +281,7 @@ test("the road can be read at night, with or without lamps", () => {
 test("there are street lamps to find your way by, and what they stand beside isn't the sea", () => {
   for (const road of ROADS) {
     const lamps = [...road.lamps];
-    assert.ok(road.id === "airfield" || lamps.filter(Boolean).length > 8, road.id);
+    assert.ok(road.id === "airfield" || road.endless || lamps.filter(Boolean).length > 8, road.id);
     lamps.forEach((lamp, i) => assert.ok(!lamp || road.beside[i] === "bridge" || !road.sea[lamp - 1][i], `${road.id} ${i * SEG}`));
   }
 });
@@ -525,7 +525,7 @@ test("whatever the rules, the car stays on the road and the numbers stay numbers
 });
 
 test("the drivers beside you get round every road in any weather, clean, and the quick one is quicker", () => {
-  for (const road of ROADS) for (const weather of ["clear", "snow"]) {
+  for (const road of ROADS.filter(({ endless }) => !endless)) for (const weather of ["clear", "snow"]) {
     const [steady, quick] = PACERS.map(({ nerve }) => paceRound(road.id, "wren", worldOf(weather), nerve));
     assert.ok(quick.time < steady.time - 5000, `${road.id} ${weather}`);
     assert.equal(quick.splits.length, 3);
