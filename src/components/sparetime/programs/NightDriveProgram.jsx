@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Drive from "@/components/sparetime/nightdrive/Drive";
 import Front from "@/components/sparetime/nightdrive/Front";
 import Garage from "@/components/sparetime/nightdrive/Garage";
+import GoneBy from "@/components/sparetime/nightdrive/GoneBy";
 import JustDrive from "@/components/sparetime/nightdrive/JustDrive";
 import NightShift from "@/components/sparetime/nightdrive/NightShift";
 import RoadMaker from "@/components/sparetime/nightdrive/RoadMaker";
@@ -158,6 +159,8 @@ export default function NightDriveProgram() {
     setAt({ screen: "garage", back });
   };
   const setUp = (chosen, tray = null) => setAt({ screen: "setup", mode: chosen, tray });
+  /** In from where the road splits, with the last you saw of it. */
+  const comeIn = (chosen, from) => setAt({ screen: "setup", mode: chosen, from });
   const goOut = (more) => setAt((before) => ({ screen: "drive", resumed: false, number: (before.number ?? 0) + 1, ...more }));
 
   /** `car` is one from the Garage, for Just Drive. `tried` is how the Garage or the Road Maker was left when it came straight from there: { screen, ... }, with `way` the road and `from` where on it when it's a road. */
@@ -241,6 +244,7 @@ export default function NightDriveProgram() {
   if (screen === "times") return <Times drives={drives} attempts={readAttempts()} shift={shift} news={news} onBack={() => toJobs()} onAgain={(id) => setOffOnJob({ id })} />;
   if (screen === "setup" && mode === "job") {
     return (
+      <>
       <NightShift
         shift={shift}
         car={drives.car}
@@ -255,11 +259,14 @@ export default function NightDriveProgram() {
         onBack={front}
         onDrive={() => setOffOnJob()}
       />
+      <GoneBy picture={at.from ?? null} />
+      </>
     );
   }
   if (screen === "setup" && mode === "friends") return <WithFriends drives={drives} onChange={choose} onBack={front} onDrive={() => startMatch(drives)} />;
   if (screen === "setup" && mode === "free") {
     return (
+      <>
       <JustDrive
         drives={drives}
         onTheBench={(onBench(bench, garage).find(({ id }) => id === bench.on) ?? onBench(bench, garage)[0])?.name}
@@ -285,6 +292,8 @@ export default function NightDriveProgram() {
         onBack={front}
         onDrive={() => setOffAlone()}
       />
+      <GoneBy picture={at.from ?? null} />
+      </>
     );
   }
   if (screen === "roads") {
@@ -304,7 +313,7 @@ export default function NightDriveProgram() {
     );
   }
 
-  if (screen === "front") return <Front road={wayId(drives)} car={mine ?? drives.car} left={left} unkept={unkept} arriving={Boolean(at.arriving)} onChoose={(chosen) => (chosen === "job" ? toJobs() : setUp(chosen))} onCarryOn={goOn} onClose={closeProgram} />;
+  if (screen === "front") return <Front road={wayId(drives)} car={mine ?? drives.car} time={drives.time} weather={drives.weather} left={left} unkept={unkept} arriving={Boolean(at.arriving)} onChoose={comeIn} onCarryOn={goOn} onClose={closeProgram} />;
   if (screen === "garage") {
     return (
       <Garage

@@ -142,7 +142,7 @@ function crag(p, [x, z], round, tall, seed, { deep = 3, lean = 0, top = 0.45, si
   for (let k = 0; k < sides; k += 1) p.flat([at(rows, k), at(rows, k + 1), cap, cap], ROCK, tone * 1.1, null, seed);
 }
 /** A fishing boat lying along the road, its bow to the right. `sort` is more than nothing when it's afloat. */
-function boat(p, [x, y, z], s, seed, afloat = 0, lit = true) {
+export function boat(p, [x, y, z], s, seed, afloat = 0, lit = true) {
   const hull = [[-3, 0.55], [-2.6, 1], [-1, 1.22], [0.8, 1.16], [2.1, 0.8], [3.3, 0.04]];
   const rim = (at) => 1.25 + Math.max(0, at - 0.6) ** 2 * 0.1 + Math.max(0, -at - 2) * 0.1;
   const to = ([a, b, c]) => [x + a * s, y + b * s, z + c * s];
@@ -442,7 +442,7 @@ const AT_SEA = {
   },
 };
 /** The lighthouse, with the keeper's cottage beside it. How high its lamp is. */
-function lighthouse(p) {
+export function lighthouse(p) {
   const sides = 20;
   const ring = (up, r) => Array.from({ length: sides + 1 }, (_, k) => [Math.cos((k / sides) * Math.PI * 2) * r, up, Math.sin((k / sides) * Math.PI * 2) * r]);
   const wide = (up) => 3.05 - up * 0.062 + Math.max(0, 1.6 - up) ** 2 * 0.16;
@@ -520,7 +520,7 @@ function harbour(p, road, land, lights) {
 export const SOLID_KINDS = Object.freeze(Object.keys(BUILT));
 
 /** One of the last houses: twelve metres of it along the road, with its door in the middle. */
-function house(p, number, lit) {
+export function house(p, number, lit) {
   const { deep, tall, roof } = HOUSE;
   const tone = 0.46 + speck(number, 3) * 0.2;
   const on = (k) => speck(number, k + 60) < lit;
@@ -541,9 +541,32 @@ function house(p, number, lit) {
   }
 }
 
+/** A church you'd see from across the valley, and a house with its windows lit or not. */
+export function church(p) {
+  p.box([-6, 9], [0, 6], [0, 8], STONEWORK, 0.5);
+  p.roof([-6, 9], [0, 8], 6, 4.6, { tone: 0.24 });
+  p.box([-11, -6], [0, 14], [1.5, 6.5], STONEWORK, 0.56);
+  const tip = [-8.5, 27, 4];
+  const foot = [[-11.3, 14, 1.2], [-5.7, 14, 1.2], [-5.7, 14, 6.8], [-11.3, 14, 6.8]];
+  foot.forEach((corner, i) => p.flat([corner, foot[(i + 1) % 4], tip, tip], TILES, 0.24));
+  for (const [turn, on] of [[0, 0], [2, 8]]) for (const at of [-4, 0, 4, 7]) p.pane(at, 1.6, 1.6, 3.2, on, true, { turn });
+}
+export function home(p, wide, n, lit) {
+  p.box([0, wide], [0, 5], [0, 7], PLAIN, 0.5);
+  p.roof([0, wide], [0, 7], 5, 3.4, { tone: 0.22, ends: PLAIN, endTone: 0.48 });
+  for (const [turn, on] of [[0, 0], [2, 7]]) for (const at of [0.22, 0.72]) if (speck(n * 37 + 5, at * 1000 + turn) < lit * 0.9 + 0.08) p.pane(wide * at, 1.5, 1.7, 1.8, on, true, { turn });
+}
+
 const flatOf = ({ x, z }) => [x, z];
 /** Everything along the road that never moves: { pile, lights, studs, wires, posts, wheels }. `lit` is how many are still up. */
 export function standingOn(road, lit) {
+  const steps = standingSteps(road, lit);
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
+}
+/** The same a little at a time, for something else to be got on with between. */
+export function* standingSteps(road, lit) {
   const land = landOf(road);
   const p = new Pile();
   const [lights, studs, wires, posts, wheels, smoke] = [[], [], [], [], [], []];
@@ -574,10 +597,14 @@ export function standingOn(road, lit) {
   if (lined) {
     const made = { PLAIN, STONEWORK, TILES, PLANKS, LAMP };
     furnish(p, road, land, lights, wires);
+    yield;
     if (land.canal) canalOn(p, land.canal, made, lights, lampPost, AFLOAT);
+    yield;
     streets = streetsOf(road, land, lights);
-    roofsOn(p, streets, made, lit);
+    yield;
+    yield* roofsOn(p, streets, made, lit);
   }
+  yield;
   const { shore } = land;
   const beacon = shore?.light ? { x: shore.light.x, z: shore.light.z, y: 0 } : null;
   if (shore) {
@@ -603,6 +630,7 @@ export function standingOn(road, lit) {
   });
   let firstPole = null;
   for (let i = 0; i < road.count; i += 1) {
+    if (i % 24 === 0) yield;
     const kind = road.beside[i];
     if (kind === "houses") for (const side of [-1, 1]) {
       const plot = stretchAs(road, i);
@@ -656,19 +684,10 @@ export function standingOn(road, lit) {
     if (ground.shore < 14 || ground.out < 24) continue;
     p.stand(x, ground.y - 0.3, z, speck(n, 77) * Math.PI * 2);
     if (kind === "church") {
-      p.box([-6, 9], [0, 6], [0, 8], STONEWORK, 0.5);
-      p.roof([-6, 9], [0, 8], 6, 4.6, { tone: 0.24 });
-      p.box([-11, -6], [0, 14], [1.5, 6.5], STONEWORK, 0.56);
-      const tip = [-8.5, 27, 4];
-      const foot = [[-11.3, 14, 1.2], [-5.7, 14, 1.2], [-5.7, 14, 6.8], [-11.3, 14, 6.8]];
-      foot.forEach((corner, i) => p.flat([corner, foot[(i + 1) % 4], tip, tip], TILES, 0.24));
-      for (const [turn, on] of [[0, 0], [2, 8]]) for (const at of [-4, 0, 4, 7]) p.pane(at, 1.6, 1.6, 3.2, on, true, { turn });
+      church(p);
       continue;
     }
-    const wide = kind === "farm" ? 15 : 9 + speck(n, 5) * 3;
-    p.box([0, wide], [0, 5], [0, 7], PLAIN, 0.5);
-    p.roof([0, wide], [0, 7], 5, 3.4, { tone: 0.22, ends: PLAIN, endTone: 0.48 });
-    for (const [turn, on] of [[0, 0], [2, 7]]) for (const at of [0.22, 0.72]) if (speck(n * 37 + 5, at * 1000 + turn) < lit * 0.9 + 0.08) p.pane(wide * at, 1.5, 1.7, 1.8, on, true, { turn });
+    home(p, kind === "farm" ? 15 : 9 + speck(n, 5) * 3, n, lit);
     if (kind !== "farm") continue;
     p.box([18, 30], [0, 6], [0, 9], PLANKS, 0.4);
     p.roof([18, 30], [0, 9], 6, 4, { tone: 0.2, ends: PLANKS, endTone: 0.38 });
