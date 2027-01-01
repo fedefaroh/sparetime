@@ -2,11 +2,10 @@ import { useMemo, useState } from "react";
 import Arrive from "@/components/sparetime/blackout/Arrive";
 import Cabinet from "@/components/sparetime/blackout/Cabinet";
 import Controls from "@/components/sparetime/blackout/Controls";
-import { Fuse, FuseRow, Unkept } from "@/components/sparetime/blackout/FuseBoard";
+import { Fuse, Unkept } from "@/components/sparetime/blackout/FuseBoard";
 import GunWall from "@/components/sparetime/blackout/GunWall";
 import Valley from "@/components/sparetime/blackout/Valley";
 import { useEscape } from "@/components/sparetime/sportsground/useYard";
-import { LEVELS } from "@/lib/blackout-saved";
 import { DEAD, PLACES } from "@/lib/blackout-valley";
 
 /** The words about one place. The ones that are `away` can't be seen, and keep room for the longest, so the picture never moves as you look about. */
@@ -38,13 +37,13 @@ export default function Front({ all, from = null, opening, start = "valley", onS
     setPage(next);
   };
   const here = PLACES.find((one) => one.id === bound);
-  const back = page === "valley" ? onLeave : () => to(page === "guns" && here?.ways ? "arrive" : "valley");
+  const back = page === "valley" ? onLeave : () => to(page === "guns" && (bound === DEAD || here?.ways) ? "arrive" : "valley");
   useEscape(back);
   const go = (id, byMouse) => {
     setBound(id);
     setOver(null);
     if (byMouse) setHeld(null);
-    to(PLACES.find((one) => one.id === id)?.ways ? "arrive" : "guns");
+    to(id === DEAD || PLACES.find((one) => one.id === id)?.ways ? "arrive" : "guns");
   };
   const seen = (n) => (n ? ` You’ve seen ${n === 1 ? "one" : n} from here.` : "");
   const lit = PLACES.filter((one) => all.lit.includes(one.id)).length;
@@ -55,7 +54,7 @@ export default function Front({ all, from = null, opening, start = "valley", onS
   };
   says.none = ["The valley", lit === PLACES.length ? "All lit" : lit ? `${lit} of ${PLACES.length} lit` : "All dark", "Pick a place to go, or the churchyard for Dead Hours."];
   const names = useMemo(() => ({ ...Object.fromEntries(PLACES.map((one) => [one.id, `${one.name}, ${all.lit.includes(one.id) ? "lights on" : "dark"}`])), [DEAD]: "Dead Hours" }), [all.lit]);
-  if (page === "arrive") return <Arrive key={bound} place={here} way={all.way} home={all.home} onWay={(way) => onSet({ way })} onHome={(home) => onSet({ home })} onBack={back} onGuns={() => to("guns")} />;
+  if (page === "arrive") return <Arrive key={bound} place={here ?? { id: "street", name: "Dead Hours" }} dead={bound === DEAD} all={all} onSet={onSet} onBack={back} onGuns={() => to("guns")} />;
   if (page === "guns") return <GunWall kit={all.kit} place={says[bound][0]} go="Go out" onKit={(kit) => onSet({ kit })} onGo={() => (here ? onStart(here.ways ? all.way : "night", bound) : onStart(bound, "street"))} onTry={() => onTry(bound)} onBack={back} />;
   if (page === "controls") return <Controls all={all} mode={at ?? next} onSet={onSet} onBack={back} />;
   return (
@@ -73,7 +72,6 @@ export default function Front({ all, from = null, opening, start = "valley", onS
           </div>
           <Unkept />
         </div>
-        <FuseRow label="How hard" quiet options={LEVELS} value={all.hard} onChange={(id) => onSet({ hard: id })} />
         <Fuse label="Go there" main onClick={() => go(at ?? next)} />
       </Cabinet>
     </>

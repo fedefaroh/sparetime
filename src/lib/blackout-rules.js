@@ -264,7 +264,7 @@ function shove(w, who, near, loud) {
   w.place.doors?.forEach((d, i) => {
     const one = w.doors[i], [across, along] = d.along === "x" ? [who.z - d.z, who.x - d.x] : [who.x - d.x, who.z - d.z];
     if (one.open || (w.search && !w.search.open && d.x === w.job.lock.x && d.z === w.job.lock.z) || abs(across) > near || abs(along) > d.wide / 2 + 0.05) return;
-    if (d.lock && who === w && !loud) { if (w.time - (w.stuck ?? -9) > 1.6) { w.stuck = w.time; w.events.push({ type: "rattle", x: d.x, z: d.z, i }); hear(w, d.x, d.z, 5, false); } return; }
+    if (d.lock && who === w && !loud) { if (w.time - (w.stuck ?? -9) > 1.6) { w.stuck = w.time; w.stuckOn = i; w.events.push({ type: "rattle", x: d.x, z: d.z, i }); hear(w, d.x, d.z, 5, false); } return; }
     swing(w, i, across > 0 ? 1 : -1, loud, d.thin || d.box.thin ? loud && who === w : false); if (who === w) hear(w, d.x, d.z, d.box.thin && loud ? 20 : loud ? 14 : 4, false);
   });
 }

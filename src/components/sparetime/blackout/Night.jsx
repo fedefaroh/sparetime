@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Carried, Here, You } from "@/components/sparetime/blackout/Around";
+import { Carried, Here, Job, You } from "@/components/sparetime/blackout/Around";
 import { COMPASS_HIGH, drawCompass, wayTo } from "@/components/sparetime/blackout/Compass";
 import Controls from "@/components/sparetime/blackout/Controls";
 import FuseBoard from "@/components/sparetime/blackout/FuseBoard";
@@ -16,11 +16,11 @@ import { DARK, again, arm, clamp, clear, createMorning, createNight, step, tallO
 import { keepNight } from "@/lib/blackout-saved";
 import { blackoutAir, blackoutSound, quietBlackout, readyBlackout } from "@/lib/blackout-sound";
 import { createTeams } from "@/lib/blackout-teams";
-import { LESSONS, YARD_LESSONS, aboutOf, freshOf, goalsOf, gunSays, gunsOf, hereOf, lessonsOf, lightOf, nearOf, risingOf, saidOf, stoppedWords, taskOf, wantsTorch, warnOf } from "@/lib/blackout-words";
+import { LESSONS, YARD_LESSONS, aboutOf, freshOf, goalsOf, gunSays, gunsOf, hereOf, lessonsOf, lightOf, listOf, nearOf, risingOf, spotOf, stoppedWords, taskOf, wantsTorch, warnOf } from "@/lib/blackout-words";
 
 const RATE = 120; // steps a second
 const LEARN = 7; // seconds a lesson stays if you don't do it
-export const newNight = (mode, { hard, kit, home }, place, before) => (mode === "dead" ? createDead({ hard, kit }) : mode === "everybody" ? createEverybody({ hard, kit, place, who: OTHERS.map((_, n) => n).filter((n) => !home.includes(n)) }) : mode === "teams" ? createTeams({ hard, kit, place }) : mode === "morning" ? createMorning({ hard, kit }) : createNight({ hard, place, before, kit }));
+export const newNight = (mode, { hard, kit, home, each, to, lights }, place, before) => (mode === "dead" ? createDead({ hard, kit }) : mode === "everybody" ? createEverybody({ hard, kit, place, who: OTHERS.map((_, n) => n).filter((n) => !home.includes(n)), lights }) : mode === "teams" ? createTeams({ hard, kit, place, each, to, lights }) : mode === "morning" ? createMorning({ hard, kit }) : createNight({ hard, place, before, kit }));
 const COMPASS_WIDE = 170;
 const CURVE = "M -21 -32 Q 0 -44 21 -32 L 19 -28 Q 0 -39 -19 -28 Z"; // over the middle, pointing at whoever hit you once it's turned
 const same = (a, b) => Object.keys(b).every((key) => a[key] === b[key]);
@@ -54,7 +54,9 @@ const wordsOf = (w, lesson, touching) => ({
   about: aboutOf(w),
   ours: w.sides?.[0] ?? null,
   theirs: w.sides?.[1] ?? null,
-  said: saidOf(w),
+  list: JSON.stringify(listOf(w)),
+  news: w.news?.at(-1)?.text ?? "",
+  downed: Boolean(w.sides && w.state === "down"),
   lesson: (!w.back && !warnOf(w) && lessonsOf(w)[lesson]?.[touching ? "thumbs" : "keys"]) || null,
   note: w.yard?.note ?? null,
   crouch: w.crouch,
@@ -84,6 +86,7 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
   const markRef = useRef(null);
   const fromRef = useRef(null);
   const withRef = useRef(null); // a mark over each of the ones with you
+  const hereRef = useRef(null); // what you could do, which goes wherever you'd do it
   const fillRef = useRef(null); // how far through holding something down you are
   const risingRef = useRef(null);
   const learnt = useRef({ at: mode === "yard" ? (all.knows ? YARD_LESSONS.length - 1 : 0) : all.knows ? LESSONS.length : 0, long: 0, did: new Set() });
@@ -192,6 +195,10 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
         if (at) mark.style.translate = `${(at[0] * fieldRef.current.clientWidth).toFixed(1)}px ${(at[1] * high).toFixed(1)}px`;
       });
     }
+    // What to press sits on the thing itself, and never over what you're aiming at.
+    const at = spotOf(w), seen = at && view.current.seen(at.x, at.y, at.z), wide = fieldRef.current.clientWidth;
+    hereRef.current.dataset.on = String(Boolean(at));
+    hereRef.current.style.translate = at ? `calc(${(clamp(seen ? seen[0] : 0.5, 0.24, 0.76) * wide).toFixed(1)}px - 50%) ${(clamp(seen ? seen[1] : 1, 0.5 + 44 / high, 0.68) * high).toFixed(1)}px` : "";
     fillRef.current.style.setProperty("--full", w.back || w.state === "down" ? 0 : Math.min(1, w.use).toFixed(3));
     risingRef.current?.style.setProperty("--full", (risingOf(w)?.full ?? 0).toFixed(3));
     drawCompass(compassRef.current.getContext("2d"), COMPASS_WIDE, w, goalsOf(w));
@@ -318,7 +325,7 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
     done: match ? [{ label: "Go again", onClick: afresh }, guns, valley, home] : [valley, { label: mode !== "night" ? "Another night" : "Play it again", onClick: afresh }, guns, home],
   };
   const { title, text } = shown === "play" ? {} : stoppedWords(night.current, shown);
-  const urgent = words.dark || words.warn || words.stalled;
+  const urgent = words.dark || words.warn || words.stalled || words.downed;
   const hint = touching || words.over || hands.grip === "held" || (hands.grip === "never" && !freed) ? "" : hands.grip === "never" ? "Take the mouse to an edge to keep turning" : "Click to hold the mouse";
   const task = words.warn || words.task;
   return (
@@ -328,9 +335,8 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
         <div aria-hidden="true" className="st-blackout-hud" hidden={ready !== "yes" || !playing}>
           <canvas ref={compassRef} width={COMPASS_WIDE} height={COMPASS_HIGH} className="st-blackout-compass" data-over={words.over ? "true" : undefined} />
           <div className="st-blackout-top">
-            {task && !words.note && (telling || urgent) ? <p key={task} className="st-blackout-task" data-urgent={words.warn ? "true" : undefined}>{task}</p> : null}
+            {task && !words.note && (telling || urgent) ? <Job key={words.downed ? "down" : task} line={task} urgent={Boolean(words.warn)} /> : null}
             {words.rising ? <p className="st-blackout-rising"><span>{words.rising}</span><i ref={risingRef} /></p> : null}
-            {words.said ? <p className="st-blackout-said">{words.said}</p> : null}
           </div>
           {first.sides ? <div ref={withRef} className="st-blackout-with"><i /><i /><i /><i /></div> : null}
           <div ref={crossRef} className="st-blackout-cross"><i /><i /><i /><i /></div>
@@ -338,11 +344,11 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
           <svg ref={fromRef} viewBox="-50 -50 100 100" className="st-blackout-from">{[0, 1, 2].map((i) => <g key={i}><path d={CURVE} /><path d={CURVE} /></g>)}</svg>
           {words.over ? null : (
             <>
-              {first.yard ? <ShotNote note={words.note} /> : <You light={words.light} torch={words.torch} wanted={words.wanted} about={words.about} ours={words.ours} theirs={words.theirs} touching={touching} plain={mode === "dead"} />}
+              {first.yard ? <ShotNote note={words.note} /> : <You list={words.list} light={words.light} torch={words.torch} wanted={words.wanted} about={words.about} ours={words.ours} theirs={words.theirs} touching={touching} plain={mode === "dead"} />}
               <Carried words={words} naming={naming} touching={touching} />
             </>
           )}
-          <Here line={words.here} lesson={!touching && hands.grip === "loose" ? null : words.lesson} hint={hint} fillRef={fillRef} />
+          <Here line={words.here} lesson={!touching && hands.grip === "loose" ? null : words.lesson} hint={hint} hereRef={hereRef} fillRef={fillRef} />
         </div>
         {ready === "no" && shown === "play" ? <p className="st-blackout-wait">One moment…</p> : null}
       </div>
@@ -367,7 +373,7 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
           {paused && words.task ? <p className="st-blackout-job">{words.task}</p> : null}
         </FuseBoard>
       )}
-      <p role="status" className="sr-only">{playing ? (words.note && !words.near ? `${words.note.title}. ${words.note.line}` : words.near || words.task) : ""}</p>
+      <p role="status" className="sr-only">{playing ? (words.note && !words.near ? `${words.note.title}. ${words.note.line}` : words.near || words.news || words.task) : ""}</p>
     </div>
   );
 }

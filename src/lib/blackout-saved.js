@@ -2,7 +2,7 @@
 // It's read by Settings and the App Store as well, so it doesn't bring the game in with it.
 
 export const BLACKOUT_KEY = "sparetime.blackout";
-export const LEVELS = [["easy", "Easy"], ["fair", "Fair"], ["hard", "Hard"]];
+export const LEVELS = [["easy", "Easy"], ["fair", "Medium"], ["hard", "Hard"]];
 export const SPEEDS = { least: 0.35, most: 2.85 };
 /** The places there are to go so far, as they are in blackout-valley.js. */
 export const READY = ["street", "orchard", "hotel", "airfield", "forest", "mast"];
@@ -24,12 +24,16 @@ const kitOf = (raw) => KIT.map((usual, i) => {
 /** What you've last played on a map: everybody for themselves, or two sides. */
 export const WAYS = [["everybody", "Last One Up"], ["teams", "Teams"]];
 export const PEOPLE = 10;
+/** And how: how many on each side and how many it takes in Teams, and whether the lights are on already. */
+export const MOST_EACH = 5;
+export const FIRST_TO = [[10, "10"], [25, "25"], [50, "50"]];
+export const LIGHTS = [[false, "Off"], [true, "On"]];
 const HOME = [7, 8, 9]; // who isn't out there, as they are in blackout-everybody.js, until you say
 const homeOf = (raw) => { const all = Array.isArray(raw) ? [...new Set(raw)].filter((n) => Number.isInteger(n) && n >= 0 && n < PEOPLE).sort((a, b) => a - b) : HOME; return all.length < PEOPLE ? all : HOME; };
 const count = (value) => (Number.isSafeInteger(value) && value > 0 ? value : 0);
 const between = (value, { least, most }) => (Number.isFinite(value) ? Math.max(least, Math.min(most, value)) : 1);
 
-/** What was saved, with anything missing or damaged put right: { hard, speed, aim, by, kit, knows, lit, mornings, dead, last, way, home }. `way` is how you last played a map and `home` is who you sent home. `last` is how many times you've been the last one up. `dead` is how many Dead Hours you've seen through. `knows` is whether you've been shown how. */
+/** What was saved, with anything missing or damaged put right: { hard, speed, aim, by, kit, knows, lit, mornings, dead, last, way, home, each, to, lights }. `way` is how you last played a map and `home` is who you sent home. `last` is how many times you've been the last one up. `dead` is how many Dead Hours you've seen through. `knows` is whether you've been shown how. */
 export function parseBlackout(raw) {
   let saved = null;
   try {
@@ -51,9 +55,12 @@ export function parseBlackout(raw) {
     last: count(from.last),
     way: WAYS.some(([id]) => id === from.way) ? from.way : "everybody",
     home: homeOf(from.home),
+    each: Number.isInteger(from.each) && from.each >= 1 && from.each <= MOST_EACH ? from.each : MOST_EACH,
+    to: FIRST_TO.some(([n]) => n === from.to) ? from.to : 25,
+    lights: from.lights === true,
   };
 }
-export const blackoutText = ({ hard, speed, aim, by, kit, knows, lit, mornings, dead, last, way, home }) => JSON.stringify({ version: 1, hard, speed, aim, by, kit, knows, lit, mornings, dead, last, way, home });
+export const blackoutText = ({ hard, speed, aim, by, kit, knows, lit, mornings, dead, last, way, home, each, to, lights }) => JSON.stringify({ version: 1, hard, speed, aim, by, kit, knows, lit, mornings, dead, last, way, home, each, to, lights });
 export const withLights = (all, id) => ({ ...all, lit: READY.filter((one) => one === id || all.lit.includes(one)) });
 export const withLast = (all) => ({ ...all, last: all.last + 1 });
 export const withDead = (all) => ({ ...all, dead: all.dead + 1 });

@@ -11,7 +11,16 @@ export function FuseRow({ label, options, value, quiet = false, onChange }) {
   return (
     <div role="group" aria-label={label} className="st-fuse-row">
       {quiet ? null : <p>{label}</p>}
-      <div>{options.map(([id, name]) => <Fuse key={id} label={name} on={id === value} aria-pressed={id === value} onClick={() => onChange(id)} />)}</div>
+      <div>{options.map(([id, name]) => <Fuse key={String(id)} label={name} on={id === value} aria-pressed={id === value} onClick={() => onChange(id)} />)}</div>
+    </div>
+  );
+}
+/** A number with a switch either side of it. */
+export function FuseCount({ label, value, least, most, onLess, onMore }) {
+  return (
+    <div role="group" aria-label={label} className="st-fuse-row st-fuse-count">
+      <p>{label}</p>
+      <div><Fuse label="−" aria-label="Fewer" onClick={onLess} disabled={value <= least} /><output>{value}</output><Fuse label="+" aria-label="More" onClick={onMore} disabled={value >= most} /></div>
     </div>
   );
 }

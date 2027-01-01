@@ -1,7 +1,7 @@
 import Cabinet from "@/components/sparetime/blackout/Cabinet";
 import { Fuse, FuseRow, Unkept } from "@/components/sparetime/blackout/FuseBoard";
 import { useFreshKeys } from "@/components/sparetime/game/useFreshKeys";
-import { TO } from "@/lib/blackout-teams";
+import { teamsLine } from "@/lib/blackout-teams";
 import { PLACES } from "@/lib/blackout-valley";
 import { AIM_BY, AIM_SPEEDS, SPEEDS } from "@/lib/blackout-saved";
 import { BOARD, DEAD_WORTH, NO_MOUSE, THUMBS, WORTH, YARD_WORTH, worthOn } from "@/lib/blackout-words";
@@ -22,7 +22,6 @@ const APART = {
   dead: [DEAD_WORTH, "Find rounds, keep them off you, and last until six."],
   yard: [YARD_WORTH, "Shoot at whatever you like. Nothing’s being counted."],
   everybody: [null, "Everybody’s after everybody. Be the last one up."],
-  teams: [null, `You and four others against five. The first side to ${TO} wins.`],
 };
 const EITHER = [WORTH, "Play it as Last One Up, where nobody’s with anybody, or in Teams."];
 const USUAL = [WORTH, "Find the way to the switch, keep out of the light, and put the power back on."];
@@ -31,7 +30,7 @@ const USUAL = [WORTH, "Find the way to the switch, keep out of the light, and pu
 export default function Controls({ all, mode, place, over = false, onSet, onBack }) {
   const { mainRef, keyProps } = useFreshKeys("controls");
   const touching = window.matchMedia("(pointer: coarse)").matches;
-  const [usual, line] = APART[mode] ?? (PLACES.some((one) => one.ways && one.id === mode) ? EITHER : USUAL);
+  const [usual, line] = mode === "teams" ? [null, teamsLine(all.each, all.to)] : APART[mode] ?? (PLACES.some((one) => one.ways && one.id === mode) ? EITHER : USUAL);
   const worth = usual ?? worthOn(mode, place);
   const tips = touching ? worth : [...worth, `Without a mouse: ${NO_MOUSE.map(([key, does]) => `${key} to ${does}`).join(", ")}.`];
   return (

@@ -5,7 +5,7 @@ import { OTHERS, createEverybody } from "../src/lib/blackout-everybody.js";
 import { clear, lightAt, step } from "../src/lib/blackout-rules.js";
 import { PEOPLE, blackoutText, parseBlackout } from "../src/lib/blackout-saved.js";
 import { SIDES, TO, createTeams, freshSpot } from "../src/lib/blackout-teams.js";
-import { aboutOf, stoppedWords, taskOf } from "../src/lib/blackout-words.js";
+import { aboutOf, headOf, listOf, stoppedWords, taskOf } from "../src/lib/blackout-words.js";
 
 const seeded = (n) => () => { n = (n + 0x6d2b79f5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const still = { mx: 0, my: 0, dyaw: 0, dpitch: 0 };
@@ -42,7 +42,7 @@ test("whoever goes down comes back where the other side can't see them, and so d
     assert.ok(!seen(w, freshSpot(w, side), [...w.crew, w.me].filter((o) => o.side !== side)), `side ${side}, ${s}`);
   }
   const w = match(3); w.hp = 1; w.by = w.crew.find((e) => e.side === 1); w.state = "down"; w.downFor = 0;
-  run(w, 0.1); assert.equal(w.sides[1], 1); assert.match(taskOf(w), /got you. You’ll be back/);
+  run(w, 0.1); assert.equal(w.sides[1], 1); assert.match(taskOf(w), /^You’re down\. Back in [1-4]\.$/); assert.match(w.news.at(-1).text, / got you\.$/);
   run(w, 4.5); assert.equal(w.state, "play"); assert.ok(w.hp > 90);
 });
 test("the switch lights the road for everybody, and a lantern shot out takes its light with it", () => {
@@ -55,7 +55,7 @@ test("one of them goes and puts the lights on, and doesn't stop for a noise", ()
   const w = match(6), e = w.crew.find((o) => o.name === "Earmuffs");
   w.crew = [e]; w.time = 30; Object.assign(w, { x: 0, z: -4 }); Object.assign(e, { x: 9, z: -60, sent: true, noise: { x: 9, z: -20, at: 30, sure: true, new: true } });
   for (let k = 0; k < 60 * 25 && !w.power; k++) { step(w, still, 1 / 60); w.events.length = 0; }
-  assert.ok(w.power); assert.equal(taskOf(w), "Earmuffs put the lights on.");
+  assert.ok(w.power); assert.equal(listOf(w).at(-1).text, "Earmuffs put the lights on."); assert.match(taskOf(w), /First side/);
 });
 test("with only one of them out there, you have to find them first", () => {
   const w = createEverybody({ random: seeded(1), kit, who: [9] });
@@ -81,4 +81,24 @@ test("everybody waiting for you is in the picture, on any shape of screen", () =
       assert.ok(l > -12 && r < W + 12 && t > 0 && b < H, `${OTHERS[n].name} at ${W} by ${H}: ${[l, t, r, b].map(Math.round)}`);
     }
   }
+});
+test("how many on each side, how many it takes and the lights are yours to choose, and hold", () => {
+  for (const each of [1, 2, 3, 4, 5]) {
+    const w = createTeams({ random: seeded(each), kit, each, to: 10, lights: true });
+    assert.deepEqual([0, 1].map((side) => w.crew.filter((e) => e.side === side).length), [each - 1, each]);
+    assert.ok(w.power); run(w, 30); assert.ok(w.power && w.crew.filter((e) => !e.dead).length <= each * 2 - 1);
+  }
+  const w = createTeams({ random: seeded(8), kit, each: 3, to: 10 });
+  for (let t = 0; t < 60 * 900 && !["done", "lost"].includes(w.state); t++) { step(w, still, 1 / 60); w.events.length = 0; }
+  assert.equal(Math.max(...w.sides), 10);
+  const all = parseBlackout(null), mine = parseBlackout(blackoutText({ ...all, each: 2, to: 50, lights: true }));
+  assert.deepEqual([all.each, all.to, all.lights, mine.each, mine.to, mine.lights], [5, 25, false, 2, 50, true]);
+  const broken = parseBlackout(JSON.stringify({ version: 1, each: 9, to: 7, lights: "yes" })); assert.deepEqual([broken.each, broken.to, broken.lights], [5, 25, false]);
+});
+test("what happens goes on a short list, and what to do is a few big words", () => {
+  const w = match(5); let most = 0;
+  for (let t = 0; t < 60 * 60; t++) { step(w, still, 1 / 60); w.events.length = 0; most = Math.max(most, listOf(w).length); }
+  assert.ok(most > 1 && most <= 4, `${most}`);
+  assert.deepEqual(headOf("Ten others. Be the last one up."), ["Ten others", "Be the last one up."]);
+  assert.deepEqual(headOf("Somebody’s at the switch!"), ["Somebody’s at the switch!", ""]);
 });
