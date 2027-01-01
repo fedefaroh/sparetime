@@ -125,7 +125,7 @@ export const BOOTH = 8; // metres from the middle to a telephone box that stands
 export const solidIn = (landmarks, wide, beside) => Object.entries(landmarks).flatMap(([i, all]) => all.flatMap(({ kind, out }) => {
   const [room, round] = [wide[out > 0 ? 1 : 0][i], STOUT[kind]];
   if (kind === "phone" && beside[i] === "street") return [{ at: i * SEG, out: Math.sign(out) * BOOTH, round: 0.5 }];
-  return round && room > 0.3 && Math.abs(outBy(out)) - round < HALF_ROAD + VERGE + room ? [{ at: i * SEG, out: outBy(out), round }] : [];
+  return round && room > 0.3 && Math.abs(outBy(out)) - round < HALF_ROAD + VERGE + room ? [{ at: i * SEG, out: outBy(out), round, ...(kind === "van" ? { long: 4.35 } : {}) }] : [];
 }));
 
 /** Bends a road the least bit all the way round, so that its end comes to where it began. Nobody could tell, and everything along it is as far apart as it says. */
@@ -290,7 +290,7 @@ export const ROADS = Object.freeze([
     ["owl", 2700, 6.95], ["owl", 3000, 6.95], ["cabin", 3330, -14], ["logs", 3372, -10.5], ["deer", 3440, -10.5], ["stump", 3640, 8.8], ["deer", 3720, 10],
     ["gate", 3812, 7.6], ["barn", 3880, 18], ["bales", 3912, 13], ["farmhouse", 3972, -18], ["gate", 4010, -7.6], ["bales", 4060, 13], ["barrier", 4390, -7.8],
   ], [1040, 2040, 3210], [0, 1040, 2040, 3210], 69, {
-    bays: MAST_BAYS, parts: { at: [1, 2], names: ["Up to the mast", "The shelf", "Into the trees"] }, kind: "The longest and highest", view: 2020, summit: true, poles: true, falls: [900, 1560, 2806, 3140],
+    meets: true, bays: MAST_BAYS, parts: { at: [1, 2], names: ["Up to the mast", "The shelf", "Into the trees"] }, kind: "The longest and highest", view: 2020, summit: true, poles: true, falls: [900, 1560, 2806, 3140],
     valley: [[900, -330, 460], [1210, 300, 420], [2600, 330, 260]], lake: [1500, -430, 330, 250],
     stony: ["The first turn", "The second turn", "The third turn", "The fourth turn", "The elbow", "The hook"],
     open: ["The shoulder", "The top", "By the mast", "Over the edge"],

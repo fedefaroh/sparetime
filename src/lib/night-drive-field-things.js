@@ -13,7 +13,7 @@ export const LETTERS = "0123456789KFUEL";
 const TIPS = 20_000; // where the numbers of what falls over begin, well clear of the roadside posts'
 
 /** A pile that can be tipped and turned, and that knows what of it is solid. Long things lie along `right`, with their fronts that way. */
-class Stand extends Pile {
+export class Stand extends Pile {
   constructor() {
     super();
     Object.assign(this, { solids: [], loose: [], lights: [], runners: [], movers: [], eyes: [] });

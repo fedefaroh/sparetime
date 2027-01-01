@@ -19,6 +19,7 @@ import { clockText, endText, leftOf, leftText, newsText, nextText } from "@/lib/
 import { createCamera, drawDrive, follow, dashGrain } from "@/lib/night-drive-draw";
 import { Light } from "@/lib/night-drive-light";
 import { hasField } from "@/lib/night-drive-field";
+import { hasPeak } from "@/lib/night-drive-peak";
 import { blinking, drawPulledOver } from "@/lib/night-drive-pulled-over";
 import { driveSound, soundOf } from "@/lib/night-drive-sound";
 import { goOn, noteOf } from "@/lib/night-drive-onward";
@@ -57,7 +58,7 @@ function Outside({ box: { width: W, height: H, stage, dots }, trip, camera, goal
   // Whole pixels, as near as they come to the same number of them on any screen.
   const helpers = typeof navigator === "undefined" ? 0 : workersFor(navigator.hardwareConcurrency ?? 2);
   // How much simpler the picture is, on a machine that needs it. Rain takes more drawing than a clear night does, and some roads more than others.
-  const round = around && (!pulled || hasField(findRoad(drive.road))); // it can be looked at all the way round
+  const round = around && (!pulled || hasField(findRoad(drive.road)) || hasPeak(findRoad(drive.road))); // it can be looked at all the way round
   const where = `${drive.road}${goal.rain > 0.3 ? ", wet" : ""}${round ? ", all round" : ""}`;
   const [steps, setSteps] = useState(settled);
   const start = round ? 0 : helpers ? (helpers < 4 ? 1 : 0) : ALONE;
