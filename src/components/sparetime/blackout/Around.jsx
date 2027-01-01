@@ -27,9 +27,10 @@ export function Here({ line, lesson, hint, fillRef }) {
 }
 
 /** Low on the left: you. How easily they can see you, and your torch. */
-export function You({ light, torch, wanted, about, touching, plain }) {
+export function You({ light, torch, wanted, about, ours = null, theirs, touching, plain }) {
   return (
     <div className="st-blackout-you">
+      {ours === null ? null : [[ours, "You"], [theirs, "Them"]].map(([n, who], k) => <p key={who} className="st-blackout-side"><i data-band={k ? undefined : "true"} /><b>{n}</b><span>{who}</span></p>)}
       {about ? <p className="st-blackout-about">{about.split(", ").map((part) => <b key={part}>{part}</b>)}</p> : null}
       {plain ? null : <p className="st-blackout-light" data-light={light}><span className="st-blackout-bars"><i /><i /><i /></span><span>{LIGHT[light]}</span></p>}
       <p className="st-blackout-torch" data-on={torch ? "true" : undefined} data-wanted={wanted ? "true" : undefined}>{touching ? null : <Cap on={torch || wanted}>F</Cap>}<span>Torch</span></p>

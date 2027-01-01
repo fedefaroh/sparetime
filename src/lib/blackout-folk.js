@@ -12,12 +12,13 @@ const LOOKS = {
   round: { coat: 0.13, legs: 0.09, skin: 0.7, wide: 0.88 },
 };
 /** The ones in Last One Up who aren't dressed like any of the crew. */
-const TONES = { top: { coat: 0.09, legs: 0.3, skin: 0.82 }, muffs: { coat: 0.42, legs: 0.1 }, straw: { coat: 0.72, legs: 0.34, skin: 0.7 }, night: { coat: 0.85, legs: 0.75, skin: 0.7 }, bowler: { coat: 0.5, legs: 0.09, skin: 0.8 } };
+const TONES = { rain: { coat: 1, legs: 0.16, skin: 0.72 }, top: { coat: 0.09, legs: 0.3, skin: 0.82 }, muffs: { coat: 0.42, legs: 0.1 }, straw: { coat: 0.72, legs: 0.34, skin: 0.7 }, night: { coat: 0.85, legs: 0.75, skin: 0.7 }, bowler: { coat: 0.5, legs: 0.09, skin: 0.8 } };
 // A thin edge of light round each of them, so they can be told from whatever's behind.
 export const body = surfaced({ inside: true, tail: `if (fine > .5) { vec3 eye = normalize(vViewPosition); float rim = 1. - abs(dot(eye, normal)); outgoingLight = outgoingLight * 1.12 + smoothstep(.62, 1., rim) * (.012 + outgoingLight * .8); } else { float rim = 1. - abs(dot(normalize(vViewPosition), normalize(vNormal))); float lum = dot(diffuseColor.rgb, vec3(.333)); outgoingLight = outgoingLight * mix(1.25, .8, step(lum, .3)) + smoothstep(.5, .9, rim) * (.05 + outgoingLight * .9); }` });
 
 /** What's on their heads. */
 const HEADS = {
+  rain: (b) => { b.rod([0, 0.15, 0.035], [0, 0.205, 0.02], 0.215, 0.95, { seg: 16, end: 0.58 }); b.rod([0, 0.2, 0.012], [0, 0.3, 0.012], 0.126, 0.95, { seg: 12, end: 0.55 }); b.rod([0, 0.2, 0.012], [0, 0.216, 0.012], 0.13, 0.4, { seg: 12 }); },
   top: (b) => { b.rod([0, 0.185, 0.005], [0, 0.2, 0.005], 0.17, 0.1, { seg: 16 }); b.rod([0, 0.2, 0.005], [0, 0.44, 0.005], 0.112, 0.1, { seg: 16, end: 1.1 }); b.rod([0, 0.2, 0.005], [0, 0.245, 0.005], 0.118, 0.9, { seg: 16 }); b.box(-0.045, 0.045, 0.045, 0.062, -0.12, -0.1, 0.1); },
   muffs: (b) => { b.rod([0, 0.2, 0.01], [0, 0.245, 0.012], 0.108, 0.16, { seg: 8, end: 0.6 }); for (const s of [-1, 1]) { b.rod([s * 0.09, 0.12, 0.005], [s * 0.15, 0.12, 0.005], 0.062, 1.2, { seg: 9 }); b.mid(s * 0.1, 0.21, 0.005, 0.02, 0.12, 0.03, 1.1, 0, 0, 0, s * 0.45); } b.box(-0.075, 0.075, 0.262, 0.28, -0.012, 0.022, 1.1); },
   straw: (b) => { b.rod([0, 0.165, 0.01], [0, 0.185, 0.01], 0.27, 1.1, { seg: 16, pat: CLOTH }); b.rod([0, 0.185, 0.01], [0, 0.285, 0.01], 0.13, 1.15, { seg: 10, end: 0.8, pat: CLOTH }); b.rod([0, 0.185, 0.01], [0, 0.215, 0.01], 0.134, 0.15, { seg: 10 }); },
@@ -38,7 +39,7 @@ export function put(g, at, up, side) {
   g.position.set(...at); g.quaternion.setFromRotationMatrix(M.makeBasis(X.set(...x), Y.set(...y), Z.set(...cross(x, y))));
 }
 const SHEET = new T.PlaneGeometry(0.5, 0.5), DISC = new T.CircleGeometry(0.108, 18);
-let star = null, halo = null;
+let star = null, halo = null, white = null;
 /** What comes out of the end of a gun. */
 export const flare = () => { star ??= new T.MeshBasicMaterial({ alphaTest: 0.5, side: T.DoubleSide, map: painted(256, 256, (p) => { p.clearRect(0, 0, 256, 256); p.translate(128, 128); p.fillStyle = shade(1); p.beginPath(); for (let i = 0; i < 22; i++) { const a = (i / 22) * PI * 2, long = i % 2 ? 26 + ((i * 13) % 9) : 60 + ((i * 37) % 64); p.lineTo(sin(a) * long, cos(a) * long); } p.fill(); }) }); return star; };
 
@@ -90,6 +91,7 @@ export function folk(e) {
   const chest = wear(made.chest), seat = wear(made.seat), uppers = two(made.upper), fores = two(made.fore), thighs = two(made.thigh), shins = two(made.shin), shoes = two(made.shoe), tails = made.tails?.map(wear) ?? [], head = wear(made.head), gun = wear(made.gun), torch = made.torch ? wear(made.torch) : null;
   const fire = new T.Group(); for (const [x, y] of [[0, 0], [0, PI / 2], [PI / 2, 0]]) { const m = new T.Mesh(SHEET, flare()); m.rotation.set(x, y, 0); fire.add(m); } g.add(fire);
   const lens = torch ? new T.Mesh(DISC, new T.MeshBasicMaterial({ color: grey(1) })) : null, glare = torch ? new T.Mesh(SHEET, new T.MeshBasicMaterial({ map: (halo ??= glowing()), blending: T.AdditiveBlending, transparent: true, depthWrite: false })) : null; if (lens) { lens.position.set(0, 0.05, -0.133); lens.rotation.y = PI; glare.position.set(0, 0.05, -0.16); glare.rotation.y = PI; glare.scale.setScalar(1.8); torch.add(lens, glare); }
+  if (e.ours) for (const u of uppers) u.add(new T.Mesh(piece(`band ${wide}`, (b) => b.rod([0, -0.09, 0], [0, -0.19, 0], 0.083 * wide, 1, { seg: 12, end: 0.96 })), (white ??= new T.MeshBasicMaterial({ color: grey(0.8) })))); // the ones with you, by a white armband
   const mind = createBody(seed);
   /** Puts every piece on its joint. */
   const wearAll = ({ hips, up, right, legs, arms, neck, head: h, gun: held }, rolled) => {

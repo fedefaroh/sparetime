@@ -188,6 +188,7 @@ export function createView(canvas, w0) {
   };
   const lose = (p) => { scene.remove(p.g); if (p.shared) return; p.g.traverse((m) => m.geometry && m.geometry.type !== "BoxGeometry" && m.geometry.dispose()); };
   let over = false;
+  const spotted = new T.Vector3();
   return {
     gl, scene, cam,
     /** Has the graphics chip learn everything there is to draw, without holding anything else up. It's ready once this is done. */
@@ -220,7 +221,8 @@ export function createView(canvas, w0) {
       if (event.type === "hurt" && !calm) shake = 1;
     },
     draw(w, dt, calm) {
-      keepUp(); size(); FINE.value = 1;
+      if (!w.posed) keepUp(); size(); // nobody's moving there, so it's drawn slower on purpose
+      FINE.value = 1;
       const [ex, ey, ez] = eyes(w), walking = min(1, hypot(w.vx, w.vz) / 4), step = w.stride * PI, sway = calm ? 0 : walking * (1 - w.aim * 0.75);
       shake *= exp(-dt * 9); dipT *= exp(-dt * 8); fell += ((w.state === "down" ? 1 : 0) - fell) * (1 - exp(-dt * 5));
       cam.position.set(ex, ey + Math.abs(sin(step)) * 0.035 * sway * (w.ground ? 1 : 0) - dipT * 0.13 - min(fell * 1.1, w.tall - 0.4), ez);
@@ -233,7 +235,7 @@ export function createView(canvas, w0) {
         const t = w.time - w.back; fade = t < rise.cut ? min(1, (rise.cut - t) / 0.3) : min(1, (t - rise.cut) / 0.5);
         cam.position.set(ex, ey, ez); cam.rotation.set(w.pitch, w.yaw, 0); if (t >= rise.cut) { cam.position.set(rise.x, rise.y, rise.z); cam.rotation.set(0.1, rise.yaw, 0); }
       }
-      cam.fov = tallFov(fovOf(w), cam.aspect) + (calm ? 0 : w.run * 5); cam.updateProjectionMatrix();
+      cam.fov = w.posed ? w.posed.fov : tallFov(fovOf(w), cam.aspect) + (calm ? 0 : w.run * 5); cam.updateProjectionMatrix();
       // Lamps. One of them has its shadows done again each time, so people cross the light.
       turnOf = (turnOf + 1) % max(2, lamps.length); moon.shadow.needsUpdate = (beat = !beat); // the moon's shadows every other time: nobody moves that fast
       const close = lamps.map((_, i) => i).sort((a, b) => hypot(LAMPS[a].x - ex, LAMPS[a].z - ez) - hypot(LAMPS[b].x - ex, LAMPS[b].z - ez));
@@ -267,15 +269,15 @@ export function createView(canvas, w0) {
       hot = max(0, hot - dt * 0.5); if (hot > 0.25 && !w.run && w.aim < 0.5 && !calm && Math.random() < dt * 16 * hot) { const far = 0.55 - m0(w).tip[2] * 0.75; bits.smoke([ex + f[0] * far + c * 0.17, ey + f[1] * far - 0.13, ez + f[2] * far - s * 0.17], [(Math.random() - 0.5) * 0.1, 0.3, (Math.random() - 0.5) * 0.1], { size: 0.012, grow: 0.07, tone: 0.3, much: 0.12 * min(1, hot), life: 0.8 }); }
       bits.move(dt);
       for (let i = lines.length - 1; i >= 0; i--) { const l = lines[i]; l.t += dt * 160; l.m.visible = true; if (l.t > l.d) { scene.remove(l.m); spare.push(l.m); l.m.rotation.set(0, 0, 0); lines.splice(i, 1); } else l.m.position.lerpVectors(l.a, l.b, min(1, (l.t + l.long / 2) / l.d)); }
-      const hours = w.hours?.shown ?? w.time / HOUR, long = w.morning || w.hours, since = long || w.fuse ? w.power : w.back, back = since ? w.time - since + (w.hours && !w.back ? 2.4 : 0) : 0, dawn = long ? min(1, max(0, (hours - 4.5) / 1.6)) ** 1.5 : 0; // the big switch, thrown for a moment, brings it all on at once
+      const hours = w.hours?.shown ?? w.time / HOUR, long = w.morning || w.hours, since = long || w.fuse ? w.power : w.game ? w.power || w.back : w.back, back = since ? w.time - since + (w.hours && !w.back ? 2.4 : 0) : 0, dawn = long ? min(1, max(0, (hours - 4.5) / 1.6)) ** 1.5 : 0; // the big switch, thrown for a moment, brings it all on at once
       const when = long ? hours : 20.87 + (back > 1 ? (back - 1) * 0.02 : 0); town.day.material.opacity = dawn; town.day.visible = dawn > 0; town.moonFace.visible = dawn < 0.35; scene.fog.color.setScalar(max(haze, dawn * 0.3)); town.wake({ back, when, calm }); if (town.drift && !calm) town.drift.value = 3 + w.time * 0.0022; town.tick?.(w, dt, calm); // ten to nine, when it all went off
       { const p = w.pulling && !w.pump ? w.pulling.pull / PULL : 0; town.lever.rotation.x = 0.35 - (since ? 1 - p * p : w.atPump || w.mend?.at || w.raise?.at ? 0 : w.use * w.use) * 2.5; }
-      home.intensity = min(long ? 0.5 : 0.9, max(0, back - 0.6) * 0.28) * (town.home ?? 1) + dawn * 0.9; home.position.set(-6, 20 - dawn * 9, 14 + dawn * 22); night.intensity = (town.dim ?? 0.12) + min(long ? 0.2 : 0.3, max(0, back - 0.6) * 0.1) * (town.home ?? 1) + dawn * 0.45;
+      home.intensity = min(long ? 0.5 : 0.9, max(0, back - 0.6) * 0.28) * (town.home ?? 1) + dawn * 0.9; home.position.set(-6, 20 - dawn * 9, 14 + dawn * 22); if (w.posed) { home.intensity = w.posed.light; home.position.set(3, 6, 20); } night.intensity = (town.dim ?? 0.12) + min(long ? 0.2 : 0.3, max(0, back - 0.6) * 0.1) * (town.home ?? 1) + dawn * 0.45;
       // The gun: out to one side, up to your eye, down when you run, and off to the side to load.
       const holding1 = HEFT[held(w).kind], quick = 1 - exp(-dt * (holding1.lag + (12 - holding1.lag) * w.aim)), push = settle(weight, dt);
       handX += (max(-1, min(1, (lastYaw - w.yaw) * 14)) - handX) * quick; handY += (max(-1, min(1, (w.pitch - lastPitch) * 14)) - handY) * quick; lastYaw = w.yaw; lastPitch = w.pitch;
       const a = w.aim * w.aim * (3 - 2 * w.aim), hip = 1 - a, load = w.reload ? 1 - w.reload / w.long : 0, dip = w.reload ? (GUNS[held(w).kind].shell ? 0.6 : min(1, load * 6, (1 - load) * 6)) : 0, k = calm ? 0.4 : 1;
-      gun.visible = w.state !== "down" && !w.back;
+      gun.visible = w.state !== "down" && !w.back && !w.posed;
       const kind = held(w).kind, m = mine[kind], swap = w.swap ? (w.swap > 0.24 ? (0.42 - w.swap) / 0.18 : w.swap / 0.24) : 0, shells = Boolean(GUNS[kind].shell) && w.reload > 0, eased = calm ? 0.5 : 1; m.fit(held(w).fit);
       for (const [name, one] of Object.entries(mine)) one.g.visible = name === kind;
       gun.position.set(0.2 * hip + handX * 0.02 * k * (hip + 0.15) + sin(step) * 0.009 * sway, -0.2 * hip - m.sight * a - w.run * 0.07 - dip * 0.02 - swap * 0.3 + (w.ground ? 0 : 0.012) - dipT * 0.03 + handY * 0.014 * k * hip + Math.abs(cos(step)) * 0.008 * sway, -0.5 * hip - m.near * a + push.back * eased * (1 - a * 0.35) + dip * 0.05 - sin(min(1, w.hush) * PI) * 0.16);
@@ -300,6 +302,8 @@ export function createView(canvas, w0) {
       thick.uniforms.hang.value.forEach((one, i) => { const l = LAMPS[i], lit = l && w.lamps[i].on ? (l.much ?? 1) * (l.hang ? 0.35 : 1) : 0; if (l) one.set(l.x, l.y, l.z, lit * 0.006); });
       quad.material = thick; gl.setRenderTarget(air0); gl.render(flatScene, flatCam); quad.material = post; gl.setRenderTarget(hands); gl.setClearColor(0, 0); gl.clear(); gl.render(own, ownCam); gl.setRenderTarget(done); gl.render(flatScene, flatCam); quad.material = onto; gl.setRenderTarget(null); gl.render(flatScene, flatCam);
     },
+    /** Where a spot is in the picture, as [across, down], each 0 to 1, or null if it's behind you. */
+    seen(x, y, z) { const at = spotted.set(x, y, z).project(cam); return at.z < 1 ? [(at.x + 1) / 2, (1 - at.y) / 2] : null; },
     /** Half the width of the crosshair's gap, as a share of the picture's height. */
     gap: (w) => (spread(w) / Math.tan((cam.fov * PI) / 360)) * 0.5,
     /** Gives everything back. The canvas can't be used again after this. */

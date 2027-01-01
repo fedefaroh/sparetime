@@ -1,6 +1,7 @@
 // Everything Blackout writes over the picture, read off the night as it goes. No React.
 import { HOURS, close, leftOf } from "./blackout-dead.js";
 import { countOf, othersLeft } from "./blackout-everybody.js";
+import { TO } from "./blackout-teams.js";
 import { DARK, GUNS, MAPS, fitted, gunOf, held, hourOf } from "./blackout-rules.js";
 
 /** What time it is, to the nearest five minutes gone. */
@@ -15,10 +16,14 @@ export const secondsLeft = (w) => Math.max(0, Math.ceil(DARK - w.time + w.offAt)
 export function taskOf(w) {
   if (w.back) return "";
   if (w.yard) return "Nobody here shoots back. Try whatever you like.";
+  if (w.sides) {
+    const last = w.news.at(-1); if (last) return last.text;
+    return w.state === "down" ? "You’ll be back in a moment." : `Stay with the others. First side to ${TO} wins.`;
+  }
   if (w.all) {
     const left = othersLeft(w), last = w.news.at(-1);
     if (last && left) return last.text; // who got whom, in the same place
-    return left === 1 ? "One left. The strip shows where." : left ? `${countOf(left)} others. Be the last one up.` : "That’s everybody.";
+    return left === 1 ? shownOne(w) ? "One left. The strip shows where." : "Just you and one other. Find them first." : left ? `${countOf(left)} others. Be the last one up.` : "That’s everybody.";
   }
   if (w.hours) {
     const { phase, n } = w.hours;
@@ -75,7 +80,9 @@ export function taskOf(w) {
 const roomsLeft = ({ search: { maybe, seen, room } }) => (seen.includes(room) ? [room] : maybe.filter((n) => !seen.includes(n)));
 
 /** What brings that line back in Last One Up: somebody going down, or there being only one of them left. */
-export const freshOf = (w) => `${w.tells}${othersLeft(w) === 1 && !w.news.length ? " one" : ""}`;
+export const freshOf = (w) => `${w.tells}${w.all && shownOne(w) && !w.news.length ? " one" : ""}`;
+/** Whether the strip gives the last of them away. If it was only ever the two of you, you have to look first. */
+const shownOne = (w) => othersLeft(w) === 1 && (w.all > 1 || w.time > 45);
 
 /** What can't wait. It takes the place of the job, under the strip. */
 export function warnOf(w) {
@@ -161,7 +168,8 @@ export const LIGHT = ["Hidden", "Half seen", "Seen"];
 /** Where you're going, for the compass: { x, z }, and more than one if you don't know which. */
 export function goalsOf(w) {
   if (w.back || w.yard) return [];
-  if (w.all) return othersLeft(w) === 1 ? w.crew.filter((e) => !e.dead) : [];
+  if (w.sides) return [];
+  if (w.all) return shownOne(w) ? w.crew.filter((e) => !e.dead) : [];
   if (w.hours) return w.hours.phase === "out" && !w.hours.due.length && leftOf(w) <= 3 ? w.crew.filter((e) => !e.dead) : w.hours.boxes.filter((b) => b.full);
   const { SWITCH } = w.place;
   if (w.morning) return [SWITCH];
@@ -182,7 +190,7 @@ export function goalsOf(w) {
   return w.job.fuses.filter((at) => at.z === w.fuse.z || !w.looked?.includes(at.z)); // a shop you've been in and found nothing in isn't one of them
 }
 /** The last thing anybody shouted, for as long as it takes to read. */
-export const saidOf = (w) => { const one = w.says.at(-1); return one && w.time - one.at < 2.4 ? `“${one.text}”` : ""; };
+export const saidOf = (w) => { const one = w.says.at(-1); return one && w.time - one.at < 2.4 ? `${w.sides ? `${one.who.name}: ` : ""}“${one.text}”` : ""; };
 
 /** The gun in your hands and the one you aren't holding. */
 export function gunsOf(w) {
@@ -210,10 +218,16 @@ export const aboutOf = (w) => (w.all ? (w.back ? "" : `${countOf(othersLeft(w))}
 /** What it says when it stops: { title, text }. */
 export function stoppedWords(w, shown) {
   if (w.yard) return { title: "Stopped", text: "The boards will keep." };
+  if (w.sides) {
+    const [ours, theirs] = w.sides, mine = `You got ${w.downs || "none"} of them${w.downs ? " yourself" : ""}.`;
+    if (shown === "done") return { title: "Your side wins", text: `${ours} to ${theirs}. ${mine}` };
+    if (shown === "lost") return { title: "They got there first", text: `${theirs} to ${ours}. ${mine}` };
+    return { title: "Stopped", text: "Nobody moves until you’re back." };
+  }
   if (w.all) {
     const left = othersLeft(w);
     if (shown === "down") return { title: `${w.by?.name ?? "Somebody"} got you`, text: left === 1 ? "You were the last two." : `There were ${countOf(left).toLowerCase()} of them left.` };
-    if (shown === "done") return { title: "You’re the last one up", text: w.downs === w.all ? "And you got every one of them yourself." : w.downs ? "They saw to some of each other. You saw to the rest." : "You never had to touch one of them." };
+    if (shown === "done") return { title: "You’re the last one up", text: w.all === 1 ? "There was only ever the one of them." : w.downs === w.all ? "And you got every one of them yourself." : w.downs ? "They saw to some of each other. You saw to the rest." : "You never had to touch one of them." };
     return { title: "Stopped", text: "Nobody moves until you’re back." };
   }
   if (w.hours) {
@@ -268,8 +282,18 @@ export const ALL_WORTH = [
   "You know them by their hats, and each of them goes about it their own way. You’ll learn who hides and who comes running.",
   "Bright marks on the strip are where shots came from. Go and see, or let them get on with it.",
   "They hear shots and running. Come up quietly behind somebody, press Use, and nobody hears a thing.",
-  "A bottle sends whoever hears it to the noise.",
+  "A bottle sends whoever hears it to the noise. The switch in the yard puts the road’s lights on for everybody, and each can be shot out.",
   "If you’re hit, get behind something for a few seconds. Leave it long enough and they’ll all come looking.",
+];
+
+/** And in Teams. */
+export const TEAMS_WORTH = [
+  "Your four wear white armbands, and there’s a white mark over each of them, fainter when there’s something in the way. You can’t hurt them.",
+  "Two of them stay by you. Go into a shop, and one comes in with you while the other keeps the door.",
+  "They shout when they see somebody, and say where.",
+  "Go down, and you’re back at your own end in a moment, out of sight. So are they, at theirs.",
+  "The switch in the yard puts the road’s lights on for both sides. Each can be shot out.",
+  "If you’re hit, get behind something for a few seconds and you’ll be all right.",
 ];
 
 /** And in the yard. */

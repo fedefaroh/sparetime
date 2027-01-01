@@ -7,24 +7,23 @@ const speck = (a, b = 0) => { const v = sin(a * 127.1 + b * 311.7) * 43758.5453;
 /** Noise that changes slowly from one whole number to the next. */
 const soft = (x, y = 0) => { const [i, j] = [floor(x), floor(y)], [u, v] = [x - i, y - j].map((t) => t * t * (3 - 2 * t)); return (speck(i, j) * (1 - u) + speck(i + 1, j) * u) * (1 - v) + (speck(i, j + 1) * (1 - u) + speck(i + 1, j + 1) * u) * v; };
 
-/** The night in order. */
+/** The night in order. The ones with `ways` are played as Last One Up or in Teams, and the rest still have a job to do. */
 export const PLACES = [
-  { id: "street", name: "Bell Row", what: "Find the fuse, take it to the yard at the top, and get out again with the lights on.", ready: true },
+  { id: "street", name: "Bell Row", what: "A narrow street, with a shop to go into behind every door.", ready: true, ways: true },
   { id: "orchard", name: "The orchard", what: "Start the pump, keep them off it while the pressure builds, and throw the switch.", ready: true },
   { id: "hotel", name: "The hotel", what: "Find out from the front desk which rooms to search, find the key, and get into the boiler room.", ready: true },
   { id: "airfield", name: "The airfield", what: "Over the runway with a searchlight going back and forth, and up the control tower.", ready: true },
   { id: "forest", name: "The forest", what: "No lamps at all, and the line’s cut in three places. Mend each one before the torches get to you.", ready: true },
   { id: "mast", name: "The mast", what: "Bring it up a landing at a time, and keep them off the cables.", ready: true },
 ];
-/** The other thing to do from here: keep the lights on until six. It's the clock, at the end of Bell Row. */
+/** The clock at the end of Bell Row, where you could keep the lights on until six, and the inn. They're only there to look at now: Last One Up is played on the maps themselves. */
 export const MORNING = "morning";
 /** And the churchyard: Dead Hours. */
 export const DEAD = "dead";
-/** And the inn, where they all set out from: Last One Up. */
 export const EVERYBODY = "everybody";
-export const SPOTS = [...PLACES.map((one) => one.id), MORNING, DEAD, EVERYBODY];
+export const SPOTS = [...PLACES.map((one) => one.id), DEAD];
 /** The order the power goes in. */
-export const GOING = ["mast", "airfield", "hotel", "forest", "orchard", "street", EVERYBODY, DEAD, MORNING];
+export const GOING = ["mast", "airfield", "hotel", "forest", "orchard", "street", DEAD];
 
 /**
  * Where each place stands, as parts of the picture across and down, and how big it is. The far ones are along the top, the town's in the middle, and the
@@ -168,7 +167,6 @@ export function createValley(W, H) {
     p.rect(round(l - 5 * u), round(y - 1), round(w + 10 * u), max(1, round(3 * u)), 0.32); box(l, y - h, w, h, 0.31); for (let k = 0; k < h; k += 1) if (k % 4 === 0) p.rect(round(l), round(y - k), round(w), 1, 0.26); for (const s of [0, w - 2 * u]) p.rect(round(l + s), round(y - h), max(1, round(2 * u)), round(h), 0.42);
     p.rect(round(l - 1.5 * u), round(y - h - u), round(w + 3 * u), max(1, round(2 * u)), 0.6); p.rect(round(l - u), round(y - h * 0.58), round(w + 2 * u), max(1, round(1.4 * u)), 0.54); gable(l - u, y - h - u, w + 2 * u, 17 * u, 0.12); p.rect(round(l + w / 2), round(y - h - 24 * u), 1, round(7 * u), 0.5);
     p.rect(round(l + w * 0.36), round(y - 9 * u), max(1, round(w * 0.3)), round(9 * u), 0.04); pane(MORNING, l + w * 0.42, y - 21 * u, 2.4 * u, 6 * u);
-    const s = sign(MORNING, l + w + 3 * u + up + wideOf("MORNING", letter) / 2, y - 8 * u - 2, "UNTIL/MORNING", y); keep(MORNING, s, [l - 4 * u, y - h - 20 * u, l + w + 2 * u, y + 3 * u]);
     boxes.clock = [round(l + w / 2), round(y - h + 9 * u), max(3, round(6.2 * u))];
   }
   { // The churchyard: a chapel with a bell, stones that have started to lean, and one of the graves open.
@@ -185,7 +183,6 @@ export function createValley(W, H) {
     for (let k = 0; k < 9 * u; k += 1) p.set(round(l + 20.5 * u + sin(k / 3) * u + k * 0.25), round(y - 22 * u - k), 0.24 - k * 0.012);
     for (const k of [2, 8.2, 20.4]) pane(EVERYBODY, l + k * u, y - 7 * u, 3 * u, 3.4 * u); p.rect(round(l + 14 * u), round(y - 7 * u), max(2, round(3.8 * u)), round(7 * u), 0.03);
     p.rect(round(l - 6 * u), round(y - 14 * u), 1, round(15 * u), 0.4); p.rect(round(l - 6 * u), round(y - 14 * u), max(3, round(4 * u)), 1, 0.5); p.rect(round(l - 3.4 * u), round(y - 13 * u), max(2, round(2 * u)), max(2, round(2.6 * u)), 0.7); lamps.push([EVERYBODY, l - 2.6 * u, y - 12 * u, 11 * u]);
-    const s = sign(EVERYBODY, x, y - 19 * u - up, "LAST ONE UP", y - 12 * u); keep(EVERYBODY, s, [l - 7 * u, y - 22 * u, x + 16 * u, y + 4 * u]);
   }
   { // The orchard: rows of bare trees behind a wall, the pump house, and a gate.
     const [x, y, u] = at("orchard");

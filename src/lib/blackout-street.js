@@ -170,7 +170,7 @@ export const STREET = {
   parts: [99, -21, -50], // how far up you have to be before each part of the crew minds you
   grid: { x: -17, z: -79.5, wide: 34, deep: 80 }, inside: (x, z) => Math.abs(x) <= 15.9 && z <= -0.3 && z >= -78, most: 14000, sky: 0.05,
   flank: { x: 7, z: -3 }, see: "There! By the shops!",
-  rise: { y: 3.1, z: -62.6 }, job: JOB, dead: DEAD, apart: APART,
+  rise: { y: 3.1, z: -62.6 }, job: JOB, dead: DEAD, apart: APART, lanterns: glass.filter((g) => g.kind === "lantern"),
   words: {
     go: "Go up the street and put the power back on.", near: "The switch is in the yard, against the far wall.", nearAt: -60,
     safe: "the last doorway that’s safe", waits: "The street waits for you.", title: "Bell Row has its lights back", text: "Everybody’s at the window to see who did it.",

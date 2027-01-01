@@ -60,11 +60,10 @@ const SAYS = {
 /** How far along a ray the first box is, and which way it faces: { t, box, nx, ny, nz }, or null. */
 let soft = false; // while it's a bullet that's going, and not somebody looking
 export function cast(x, y, z, dx, dy, dz, far, low = 0) {
-  let best = null;
+  const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9); let best = null;
   for (const b of boxes) {
     if (b.y1 <= low || b.open || b.wire || (soft && b.thin)) continue;
     let t0 = 0, t1 = best ? best.t : far, n = 0;
-    const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9);
     let a = (b.x0 - x) * ix, c = (b.x1 - x) * ix; if (a > c) [a, c] = [c, a]; if (a > t0) { t0 = a; n = 1; } if (c < t1) t1 = c; if (t0 > t1) continue;
     a = (b.y0 - y) * iy; c = (b.y1 - y) * iy; if (a > c) [a, c] = [c, a]; if (a > t0) { t0 = a; n = 2; } if (c < t1) t1 = c; if (t0 > t1) continue;
     a = (b.z0 - z) * iz; c = (b.z1 - z) * iz; if (a > c) [a, c] = [c, a]; if (a > t0) { t0 = a; n = 3; } if (c < t1) t1 = c; if (t0 > t1) continue;
@@ -154,12 +153,17 @@ const near = (x, z, y = 0) => {
   for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const k = c + j * wide + i; if (free[k] && i * i + j * j < d) { d = i * i + j * j; best = k; } }
   return best;
 };
+// What it costs to get to each square, and how, kept from one search to the next: a square's only worth reading if it's marked with this one's number.
+let costs = new Float64Array(0), cames = new Int32Array(0), marks0 = new Int32Array(0), dears = new Float64Array(0), asked = new Int32Array(0), search = 0;
 /** The way from one place to another, as a list of points, each [x, z, how high]. `dear(c)` makes some ground worth going round. */
 export function path(x0, z0, x1, z1, dear, y0 = 0, y1 = 0) {
-  const from = near(x0, z0, y0), to = near(x1, z1, y1), cost = new Map([[from, 0]]), came = new Map(), heap = [[0, from]];
+  const from = near(x0, z0, y0), to = near(x1, z1, y1), heap = [[0, from]];
+  if (costs.length < free.length) { costs = new Float64Array(free.length); cames = new Int32Array(free.length); marks0 = new Int32Array(free.length); dears = new Float64Array(free.length); asked = new Int32Array(free.length); }
+  const dearly = (n) => { const flat = n >= N ? n - N : n, k = (n >= N ? N : 0) + (Math.floor(flat / wide) >> 1) * wide + ((flat % wide) >> 1); if (asked[k] !== search) { asked[k] = search; dears[k] = 1 + dear(cx(n), cz(n)); } return dears[k]; }; // asked once of every metre
+  search++; costs[from] = 0; cames[from] = -1; marks0[from] = search;
   const add = (c, n, g) => {
-    if (g >= (cost.get(n) ?? 1e9)) return;
-    cost.set(n, g); came.set(n, c);
+    if (marks0[n] === search && g >= costs[n]) return;
+    costs[n] = g; cames[n] = c; marks0[n] = search;
     heap.push([g + hypot(cx(n) - cx(to), cz(n) - cz(to)) / G, n]);
     for (let k = heap.length - 1; k > 0;) { const u = (k - 1) >> 1; if (heap[u][0] <= heap[k][0]) break; [heap[u], heap[k]] = [heap[k], heap[u]]; k = u; }
   };
@@ -171,13 +175,13 @@ export function path(x0, z0, x1, z1, dear, y0 = 0, y1 = 0) {
     for (const [i, j, d] of [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.42], [1, -1, 1.42], [-1, 1, 1.42], [-1, -1, 1.42]]) {
       const n = c + j * wide + i;
       if (!free[n] || (i && j && (!free[c + i] || !free[c + j * wide]))) continue;
-      add(c, n, cost.get(c) + d * (dear ? 1 + dear(cx(n), cz(n)) : 1));
+      add(c, n, costs[c] + d * (dear ? dearly(n) : 1));
     }
-    if (joins.has(c)) add(c, joins.get(c), cost.get(c) + 0.1);
+    if (joins.has(c)) add(c, joins.get(c), costs[c] + 0.1);
   }
-  if (!came.has(to) && to !== from) return [];
+  if (marks0[to] !== search) return [];
   const all = [];
-  for (let c = to; c !== undefined && c !== from; c = came.get(c)) all.unshift([cx(c), cz(c), cy(c)]);
+  for (let c = to; c !== -1 && c !== from; c = cames[c]) all.unshift([cx(c), cz(c), cy(c)]);
   const out = [];
   let at = [x0, z0, cy(from)];
   for (let i = 0; i < all.length; i++) if (i === all.length - 1 || !straight(at, all[i + 1])) { out.push(all[i]); at = all[i]; }
@@ -324,8 +328,9 @@ const inBeam = ({ sweep: s }, x, y, z) => Boolean(s?.on) && offBeam(s, x, y, z) 
 export function lightAt(w, x, y, z) {
   hang(w);
   if (w.back) return 1;
-  if (w.power) return 0.6;
+  if (w.power && !(w.game && w.place.lanterns)) return 0.6;
   let sum = w.place.sky; // what there is without a lamp
+  if (w.power) { sum += 0.17; for (const g of w.place.lanterns) { const a = (g.x0 + g.x1) / 2, c = (g.z0 + g.z1) / 2, d = hypot(a - x, g.y0 - y, c - z); if (!w.broken?.[g.i] && d < 13 && clear(x, y, z, a, g.y0 - 0.15, c)) sum += (1 - d / 13) * 0.55; } } // each of the road's own that hasn't been shot out
   for (const f of w.flares) { const d = hypot(f.x - x, f.y + 0.3 - y, f.z - z); if (d < 9 && clear(x, y, z, f.x, f.y + 0.3, f.z)) sum += (1 - d / 9) * 0.9; }
   if (w.pump?.stage && z > w.place.litTo(0) && z < w.place.litTo(w.pump.stage)) sum += 0.35; // among the trees the pump has lit
   if (inBeam(w, x, y, z)) sum += 0.9;
@@ -388,7 +393,7 @@ function ringing(w, dt) {
 export function reach(w) {
   if (!(w.job || w.game?.behind)) return null;
   return w.crew.find((e) => {
-    if (e.dead || abs(w.y - (e.y ?? 0)) > 0.5 || (e.post && !w.place.upper) || e.state === "gone" || e.state === "fight") return false;
+    if (e.dead || e.side === 0 || abs(w.y - (e.y ?? 0)) > 0.5 || (e.post && !w.place.upper) || e.state === "gone" || e.state === "fight") return false;
     const [dx, dz] = [w.x - e.x, w.z - e.z];
     return hypot(dx, dz) < 1.75 && abs(turn(atan2(-dx, -dz) - e.yaw)) > 1.3 && abs(turn(atan2(dx, dz) - w.yaw)) < 0.8 && clear(w.x, w.y + 1.3, w.z, e.x, w.y + 1.3, e.z);
   }) ?? null;
@@ -654,7 +659,7 @@ function trace(w, x, y, z, dx, dy, dz) {
   let far = min(wall?.t ?? 120, floor), who = null, head = false, lamp = null;
   const isFloor = far === floor;
   for (const e of w.crew) {
-    if (e.dead) continue;
+    if (e.dead || e.side === 0) continue; // yours go past your own
     const tall = tallOf(e), up = e.y ?? 0, sill = e.post && !w.place.upper;
     if (sill && e.tall < 0.4) continue; // back from the window
     const low = e.tall < -0.5; // along the ground, so there's more of them behind than under
@@ -726,7 +731,7 @@ export function step(w, i, dt) {
   const { STARTS, SWITCH } = w.place;
   hang(w);
   w.time += dt;
-  if (w.state === "down") { w.downFor += dt; if (w.morning) night(w, dt); return; }
+  if (w.state === "down") { w.downFor += dt; if (w.morning) night(w, dt); w.game?.down?.(w, dt); return; }
   ringing(w, dt);
   w.yaw = turn(w.yaw + i.dyaw); w.pitch = clamp(w.pitch + i.dpitch, -1.35, 1.35);
   if (i.crouch) w.crouch = !w.crouch;
@@ -745,7 +750,7 @@ export function step(w, i, dt) {
   const was = [w.x, w.z];
   w.x += w.vx * dt; w.z += w.vz * dt;
   if (going) shove(w, w, R + 0.08, running);
-  for (const e of w.crew) if (!e.dead && !(e.post && !w.place.upper) && e.state !== "gone" && abs(w.y - (e.y ?? 0)) < 1.2) { const [ox, oz] = [w.x - e.x, w.z - e.z], q = hypot(ox, oz); if (q < 0.62 && q > 1e-4) { w.x += (ox / q) * (0.62 - q); w.z += (oz / q) * (0.62 - q); } }
+  for (const e of w.crew) if (!e.dead && !(e.post && !w.place.upper) && e.state !== "gone" && abs(w.y - (e.y ?? 0)) < 1.2) { const [ox, oz] = [w.x - e.x, w.z - e.z], q = hypot(ox, oz); if (q < 0.62 && q > 1e-4) { const o = e.side === 0 ? e : w, k = (o === e ? -1 : 1) * (0.62 - q) / q; o.x += ox * k; o.z += oz * k; if (o === e) settle(e, dt); } } // anybody with you gets out of your way
   push(w, R, w.y);
   const moved = hypot(w.x - was[0], w.z - was[1]), before = w.stride;
   // Up and down.
@@ -768,7 +773,7 @@ export function step(w, i, dt) {
   // The gun.
   const g = gunOf(w), mine = held(w);
   w.gap -= dt; w.want -= dt; w.flash = max(0, w.flash - dt * 9); w.bloom = max(0, w.bloom - dt * 2.6);
-  const settle = exp(-dt * (i.fire && mine.ammo && !g.slow && !g.shots ? 4 : 9)); w.kick *= settle; w.twist *= settle;
+  const calmer = exp(-dt * (i.fire && mine.ammo && !g.slow && !g.shots ? 4 : 9)); w.kick *= calmer; w.twist *= calmer;
   if (i.swap) change(w, 1 - w.to); if (i.slot !== undefined) change(w, i.slot);
   if (w.swap) { const had = w.swap; w.swap = max(0, w.swap - dt); if (had > 0.24 && w.swap <= 0.24) { w.slot = w.to; w.gap = 0; w.bloom = 0; } if (!w.swap) w.to = w.slot; }
   if (w.reload) {
@@ -793,7 +798,7 @@ export function step(w, i, dt) {
   w.hits = w.hits.filter((h) => w.time - h.at < 2.4);
   const [ex, ey, ez] = eyeOf(w);
   w.shine = lightAt(w, w.x, w.eye - 0.4, w.z);
-  const beam = w.crew.some((e) => e.kind === "lamp" && !e.dead && (e.seen && hypot(e.x - w.x, e.z - w.z) < 24 || caught(w, e, ex, ey, ez)));
+  const beam = w.crew.some((e) => e.kind === "lamp" && !e.dead && e.side !== 0 && (e.seen && hypot(e.x - w.x, e.z - w.z) < 24 || caught(w, e, ex, ey, ez)));
   const lit = clamp(w.shine + (w.torch ? 0.45 : 0) + (beam ? 0.5 : 0) + w.bloom * 0.9);
   w.lit += (lit - w.lit) * (1 - exp(-dt * 7));
   if (w.game) return;
