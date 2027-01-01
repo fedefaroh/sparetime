@@ -50,13 +50,19 @@ const truck = (L, W, { screen, side, a, b, y }) => ({
 });
 const bowser = (L, W) => truck(L, W, { screen: [0.72, 1.5, 0.88, 2.24], side: [[1, 1.5], [1.08, 2.2], [1.84, 2.2], [1.84, 1.5]], a: 1.1, b: [4.6, 5.6], y: 0.95 });
 const engine = (L, W) => { const one = truck(L, W, { screen: [0.5, 1.55, 0.68, 2.2], side: [[0.76, 1.56], [0.82, 2.14], [1.22, 2.14], [1.22, 1.56]], a: 0.8, b: [4.2], y: 0.95 }); one.lights.push([0.8, 1, 2.34, 2.54, W / 2 - 0.14, W / 2 + 0.14, true]); return one; };
-const MAKES = { car, van, plane, liner, bowser, engine };
+/** The snowplough: a cab over the front wheels, with a lamp on its roof, and two pairs under the back. */
+const plough = (L, W) => ({
+  sheets: [across(1.13, 1.62, 1.34, 2.5, 0.16, W - 0.16), across(2.72, 1.72, 2.72, 2.44, 0.24, W - 0.24), ...both(0.02, W - 0.02, [[1.3, 1.62], [1.5, 2.46], [2.5, 2.46], [2.5, 1.62]])],
+  wheels: { a: [1.2, 5.05], c: [0.17, W - 0.17], r: 0.5, all: [1.2, 4.5, 5.6].flatMap((a, i) => [0, 1].map((j) => [i ? 1 : 0, j, a, j ? W - 0.17 : 0.17, 0.5, 0.17, i ? 0.5 : 1])) },
+  lights: [lamp(0.04, 1.15, 0.3, true), lamp(0.04, 1.15, W - 0.3, true), lamp(L + 0.04, 0.95, 0.3, false, 0.09), lamp(L + 0.04, 0.95, W - 0.3, false, 0.09), [1.78, 2.02, 2.74, 2.98, W / 2 - 0.12, W / 2 + 0.12, true]], mirrors: [[1.22, 1.95, -0.14], [1.22, 1.95, W + 0.14]],
+});
+const MAKES = { car, van, plane, liner, bowser, engine, plough };
 const around = (points) => { const [x, y, z] = [0, 1, 2].map((k) => points.map((p) => p[k])); return { x0: min(...x), x1: max(...x), y0: min(...y), y1: max(...y), z0: min(...z), z1: max(...z) }; };
 
 /** One of them, parked. `n` is its place in the list of them, `hollow` the box a shot can go through once the glass is out, `along` whether it points up the road, `flip` whether it points back down it, and `alarm` whether it'll make a noise about it. */
-export function auto(n, { x0, x1, z0, z1, along = true, kind = "car", tone = 0.5, alarm = false, flip = false }, boxes, hollow) {
+export function auto(n, { x0, x1, z0, z1, along = true, kind = "car", tone = 0.5, alarm = false, flip = false, load }, boxes, hollow) {
   const [a0, a1, c0, c1] = along ? [z0, z1, x0, x1] : [x0, x1, z0, z1], L = a1 - a0, W = c1 - c0, at = ([a, y, c]) => (flip ? [c1 - c, y, a1 - a] : along ? [c0 + c, y, a0 + a] : [a0 + a, y, c0 + c]), made = MAKES[kind](L, W);
-  const one = { n, kind, x0, x1, z0, z1, a0, c0, L, W, along, flip, tone, alarm, x: (x0 + x1) / 2, z: (z0 + z1) / 2, hollow, at, made };
+  const one = { n, kind, x0, x1, z0, z1, a0, c0, L, W, along, flip, tone, alarm, load, x: (x0 + x1) / 2, z: (z0 + z1) / 2, hollow, at, made };
   for (const b of boxes) b.auto = n;
   const block = ([a, b, y0, y1, c, d]) => around([at([a, y0, c]), at([b, y1, d])]), mid = at([L / 2, 1, W / 2]);
   one.glass = [

@@ -39,7 +39,7 @@ const about = (w, much) => (w.random() - 0.5) * 2 * much;
 /** You, as they see you. */
 export const me = (w) => Object.assign(w.me, { x: w.x, z: w.z, y: w.y, top: w.eye, low: w.crouch, lit: w.lit, going: hypot(w.vx, w.vz), dead: w.state !== "play" });
 /** Which floor somebody's on, as how high it is. */
-const up = (w, o) => ((o.y ?? 0) > 1.4 ? w.place.upper ?? 0 : 0);
+export const up = (w, o) => (w.place.ramp ? ((o.y ?? 0) > 0.5 ? o.y : 0) : (o.y ?? 0) > 1.4 ? w.place.upper ?? 0 : 0);
 /** Whether two of them are on the same side. Nobody is in Last One Up. */
 export const together = (w, a, b) => Boolean(w.sides) && a.side === b.side;
 /** Everybody somebody would shoot at. */
@@ -111,10 +111,10 @@ function roam(w, e) {
 
 /** Whether a spot's outside somebody's door, 0 or 1, or near whatever there is to hang about by where there are no doors. */
 const byDoor = (w, x, z) => Number(w.place.rooms ? w.place.rooms.some((r) => abs(hypot(r.out[0] - x, r.out[1] - z) - 3) < 2) : w.place.match.haunts.some(([a, b]) => hypot(a - x, b - z) < 5));
-/** The one who likes to be a long way off goes up where you can see everything, if there's anywhere like that. */
+/** The one who likes to be a long way off goes up where you can see everything, if there's anywhere like that. Somewhere that's nearly all up, `climb` says who else would, and how often. */
 function climb(w, e) {
-  const { perch, dear } = w.place.match; e.perched = false; if (!perch || e.way0 !== "far" || e.y > 1 || w.random() > 0.6) return false;
-  const to = perch[Math.floor(w.random() * perch.length)], way = path(e.x, e.z, to[0], to[1], dear, e.y, to[2]); if (!way.length) return false;
+  const { perch, dear, climb: who = { far: 0.6 } } = w.place.match, much = who[e.way0]; e.perched = false; if (!perch || !much || e.y > 1 || (w.place.ramp && e.by) || w.random() > much) return false; // whoever's with you stays with you
+  const to = perch[Math.floor(w.random() * perch.length)]; if (w.place.ramp && w.crew.some((o) => o !== e && !o.dead && o.goal === to)) return false; const way = path(e.x, e.z, to[0], to[1], dear, e.y, to[2]); if (!way.length) return false;
   Object.assign(e, { goal: to, way, stay: 20 + w.random() * 14, perched: true }); return true;
 }
 /** The ones who like it light go and put it on, sooner or later. */
@@ -138,7 +138,7 @@ function one(w, e, dt) {
   const { k } = e;
   e.moving = 0; e.flash = max(0, e.flash - dt * 7); e.hurt = max(0, e.hurt - dt * 3); e.gap -= dt; e.wait -= dt; e.lost += dt; e.loud = max(0, e.loud - dt * 1.4);
   if (w.time - e.hitAt > 6 && !w.late) e.hp = min(100, e.hp + dt * 11);
-  if ((e.at -= dt) <= 0) { e.at = 0.14; e.shine = lightAt(w, e.x, 1.2, e.z); e.lit = clamp(e.shine + (e.kind === "lamp" ? 0.42 : 0) + e.loud * 0.8); watch(w, e); }
+  if ((e.at -= dt) <= 0) { e.at = 0.14; e.shine = lightAt(w, e.x, (w.place.ramp ? e.y : 0) + 1.2, e.z); e.lit = clamp(e.shine + (e.kind === "lamp" ? 0.42 : 0) + e.loud * 0.8); watch(w, e); }
   // Making their mind up about whoever they can see.
   if (e.sees) {
     if (e.sees !== e.foe) {
