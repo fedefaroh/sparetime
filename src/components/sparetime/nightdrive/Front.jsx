@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { useAround } from "@/components/sparetime/nightdrive/useAround";
+import { inHand } from "@/components/sparetime/nightdrive/usePad";
 import Wheel from "@/components/sparetime/nightdrive/Wheel";
 import { useRadioKey } from "@/components/sparetime/nightdrive/useRadioKey";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
@@ -150,7 +151,7 @@ export default function Front({ car, left, unkept, arriving, onChoose, onCarryOn
     else setGoing(way);
   };
   const back = planClose(router.state.location.state, isRegisteredProgram).origin?.kind === "program" ? "Back" : "Home";
-  const pointing = (way) => ({ onPointerEnter: (event) => event.pointerType === "mouse" && point(way), onPointerLeave: (event) => event.pointerType === "mouse" && point(0), onFocus: (event) => event.currentTarget.matches(":focus-visible") && point(way), onBlur: () => point(0) });
+  const pointing = (way) => ({ onPointerEnter: (event) => event.pointerType === "mouse" && point(way), onPointerLeave: (event) => event.pointerType === "mouse" && point(0), onFocus: (event) => (inHand() || event.currentTarget.matches(":focus-visible")) && point(way), onBlur: () => point(0) });
   const home = { id: "home", label: back === "Home" ? "Close Night Drive, back to Home" : "Close Night Drive, back to where you were", words: back, onClick: onClose };
   const ways = WAYS.map(([way, mode, name]) => ({ id: mode, label: name, share: 1.5, on: side === way, onClick: () => go(way), more: pointing(way) }));
   const more = [

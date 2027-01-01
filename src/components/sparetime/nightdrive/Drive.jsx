@@ -21,6 +21,9 @@ import { Light } from "@/lib/night-drive-light";
 import { hasField } from "@/lib/night-drive-field";
 import { hasPeak } from "@/lib/night-drive-peak";
 import { blinking, drawPulledOver } from "@/lib/night-drive-pulled-over";
+import { inHand } from "@/components/sparetime/nightdrive/usePad";
+import { shakePad } from "@/lib/gamepad";
+import { feelThrough } from "@/lib/night-drive-feel";
 import { nearestOf, passedOver, placeOf, spotIn } from "@/lib/night-drive-heard";
 import { driveSound, soundOf } from "@/lib/night-drive-sound";
 import { goOn, noteOf } from "@/lib/night-drive-onward";
@@ -41,7 +44,8 @@ const [TIMED, TOO_LONG] = [90, 11]; // so many pictures, taking this many ms eac
 const [SLOW, EASY, STOPPED, FEWEST] = [24, 17.5, 100, 3]; // where the graphics chip draws it: ms between pictures that are too many, that are few enough to try for more, that mean the page was put aside, and the furthest along that list it goes
 let settled = {}; // where in the list this machine came to rest on each road, for the next drive on it
 const WORDS_LAST = 5000; // ms a line of news stays
-const INSTRUCTIONS = [["st-with-keys", "Up to go, Left and Right to steer."], ["st-with-thumbs", "Left thumb steers. The right side brakes."]];
+const STARTS = { "data-pad-start": "" }; // what a controller's start button presses
+const INSTRUCTIONS = [["st-with-keys", "Up to go, Left and Right to steer."], ["st-with-thumbs", "Left thumb steers. The right side brakes."], ["st-with-pad", "Right trigger to go, left stick to steer."]];
 const SHORT = { late: "Late", dawn: "Dawn" }; // what won't go on a key
 const LOOK_UP = 30; // steps between one look at how late it's got and the next
 
@@ -286,19 +290,22 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
   /** Everything to be heard at this step, and whatever has only just happened. */
   const hear = (input) => {
     const made = sound.current;
-    if (!made) return;
+    if (!made) return [];
     const was = heard.current;
     const here = findRoad(drive.road);
     const near = nearestOf(seeTraffic(trip.traffic, drive), drive, was.near);
     made.set(soundOf(drive, input, camera.air, inside, car, { place: placeOf(here, drive), near, slope: slopeAt(here, drive.at) }));
-    for (const what of passedOver(here, was.spot, drive)) made.over(what);
+    const over = passedOver(here, was.spot, drive);
+    over.forEach(made.over);
     if (drive.gear > was.gear) made.gear();
     const foot = drive.ride?.gas ?? input.gas;
     if (was.foot > 0.8 && foot <= 0.8 && drive.revs > 0.66) made.pops();
     heard.current = { near, spot: spotIn(drive), gear: drive.gear, foot };
+    return over;
   };
   const quiet = useRef(0); // steps before another knock is heard
   const pulled = useRef(false); // the handbrake
+  const shook = useRef(0); // the step a knock has finished shaking the controller
   const stepped = useRef(false); // whether anything's moved since the last picture: on a fast screen, not always
   useGameLoop({
     running: driving,
@@ -310,7 +317,7 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
       const { round, passed, what } = stepTrip(trip, input);
       (around ? followAround : follow)(camera, drive, reduceMotion);
       easeAir(camera.air, goal);
-      hear(input);
+      const over = hear(input);
       if (input.hand && !pulled.current) sound.current?.handbrake();
       pulled.current = input.hand;
       if (!drive.moved) return;
@@ -324,7 +331,13 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
       }
       if (!moved) setMoved(true);
       quiet.current -= 1;
-      if (drive.knock > KNOCK && quiet.current <= 0) {
+      const hit = drive.knock > KNOCK && quiet.current <= 0;
+      if (!reduceMotion && inHand()) {
+        const felt = feelThrough(drive, over, hit ? drive.knock / 12 : 0);
+        if (felt && (hit || drive.ticks >= shook.current)) shakePad(felt);
+        if (hit) shook.current = drive.ticks + 12;
+      }
+      if (hit) {
         sound.current?.knock(drive.hit, drive.knock / 12);
         quiet.current = 12;
       }
@@ -383,7 +396,7 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
     if (state === "learning") onLearned();
     setState(state === "learning" ? "driving" : "paused");
   }, [state, onLearned]);
-  const extras = [["V", "Another view"], ["Esc", "Pause"], ...(hasRadio ? [["R", "Radio on or off"], ["N", "Next station"]] : []), ...(timed ? [] : [["H", "What’s on the screen"]])];
+  const extras = [["V", "Another view", "y"], ["Esc", "Pause", "start"], ...(hasRadio ? [["R", "Radio on or off", "lb"], ["N", "Next station", "rb"]] : []), ...(timed ? [] : [["H", "What’s on the screen", "x"]])];
   const reading = run ? leftText(leftOf(run)) : timed ? timeText(clock * 1000) : `${(clock / 1609.3).toFixed(1)} miles`; // what the dashboard says, in words
   // What the dashboard's window says: the news, or how to drive until you do, or where you are.
   const said = news ? news.text : !moved ? run ? "The clock starts when you go. If you pause, the job won’t be marked done." : INSTRUCTIONS.map(([who, how]) => (
@@ -392,6 +405,7 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
     <>
       <span className="st-with-keys">Hold Down and Left or Right to turn round.</span>
       <span className="st-with-thumbs">Keep braking and steer to turn round.</span>
+      <span className="st-with-pad">Keep braking and steer to turn round.</span>
     </>
   ) : run ? next : shown === "all" ? <b>{where}</b> : null;
   const chasing = driver || (beat && !run) ? `${driver ? `${driver}. ` : ""}${!beat ? car.name : gap === null ? `${timeText(beat.time)} to beat` : gapTo(gap, beat.who)}` : null;
@@ -409,12 +423,12 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
   const rows = (W, H) => {
     const wide = isWide(W, H);
     const inRows = (...lists) => (wide ? [lists.flat()] : lists.filter((list) => list.length));
-    if (state === "learning") return [[{ id: "go", label: "Set off", mainRef, onClick: learned }]];
-    if (state === "controls") return [[{ id: "go", label: "Back to the car", mainRef, onClick: learned }]];
+    if (state === "learning") return [[{ id: "go", label: "Set off", mainRef, onClick: learned, more: STARTS }]];
+    if (state === "controls") return [[{ id: "go", label: "Back to the car", mainRef, onClick: learned, more: STARTS }]];
     if (state === "done") return [after().map((each, i) => ({ ...keyOf(each), ...(i ? {} : { mainRef }) }))];
     const nights = open === "sky" && !timed ? inRows(...skies) : [];
     if (driving) return [...nights, [...(timed ? [] : [sky]), { id: "view", label: `Seen from: ${seenFrom}. Change it`, words: seenFrom, onClick: onView }, { id: "pause", label: "Pause", onClick: pause }]];
-    const on = { id: "on", label: "Carry on", mainRef, onClick: resume };
+    const on = { id: "on", label: "Carry on", mainRef, onClick: resume, more: STARTS };
     const rules = { id: "rules", label: "Rules, how it drives", words: "Rules", on: open === "rules", onClick: toggle("rules"), more: { "aria-expanded": open === "rules" } };
     if (open === "sky") return [...nights, [on, sky, rules]];
     if (open === "rules") return [[on, sky, rules]];
