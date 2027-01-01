@@ -6,6 +6,7 @@ import { worldOf } from "./night-drive-sky.js";
 import { holdOn, rollOn } from "./night-drive-laid.js";
 import { hasPavement, createRide, engineAt, holdsBack, isRidden, press, reachOf, sway } from "./night-drive-ride.js";
 import { HALF_ROAD, LANE, SEG, VERGE, along, bowAt, edgeAt, findRoad, inBay, inPuddle, markerAt, postOf, slopeAt } from "./night-drive-roads.js";
+import { deepAt, hasWoods, meetsTree } from "./night-drive-woods.js";
 
 const STEP = 1 / 60;
 const HALVES = 2; // each step is worked out in two
@@ -141,6 +142,39 @@ function meetThing(drive, { at, out, round }, road, half) {
     }
     drive.facing *= 0.96;
   }
+}
+
+/** A trunk. It doesn't move, and where it catches the car decides what happens: square on it stops you, and by a corner it swings you round. */
+function meetTree(drive, road, car) {
+  for (let n = 0; n < 3; n += 1) if (!offTree(drive, road, car)) return; // out of one, it can be up against the next
+}
+function offTree(drive, road, car) {
+  const met = meetsTree(road, drive, car.half);
+  if (!met) return false;
+  const { ahead, side, at, beside, deep } = met;
+  drive.at += (met.on * deep) / Math.max(0.3, 1 - drive.across * along(road, road.bend, drive.at));
+  drive.across += met.out * deep;
+  const arm = at * side - beside * ahead;
+  const into = -(drive.ahead * ahead + drive.side * side + drive.turning * arm);
+  if (into > 0) {
+    const shove = (into * 1.12) / (1 / car.weight + arm ** 2 / car.swing);
+    drive.ahead += (shove * ahead) / car.weight;
+    drive.side += (shove * side) / car.weight;
+    const swing = clamp((shove * arm) / car.swing, -2.6, 2.6);
+    drive.turning = clamp(drive.turning + swing, -2.6, 2.6);
+    // Brought nearly to a stop, its tyres would hold it straight: but the blow carries the back of it on round.
+    if (into > 1.5) drive.ride.swung = swing * clamp(1 - Math.abs(drive.ahead) / 7, 0, 1);
+    drive.knock = Math.max(drive.knock, into);
+    drive.hit = "thing";
+    if (at > 1 && into > HARD * car.guard) drive.lamps[beside > 0 ? 1 : 0] = false;
+  }
+  // Nose to it and steering away, the front slides round until it's clear.
+  if (ahead < -0.5 && Math.abs(drive.ahead) < 1.5 && drive.ride.gas > 0 && drive.steer) {
+    drive.facing += drive.steer * NUDGE;
+    drive.at -= Math.sin(drive.facing) * drive.steer * 0.012;
+    drive.across += Math.cos(drive.facing) * drive.steer * 0.012;
+  }
+  return true;
 }
 
 /** Coming up against the edge. A steel rail gives, and lets you slide along it; stone doesn't. The end of a lay-by comes in at an angle. */
@@ -324,7 +358,15 @@ function move(drive, car, road, input, dt) {
   drive.facing += drive.turning * dt - bend * on;
   meetPost(drive, road, car.half);
   if (road.solid) for (const thing of road.solid) meetThing(drive, thing, road, car.half);
-  const edge = edgeAt(road, drive.at, drive.across) - (ride ? reachOf(car.half, drive.facing) : car.half);
+  const wood = Boolean(ride) && hasWoods(road);
+  if (wood) {
+    if (ride.swung) {
+      drive.facing += ride.swung * dt;
+      ride.swung = Math.abs(ride.swung) < 0.05 ? 0 : ride.swung * (1 - dt * 4.5);
+    }
+    meetTree(drive, road, car);
+  }
+  const edge = edgeAt(road, drive.at, drive.across) + (wood ? deepAt(road, drive.at, drive.across) : 0) - (ride ? reachOf(car.half, drive.facing) : car.half);
   // Still leaning on it from the last moment, it hasn't let go until there's a gap you could see.
   const leaning = ride?.leaning && drive.ahead > 0 && drive.ahead < 5 ? 0.12 : 0;
   if (ride) ride.leaning = Math.abs(drive.across) > edge - leaning;

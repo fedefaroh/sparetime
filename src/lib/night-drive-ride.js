@@ -6,7 +6,7 @@ const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const toward = (value, goal, most) => value + clamp(goal - value, -most, most);
 
 /** Which roads are driven like this. The others are still to come. */
-export const isRidden = (id) => /^(hill|coast|town)(-back)?$/.test(id);
+export const isRidden = (id) => /^(hill|coast|town|forest)(-back)?$/.test(id);
 /** How far the nose is in front of the middle of the car, in metres. */
 export const NOSE = 1.95;
 
@@ -16,7 +16,7 @@ const [STIFF, SETTLES] = [180, 11.5]; // the springs of the plainest car, and wh
 const [FRONT, SIDE] = [1.15, 0.7]; // metres from the middle to a wheel
 const JOINT = 0.028; // the step where a bridge meets the road
 
-export const createRide = () => ({ up: 0, rising: 0, pitch: 0, pitching: 0, roll: 0, rolling: 0, gas: 0, brake: 0, near: 0, spin: 0, leaning: false, before: null });
+export const createRide = () => ({ up: 0, rising: 0, pitch: 0, pitching: 0, roll: 0, rolling: 0, gas: 0, brake: 0, near: 0, spin: 0, leaning: false, before: null, swung: 0 });
 
 /** Whether it's a town, with flagstones either side and not grass. Made roads keep to grass. */
 export const hasPavement = (road) => !road.made && road.beside[0] === "street";

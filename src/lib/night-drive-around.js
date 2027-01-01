@@ -4,9 +4,10 @@ import * as T from "three";
 import { drawBody, seatOver } from "./night-drive-body.js";
 import { behindOf, plateFor, drawInside, drawShine, drawSpray } from "./night-drive-draw.js";
 import { LIGHTS, MOON, WOODED, STARS, lumpsAt } from "./night-drive-far.js";
+import { createWoods } from "./night-drive-around-woods.js";
 import { growingOn } from "./night-drive-growing.js";
 import { FRONT, signsOf } from "./night-drive-fronts.js";
-import { EDGE, NOISE, WATER, homeward, landOf, sheetSteps } from "./night-drive-land.js";
+import { EDGE, NOISE, homeward, landOf, sheetSteps } from "./night-drive-land.js";
 import { Light, TONES } from "./night-drive-light.js";
 import { drawPlace } from "./night-drive-places.js";
 import { SEG, along, findRoad, slopeAt } from "./night-drive-roads.js";
@@ -18,6 +19,7 @@ import { SEA, SEAWARD, depthsOf } from "./night-drive-shore.js";
 import { KERB, dataOf, hasStreets, lineAt, spillAt, waterOf } from "./night-drive-streets.js";
 import { drawStrip, stripTall } from "./night-drive-strip.js";
 import { BANKS, BEAM, CANAL, FALLING, GLOW, LAND, LAST, LEAF, MADE, MARK, PAINTED, RAIL, ROAD, SEA_SURFACE, SKY, SPRAY, STAR, STONE, STUD, TURF, VERTEX_HEAD, WATER_SURFACE } from "./night-drive-surfaces.js";
+import { hasWoods } from "./night-drive-woods.js";
 import { flashAt, lightened, windAt } from "./night-drive-weather.js";
 import { carOf, milesAnHour, speedOf } from "./night-drive.js";
 
@@ -294,6 +296,7 @@ export async function createAround(id, breathe = async () => {}) {
     tide: { value: shore ? SEA : -99 }, swell: { value: 0 }, lantern: { value: new T.Vector4(0, 0, 0, 0) }, sweep: { value: new T.Vector2(1, 0) },
     lit: { value: 0.6 }, towns: { value: null }, signs: { value: null }, mirror: { value: null }, mirror2: { value: null }, mirrored: { value: new T.Vector2() },
     depths: { value: null }, depthsAt: { value: new T.Vector4(0, 0, 1, 1) }, harbour: { value: Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0)) }, shine: { value: 0 }, shineAt: { value: 0 }, moving: { value: new T.Vector3() }, many: { value: 1 }, inside: { value: 0 },
+    casting: { value: 0 }, baking: { value: 0 }, shaded: { value: 0 }, lampShade: { value: null }, moonShade: { value: null }, lampSees: { value: new T.Matrix4() }, moonSees: { value: new T.Matrix4() }, glade: { value: new T.Vector4(0, 0, -99, 0) },
   };
   const add = (made, look, order = 0, culled = false) => {
     const mesh = new T.Mesh(made, look);
@@ -315,7 +318,7 @@ export async function createAround(id, breathe = async () => {}) {
   ground.computeVertexNormals();
   add(ground, looks.land, 1);
   const spare = shore ? 5400 : 2600;
-  const level = shore ? SEA : WATER;
+  const level = shore ? SEA : land.water;
   if (shore) {
     const { data, wide, deep, left, near, step } = depthsOf(sheet);
     u.depths.value = keep(plain(data, wide, deep, { minFilter: T.LinearFilter, magFilter: T.LinearFilter }));
@@ -394,6 +397,7 @@ export async function createAround(id, breathe = async () => {}) {
   await breathe();
   // The studs in the road, and the eyes of whatever's standing by it, which send your lamps back.
   const eyes = growing.flatMap(({ kind, which, x, y, z }) => (EYES[kind] ? EYES[kind].out.map((out) => [x, y + EYES[kind].up, z, 10 + (which || kind === "deer" ? EYES[kind].side : -EYES[kind].side) + out]) : []));
+  if (hasWoods(road)) eyes.push(...watching(road, land));
   const studs = new T.Points(shapeOf({ root: [[...standing.studs, ...eyes].flat(), 4] }), looks.stud);
   studs.frustumCulled = false;
   scene.add(studs);
@@ -407,6 +411,15 @@ export async function createAround(id, breathe = async () => {}) {
     const made = manyOf(STANDING, { root: [list.flatMap(({ x, y, z, tall }) => [x, y, z, tall]), 4], sort: [list.flatMap(({ kind, which, dim, near }) => [plates.layerOf(kind, which), kind !== "sheep" && Math.abs(which) % 3 === 1 ? 1 : 0, dim, near]), 4] });
     const mesh = add(bounded(made, list.flatMap(({ x, y, z }) => [x, y, z]), 16), looks.leaf, 0, true);
     if (key.startsWith("small")) small.push(mesh);
+  }
+
+  // And the forest, if it's in one.
+  const woods = hasWoods(road) ? await createWoods({ road, scene, gl, u, add, dress, keep, shapeOf, bounded, breathe }) : null;
+  if (woods) {
+    built.layers.enable(2);
+    const clear = road.beside.flatMap((kind, i) => (kind === "open" ? [i] : []));
+    const { x, z } = land.placeAt(((clear[0] + clear[clear.length - 1] + 1) / 2) * SEG);
+    u.glade.value.set(x, z, ((clear.length * SEG) / 2) * 0.55, 0);
   }
 
   const glowList = standing.pile.glows;
@@ -479,6 +492,7 @@ export async function createAround(id, breathe = async () => {}) {
 
   await breathe();
   await gl.compileAsync(scene, cam);
+  woods?.bake();
   await breathe();
 
   const projection = new T.Matrix4();
@@ -584,7 +598,10 @@ export async function createAround(id, breathe = async () => {}) {
     [u.shine.value, u.shineAt.value] = air.sunUp > 0.5 ? [Math.min(1, air.sun * 3) * turnover, u.sunAt.value] : [air.moon * 0.75 * turnover, MOON];
     // The lamps nearest you.
     const near = standing.lights.map((light) => [(light[0] - here.x) ** 2 + (light[2] - here.z) ** 2, light]).sort((a, b) => a[0] - b[0]);
-    u.lights.value.forEach((light, n) => light.set(...(near[n]?.[1] ?? [0, 0, 0, 0])));
+    u.lights.value.forEach((light, n) => {
+      const [lx, ly, lz, much, fire] = near[n]?.[1] ?? [0, 0, 0, 0];
+      light.set(lx, ly, lz, fire && !still ? much * (0.88 + Math.sin(tick * 0.21) * 0.08 + Math.sin(tick * 0.131 + 2) * 0.08) : much);
+    });
     const passing = Math.min(1, along(road, road.lamplit[0], spot.at) + along(road, road.lamplit[1], spot.at));
 
     // The mill goes round all night.
@@ -746,6 +763,7 @@ export async function createAround(id, breathe = async () => {}) {
       target.setSize(width, height);
     }
     if (streets) drawMirrors(here, eyeUp, width, height, air);
+    if (woods) woods.cast(woods.follow(ex, ez));
     gl.setRenderTarget(target);
     gl.clear(true, true, false);
     gl.render(scene, cam);
@@ -815,6 +833,17 @@ export async function createAround(id, breathe = async () => {}) {
   };
 }
 
+/** Who's looking out at you from between the trees, mostly where it's darkest: two eyes each, and when you look again they've gone. */
+function watching(road, land) {
+  const list = [];
+  for (let i = 0; i < road.count; i += 1) for (const side of [-1, 1]) {
+    if (road.beside[i] !== "wood" || NOISE[(i * 53 + side * 11 + 99) & 4095] > (road.woods[i] === "dark" ? 0.3 : 0.05)) continue;
+    const { x, z } = land.placeAt(i * SEG, side * (13 + NOISE[(i * 7 + side) & 4095] * 9));
+    const up = 0.35 + NOISE[(i * 13 + side) & 4095] ** 2 * 1.4;
+    for (const out of [-1, 1]) list.push([x, land.groundAt(x, z).y + up, z, 30 + out * (0.03 + up * 0.03)]);
+  }
+  return list;
+}
 /** The work lamps set down for a job. */
 function callsOn(land, road, lamps) {
   const pile = postsOn(land, [], []);

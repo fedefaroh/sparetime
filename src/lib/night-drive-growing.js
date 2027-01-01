@@ -4,6 +4,7 @@ import { cragTop } from "./night-drive-mountain.js";
 import { BANK, DROP, landOf, speck, spreadOut } from "./night-drive-land.js";
 import { SEG } from "./night-drive-roads.js";
 import { hasStreets, lineAt } from "./night-drive-streets.js";
+import { hasWoods } from "./night-drive-woods.js";
 import { seeded } from "./pixel-buffer.js";
 
 const [FULL, CLOSE] = [2.4, 0.7]; // metres: nearer than this, a tree or a tuft would only be in the way
@@ -12,8 +13,10 @@ const BUILT = { farmhouse: 9, barn: 14, chapel: 12, cabin: 8, watermill: 10 };
 /** Every plant: { kind, which, x, y, z, tall, dim, near }, in the order of the road, then the ones out in the country. */
 export function growingOn(road) {
   const land = landOf(road);
+  const forest = hasWoods(road); // where the trees, and what's under them, are another matter
   const all = [];
   const put = (kind, which, i, m, up, tall, dim, on = 0) => {
+    if (forest && (tall > 3 || (road.beside[i] === "wood" && (kind === "bush" || kind === "fern") && up === null))) return;
     const across = spreadOut(m);
     const { x, y, z } = land.placeAt((i + on) * SEG, across);
     const beyond = Math.abs(across) - land.edgeOf(across > 0 ? 1 : 0, i);
@@ -112,7 +115,7 @@ export function growingOn(road) {
     const h = Math.imul((x | 0) * 374761393 + (z | 0) * 668265263, 1274126177);
     return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
   };
-  for (let n = 0; n < 26_000 && all.length < 24_000; n += 1) {
+  for (let n = 0; !forest && n < 26_000 && all.length < 24_000; n += 1) {
     const [x, z] = [left + random() * (right - left), near + random() * (far - near)];
     const [a, b] = [(x + Math.sin(z / 97) * 26 + Math.sin(z / 41) * 7) / 58, (z + Math.sin(x / 113) * 34 + Math.sin(x / 47) * 8) / 76];
     const [m, k] = [Math.floor(a), Math.floor(b)];

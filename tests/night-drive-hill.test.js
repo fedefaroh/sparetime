@@ -217,7 +217,7 @@ test("turn into a bend at a speed the tyres can hold and the car comes round, an
 });
 
 test("nothing on the road says where to drive: it's as light down the lanes as between them", () => {
-  for (const road of ["hill", "coast", "town"]) for (const weather of ["clear", "snow"]) {
+  for (const road of ["hill", "coast", "town", "forest"]) for (const weather of ["clear", "snow"]) {
     const picture = new Light(640, 360);
     const drive = Object.assign(createDrive(road, "wren", { hill: 1540, coast: 1440, town: 60 }[road]), { moved: true, across: 0 });
     const camera = { ...createCamera(), air: airOf("dawn", weather) };

@@ -23,6 +23,7 @@ export const DROP = -0.35; // how far the land falls away before you see over th
 export const FLOOR = -2; // the bottom of the valley
 export const WATER = -3.6; // and the river and the lake in it
 const [LAKE, HALF_RIVER] = [92, 19]; // metres across, from the middle
+const STREAM = { water: -8, lake: 26, half: 5, inward: 0.34 }; // and in the forest: a stream down under the bridge, out of a pool among the trees
 const BARRIERS = new Set(["wall", "bridge", "houses", "wood", "field", "street"]);
 
 const known = new WeakMap();
@@ -45,6 +46,8 @@ function survey(road) {
     return [b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a))), 0.5 * (c - a + 2 * t * (2 * a - 5 * b + 4 * c - d) + 3 * t * t * (3 * (b - c) + d - a))];
   };
   const town = hasStreets(road);
+  const wood = !road.made && /^forest/.test(road.id);
+  const [water, lake, halfRiver] = wood ? [STREAM.water, STREAM.lake, STREAM.half] : [WATER, LAKE, HALF_RIVER];
   /** Where it is, `across` metres from the middle: { x, y, z, h, sin, cos }, `h` being the way the road goes there. */
   const placeAt = (metres, across = 0) => {
     const along = (((metres % length) + length) % length) / SEG;
@@ -76,29 +79,33 @@ function survey(road) {
   // The lake in the bottom of the valley, and the river that runs out of it, under the bridge and away.
   const middle = [map.x.reduce((sum, x) => sum + x, 0) / map.x.length, map.z.reduce((sum, z) => sum + z, 0) / map.z.length];
   const river = [];
+  if (wood && map.bridge) { const t = STREAM.inward; middle[0] = mix(map.bridge.x, middle[0], t); middle[1] = mix(map.bridge.z, middle[1], t); }
   const { bridge } = map;
   if (bridge && !town) {
     const [fx, fz] = [bridge.cos, -bridge.sin]; // across the road there
     const inward = Math.sign((middle[0] - bridge.x) * fx + (middle[1] - bridge.z) * fz) || 1;
     for (let n = 0; n <= 40; n += 1) {
       const t = n / 40;
-      const [ax, az] = [bridge.x + fx * inward * 130 * t * 3, bridge.z + fz * inward * 130 * t * 3];
+      const [ax, az] = [bridge.x + fx * inward * (wood ? 30 : 130) * t * 3, bridge.z + fz * inward * (wood ? 30 : 130) * t * 3];
       const ease = t * t * (3 - 2 * t);
       river.push([mix(ax, middle[0], ease), mix(az, middle[1], ease)]);
     }
     for (let n = 1; n <= 90; n += 1) river.unshift([bridge.x - fx * inward * n * 14 + Math.sin(n / 6) * n * 1.1 * bridge.sin, bridge.z - fz * inward * n * 14 + Math.sin(n / 6) * n * 1.1 * bridge.cos]);
   }
+  const lengths = river.map(([x, z], n) => (n ? Math.hypot(x - river[n - 1][0], z - river[n - 1][1]) : 0));
   /** Metres from the edge of the water: less than nothing is in it. */
   const shoreAt = (x, z) => {
     if (canal) return canal.shoreAt(x, z);
     if (!river.length) return 999;
     const turn = Math.atan2(z - middle[1], x - middle[0]);
-    let nearest = Math.hypot(x - middle[0], z - middle[1]) - LAKE * (1 + Math.sin(turn * 3 + 1) * 0.16 + Math.sin(turn * 7) * 0.05);
+    let nearest = Math.hypot(x - middle[0], z - middle[1]) - lake * (1 + Math.sin(turn * 3 + 1) * 0.16 + Math.sin(turn * 7) * 0.05);
     for (let n = 1; n < river.length; n += 1) {
-      const [[ax, az], [bx, bz]] = [river[n - 1], river[n]];
-      const [dx, dz] = [bx - ax, bz - az];
+      const [ax, az] = river[n - 1];
+      const reach = nearest + halfRiver + lengths[n] + 0.01;
+      if (reach < 0 || (x - ax) ** 2 + (z - az) ** 2 > reach * reach) continue; // no part of it could be nearer
+      const [dx, dz] = [river[n][0] - ax, river[n][1] - az];
       const t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1));
-      nearest = Math.min(nearest, Math.hypot(x - ax - dx * t, z - az - dz * t) - HALF_RIVER);
+      nearest = Math.min(nearest, Math.hypot(x - ax - dx * t, z - az - dz * t) - halfRiver);
     }
     return nearest;
   };
@@ -156,10 +163,10 @@ function survey(road) {
     }
     // Down to the water, wherever there's some.
     const wet = y < 30 || road.beside[nearest] === "bridge" ? shoreAt(x, z) : 999;
-    if (wet < 26) y = Math.min(y, mix(WATER - 1.6, Math.max(y, WATER), clamp((wet + 6) / 32) ** 0.8));
+    if (wet < 26) y = Math.min(y, mix(water - 1.6, Math.max(y, water), clamp((wet + 6) / 32) ** 0.8));
     return { y, out, i: nearest, which, shore: wet };
   };
-  return { road, map, placeAt, edgeOf, banks, rising, groundAt, shoreAt, middle, round, shore, canal, homes: shore?.homes ?? (town ? behindTown(road, map, canal) : map.homes) };
+  return { road, map, water, wood, placeAt, edgeOf, banks, rising, groundAt, shoreAt, middle, round, shore, canal, homes: wood ? [] : shore?.homes ?? (town ? behindTown(road, map, canal) : map.homes) };
 }
 /** Metres from the middle for something measured the way the roads' own places are. */
 export const spreadOut = (m) => m + clamp(m / 4, -1, 1) * WIDER;

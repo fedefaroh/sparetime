@@ -16,6 +16,7 @@ import { drawWorkshop, partAt } from "../src/lib/night-drive-workshop.js";
 import { drawPart } from "../src/lib/night-drive-parts.js";
 import { garageText, parseGarage } from "../src/lib/night-drive-bench.js";
 import { BENCH, LONGEST_CAR_NAME, LOOKS, MOST_CARS, anyPlan, buildCar, carWords, changeWords, nameFor, parsePlan, partOf, tidyCarName, tidyPlate, tryOut } from "../src/lib/night-drive-garage.js";
+import { deepAt } from "../src/lib/night-drive-woods.js";
 
 const addCar = (cars, plan = {}) => [...cars, { id: cars.length + 1, name: nameFor(cars), plan: parsePlan(plan) }];
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -83,7 +84,7 @@ test("any car can be driven round any road, and stays on it with its numbers goo
       if (k % 25 === 0) input = { steer: Math.round(roll() * 2 - 1), gas: roll() > 0.25 ? 1 : 0, brake: roll() > 0.8 ? 1 : 0, hand: roll() > 0.85 };
       step(drive, input);
     }
-    assert.ok(sound([drive.at, drive.across, drive.ahead, drive.side, drive.turning]) && Math.abs(drive.across) <= edgeAt(findRoad(id), drive.at, drive.across), JSON.stringify(plan));
+    assert.ok(sound([drive.at, drive.across, drive.ahead, drive.side, drive.turning]) && Math.abs(drive.across) <= edgeAt(findRoad(id), drive.at, drive.across) + deepAt(findRoad(id), drive.at, drive.across), JSON.stringify(plan));
   });
 });
 
