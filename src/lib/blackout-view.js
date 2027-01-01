@@ -1,4 +1,4 @@
-// Draws Blackout: the place, the people and your gun in real light and shadow, brought down to a few greys.
+// Draws Blackout: the place, the people and your gun in real light and shadow, as finely as the screen and the machine allow, in seventeen greys.
 import * as T from "three";
 import { buildAirfield } from "./blackout-field.js";
 import { buildOrchard } from "./blackout-grove.js";
@@ -8,10 +8,16 @@ import { buildHill } from "./blackout-hill.js";
 import { buildTown } from "./blackout-town.js";
 import { board, buildYard } from "./blackout-boards.js";
 import { deadFolk } from "./blackout-dead-folk.js";
-import { folk } from "./blackout-folk.js";
+import { createBits } from "./blackout-bits.js";
+import { flare, folk } from "./blackout-folk.js";
 import { MADE, fittings } from "./blackout-guns.js";
-import { Batch, PLANK, surfaced } from "./blackout-make.js";
-import { GUNS, HOUR, PULL, eyes, fovOf, held, spread, tallOf } from "./blackout-rules.js";
+import { Batch, FINE, PLANK, glowing, painted, shade, surfaced } from "./blackout-make.js";
+import { GUNS, HOUR, PULL, eyes, fovOf, held, lightAt, spread, tallOf } from "./blackout-rules.js";
+import { scaleFor } from "./night-drive-dashboard.js";
+import { nextStep } from "./night-drive-share.js";
+const PIXELS = [1_300_000, 900_000, 520_000, 330_000, 180_000, 110_000]; // about how many it's drawn with, whatever its size on screen
+const PACE = { slow: 24, easy: 17.5, fewest: PIXELS.length - 1 }, COUNT = 40, STOPPED = 250; // ms between pictures, how many pictures to go by, and when it's only been stopped
+let settled = { step: 0 }; // how fine it ended up last time
 const { cos, exp, hypot, max, min, PI, sin } = Math;
 const grey = (v) => new T.Color(v, v, v), mat = (v, more) => new T.MeshLambertMaterial({ color: grey(v), ...more });
 const cube = new T.BoxGeometry(1, 1, 1);
@@ -24,38 +30,39 @@ const tallFov = (fov, aspect) => (aspect >= 1 ? fov : max(fov, (Math.atan2(Math.
 export function createView(canvas, w0) {
   const { id, LAMPS } = w0.place, rise = w0.game && w0.place.dead ? w0.place.dead.rise : w0.job?.rise ?? w0.place.rise, face = rise.face ?? PI;
   const gl = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
-  gl.outputColorSpace = T.LinearSRGBColorSpace; gl.shadowMap.enabled = true; gl.shadowMap.type = T.BasicShadowMap; gl.autoClear = false;
+  gl.outputColorSpace = T.LinearSRGBColorSpace; gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap; gl.autoClear = false;
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(74, 16 / 9, 0.05, 140), own = new T.Scene(), ownCam = new T.PerspectiveCamera(56, 16 / 9, 0.01, 10);
   scene.background = grey(0); scene.fog = new T.Fog(grey(0), 34, 125);
   cam.rotation.order = "YXZ";
   const night = new T.AmbientLight(0xffffff, 0.12), moon = new T.DirectionalLight(0xffffff, 0.34);
   moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048);
-  moon.shadow.bias = -0.002; moon.shadow.normalBias = 0.05;
+  moon.shadow.autoUpdate = false; moon.shadow.bias = -0.002; moon.shadow.normalBias = 0.05;
   scene.add(night, moon, moon.target);
   // The place, and a second look at it from underneath where there's a wet road to use it.
-  const mirror = new T.WebGLRenderTarget(16, 9, { minFilter: T.NearestFilter, magFilter: T.NearestFilter }), under = new T.PerspectiveCamera(74, 16 / 9, 0.05, 140), water = new T.Plane(new T.Vector3(0, 1, 0), -0.03); under.rotation.order = "YXZ";
+  const mirror = new T.WebGLRenderTarget(16, 9, { type: T.HalfFloatType }), under = new T.PerspectiveCamera(74, 16 / 9, 0.05, 140); under.rotation.order = "YXZ";
   const wet = { mirror: { value: mirror.texture }, shape: { value: new T.Vector2(16, 9) }, shine: { value: 1 } }, town = BUILD[id](scene, wet, w0.before), [haze, hazeFrom, hazeTo] = town.fog;
   { const { from, at, reach, far } = town.moon; moon.position.set(...from); moon.target.position.set(...at); Object.assign(moon.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far }); scene.fog.near = hazeFrom; scene.fog.far = hazeTo; }
   // The crew's lamps.
+  const haloMap = glowing(128, 2.6), round = new T.SphereGeometry(1, 14, 10);
   const lamps = LAMPS.map((l) => {
     const light = new T.PointLight(0xffffff, 0, l.r * 1.5, 1.5); light.position.set(l.x, l.y - 0.02, l.z); light.castShadow = true; light.shadow.mapSize.set(512, 512); light.shadow.camera.near = 0.2; light.shadow.bias = -0.004; light.shadow.normalBias = 0.04; light.shadow.autoUpdate = false; light.shadow.needsUpdate = true;
-    const bulb = new T.Mesh(cube, new T.MeshBasicMaterial({ color: grey(1) })); bulb.scale.set(0.3, 0.2, 0.3); bulb.position.set(l.x, l.y, l.z);
-    const stand = new T.Mesh(cube, mat(0.2)); stand.visible = false; const b = new Batch();
+    const bulb = new T.Mesh(l.hang ? round : cube, new T.MeshBasicMaterial({ color: grey(1) })); if (l.hang) bulb.scale.setScalar(0.07); else bulb.scale.set(0.34, 0.22, 0.3); bulb.position.set(l.x, l.y, l.z); const halo = new T.Sprite(new T.SpriteMaterial({ map: haloMap, blending: T.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.55 })); halo.scale.setScalar(l.hang ? 0.9 : 1.7); halo.position.copy(bulb.position); scene.add(halo);
+    const b = new Batch(true);
     if (l.hang) { b.rod([l.x, l.y + 0.1, l.z], [l.x, l.hang, l.z], 0.012, 0.2, { seg: 4 }); b.rod([l.x, l.y + 0.13, l.z], [l.x, l.y + 0.3, l.z], 0.24, 0.3, { seg: 9, end: 0.25 }); }
     else { for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.5; b.rod([l.x + Math.sin(a) * 0.44, 0, l.z + Math.cos(a) * 0.44], [l.x, 1.1, l.z], 0.018, 0.55, { seg: 5 }); } b.rod([l.x, 0.9, l.z], [l.x, l.y - 0.12, l.z], 0.022, 0.5, { seg: 6 }); b.box(l.x - 0.24, l.x + 0.24, l.y + 0.12, l.y + 0.17, l.z - 0.2, l.z + 0.2, 0.4); for (const i of [-1, 1]) for (const j of [-1, 1]) b.box(l.x + i * 0.19 - 0.012, l.x + i * 0.19 + 0.012, l.y - 0.14, l.y + 0.14, l.z + j * 0.17 - 0.012, l.z + j * 0.17 + 0.012, 0.3); }
     scene.add(light, bulb, b.mesh(surfaced(), { cast: false }));
-    return { light, bulb };
+    return { light, bulb, halo };
   });
   const spot = (power, far, wide) => { const s = new T.SpotLight(0xffffff, 0, far, wide, 0.35, 1.1); s.castShadow = true; s.shadow.mapSize.set(1024, 1024); s.shadow.camera.near = 0.15; s.shadow.bias = -0.002; s.shadow.normalBias = 0.03; scene.add(s, s.target); s.power0 = power; return s; };
   const torch = spot(26, 34, 0.36), beams = Array.from({ length: LAMPS.length ? 1 : 4 }, () => spot(24, 28, 0.32)); // where there are no lamps, there's room for more of theirs
   // Out in the dark you can see the light itself, all the way back to whoever's holding it.
-  const shafts = LAMPS.length ? [] : beams.map(() => { const long = 13, m = new T.Mesh(new T.CylinderGeometry(0.06, 2.5, long, 20, 1, true).translate(0, -long / 2, 0).rotateX(-PI / 2), new T.ShaderMaterial({ blending: T.AdditiveBlending, transparent: true, depthWrite: false, side: T.DoubleSide,
+  const shafts = beams.map(() => { const long = 13, m = new T.Mesh(new T.CylinderGeometry(0.06, 2.5, long, 20, 1, true).translate(0, -long / 2, 0).rotateX(-PI / 2), new T.ShaderMaterial({ blending: T.AdditiveBlending, transparent: true, depthWrite: false, side: T.DoubleSide,
     vertexShader: "varying float far; varying vec3 n; varying vec3 v; void main() { far = clamp(position.z / 13., 0., 1.); vec4 p = modelViewMatrix * vec4(position, 1.); n = normalMatrix * normal; v = -p.xyz; gl_Position = projectionMatrix * p; }",
-    fragmentShader: "varying float far; varying vec3 n; varying vec3 v; void main() { float soft = abs(dot(normalize(n), normalize(v))); gl_FragColor = vec4(vec3(.5 * soft * soft * pow(1. - far, 1.3) * smoothstep(.6, 3., length(v))), 1.); }" })); scene.add(m); return m; });
+    fragmentShader: `varying float far; varying vec3 n; varying vec3 v; void main() { float soft = abs(dot(normalize(n), normalize(v))); gl_FragColor = vec4(vec3(.5 * soft * soft * pow(1. - far, 1.3) * smoothstep(.6, 3., length(v)) * ${LAMPS.length ? "0.5" : "1."}), 1.); }` })); scene.add(m); return m; });
   const flash = new T.PointLight(0xffffff, 0, 12, 1.4), theirs = new T.PointLight(0xffffff, 0, 11, 1.4), home = new T.DirectionalLight(0xffffff, 0); home.position.set(-6, 20, 14);
   scene.add(flash, theirs, home);
   // What's thrown: a bottle, and a light that burns where it lands.
-  const burn = new T.PointLight(0xffffff, 0, 13, 1.1), glass = new Batch(); glass.rod([0, -0.1, 0], [0, 0.05, 0], 0.045, 0.75, { seg: 7 }); glass.rod([0, 0.05, 0], [0, 0.15, 0], 0.02, 0.9, { seg: 6 });
+  const burn = new T.PointLight(0xffffff, 0, 13, 1.1), glass = new Batch(true); glass.rod([0, -0.1, 0], [0, 0.05, 0], 0.045, 0.75, { seg: 7 }); glass.rod([0, 0.05, 0], [0, 0.15, 0], 0.02, 0.9, { seg: 6 });
   const air = Array.from({ length: 5 }, () => { const m = glass.mesh(surfaced()); m.visible = false; scene.add(m); return m; }), glows = Array.from({ length: 3 }, () => { const m = new T.Mesh(cube, new T.MeshBasicMaterial({ color: grey(1) })); m.visible = false; scene.add(m); return m; });
   const cell = new T.Group(); if (w0.fuse) { const b = new Batch(); b.rod([-0.16, 0.07, 0], [0.16, 0.07, 0], 0.055, 0.9, { seg: 9 }); for (const s of [-1, 1]) b.rod([s * 0.16, 0.07, 0], [s * 0.23, 0.07, 0], 0.07, 0.4, { seg: 9 }); const mark = new T.Mesh(cube, new T.MeshBasicMaterial({ color: grey(1) })); mark.scale.setScalar(0.07); mark.position.y = 0.5; cell.add(b.mesh(surfaced()), mark); cell.position.set(w0.fuse.x, w0.fuse.y, w0.fuse.z); cell.rotation.y = 1.1; }
   scene.add(burn, cell);
@@ -67,7 +74,7 @@ export function createView(canvas, w0) {
   const gun = new T.Group(); own.add(gun);
   const ownNight = new T.AmbientLight(0xffffff, 0.5), ownLight = new T.DirectionalLight(0xffffff, 1), ownFlash = new T.PointLight(0xffffff, 0, 3, 1); ownLight.position.set(-0.6, 1.4, 0.7); own.add(ownNight, ownLight); gun.add(ownFlash);
   const mine = Object.fromEntries(Object.entries(MADE).map(([kind, make]) => { const g = new T.Group(); gun.add(g); const m = { g, ...make(g, true) }; for (const k of ["clip", "slide", "left"]) m[`${k}0`] = m[k].position.clone(); m.fit = fittings(g, m); return [kind, m]; }));
-  const blast = new T.Group(); gun.add(blast); for (const [x, y, s] of [[0, 0, 0.07], [0.045, 0.02, 0.035], [-0.04, 0.03, 0.03], [0.01, -0.045, 0.03]]) { const b = new T.Mesh(cube, new T.MeshBasicMaterial({ color: grey(1) })); b.position.set(x, y, 0); b.scale.setScalar(s); blast.add(b); }
+  const blast = new T.Group(); gun.add(blast); { const m = new T.Mesh(new T.PlaneGeometry(0.34, 0.34), flare()); blast.add(m); for (const a of [0, PI / 2]) { const side = new T.Mesh(new T.PlaneGeometry(0.34, 0.16).rotateY(PI / 2), flare()); side.rotation.z = a; side.position.z = -0.06; blast.add(side); } }
   // The ones lying about, each with a small light over it so it can be found.
   const lying = w0.loose.map((l) => { const g = new T.Group(); g.position.set(l.x, l.y, l.z); g.scale.setScalar(1.35); g.rotation.set(0, 0.5, PI / 2); scene.add(g); const kinds = Object.fromEntries(Object.entries(MADE).map(([kind, make]) => { const one = new T.Group(); make(one, false); g.add(one); return [kind, one]; })); const mark = new T.Mesh(cube, new T.MeshBasicMaterial({ color: grey(1) })); mark.scale.setScalar(0.06); scene.add(mark); return { kinds, mark, l }; });
   // Boxes of rounds, open while there's something in them.
@@ -80,58 +87,87 @@ export function createView(canvas, w0) {
     return { lid, full, mark };
   });
   // What shots leave behind.
-  const bits = [], spare = [], holes = [], lines = [];
-  const bitOf = (v) => { const m = spare.pop() ?? new T.Mesh(cube, new T.MeshBasicMaterial()); m.material.color.copy(grey(v)); scene.add(m); return m; };
-  const puff = (at, n, many, v, speed = 2.4) => { for (let i = 0; i < many; i++) { const m = bitOf(v * (0.6 + Math.random() * 0.4)), s = 0.03 + Math.random() * 0.05; m.position.set(...at); m.scale.setScalar(s); bits.push({ m, v: [(n?.[0] ?? 0) * speed * Math.random() + (Math.random() - 0.5) * speed, (n?.[1] ?? 0) * speed * Math.random() + Math.random() * speed * 0.7, (n?.[2] ?? 0) * speed * Math.random() + (Math.random() - 0.5) * speed], life: 0.3 + Math.random() * 0.35, s }); } };
-  const breath = (at, way, big) => { if (bits.length > 300) return; const m = bitOf(0.2); m.position.set(...at); m.scale.setScalar(0.03); bits.push({ m, v: [way[0] * 0.35, 0.16, way[1] * 0.35], life: 0.9, s: 0.03, soft: big }); };
-  const holeMat = new T.MeshBasicMaterial({ color: grey(0.015) });
-  const hole = (at, n) => { const m = new T.Mesh(cube, holeMat); m.position.set(...at); m.scale.set(n[0] ? 0.012 : 0.06, n[1] ? 0.012 : 0.06, n[2] ? 0.012 : 0.06); scene.add(m); holes.push(m); if (holes.length > 90) scene.remove(holes.shift()); };
-  const streak = (from, to, v) => { const a = new T.Vector3(...from), b = new T.Vector3(...to), d = a.distanceTo(b); if (d < 1.5) return; const m = bitOf(v), long = min(2.6, d * 0.4); lines.push({ m, a, b, d, long, t: 0 }); m.scale.set(0.012, 0.012, long); m.lookAt(b); m.visible = false; };
-  // Down to a few greys, with the light broken into dots rather than smoothed, and a dark line round whatever stands in front.
-  const target = new T.WebGLRenderTarget(16, 9, { minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthTexture: new T.DepthTexture(16, 9) }), hands = new T.WebGLRenderTarget(16, 9, { minFilter: T.NearestFilter, magFilter: T.NearestFilter });
-  const post = new T.ShaderMaterial({ depthTest: false, uniforms: { pic: { value: target.texture }, deep: { value: target.depthTexture }, mine: { value: hands.texture }, size: { value: new T.Vector2() }, hurt: { value: 0 }, up: { value: 1 } },
-    vertexShader: "varying vec2 at; void main(){ at = uv; gl_Position = vec4(position.xy, 0., 1.); }",
-    fragmentShader: `uniform sampler2D pic; uniform sampler2D deep; uniform sampler2D mine; uniform vec2 size; uniform float hurt; uniform float up; varying vec2 at;
+  const bits = createBits(scene), spare = [], holes = [], lines = [];
+  const lineOf = (v) => { const m = spare.pop() ?? new T.Mesh(cube, new T.MeshBasicMaterial()); m.material.color.copy(grey(v)); scene.add(m); return m; };
+  const holeMat = new T.MeshLambertMaterial({ alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2, map: painted(64, 64, (p) => { p.clearRect(0, 0, 64, 64); const ragged = (rad, v, n) => { p.fillStyle = shade(v); p.beginPath(); for (let i = 0; i < 15; i++) { const a = (i / 15) * PI * 2, k = rad * (0.78 + 0.34 * Math.abs(sin(i * n))); p.lineTo(32 + sin(a) * k, 32 + cos(a) * k); } p.fill(); }; ragged(29, 0.85, 2.3); ragged(21, 0.35, 1.7); ragged(13, 0.01, 3.1); }) }), holeShape = new T.PlaneGeometry(0.1, 0.1);
+  const hole = (at, n) => { const m = new T.Mesh(holeShape, holeMat); m.position.set(at[0] + n[0] * 0.006, at[1] + n[1] * 0.006, at[2] + n[2] * 0.006); m.lookAt(at[0] + n[0], at[1] + n[1], at[2] + n[2]); m.rotateZ(Math.random() * 6); m.scale.setScalar(0.75 + Math.random() * 0.5); m.receiveShadow = true; scene.add(m); holes.push(m); if (holes.length > 90) scene.remove(holes.shift()); };
+  const streak = (from, to, v) => { const a = new T.Vector3(...from), b = new T.Vector3(...to), d = a.distanceTo(b); if (d < 1.5) return; const m = lineOf(v), long = min(2.6, d * 0.4); lines.push({ m, a, b, d, long, t: 0 }); m.scale.set(0.008, 0.008, long); m.lookAt(b); m.visible = false; };
+  // What the air and the corners do to it, worked out at half the size: how shut in each spot is, and how much light hangs in the damp on the way there.
+  const target = new T.WebGLRenderTarget(16, 9, { type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthTexture: new T.DepthTexture(16, 9) }), hands = new T.WebGLRenderTarget(16, 9, { type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, samples: 4 }), air0 = new T.WebGLRenderTarget(16, 9, { type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: false });
+  const vertexShader = "varying vec2 at; void main(){ at = uv; gl_Position = vec4(position.xy, 0., 1.); }", lens = { value: new T.Vector2(1, 1) }, deep = { value: target.depthTexture }, FAR = "uniform sampler2D deep; float far(vec2 p){ float z = texture2D(deep, p).r * 2. - 1.; return 14. / (140.05 - z * 139.95); }";
+  const thick = new T.ShaderMaterial({ depthTest: false, vertexShader, uniforms: { deep, lens, size: { value: new T.Vector2() }, eye: { value: new T.Vector3() }, seen: { value: new T.Matrix3() }, hang: { value: Array.from({ length: 8 }, () => new T.Vector4(0, 0, 0, 0)) }, tick: { value: 0 } },
+    fragmentShader: `${FAR} uniform vec2 lens; uniform vec2 size; uniform vec3 eye; uniform mat3 seen; uniform vec4 hang[8]; uniform float tick; varying vec2 at;
+      float speck(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+      float soft(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(speck(i), speck(i + vec2(1., 0.)), f.x), mix(speck(i + vec2(0., 1.)), speck(i + vec2(1.)), f.x), f.y); }
+      float b2(vec2 a){ a = floor(a); return fract(a.x * .5 + a.y * a.y * .75); }
+      vec3 spot(vec2 q){ float z = far(q); return vec3((q * 2. - 1.) * lens * z, -z); }
+      void main(){ vec2 q = (floor(at * size) + .5) / size, o = 1. / size; vec3 p = spot(q); float z = -p.z, shut = 0., turn = b2(gl_FragCoord.xy * .5) * .25 + b2(gl_FragCoord.xy);
+        if (z < 60.) { vec3 r = spot(q + vec2(o.x, 0.)) - p, l = p - spot(q - vec2(o.x, 0.)), u = spot(q + vec2(0., o.y)) - p, d = p - spot(q - vec2(0., o.y)); vec3 n = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(d.z) ? u : d));
+          for (int i = 0; i < 12; i++) { float k = (float(i) + turn) / 12., a = (float(i) + turn) * 2.4; vec3 v = spot(q + vec2(cos(a), sin(a)) * .62 * k / (2. * lens * z)) - p; float m = dot(v, v); shut += max(0., dot(v, n) - .012 * z * .4 - .006) / (m + .012) * (1. - smoothstep(.2, .6, m)); }
+          shut = clamp(shut / 12. * 1.15, 0., 1.) * (1. - smoothstep(30., 60., z)); }
+        vec3 way = vec3((q * 2. - 1.) * lens, -1.); float stretch = length(way), most = z * stretch, damp = 0.; way = seen * (way / stretch);
+        for (int i = 0; i < 8; i++) { if (hang[i].w <= 0.) continue; vec3 from = eye - hang[i].xyz; float b = dot(way, from), s = 1. / sqrt(max(.05, dot(from, from) - b * b)); damp += hang[i].w * s * (atan((most + b) * s) - atan(b * s)); }
+        damp *= .72 + .56 * soft(way.xz * 7. + vec2(way.y * 9. - tick * .05, tick * .09)); gl_FragColor = vec4(shut, damp, z, 1.); }` });
+  // Then down to seventeen greys, with the light broken into dots rather than smoothed, and a thin dark line round whatever stands in front.
+  const post = new T.ShaderMaterial({ depthTest: false, vertexShader, uniforms: { pic: { value: target.texture }, deep, mine: { value: hands.texture }, thick: { value: air0.texture }, size: { value: new T.Vector2() }, half0: { value: new T.Vector2() }, hurt: { value: 0 }, up: { value: 1 } },
+    fragmentShader: `${FAR} uniform sampler2D pic; uniform sampler2D mine; uniform sampler2D thick; uniform vec2 size; uniform vec2 half0; uniform float hurt; uniform float up; varying vec2 at;
       float b2(vec2 a){ a = floor(a); return fract(a.x * .5 + a.y * a.y * .75); }
       float b4(vec2 a){ return b2(a * .5) * .25 + b2(a); }
-      float far(vec2 p){ float z = texture2D(deep, p).r * 2. - 1.; return .1 * 140. / (140.05 - z * 139.95) * .5; }
       void main(){ vec2 p = floor(at * size), q0 = (p + .5) / size, o = 1. / size; float v = texture2D(pic, q0).r;
         float d = far(q0), n1 = min(min(far(q0 + vec2(o.x, 0.)), far(q0 - vec2(o.x, 0.))), min(far(q0 + vec2(0., o.y)), far(q0 - vec2(0., o.y))));
-        if (d < 60. && d - n1 > .22 + d * .055) v *= .28;
-        vec4 g = texture2D(mine, q0); float rim = max(max(texture2D(mine, q0 + vec2(o.x, 0.)).a, texture2D(mine, q0 - vec2(o.x, 0.)).a), max(texture2D(mine, q0 + vec2(0., o.y)).a, texture2D(mine, q0 - vec2(0., o.y)).a));
-        v = g.a > .5 ? g.r : rim > .5 ? 0. : v;
+        vec2 air = vec2(0.); float sum = 0.; vec2 c = floor(q0 * half0 - .5); for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) { vec3 t = texture2D(thick, (c + vec2(float(i) - 1., float(j) - 1.) + .5) / half0).rgb; float k = 1. / (.02 + abs(t.z - d) / d); air += t.xy * k; sum += k; } air /= sum;
+        v *= 1. - air.x * .8; if (d < 60. && d - n1 > .1 + d * .05) v *= .45; v += air.y;
+        vec4 g = texture2D(mine, q0); float rim = max(max(texture2D(mine, q0 + vec2(o.x, 0.)).a, texture2D(mine, q0 - vec2(o.x, 0.)).a), max(texture2D(mine, q0 + vec2(0., o.y)).a, texture2D(mine, q0 - vec2(0., o.y)).a)); v = mix(v * (1. - rim * .75), g.r / max(g.a, .001), g.a);
         v *= up * 1.15; v = v < .72 ? v : .72 + (1. - exp((.72 - v) * 1.6)) * .28; v = pow(clamp(v, 0., 1.), .6);
         vec2 q = abs(at - .5) * 2.; float edge = max(q.x * .92 + q.y * q.y * .3, q.y * .96 + q.x * q.x * .24);
         v *= 1. - smoothstep(1.12 - hurt * .62, 1.3 - hurt * .3, edge) * hurt;
-        float n = 10.; v = floor(v * n + (b4(p) + .03)) / n; gl_FragColor = vec4(vec3(.035 + v * .945), 1.); }` });
+        float n = 16.; v = min(1., floor(v * n + (b4(p) + .03)) / n); gl_FragColor = vec4(vec3(.035 + v * .945), 1.); }` });
+  // All of that once for each of its own dots, and only then up to however many the screen has.
+  const done = new T.WebGLRenderTarget(16, 9, { minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: false }), onto = new T.ShaderMaterial({ depthTest: false, vertexShader, uniforms: { done: { value: done.texture } }, fragmentShader: "uniform sampler2D done; varying vec2 at; void main(){ gl_FragColor = vec4(texture2D(done, at).rgb, 1.); }" });
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2), post), flatScene = new T.Scene(), flatCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; flatScene.add(quad);
-  let wide = 0, turnOf = 0, handX = 0, handY = 0, shake = 0, boltT = 0, dipT = 0, glow = 0, theirGlow = 0, fell = 0, lastYaw = 0, lastPitch = 0;
+  const taken = { pace: { step: settled.step }, sum: 0, count: 0, at: null };
+  let wide = "", beat = false, turnOf = 0, handX = 0, handY = 0, shake = 0, boltT = 0, dipT = 0, glow = 0, theirGlow = 0, fell = 0, lastYaw = 0, lastPitch = 0;
   const size = () => {
-    const r = canvas.getBoundingClientRect(), W = max(2, Math.round(r.width * devicePixelRatio)), H = max(2, Math.round(r.height * devicePixelRatio)), key = W * 1e5 + H;
+    const r = canvas.getBoundingClientRect(), W = max(2, Math.round(r.width * devicePixelRatio)), H = max(2, Math.round(r.height * devicePixelRatio)), key = `${W} ${H} ${taken.pace.step}`;
     if (key === wide) return; wide = key;
-    const h = W < H ? Math.round((230 * H) / W) : 330, across = Math.round((h * W) / H);
-    gl.setPixelRatio(1); gl.setSize(W, H, false); target.setSize(across, h); hands.setSize(across, h); mirror.setSize(across >> 1, h >> 1); wet.shape.value.set(across, h); post.uniforms.size.value.set(across, h);
+    const scale = scaleFor(r.width, r.height, PIXELS[taken.pace.step], devicePixelRatio) * devicePixelRatio, across = max(2, Math.round(W / scale)), h = max(2, Math.round(H / scale)), [hw, hh] = [(across + 1) >> 1, (h + 1) >> 1];
+    gl.setPixelRatio(1); gl.setSize(W, H, false); target.setSize(across, h); hands.setSize(across, h); done.setSize(across, h); mirror.setSize(hw, hh); air0.setSize(hw, hh); wet.shape.value.set(across, h); post.uniforms.size.value.set(across, h); post.uniforms.half0.value.set(hw, hh); thick.uniforms.size.value.set(hw, hh);
     cam.aspect = ownCam.aspect = W / H; ownCam.fov = tallFov(56, W / H); ownCam.updateProjectionMatrix();
   };
+  /** Finer while it keeps up, coarser when it doesn't. */
+  const keepUp = () => {
+    const now = performance.now(), since = taken.at === null ? STOPPED : now - taken.at; taken.at = now; if (since >= STOPPED || ++taken.count < 0) return; taken.sum += since;
+    if (taken.count < COUNT) return; taken.pace = nextStep(taken.pace, taken.sum / taken.count, PACE); settled = { step: taken.pace.step }; Object.assign(taken, { sum: 0, count: 0 });
+  };
   const lose = (p) => { scene.remove(p.g); if (p.shared) return; p.g.traverse((m) => m.geometry && m.geometry.type !== "BoxGeometry" && m.geometry.dispose()); };
+  let over = false;
   return {
     gl, scene, cam,
+    /** Has the graphics chip learn everything there is to draw, without holding anything else up. It's ready once this is done. */
+    async prepare() {
+      size(); FINE.value = 1;
+      for (const [all, from] of [[scene, cam], [own, ownCam]]) {
+        gl.compile(all, from);
+        while (!over && gl.info.programs.some((p) => !p.isReady())) await new Promise((done) => { setTimeout(done, 12); });
+        if (over) return;
+      }
+    },
     reset(w) { for (const p of people.values()) lose(p); people = new Map(); w.crew.forEach(folkOf); lying.forEach((one, i) => { one.l = w.loose[i]; }); },
     took(event, w, calm) {
       if (event.type === "shot") {
         const [x, y, z] = eyes(w), c = cos(w.yaw), s = sin(w.yaw), from = [x + c * 0.12 * (1 - w.aim) - s * 0.7, y - 0.1, z - s * 0.12 * (1 - w.aim) - c * 0.7];
-        event.marks.forEach((m, k) => { if (k < 4) streak(from, m.at, 0.9); if (m.normal) { puff(m.at, m.normal, event.marks.length > 1 ? 3 : 7, 0.7); hole(m.at, m.normal); } else if (w.yard && m.who) puff(m.at, [0, 0.2, 1], 3, 0.95, 1.6); });
+        event.marks.forEach((m, k) => { if (k < 4) streak(from, m.at, 0.9); if (m.normal) { bits.puff(m.at, m.normal, event.marks.length > 1 ? 4 : 10, 0.7); hole(m.at, m.normal); } else if (m.who) bits.puff(m.at, w.yard ? [0, 0.2, 1] : [0, 0.3, 0], 3, w.yard ? 0.95 : 0.5, w.yard ? 1.6 : 0.7); });
         boltT = 1; if (!calm) shake = min(1, shake + (event.marks.length > 1 ? 0.8 : 0.3)); glow = 1;
       }
       if (event.type === "land" && !calm) dipT = max(dipT, event.hard);
-      if (event.type === "theirs") { streak(event.from, event.at, 1); if (event.normal) { puff(event.at, event.normal, 6, 0.65); hole(event.at, event.normal); } theirs.position.set(...event.from); theirGlow = 1; }
-      if (event.type === "smash") puff(event.at, event.n, 16, 0.95, 2.8);
-      if (event.type === "spark") puff(event.at, [0, 0.3, 0.5], 9, 1, 2.2);
-      if (event.type === "lamp") puff(event.at, [0, 0.4, 0], 22, 1, 3.4);
+      if (event.type === "theirs") { streak(event.from, event.at, 1); if (event.normal) { bits.puff(event.at, event.normal, 8, 0.65); hole(event.at, event.normal); } theirs.position.set(...event.from); theirGlow = 1; }
+      if (event.type === "smash") bits.puff(event.at, event.n, 26, 0.95, 2.8);
+      if (event.type === "spark") bits.spark(event.at, [0, 0.3, 0.5], 14);
+      if (event.type === "lamp") { bits.puff(event.at, [0, 0.4, 0], 20, 1, 3.4); bits.spark(event.at, [0, 0.4, 0], 18, 5); };
       if (event.type === "hurt" && !calm) shake = 1;
     },
     draw(w, dt, calm) {
-      size();
+      keepUp(); size(); FINE.value = 1;
       const [ex, ey, ez] = eyes(w), walking = min(1, hypot(w.vx, w.vz) / 4), step = w.stride * PI, sway = calm ? 0 : walking * (1 - w.aim * 0.75);
       shake *= exp(-dt * 9); dipT *= exp(-dt * 8); fell += ((w.state === "down" ? 1 : 0) - fell) * (1 - exp(-dt * 5));
       cam.position.set(ex, ey + Math.abs(sin(step)) * 0.035 * sway * (w.ground ? 1 : 0) - dipT * 0.13 - min(fell * 1.1, w.tall - 0.4), ez);
@@ -146,9 +182,9 @@ export function createView(canvas, w0) {
       }
       cam.fov = tallFov(fovOf(w), cam.aspect) + (calm ? 0 : w.run * 5); cam.updateProjectionMatrix();
       // Lamps. One of them has its shadows done again each time, so people cross the light.
-      turnOf = (turnOf + 1) % max(1, lamps.length);
+      turnOf = (turnOf + 1) % max(2, lamps.length); moon.shadow.needsUpdate = (beat = !beat); // the moon's shadows every other time: nobody moves that fast
       const close = lamps.map((_, i) => i).sort((a, b) => hypot(LAMPS[a].x - ex, LAMPS[a].z - ez) - hypot(LAMPS[b].x - ex, LAMPS[b].z - ez));
-      lamps.forEach(({ light, bulb }, i) => { const on = w.lamps[i].on; light.intensity = on ? 30 * (LAMPS[i].much ?? 1) : 0; bulb.material.color.copy(grey(on ? 1 : 0.03)); });
+      lamps.forEach(({ light, bulb, halo }, i) => { const on = w.lamps[i].on; light.intensity = on ? 30 * (LAMPS[i].much ?? 1) : 0; bulb.material.color.copy(grey(on ? 1 : 0.03)); halo.visible = on; });
       if (lamps.length) lamps[close[turnOf % 2]].light.shadow.needsUpdate = true;
       const f = [-sin(cam.rotation.y) * cos(cam.rotation.x), sin(cam.rotation.x), -cos(cam.rotation.y) * cos(cam.rotation.x)], c = cos(w.yaw), s = sin(w.yaw);
       torch.intensity = w.torch ? torch.power0 : 0; torch.position.set(ex - c * 0.22, ey - 0.16, ez + s * 0.22); torch.target.position.set(ex + f[0] * 12, ey + f[1] * 12, ez + f[2] * 12);
@@ -157,11 +193,11 @@ export function createView(canvas, w0) {
       let lit = 0; for (const one of beams) one.intensity = 0; for (const one of shafts) one.visible = false;
       const holding = LAMPS.length ? null : w.crew.filter((e) => e.kind === "lamp" && !e.dead && e.state !== "gone").sort((p, q) => hypot(p.x - ex, p.z - ez) - hypot(q.x - ex, q.z - ez)).slice(0, beams.length);
       w.crew.forEach((e, i) => {
-        const p = folkOf(e); p.pose(e, w, dt, i);
+        const p = folkOf(e); p.pose(e, w, dt, i, calm);
         if (e.dead || e.state === "gone") return;
         if (e.kind === "lamp" && (!holding || holding.includes(e))) { const S = sin(e.yaw), C = cos(e.yaw), n = lit++ % beams.length, beam = beams[n]; beam.intensity = beam.power0; beam.position.set(e.x - S * 0.5 - C * 0.26, tallOf(e) - 0.4, e.z - C * 0.5 + S * 0.26); beam.target.position.set(e.x - S * 10, e.state === "fight" ? 1.1 : 0.2, e.z - C * 10); if (shafts[n]) { shafts[n].visible = true; shafts[n].position.copy(beam.position); shafts[n].lookAt(beam.target.position); } }
         p.seen -= dt * (e.moving > 2 ? 1.6 : 1); if (p.seen < 0) { p.seen = 2.6 + (i % 4) * 0.3; if (p.mouth && hypot(e.x - ex, e.z - ez) < 26) p.puffs = 5; }
-        if (p.puffs > 0 && (p.gap = (p.gap ?? 0) - dt) <= 0) { p.puffs--; p.gap = 0.07; breath(p.mouth(e), [-sin(e.yaw) + (Math.random() - 0.5) * 0.3, -cos(e.yaw) + (Math.random() - 0.5) * 0.3], 1); }
+        if (p.puffs > 0 && (p.gap = (p.gap ?? 0) - dt) <= 0) { p.puffs--; p.gap = 0.07; bits.smoke(p.mouth(e), [-sin(e.yaw) * 0.55 + (Math.random() - 0.5) * 0.15, 0.1, -cos(e.yaw) * 0.55 + (Math.random() - 0.5) * 0.15], { size: 0.03, grow: 0.2, tone: 0.16 + 0.5 * min(1, lightAt(w, e.x, 1.5, e.z)), much: 0.34, life: 1.1 }); }
       });
       for (const { m, at } of lookouts) m.visible = !w.back && !w.power && w.crew.some((e) => e.y && !e.dead && e.z === at.z);
       { const mineUp = w.thrown.filter((t) => !t.light), hot = [...w.thrown.filter((t) => t.light), ...w.flares]; cell.visible = Boolean(w.fuse && !w.fuse.got) && !w.back; if (w.fuse) cell.position.set(w.fuse.x, w.fuse.y, w.fuse.z);
@@ -170,10 +206,10 @@ export function createView(canvas, w0) {
         const t = hot[0]; burn.intensity = t && !w.back ? (calm ? 9 : 9 + sin(w.time * 23) * 1.2) * (t.until ? min(1, (t.until - w.time) * 1.2) : 0.5) : 0; if (t) burn.position.set(t.x, t.y + 0.55, t.z); }
       crates.forEach(({ lid, full, mark }, i) => { const on = w.hours.boxes[i].full; full.visible = on; mark.visible = !w.back; mark.rotation.y = calm ? 0 : w.time * 1.5; lid.rotation.x = on ? -1.9 : 0; });
       for (const [e, p] of people) if (!w.crew.includes(e)) { lose(p); people.delete(e); }
-      for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i]; b.life -= dt; if (b.soft) { b.m.scale.setScalar(0.03 + (0.9 - b.life) * 0.07); b.v[0] *= 0.97; b.v[2] *= 0.97; } else b.v[1] -= 9 * dt; b.m.position.x += b.v[0] * dt; b.m.position.y = max(0.02, b.m.position.y + b.v[1] * dt); b.m.position.z += b.v[2] * dt; if (b.life <= 0) { scene.remove(b.m); spare.push(b.m); bits.splice(i, 1); } }
+      bits.move(dt);
       for (let i = lines.length - 1; i >= 0; i--) { const l = lines[i]; l.t += dt * 160; l.m.visible = true; if (l.t > l.d) { scene.remove(l.m); spare.push(l.m); l.m.rotation.set(0, 0, 0); lines.splice(i, 1); } else l.m.position.lerpVectors(l.a, l.b, min(1, (l.t + l.long / 2) / l.d)); }
       const hours = w.hours?.shown ?? w.time / HOUR, long = w.morning || w.hours, since = long || w.fuse ? w.power : w.back, back = since ? w.time - since + (w.hours && !w.back ? 2.4 : 0) : 0, dawn = long ? min(1, max(0, (hours - 4.5) / 1.6)) ** 1.5 : 0; // the big switch, thrown for a moment, brings it all on at once
-      const when = long ? hours : 20.87 + (back > 1 ? (back - 1) * 0.02 : 0); town.day.material.opacity = dawn; town.day.visible = dawn > 0; town.moonFace.visible = dawn < 0.35; scene.fog.color.setScalar(max(haze, dawn * 0.3)); town.wake({ back, when, calm }); town.tick?.(w, dt, calm); // ten to nine, when it all went off
+      const when = long ? hours : 20.87 + (back > 1 ? (back - 1) * 0.02 : 0); town.day.material.opacity = dawn; town.day.visible = dawn > 0; town.moonFace.visible = dawn < 0.35; scene.fog.color.setScalar(max(haze, dawn * 0.3)); town.wake({ back, when, calm }); if (town.drift && !calm) town.drift.value = 3 + w.time * 0.0022; town.tick?.(w, dt, calm); // ten to nine, when it all went off
       { const p = w.pulling && !w.pump ? w.pulling.pull / PULL : 0; town.lever.rotation.x = 0.35 - (since ? 1 - p * p : w.atPump || w.mend?.at || w.raise?.at ? 0 : w.use * w.use) * 2.5; }
       home.intensity = min(long ? 0.5 : 0.9, max(0, back - 0.6) * 0.28) * (town.home ?? 1) + dawn * 0.9; home.position.set(-6, 20 - dawn * 9, 14 + dawn * 22); night.intensity = (town.dim ?? 0.12) + min(long ? 0.2 : 0.3, max(0, back - 0.6) * 0.1) * (town.home ?? 1) + dawn * 0.45;
       // The gun: out to one side, up to your eye, down when you run, and off to the side to load.
@@ -190,7 +226,7 @@ export function createView(canvas, w0) {
       if (shells) { const t = sin(load * PI); m.left.position.y -= 0.16 * (1 - t); m.left.position.z += 0.24; } else { m.left.position.y -= outT * 0.36; m.left.position.z += outT ? 0.2 * min(1, outT * 3) : 0; }
       boltT = max(0, boltT - dt * (m.pump ? 1.9 : 12)); const pulled = m.pump ? sin(min(1, max(0, (0.72 - boltT) / 0.55)) * PI) * (boltT > 0 ? 1 : 0) : boltT;
       m.slide.position.copy(m.slide0); m.slide.position.z += pulled * m.back + (w.reload && !shells && load > 0.8 ? sin(min(1, (load - 0.8) * 6) * PI) * 0.06 : 0);
-      blast.position.set(...m.tip); ownFlash.position.set(m.tip[0], 0.05, m.tip[2]); blast.visible = w.flash > 0.62 && !calm; blast.rotation.z = w.fired * 1.9; blast.scale.setScalar((0.8 + (w.fired % 3) * 0.25) * (held(w).fit === "quiet" ? 0.45 : GUNS[kind].shots ? 1.8 : 1));
+      blast.position.set(...m.tip); ownFlash.position.set(m.tip[0], 0.05, m.tip[2]); blast.visible = w.flash > 0.62 && !calm; blast.rotation.z = w.fired * 1.9; if (blast.visible) blast.children[0].rotation.z = w.fired * 2.3; blast.scale.setScalar((0.62 + (w.fired % 3) * 0.25) * (held(w).fit === "quiet" ? 0.45 : GUNS[kind].shots ? 1.8 : 1));
       for (const one of lying) { for (const [name, g] of Object.entries(one.kinds)) g.visible = name === one.l.kind; one.mark.position.set(one.l.x, one.l.y + 0.42, one.l.z); one.mark.rotation.y = calm ? 0 : w.time * 1.5; one.mark.visible = !w.back; }
       const on = w.shine ?? 0.05; ownNight.intensity = 0.24 + min(0.5, on * 0.4); ownLight.intensity = 0.55 + min(1, on) * 1.6; ownFlash.intensity = calm ? 0 : glow * 0.55;
       ownCam.fov = 56 - 14 * a; ownCam.updateProjectionMatrix();
@@ -198,14 +234,18 @@ export function createView(canvas, w0) {
       town.round.position.set(cam.position.x, 0, cam.position.z); town.valley?.position.copy(cam.position).multiplyScalar(1 - town.valley.scale.x); // far off, by being small and close
       if (town.ground) {
         under.position.set(cam.position.x, -cam.position.y, cam.position.z); under.rotation.set(-cam.rotation.x, cam.rotation.y, -cam.rotation.z); under.fov = cam.fov; under.aspect = cam.aspect; under.updateProjectionMatrix();
-        const shadows = gl.shadowMap.autoUpdate; gl.shadowMap.autoUpdate = false; gl.clippingPlanes = [water]; town.ground.visible = false; gl.setRenderTarget(mirror); gl.clear(); gl.render(scene, under); gl.clippingPlanes = []; gl.shadowMap.autoUpdate = shadows; town.ground.visible = true;
+        const shadows = gl.shadowMap.autoUpdate; gl.shadowMap.autoUpdate = false; town.ground.visible = false; FINE.value = 0; gl.setRenderTarget(mirror); gl.clear(); gl.render(scene, under); FINE.value = 1; gl.shadowMap.autoUpdate = shadows; town.ground.visible = true;
       }
-      gl.setRenderTarget(target); gl.clear(); gl.render(scene, cam); gl.setRenderTarget(hands); gl.setClearColor(0, 0); gl.clear(); gl.render(own, ownCam); gl.setRenderTarget(null); gl.render(flatScene, flatCam);
+      gl.setRenderTarget(target); gl.clear(); gl.render(scene, cam);
+      lens.value.set(Math.tan((cam.fov * PI) / 360) * cam.aspect, Math.tan((cam.fov * PI) / 360)); thick.uniforms.eye.value.copy(cam.position); thick.uniforms.seen.value.setFromMatrix4(cam.matrixWorld); thick.uniforms.tick.value = calm ? 0 : w.time;
+      thick.uniforms.hang.value.forEach((one, i) => { const l = LAMPS[i], lit = l && w.lamps[i].on ? (l.much ?? 1) * (l.hang ? 0.35 : 1) : 0; if (l) one.set(l.x, l.y, l.z, lit * 0.006); });
+      quad.material = thick; gl.setRenderTarget(air0); gl.render(flatScene, flatCam); quad.material = post; gl.setRenderTarget(hands); gl.setClearColor(0, 0); gl.clear(); gl.render(own, ownCam); gl.setRenderTarget(done); gl.render(flatScene, flatCam); quad.material = onto; gl.setRenderTarget(null); gl.render(flatScene, flatCam);
     },
     /** Half the width of the crosshair's gap, as a share of the picture's height. */
     gap: (w) => (spread(w) / Math.tan((cam.fov * PI) / 360)) * 0.5,
     /** Gives everything back. The canvas can't be used again after this. */
     dispose() {
+      over = true;
       for (const part of [scene, own, flatScene]) part.traverse((one) => {
         one.geometry?.dispose();
         for (const m of [one.material].flat()) if (m) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); }
@@ -213,7 +253,7 @@ export function createView(canvas, w0) {
       });
       for (const m of spare) m.material.dispose();
       dead?.dispose();
-      for (const t of [mirror, target, hands]) { t.depthTexture?.dispose(); t.dispose(); }
+      thick.dispose(); post.dispose(); onto.dispose(); for (const t of [mirror, target, hands, air0, done]) { t.depthTexture?.dispose(); t.dispose(); }
       gl.dispose(); gl.forceContextLoss();
     },
   };

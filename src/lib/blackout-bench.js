@@ -2,7 +2,7 @@
 // same ones you'll be holding, seen from the side.
 import * as T from "three";
 import { MADE, fittings } from "./blackout-guns.js";
-import { Batch, CLOTH, PLANK, TIN, grey, surfaced } from "./blackout-make.js";
+import { Batch, CLOTH, FINE, PLANK, TIN, grey, surfaced } from "./blackout-make.js";
 
 const PER = 460; // CSS pixels to a metre, near enough
 /**
@@ -106,7 +106,7 @@ export function createBench(canvas) {
         g.hung.visible = true; g.hung.scale.setScalar(size); g.hung.position.set(0.44, (h / 2 - top) / PER + (g.high / 2) * size + 0.012, (w / 2 - one.x) / PER + (one.fit === "quiet" ? 0.06 * size : 0)); g.fit(one.fit);
         if (one.main) { lamp.position.set(1.5, g.hung.position.y + 0.42, g.hung.position.z); lamp.intensity = 1.5; }
       }
-      gl.setRenderTarget(target); gl.render(scene, cam); gl.setRenderTarget(null); gl.render(over, overCam);
+      FINE.value = 0; gl.setRenderTarget(target); gl.render(scene, cam); gl.setRenderTarget(null); gl.render(over, overCam);
     },
     dispose() {
       scene.traverse((one) => { one.geometry?.dispose(); one.material?.dispose?.(); if (one.isLight) one.dispose?.(); });

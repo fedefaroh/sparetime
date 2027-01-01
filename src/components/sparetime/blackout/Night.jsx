@@ -149,9 +149,11 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
     };
     canvas.addEventListener("webglcontextlost", lost);
     hostRef.current.append(canvas);
-    import("@/lib/blackout-view").then(({ createView }) => {
+    import("@/lib/blackout-view").then(async ({ createView }) => {
       if (gone) return;
       made = createView(canvas, night.current);
+      await made.prepare();
+      if (gone) return;
       view.current = made;
       setReady("yes");
     }).catch(() => !gone && setReady("never"));
