@@ -23,7 +23,7 @@ function carBody(b, { L, W, tone }) {
   put([[0.515, 0.36], [0.515, 0.95], [0.52, 0.95], [0.52, 0.36]], 0.015, W - 0.015, tone * 0.4); put([[0.45, 0.8], [0.45, 0.83], [0.5, 0.83], [0.5, 0.8]], 0.005, W - 0.005, 1.2); put([[0.3, 0.62], [0.3, 0.65], [0.97, 0.65], [0.97, 0.62]], 0.012, W - 0.012, tone * 1.6);
   for (const a of [0.18, 0.8]) for (const c of [0.012, W - 0.024]) b.rod([c, 0.33, a * L], [c + 0.012, 0.33, a * L], 0.345, 0.03, { seg: 12 });
 }
-function vanBody(b, { L, W, tone }) {
+function vanBody(b, { L, W, tone, load }) {
   const put = (pts, c0, c1, t, p) => b.cut(pts, c0, c1, 0, "z", t, p), skin = 0.045, low = 0.32;
   put([[0, low], [0, 1.0], [0.65, 1.16], [0.69, 1.24], [0.78, 1.24], [0.78, low]], 0, W, tone); // the bonnet
   for (const c of [0, W - skin]) for (const pts of [[[0.78, low], [0.78, 1.24], [L, 1.24], [L, low]], [[0.69, 1.24], [1.15, 2.12], [1.4, 2.34], [1.4, 2.02], [1.2, 2.02], [0.78, 1.24]], [[1.3, 2.02], [1.3, 2.345], [L - 0.05, 2.35], [L, 2.28], [L, 2.02]], [[1.9, 1.24], [1.9, 2.02], [L, 2.02], [L, 1.24]]]) put(pts, c, c + skin, tone);
@@ -32,13 +32,14 @@ function vanBody(b, { L, W, tone }) {
   // The back, round its two windows.
   const back = (c0, c1, y0, y1) => b.box(c0, c1, y0, y1, L - skin, L, tone); back(0, W, low, 1.35); back(0, W, 1.95, 2.3); for (const [c0, c1] of [[0, 0.25], [0.95, 1.2], [1.9, W]]) back(c0, c1, 1.35, 1.95);
   b.box(1.04, 1.06, 0.45, 2.2, L, L + 0.015, 0.2); b.box(0.85, 1, 1, 1.05, L + 0.01, L + 0.05, 0.2);
-  // Inside: trays of bread, a few sacks, and two seats.
+  // Inside: trays of bread, a few sacks, and two seats. Or cable, if it's that it's for.
   b.box(skin, W - skin, low, 0.42, 0.78, L - skin, 0.2, PLANK); b.box(skin, W - skin, 0.42, 1.1, 0.8, 1.0, 0.1); for (const c of [0.2, 1.3]) { b.box(c, c + 0.58, 0.42, 0.85, 1.25, 1.8, 0.2, CLOTH); b.mid(c + 0.29, 1.25, 1.86, 0.55, 0.85, 0.12, 0.26, CLOTH, 0.12); }
-  for (const c of [0.1, 1.5]) for (let r = 0; r < 4; r++) { const y = 0.6 + r * 0.4; b.box(c, c + 0.5, y, y + 0.03, 2.2, 4.6, 0.5, PLANK); for (let i = 0; i < 6; i++) if ((i * 7 + r * 3) % 5) b.lump(c + 0.25, y + 0.1, 2.45 + i * 0.39, 0.15, 0.09, 0.13, 0.72); } for (const c of [0.1, 0.57, 1.5, 1.97]) for (const a of [2.2, 4.57]) b.box(c, c + 0.03, 0.42, 2.1, a, a + 0.03, 0.3);
+  if (load === "cable") for (const [c, a, r] of [[0.6, 2.6, 0.4], [1.5, 3.1, 0.34], [0.62, 3.7, 0.36], [1.52, 4.1, 0.4]]) { b.rod([c, 0.42, a], [c, 0.47, a], r, 0.55, { seg: 12 }); b.rod([c, 0.47, a], [c, 0.92, a], r * 0.72, 0.14, { seg: 12 }); b.rod([c, 0.92, a], [c, 0.97, a], r, 0.55, { seg: 12 }); }
+  else for (const c of [0.1, 1.5]) for (let r = 0; r < 4; r++) { const y = 0.6 + r * 0.4; b.box(c, c + 0.5, y, y + 0.03, 2.2, 4.6, 0.5, PLANK); for (let i = 0; i < 6; i++) if ((i * 7 + r * 3) % 5) b.lump(c + 0.25, y + 0.1, 2.45 + i * 0.39, 0.15, 0.09, 0.13, 0.72); } for (const c of [0.1, 0.57, 1.5, 1.97]) for (const a of [2.2, 4.57]) b.box(c, c + 0.03, 0.42, 2.1, a, a + 0.03, 0.3);
   b.rod([1.6, 1.12, 1.0], [1.6, 1.2, 1.14], 0.02, 0.1, { seg: 6 }); for (let i = 0; i < 12; i++) { const at = (k) => { const t = (k / 12) * PI * 2; return [1.6 + Math.cos(t) * 0.2, 1.21 + sin(t) * 0.1, 1.16 - sin(t) * 0.16]; }; b.rod(at(i), at(i + 1), 0.013, 0.1, { seg: 5 }); }
   // A stripe, bumpers, plates, and a grille.
   for (const c of [-0.015, W]) b.box(c, c + 0.015, 0.5, 0.62, 0, L, 0.2); b.box(0.15, W - 0.15, 0.36, 0.5, -0.1, 0.02, 0.9); b.box(0.15, W - 0.15, 0.34, 0.46, L - 0.02, L + 0.08, 0.5); b.box(0.75, 1.35, 0.66, 0.92, -0.012, 0, 0.1); for (let i = 0; i < 6; i++) b.box(0.75, 1.35, 0.69 + i * 0.04, 0.7 + i * 0.04, -0.025, 0, 0.7); b.box(0.3, 0.78, 0.5, 0.62, L, L + 0.02, 0.95); for (const c of [0.26, W - 0.64]) b.box(c, c + 0.38, 0.66, 0.94, -0.012, 0.01, 0.2);
-  for (const c of [-0.006, W - 0.01]) for (const a of [1, 4.2]) b.rod([c, 0.36, a], [c + 0.016, 0.39, a], 0.4, 0.03, { seg: 14 });
+  for (const c of [-0.006, W - 0.01]) for (const a of [1, 4.2]) b.rod([c, 0.375, a], [c + 0.016, 0.375, a], 0.4, 0.03, { seg: 14 });
   put([[1.95, 0.4], [1.95, 2.2], [1.965, 2.2], [1.965, 0.4]], -0.004, W + 0.004, tone * 0.5); b.box(-0.02, W + 0.02, 1.08, 1.12, 1.66, 1.84, 0.3);
 }
 

@@ -112,10 +112,11 @@ function ground(x, z, feet) {
 
 // Where you are: what's solid there, and the ground there is to walk on, in half-metre squares with room for shoulders.
 // Where there's an upstairs, its squares come after all the ones on the ground, and the two are joined at the top of each flight.
+// Where the stairs wind round on their way up, over each other's heads, they have squares of their own after those, each as high as it is: that's a `ramp`, and `rise` is how high.
 const G = 0.5, maps = new Map();
-let here = null, boxes = [], wide = 0, OX = 0, OZ = 0, free = null, COVER = [], N = 0, joins = null;
+let here = null, boxes = [], wide = 0, OX = 0, OZ = 0, free = null, COVER = [], N = 0, joins = null, rise = null;
 const cell = (x, z) => Math.floor((z - OZ) / G) * wide + Math.floor((x - OX) / G);
-const cx = (c) => OX + ((c % wide) + 0.5) * G, cz = (c) => OZ + (Math.floor((c >= N ? c - N : c) / wide) + 0.5) * G, cy = (c) => (c >= N ? here.upper : 0);
+const cx = (c) => OX + ((c % wide) + 0.5) * G, cz = (c) => OZ + (Math.floor((c % N) / wide) + 0.5) * G, cy = (c) => (c >= N * 2 ? rise[c - N * 2] : c >= N ? here.upper : 0);
 /** Which floor that is: 0, or how far on the squares upstairs start. */
 const storey = (y) => (here.upper && y > here.upper / 2 ? N : 0);
 /** Goes to a place. Everything below is about whichever one this was last. */
@@ -123,11 +124,11 @@ export function visit(place) {
   if (here === place) return;
   here = place; boxes = place.boxes; wide = place.grid.wide / G; OX = place.grid.x; OZ = place.grid.z; N = (wide * place.grid.deep) / G + wide;
   if (!maps.has(place)) maps.set(place, chart(place));
-  ({ free, COVER, joins } = maps.get(place));
+  ({ free, COVER, joins, rise } = maps.get(place));
 }
-function chart({ grid, inside, boxes: all, upper, wells }) {
+function chart({ grid, inside, boxes: all, upper, wells, ramp }) {
   const boxes = all.filter((b) => b.kind !== "door"); // anybody can go through one of those
-  const ground = new Uint8Array(upper ? N * 2 : N), cover = [], joins = new Map();
+  const ground = new Uint8Array(ramp ? N * 3 : upper ? N * 2 : N), cover = [], joins = new Map(), rise = ramp ? new Float32Array(N) : null;
   const clearAt = (x, z, floor) => !boxes.some((b) => b.y0 < floor + 1.7 && b.y1 > floor + 0.12 && x > b.x0 - 0.34 && x < b.x1 + 0.34 && z > b.z0 - 0.34 && z < b.z1 + 0.34);
   for (let c = 0; c < (wide * grid.deep) / G; c++) {
     const [x, z] = [cx(c), cz(c)];
@@ -140,14 +141,23 @@ function chart({ grid, inside, boxes: all, upper, wells }) {
     let top = 0; for (let c = foot; at(c) > last; c -= next) { ground[c] = 1; top = c; }
     if (along === "x") ground[top - 1] = 0; joins.set(top, top + N); joins.set(top + N, top); ground[top + N] = 1;
   }
+  if (ramp) {
+    for (let c = 0; c < N; c++) { const y = ramp.at(cx(c), cz(c)); if (y !== null) { ground[c + N * 2] = 1; rise[c] = y; } }
+    for (const [[a, b], [p, q], up] of [[...ramp.foot, 0], [...ramp.top, 1]]) { const [low, high] = up ? [cell(a, b) + N * 2, cell(p, q) + N] : [cell(a, b), cell(p, q) + N * 2]; joins.set(low, high); joins.set(high, low); }
+  }
   // Everywhere there's something to get behind.
   for (let c = wide; c < N - wide * 2; c++) if (ground[c] && ((c % wide) + Math.floor(c / wide)) % 2 === 0) {
     const [x, z] = [cx(c), cz(c)];
     if (boxes.some((b) => b.y0 < 0.4 && b.y1 >= 0.95 && b.kind !== "post" && x > b.x0 - 0.75 && x < b.x1 + 0.75 && z > b.z0 - 0.75 && z < b.z1 + 0.75)) cover.push([x, z]);
   }
-  return { free: ground, COVER: cover, joins };
+  return { free: ground, COVER: cover, joins, rise };
 }
 const near = (x, z, y = 0) => {
+  if (rise) { // whichever's nearest, up and down as well as across
+    const flat = cell(x, z); let best = flat, d = 1e9;
+    for (let on = 0; on < 3; on++) for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const k = flat + j * wide + i + on * N; if (k < on * N || k >= (on + 1) * N || !free[k]) continue; const far = i * i + j * j + ((cy(k) - y) * 3) ** 2; if (far < d) { d = far; best = k; } }
+    return best;
+  }
   const level = storey(y), flat = cell(x, z), c = flat + level;
   if (free[c]) return c;
   if (N && here.upper && free[flat + (level ? 0 : N)] && (joins.has(flat) || level)) return flat + (level ? 0 : N); // part way up
@@ -161,7 +171,7 @@ let costs = new Float64Array(0), cames = new Int32Array(0), marks0 = new Int32Ar
 export function path(x0, z0, x1, z1, dear, y0 = 0, y1 = 0) {
   const from = near(x0, z0, y0), to = near(x1, z1, y1), heap = [[0, from]];
   if (costs.length < free.length) { costs = new Float64Array(free.length); cames = new Int32Array(free.length); marks0 = new Int32Array(free.length); dears = new Float64Array(free.length); asked = new Int32Array(free.length); }
-  const dearly = (n) => { const flat = n >= N ? n - N : n, k = (n >= N ? N : 0) + (Math.floor(flat / wide) >> 1) * wide + ((flat % wide) >> 1); if (asked[k] !== search) { asked[k] = search; dears[k] = 1 + dear(cx(n), cz(n)); } return dears[k]; }; // asked once of every metre
+  const dearly = (n) => { const flat = n % N, k = n - flat + (Math.floor(flat / wide) >> 1) * wide + ((flat % wide) >> 1); if (asked[k] !== search) { asked[k] = search; dears[k] = 1 + dear(cx(n), cz(n)); } return dears[k]; }; // asked once of every metre
   search++; costs[from] = 0; cames[from] = -1; marks0[from] = search;
   const add = (c, n, g) => {
     if (marks0[n] === search && g >= costs[n]) return;
@@ -183,11 +193,11 @@ export function path(x0, z0, x1, z1, dear, y0 = 0, y1 = 0) {
   }
   if (marks0[to] !== search) return [];
   const all = [];
-  for (let c = to; c !== -1 && c !== from; c = cames[c]) all.unshift([cx(c), cz(c), cy(c), costs[c]]);
+  for (let c = to; c !== -1 && c !== from; c = cames[c]) all.unshift([cx(c), cz(c), cy(c), costs[c], Math.floor(c / N)]);
   // Cutting a corner is all right unless it takes them out in the open, where a place minds about that.
   const worth = (a, b) => { if (!dear?.bends) return true; const d = hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(d); let sum = 0; for (let k = 0; k < n; k++) sum += 1 + dear(a[0] + ((b[0] - a[0]) * (k + 0.5)) / n, a[1] + ((b[1] - a[1]) * (k + 0.5)) / n); return (sum / n) * (d / G) < (b[3] - a[3]) * 1.06 + 1; };
   const out = [];
-  let at = [x0, z0, cy(from), 0];
+  let at = [x0, z0, cy(from), 0, Math.floor(from / N)];
   for (let i = 0; i < all.length; i++) if (i === all.length - 1 || !straight(at, all[i + 1]) || !worth(at, all[i + 1])) { out.push(all[i].slice(0, 3)); at = all[i]; }
   return out;
 }
@@ -221,8 +231,8 @@ export function nextBy(far, x, z, y = 0) {
   }
   return [cx(c), cz(c)];
 }
-function straight([x0, z0, y0 = 0], [x1, z1, y1 = 0]) {
-  if (y0 !== y1) return false; const level = storey(y0);
+function straight([x0, z0, y0 = 0, , on], [x1, z1, y1 = 0, , to]) {
+  const winds = rise && on !== undefined; if (winds ? on !== to || (on === 2 && abs(x0 - x1) > 0.01 && abs(z0 - z1) > 0.01) : y0 !== y1) return false; const level = winds ? on * N : storey(y0); // along one flight is straight, and round a corner of them isn't
   const d = hypot(x1 - x0, z1 - z0);
   for (let t = 0; t <= d; t += 0.25) if (!free[level + cell(x0 + ((x1 - x0) * t) / d, z0 + ((z1 - z0) * t) / d)]) return false;
   return true;
@@ -343,7 +353,7 @@ export function lightAt(w, x, y, z) {
   for (const f of w.flares) { const d = hypot(f.x - x, f.y + 0.3 - y, f.z - z); if (d < 9 && clear(x, y, z, f.x, f.y + 0.3, f.z)) sum += (1 - d / 9) * 0.9; }
   if (w.pump?.stage && z > w.place.litTo(0) && z < w.place.litTo(w.pump.stage)) sum += 0.35; // among the trees the pump has lit
   if (inBeam(w, x, y, z)) sum += 0.9;
-  if (w.raise && y < 2.2) for (let k = 0; k < w.raise.n; k++) { const [a, b, c] = w.job.landings[k].lamp, d = hypot(a - x, c - z); if (d < 26 && clear(x, y, z, a, b, c)) sum += (1 - d / 26) * 0.5; } // they point down, so not on you up there
+  if (w.raise && y < 2.2) for (let k = 0; k < w.raise.n; k++) { if (w.broken?.[w.job.landings[k].i]?.down) continue; const [a, b, c] = w.job.landings[k].lamp, d = hypot(a - x, c - z); if (d < 26 && clear(x, y, z, a, b, c)) sum += (1 - d / 26) * 0.5; } // they point down, so not on you up there
   if (w.mend?.at && w.time - w.mend.sparkAt < 0.3 && hypot(w.mend.at.x - x, w.mend.at.z - z) < 3) sum += 0.35;
   for (const l of w.lamps) {
     const d = hypot(l.x - x, l.y - y, l.z - z);
@@ -364,7 +374,7 @@ export const say = (w, who, what, every = 2.2, own = null) => {
 // or you've shot at one of them.
 const minding = (w, e) => w.z > w.place.parts[e.part] && !w.woken[e.part];
 /** Which floor you're on, as how high it is. */
-const floorOf = (w) => (w.place.upper && w.y > w.place.upper / 2 ? w.place.upper : 0);
+const floorOf = (w) => (w.place.upper && !w.place.ramp && w.y > w.place.upper / 2 ? w.place.upper : 0);
 /** Lets everybody near enough know where you were. */
 function hear(w, x, z, far, sure) {
   if (w.game) { w.game.hear(w, x, z, far); return; }
@@ -878,7 +888,7 @@ export function walk(w, e, pace, dt, face = true) {
   const s = min(d, pace * dt);
   shove(w, e, 0.75, pace > 3);
   e.x += (dx / d) * s; e.z += (dz / d) * s; e.stride += s / 1.5; e.moving = pace;
-  for (const o of w.crew) if (o !== e && !o.dead && !o.post && abs((o.y ?? 0) - (e.y ?? 0)) < 1.2) { const [ox, oz] = [e.x - o.x, e.z - o.z], q = hypot(ox, oz); if (q < 0.7 && q > 0.01) { e.x += (ox / q) * (0.7 - q) * 0.5; e.z += (oz / q) * (0.7 - q) * 0.5; } }
+  for (const o of w.crew) if (o !== e && !o.dead && !o.post && abs((o.y ?? 0) - (e.y ?? 0)) < 1.2) { const [ox, oz] = [e.x - o.x, e.z - o.z], q = hypot(ox, oz), room = here.ramp && e.y > 0.1 ? 0.3 : 0.7; if (q < room && q > 0.01) { e.x += (ox / q) * (room - q) * 0.5; e.z += (oz / q) * (room - q) * 0.5; } } // two can squeeze by on the stairs
   settle(e, dt);
   if (face) look(e, dx, dz, dt, 9);
   return true;

@@ -17,7 +17,7 @@ import { Batch, FINE, PLANK, glowing, painted, shade, surfaced } from "./blackou
 import { GUNS, HOUR, PULL, eyes, fovOf, held, lightAt, spread, tallOf } from "./blackout-rules.js";
 import { HEFT, createWeight, fired, settle } from "./blackout-weight.js";
 import { scaleFor } from "./night-drive-dashboard.js";
-import { nextStep } from "./night-drive-share.js";
+import { heldStep } from "./night-drive-share.js";
 const PIXELS = [1_300_000, 900_000, 520_000, 330_000, 180_000, 110_000]; // about how many it's drawn with, whatever its size on screen
 const PACE = { slow: 24, easy: 17.5, fewest: PIXELS.length - 1 }, COUNT = 40, STOPPED = 250; // ms between pictures, how many pictures to go by, and when it's only been stopped
 let settled = { step: 0 }; // how fine it ended up last time
@@ -139,6 +139,7 @@ export function createView(canvas, w0) {
     else if (e.kind === "crate") { bits.splinter(e.at, back, e.down ? 20 : 11, 0.95 * lit, 2.8); bits.puff(e.at, back, 5, 0.9 * lit, 1.8); for (let i = 0; i < (e.down ? 7 : 1); i++) town.roll?.([e.at[0] + back[0] * 0.3, max(0.1, e.at[1] - Math.random() * 0.15), e.at[2] + back[2] * 0.3], [back[0] * (1 + Math.random() * 3) + (Math.random() - 0.5) * 1.4, 0.4 + Math.random() * 1.3, back[2] * (1 + Math.random() * 3) + (Math.random() - 0.5) * 1.4], 0.055); }
     else if (e.kind === "tank") { bits.splinter(e.at, back, 7, 0.7 * lit, 2.4); bits.glass(e.at, back, 14, 1.1 * lit, { speed: 3, big: 0.014 }); }
     else if (e.kind === "drum") { bits.spark(e.at, back, 9, 3); bits.glass(e.at, back, 12, 0.6 * lit, { speed: 2.4, big: 0.013 }); }
+    else if (e.kind === "dish") { bits.spark(e.at, back, e.down ? 18 : 9, 3.4); bits.splinter(e.at, back, 5, 0.9 * lit, 2.6); }
     else if (e.kind === "case") { bits.puff(e.at, back, e.down ? 16 : 7, 0.7 * lit, 2); bits.splinter(e.at, back, e.down ? 8 : 4, 0.4 * lit, 2.2); }
     else if (e.kind === "lantern") { glass(26, { speed: 1, big: 0.022 }); bits.smoke(mid, [0, 0.3, 0], { size: 0.05, grow: 0.4, tone: 0.4, much: 0.25, life: 1.4 }); }
     else if (e.kind === "mirror") { glass(8, { speed: 2, big: 0.016 }); bits.splinter(mid, e.way, 5, 0.25, 3); }
@@ -195,7 +196,7 @@ export function createView(canvas, w0) {
   // All of that once for each of its own dots, and only then up to however many the screen has.
   const done = new T.WebGLRenderTarget(16, 9, { minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: false }), onto = new T.ShaderMaterial({ depthTest: false, vertexShader, uniforms: { done: { value: done.texture } }, fragmentShader: "uniform sampler2D done; varying vec2 at; void main(){ gl_FragColor = vec4(texture2D(done, at).rgb, 1.); }" });
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2), post), flatScene = new T.Scene(), flatCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; flatScene.add(quad);
-  const taken = { pace: { step: settled.step }, sum: 0, count: 0, at: null };
+  const taken = { pace: { ...settled }, sum: 0, count: 0, at: null };
   let wide = "", beat = false, turnOf = 0, handX = 0, handY = 0, shake = 0, boltT = 0, dipT = 0, glow = 0, theirGlow = 0, fell = 0, lastYaw = 0, lastPitch = 0;
   const size = () => {
     const r = canvas.getBoundingClientRect(), W = max(2, Math.round(r.width * devicePixelRatio)), H = max(2, Math.round(r.height * devicePixelRatio)), key = `${W} ${H} ${taken.pace.step}`;
@@ -207,7 +208,7 @@ export function createView(canvas, w0) {
   /** Finer while it keeps up, coarser when it doesn't. */
   const keepUp = () => {
     const now = performance.now(), since = taken.at === null ? STOPPED : now - taken.at; taken.at = now; if (since >= STOPPED || ++taken.count < 0) return; taken.sum += since;
-    if (taken.count < COUNT) return; taken.pace = nextStep(taken.pace, taken.sum / taken.count, PACE); settled = { step: taken.pace.step }; Object.assign(taken, { sum: 0, count: 0 });
+    if (taken.count < COUNT) return; taken.pace = heldStep(taken.pace, taken.sum / taken.count, PACE); settled = { step: taken.pace.step, held: taken.pace.held }; Object.assign(taken, { sum: 0, count: 0 });
   };
   const lose = (p) => { scene.remove(p.g); if (p.shared) return; p.g.traverse((m) => m.geometry && m.geometry.type !== "BoxGeometry" && m.geometry.dispose()); };
   let over = false;

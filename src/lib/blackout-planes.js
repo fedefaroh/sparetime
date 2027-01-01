@@ -62,5 +62,14 @@ function engine(b, { x0, x1, z0, z1, tone }) {
   for (const s of [-1, 1]) { b.rod([m + s * 0.3, 2.42, z0 - 0.3], [m + s * 0.3, 2.42, at(1.3)], 0.05, 0.9, { seg: 6 }); b.box(m + s * 1.07, m + s * 1.12, 0.7, 1.3, z0 + 0.4, at(1.8), 0.7); for (let i = 1; i < 4; i++) b.box(m + s * 1.11, m + s * 1.13, 0.72, 1.28, z0 + 0.4 + i * 0.8, z0 + 0.43 + i * 0.8, 0.2); for (const a of [0.8, 4.2]) b.rod([m + s * 0.72, 0.5, at(a)], [m + s * 1.11, 0.5, at(a)], 0.52, 0.05, { seg: 14 }); }
   for (let i = 0; i < 9; i++) b.rod([m - 0.3, 2.42, z0 - 0.2 + i * 0.46], [m + 0.3, 2.42, z0 - 0.2 + i * 0.46], 0.03, 0.9, { seg: 5 }); b.rod([m + 0.8, 1.5, at(0.28)], [m + 0.8, 1.72, at(0.28)], 0.02, 0.8, { seg: 5 }); b.rod([m + 0.8, 1.72, at(0.28)], [m + 0.8, 1.58, at(0.28)], 0.05, 1.1, { seg: 10, end: 1.9 });
 }
+/** The snowplough. The blade's on the map by itself, in front. */
+function plough(b, { x0, x1, z0, tone }) {
+  const x = (x0 + x1) / 2, at = (a) => z0 + a; b.box(x0 + 0.1, x1 - 0.1, 0.5, 0.75, at(0), at(6.4), 0.25); b.cut([[at(0.06), 0.7], [at(0.06), 1.45], [at(1), 1.58], [at(1), 0.7]], x0 + 0.04, x1 - 0.04, 0, "z", tone);
+  cab(b, x0, x1, (a) => at(a + 1), { low: 0.7, sill: 1.6, screen: [[0.12, 1.6], [0.36, 2.52]], top: 2.68, back: 1.75, tone }); b.box(x0 + 0.1, x1 - 0.1, 2.68, 2.74, at(1.5), at(1.76), 1.5); b.box(x0 + 0.1, x1 - 0.1, 2.68, 2.74, at(2.06), at(2.7), 1.5);
+  for (let i = 0; i < 7; i++) b.box(x - 0.45, x + 0.45, 0.8 + i * 0.08, 0.84 + i * 0.08, at(0.02), at(0.06), 0.14); for (const s of [-1, 1]) { b.rod([x + s * 0.7, 1.15, at(0.1)], [x + s * 0.7, 1.15, at(0.05)], 0.17, 0.75, { seg: 12 }); for (const a of [1.2, 4.5, 5.6]) b.rod([x + s * 0.68, 0.5, at(a)], [x + s * 1, 0.5, at(a)], 0.56, 0.05, { seg: 14 }); b.box(x + s * 0.98, x + s * 1.04, 0.75, 1.45, at(1.9), at(1.93), 0.2); }
+  // What it throws: a bed of grit, with the sides slatted, and snow on the top of it.
+  b.box(x0, x1, 0.8, 0.9, at(2.9), at(6.4), 0.3); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) b.box(x + s * 0.97, x + s * 1.02, 0.92 + i * 0.2, 1.08 + i * 0.2, at(2.9), at(6.4), 0.44, PLANK); for (const a of [2.9, 6.36]) b.box(x0 + 0.03, x1 - 0.03, 0.9, 1.9, at(a), at(a + 0.04), 0.44, PLANK); for (const a of [2.95, 4.6, 6.3]) for (const s of [-1, 1]) b.box(x + s * 1.02 - 0.03, x + s * 1.02 + 0.03, 0.8, 1.95, at(a), at(a + 0.08), 0.25);
+  b.box(x0 + 0.06, x1 - 0.06, 0.9, 1.72, at(2.95), at(6.35), 0.34); b.rod([x - 0.2, 1.6, at(4.5)], [x - 0.2, 1.98, at(4.5)], 0.8, 1.45, { seg: 9, end: 0.3, flat: 1 }); b.rod([x, 2.66, at(1.9)], [x, 2.76, at(1.9)], 0.1, 0.3, { seg: 10 });
+}
 /** Whichever of them this is, drawn where it stands. */
-export const PARKED = { plane: (b, one) => smallPlane(b, one.x, one.z, one.flip ? 1 : -1), liner: (b, one) => bigPlane(b, { x: one.x, nose: -50.4, tail: -35.6, engines: [one.x - 5.6, one.x + 5.6] }), bowser, engine };
+export const PARKED = { plane: (b, one) => smallPlane(b, one.x, one.z, one.flip ? 1 : -1), liner: (b, one) => bigPlane(b, { x: one.x, nose: -50.4, tail: -35.6, engines: [one.x - 5.6, one.x + 5.6] }), bowser, engine, plough };

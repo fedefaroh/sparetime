@@ -28,7 +28,7 @@ function into(b, from, way, far) {
   return a;
 }
 /** How many it takes. Something that's never counted out just keeps the marks. */
-const SHOTS = { window: 2, sheet: 2, sack: 3, crate: 3, clock: Infinity, hanging: Infinity, tank: Infinity, case: 2, drum: Infinity, panel: 3, looking: 2, picture: 2, chandelier: 3, piano: Infinity };
+const SHOTS = { window: 2, sheet: 2, sack: 3, crate: 3, clock: Infinity, hanging: Infinity, tank: Infinity, case: 2, dish: 3, drum: Infinity, panel: 3, looking: 2, picture: 2, chandelier: 3, piano: Infinity };
 /** What takes the whole of a shot's mark, because it's in front of the wall behind it. */
 const COVERS = new Set(["window", "pane", "sheet", "tire", "light", "goods", "crate", "case", "looking", "picture"]);
 /**

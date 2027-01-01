@@ -5,7 +5,7 @@ import { createCamera, dashGrain, drawDrive, follow } from "../src/lib/night-dri
 import { dashParts } from "../src/lib/night-drive-dash.js";
 import { Light } from "../src/lib/night-drive-light.js";
 import { drawPulledOver } from "../src/lib/night-drive-pulled-over.js";
-import { SPILL, balanced, createShare, evenly, nextSize, nextStep, workersFor } from "../src/lib/night-drive-share.js";
+import { SPILL, balanced, createShare, evenly, heldStep, nextSize, nextStep, workersFor } from "../src/lib/night-drive-share.js";
 import { FIRST, buildCar } from "../src/lib/night-drive-garage.js";
 import { TEMPLATES, roadOf } from "../src/lib/night-drive-maker.js";
 import { airOf } from "../src/lib/night-drive-sky.js";
@@ -147,4 +147,12 @@ test("where the graphics chip draws it, a slow moment never leaves the picture c
   let [pace, changes] = [{ step: 1 }, 0];
   for (let n = 0; n < 400; n += 1) { const next = nextStep(pace, pace.step === 0 ? 30 : 12, limits); changes += next.step !== pace.step ? 1 : 0; pace = next; }
   assert.ok(changes <= 16, `${changes} changes`);
+});
+test("a screen that only shows thirty a second isn't a reason for a coarse picture, and a slow machine still is", () => {
+  const limits = { slow: 24, easy: 17.5, fewest: 5 }, play = (pace, many, at) => { const seen = []; for (let n = 0; n < many; n += 1) { pace = heldStep(pace, at(pace.step), limits); seen.push(pace.step); } return [pace, seen]; };
+  const [capped, seen] = play({ step: 0 }, 60, () => 33.3); assert.equal(capped.step, 0); assert.ok(Math.max(...seen) <= 2); assert.ok(seen.slice(4).every((step) => step === 0), "and it doesn't keep trying");
+  const [slow] = play({ step: 0 }, 60, (step) => [60, 45, 30, 20, 12, 8][step]); assert.ok(slow.step >= 2 && slow.step <= 4, `${slow.step}`);
+  const shown = (ms) => Math.ceil(ms / 16.7 - 0.01) * 16.7, [stepped] = play({ step: 0 }, 60, (step) => shown([32, 22, 13, 9, 5, 3][step])); assert.ok(stepped.step >= 1 && stepped.step <= 2, `${stepped.step}`);
+  const [worse] = play(capped, 20, (step) => [70, 50, 33.3, 33.3, 33.3, 33.3][step]); assert.ok(worse.step >= 1, "slower than it was held at"); const [free] = play(capped, 20, () => 8.3); assert.equal(free.step, 0); assert.equal(free.held, 0);
+  let n = 0; const [back] = play(capped, 20, () => (n++ === 0 ? 48 : 33.3)); assert.equal(back.step, 0, "one bad moment doesn't leave it coarse");
 });

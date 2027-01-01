@@ -1,5 +1,5 @@
 // What grows in the forest and the orchard: what sort each tree is, where its branches are, and what becomes of them when they're shot at. No drawing in here.
-const { PI, cos, hypot, max, min, sin } = Math;
+const { PI, abs, cos, hypot, max, min, sin } = Math;
 const speck = (a, b = 0) => { const v = sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 /** Mostly spruces, with a birch or two together and a tall pine here and there. */
 export const sortOf = ({ x, z, r, sort }) => sort ?? (sin(x * 0.19 + 1.3) + sin(z * 0.17 + x * 0.07) > 1.02 ? "birch" : speck(r * 91, x) > 0.87 ? "pine" : "spruce");
@@ -51,6 +51,14 @@ export function applesOn(t, one, k) {
 export function roundly(at, normal, [x, z], wood) {
   const across = normal[0] ? 2 : 0, mid = across ? z : x, side = 2 - across, o = max(-0.9, min(0.9, (at[across] - mid) / wood)), deep = Math.sqrt(1 - o * o), face = [0, 0, 0], slip = [0, 0, 0];
   face[across] = o; face[side] = normal[side] * deep; slip[across] = mid + o * wood - at[across]; return { out: ((side ? z : x) - at[side]) * normal[side] + deep * wood, face, slip };
+}
+/** The same for something round lying on its side, `along` x or z, with its middle `y` up. Shot in the end it's flat, and past the edge of it there's nothing there. */
+export function rolled(at, normal, [x, y, z], wood, along) {
+  const long = along === "x" ? 0 : 2, side = 2 - long, mid = side ? z : x, out = at[1] - y;
+  if (normal[long]) return { out: 0.008, bare: hypot(at[side] - mid, out) > wood };
+  const face = [0, 0, 0], slip = [0, 0, 0];
+  if (normal[1]) { const o = (at[side] - mid) / wood; if (abs(o) > 0.9) return { out: 0, bare: true }; const deep = Math.sqrt(1 - o * o); face[side] = o; face[1] = normal[1] * deep; return { out: (y - at[1]) * normal[1] + deep * wood, face, slip }; }
+  const o = out / wood; if (abs(o) > 0.93) return { out: 0, bare: true }; const deep = Math.sqrt(1 - o * o); face[1] = o; face[side] = normal[side] * deep; return { out: (mid - at[side]) * normal[side] + deep * wood, face, slip };
 }
 /** How near two straight lines come to each other, between their ends, how far along the second that is, and how far along the first. */
 function apart(p, d, L, q, e) {

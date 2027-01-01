@@ -1,6 +1,6 @@
 // Teams. You and four others against five, and whoever goes down is back in a moment. They think as they do in Last One Up (blackout-everybody.js), and this is
 // what being on a side adds: staying with you, covering you, calling out, and somewhere safe to start again from. No drawing in here.
-import { OTHERS, every, everyone, forget, loose, me, middle, news, somebody, turnOn } from "./blackout-everybody.js";
+import { OTHERS, every, everyone, forget, loose, me, middle, news, somebody, turnOn, up as up0 } from "./blackout-everybody.js";
 import { BOTTLES, beside, clear, covers, createNight, fitted, path, stand, visit } from "./blackout-rules.js";
 import { CALLED, roomAt } from "./blackout-squad.js";
 
@@ -60,6 +60,10 @@ function roam(w, e) {
       const [x, z] = room.corners.map((c) => [c, hypot(c[0] - w.x, c[1] - w.z)]).filter(([, d]) => d > 1.4).sort((a, b) => a[1] - b[1])[0]?.[0] ?? room.corners[0];
       return go(x, z, 0, 1.4);
     }
+    if (w.place.ramp && w.y > 1.4) { // up the stairs after you, and one to see nobody else comes
+      const { foot } = w.place.ramp; if (!first) { if (say(w, e, 14, "I’ve got the stairs.")) e.said = w.time; return go(foot[0][0] + 1.4, foot[0][1] + 1.2, 0, 2); }
+      const to = w.place.match.perch.map((p) => [p, hypot(p[0] - w.x, (p[2] - w.y) * 1.5, p[1] - w.z)]).filter(([, d]) => d > 1.6).sort((a, b) => a[1] - b[1])[0][0]; return go(...to, 2);
+    }
     const on = atan2(-Math.sin(w.yaw), -Math.cos(w.yaw)); let best = null, top = -1e9; // a little ahead and out to one side, behind something
     for (const [x, z] of covers()) {
       const d = hypot(x - w.x, z - w.z); if (d < 2.5 || d > 10) continue;
@@ -87,7 +91,7 @@ function together(w) {
     if (e.by && !e.foe && w.state === "play") { const d = far(e, w), to = e.goal ? hypot(e.goal[0] - w.x, e.goal[1] - w.z) : d; if (to > 11 || (d > 11 && !e.way.length)) Object.assign(e, { goal: null, way: [], until: 0, wait: 0 }); }
     if (e.foe && e.sees === e.foe && w.time - (e.told0 ?? -9) > 3) { // seen: the others hear about it, and so do you
       e.told0 = w.time; const { foe } = e;
-      for (const o of up) if (o !== e && o.side === e.side && !o.foe && !o.noise?.new && !o.by && far(o, e) < 30) o.noise = { x: foe.x, z: foe.z, y: (foe.y ?? 0) > 1.4 ? w.place.upper ?? 0 : 0, at: w.time, sure: true, new: true }, o.wait = w.random() * 0.8;
+      for (const o of up) if (o !== e && o.side === e.side && !o.foe && !o.noise?.new && !o.by && far(o, e) < 30) o.noise = { x: foe.x, z: foe.z, y: up0(w, foe), at: w.time, sure: true, new: true }, o.wait = w.random() * 0.8;
       if (e.side === 0 && w.time - (foe.called ?? -99) > 10 && say(w, e, 4, `${foe.name}, ${whereabouts(w, foe)}!`)) foe.called = w.time;
     }
     if (e.side === 0 && !e.foe && e.after && e.goal) { const room = roomAt(w.place, ...e.goal); if (room && !roomAt(w.place, e.x, e.z) && hypot(room.door[0] - e.x, room.door[1] - e.z) < 4) say(w, e, 9, "Going in."); }

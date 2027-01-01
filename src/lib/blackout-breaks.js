@@ -1,5 +1,6 @@
 // What breaks: shop windows that crack and then come down, the ones upstairs and in the doors, bottles, what's on the shelves, flower boxes and sacks. (Cars have their own, in blackout-cars.js.) The rules keep what's broken; this only draws it.
 import * as T from "three";
+import { dish } from "./blackout-dishes.js";
 import { crate, spilled } from "./blackout-apples.js";
 import { inSight, loose } from "./blackout-shopfit.js";
 import { Batch, CLOTH, PLANK, painted, shade, surfaced } from "./blackout-make.js";
@@ -27,8 +28,8 @@ export function createBreaks(scene, place, smash) {
   const skin = surfaced({ inside: true, shine: "own.z * .8" }), panes = new Map(); let litter = null, heap = new Batch(), done = new Set(), was = null, key = null;
   // What's still standing, a shelf at a time, so only that shelf is done again when something goes off it.
   const sets = new Map(); glass.forEach((g) => { const set = g.set ?? (g.kind === "bottle" ? "bottles" : null); if (set) sets.set(set, [...(sets.get(set) ?? []), g]); });
-  const stood = new Map(), DRAW = {
-    crate,
+  const stood = new Map(), WRECKS = new Set(["crate", "dish"]), DRAW = {
+    crate, dish,
     bottle(b, { i, x, z, r, y0: y, tall }) {
       const tone = [0.85, 0.34, 0.6][round(speck(i, 3) * 2)], neck = r < 0.055, up = (k) => [x, y + tall * k, z];
       b.rod(up(0), up(neck ? 0.68 : 0.84), r, tone, { seg: 9 }); b.rod(up(neck ? 0.68 : 0.84), up(0.93), r, tone, { seg: 9, end: neck ? 0.42 : 0.8 }); b.rod(up(0.93), up(1), r * (neck ? 0.46 : 0.86), neck ? 1.1 : 0.3, { seg: 8 });
@@ -80,12 +81,12 @@ export function createBreaks(scene, place, smash) {
   const standing = (broken) => {
     for (const [set, list] of sets) {
       const now = list.map((g) => (broken?.[g.i] ? `${g.i}:${broken[g.i].down ? "x" : broken[g.i].at.length}` : "")).join(""), had = stood.get(set); if (had?.now === now) continue;
-      const b = new Batch(true); for (const g of list) { const one = broken?.[g.i]; if (!one?.down) DRAW[g.kind](b, g, g.kind === "crate" ? one : one?.at.length ?? 0); else if (g.kind === "crate") crate(b, g, one); }
+      const b = new Batch(true); for (const g of list) { const one = broken?.[g.i]; if (!one?.down) DRAW[g.kind](b, g, g.kind === "crate" ? one : one?.at.length ?? 0, one); else if (WRECKS.has(g.kind)) DRAW[g.kind](b, g, g.kind === "crate" ? one : 3, one); }
       if (had?.m) { scene.remove(had.m); had.m.geometry.dispose(); } const m = b.at.length ? b.mesh(skin) : null; if (m) scene.add(m); stood.set(set, { now, m, r: list[0].loose ? place.rooms.find((r) => list[0].x > r.x0 && list[0].x < r.x1 && list[0].z > r.z0 && list[0].z < r.z1) : null });
     }
   };
   // Where it all ended up. It's only ever added to, until there's a new night.
-  const BITS = { window: 46, pane: 22, bulb: 4, sheet: 26, bottle: 7, light: 7, lantern: 16, mirror: 5, looking: 30, vase: 10, wine: 4, plates: 11, bedlamp: 3, port: 14, case: 0, drum: 0, picture: 9, chandelier: 60 };
+  const BITS = { window: 46, pane: 22, bulb: 4, sheet: 26, bottle: 7, light: 7, lantern: 16, mirror: 5, looking: 30, vase: 10, wine: 4, plates: 11, bedlamp: 3, port: 14, case: 0, drum: 0, dish: 0, picture: 9, chandelier: 60 };
   const swept = (broken, first) => {
     if (first) { heap = new Batch(); done = new Set(); } let more = first; const b = heap;
     for (const [i, one] of Object.entries(broken ?? {})) {
@@ -100,6 +101,7 @@ export function createBreaks(scene, place, smash) {
         b.mid(x, y, z, big * 2, 0.005, big * 1.3, 0.55 + speck(k, n + 4), 0, any(k, 5) * 0.25, speck(k, n + 6) * 6, any(k, 7) * 0.25);
       }
       if (g.kind === "crate") spilled(b, g, one);
+      if (g.kind === "dish") { const x = g.at[0] + g.way[0] * (1 + g.r), z = g.at[2] + g.way[2] * (1 + g.r); b.rod([x - 0.2, 0.09, z], [x - 0.02, 0.09, z + 0.05], 0.09, 0.9, { seg: 7 }); b.rod([x, 0.05, z + 0.05], [x + 0.5, 0.03, z + 0.2], 0.025, 0.6, { seg: 4 }); }
       if (g.kind === "case") { // what was packed, over the ground, and the case on its side in the middle of it
         const x = mid[0], z = mid[1] + g.side * 0.95; b.mid(x, 0.13, z, 0.78, 0.24, 0.5, g.tone, CLOTH, 0, n, 0.04); b.mid(x + 0.1, 0.17, z + g.side * 0.42, 0.78, 0.07, 0.48, g.tone * 1.15, CLOTH, g.side * 0.5, n + 0.2, 0);
         for (let k = 0; k < 9; k++) b.lump(x + any(k, 1) * 2, 0.025, z + any(k, 2) * 1.1 + g.side * 0.35, 0.1 + speck(k, n) * 0.12, 0.03 + speck(k, 4) * 0.03, 0.08 + speck(k, n + 1) * 0.1, [0.95, 0.35, 0.7, 0.16][k % 4], CLOTH, 0, speck(k, n + 3) * 6, 0); for (const s of [-1, 1]) { b.mid(x - 0.7 + s * 0.08, 0.04, z + g.side * 0.5 + s * 0.1, 0.09, 0.07, 0.25, 0.09, 0, 0, 0.4 * s); } b.mid(x + 0.75, 0.02, z + g.side * 0.2, 0.17, 0.035, 0.24, 0.45, 0, 0, 0.7); b.mid(x + 0.75, 0.039, z + g.side * 0.2, 0.15, 0.003, 0.22, 1.05, 0, 0, 0.7); // shoes, and a book

@@ -4,6 +4,7 @@ import { CLEAR, EAVES, EDGE, HANGARS, HUNG, HUT, JOB, LEAKS, LINE, NORTH, OVER, 
 import { bodywork } from "./blackout-autos.js";
 import { wideOf, write } from "./high-street-letters.js";
 import { BRICK, Batch, CLOTH, FROST, PLANK, PLASTER, SHOPS, SLAB, STONE, TIN, grey, painted, picture, shade, surfaced } from "./blackout-make.js";
+import { leaking } from "./blackout-leaks.js";
 import { smallPlane } from "./blackout-planes.js";
 import { sky } from "./blackout-town.js";
 const { PI, abs, cos, hypot, max, min, sin } = Math;
@@ -18,7 +19,7 @@ export function buildAirfield(scene) {
   fence(b); hangars(b); wreck(b); hut(b); shed(b); tower(b);
   const mesh = b.mesh(surfaced()); mesh.frustumCulled = false; scene.add(mesh);
   const g = new Batch(); floor(g); const ground = g.mesh(surfaced(), { cast: false }); ground.frustumCulled = false; scene.add(ground);
-  const strung = lamps(scene), panes = windows(scene), clear = sheets(scene), leaks = leaking(scene), near = Array.from({ length: 4 }, () => { const l = new T.PointLight(0xffffff, 0, 16, 1); scene.add(l); return l; });
+  const strung = lamps(scene), panes = windows(scene), clear = sheets(scene), leaks = leaking(scene, { LEAKS, boxes, mark: (at, side, box) => (box.auto === undefined ? touch(at, side, box) : bodywork(autos[box.auto], at, side, box)) }), near = Array.from({ length: 4 }, () => { const l = new T.PointLight(0xffffff, 0, 16, 1); scene.add(l); return l; });
   // The lever, on the desk. It's worked from behind, so it's the other way round from the rest.
   const post = new T.Group(), lever = new T.Group(); post.position.set(SWITCH.x + 0.26, 5, SWITCH.z); post.rotation.y = PI; post.add(lever); lever.add(new Batch().rod([0, 0, 0], [0, 0.3, 0.05], 0.022, 0.4).rod([0, 0.26, 0.045], [0, 0.4, 0.07], 0.04, 1.3).mesh(surfaced())); scene.add(post);
   const sock = new T.Group(); sock.position.set(-3.4, TOWER.top + 3.3, TOWER.back + 0.6); { const s = new Batch(); for (let i = 0; i < 4; i++) s.rod([i * 0.5, -i * i * 0.05, 0], [(i + 1) * 0.5, -((i + 1) ** 2) * 0.05, 0], 0.27 - i * 0.04, i % 2 ? 0.35 : 1.1, { end: 0.86, seg: 8, pat: CLOTH }); sock.add(s.mesh(surfaced({ inside: true }))); } scene.add(sock);
@@ -172,24 +173,4 @@ const laid = (g, skin) => { const m = new T.Mesh(new T.PlaneGeometry(g.zs ? g.x1
 function sheets(scene) {
   const map = painted(128, 64, (p, w, h) => { p.fillStyle = shade(0.75, 0.03); p.fillRect(0, 0, w, h); for (const [x, wide, v] of [[0.15, 0.2, 0.028], [0.5, 0.06, 0.024], [0.74, 0.1, 0.02]]) { p.fillStyle = shade(0.95, v); p.beginPath(); p.moveTo(w * (x + 0.12), 0); p.lineTo(w * (x + 0.12 + wide), 0); p.lineTo(w * (x + wide - 0.1), h); p.lineTo(w * (x - 0.1), h); p.fill(); } });
   const skin = new T.MeshLambertMaterial({ map, transparent: true, side: T.DoubleSide, depthWrite: false, emissive: grey(1), emissiveMap: map, emissiveIntensity: 0.03 }); return glass.slice(PANES, CLEAR).map((g) => { const m = laid(g, skin); m.renderOrder = 1; scene.add(m); return m; });
-}
-/** Fuel, out of every hole there is in a drum or the tanker, until it's down to the hole, and the dark wet it leaves. */
-function leaking(scene) {
-  const all = new T.Group(), jets = new Map(), wet = new T.MeshLambertMaterial({ color: grey(0.03), emissive: grey(0.012), transparent: true, opacity: 0.86, depthWrite: false }), disc = new T.CircleGeometry(1, 26).rotateX(-PI / 2), skin = surfaced(); scene.add(all); let t = 0;
-  const jet = (g, at, n) => {
-    const box = boxes.find((q) => q.kind === (g.of ?? "drums") && at[0] >= q.x0 - 0.1 && at[0] <= q.x1 + 0.1 && at[2] >= q.z0 - 0.1 && at[2] <= q.z1 + 0.1); if (!box || at[1] > g.y1 - 0.03) return null;
-    const [near, side] = [[abs(at[0] - box.x0), [-1, 0, 0]], [abs(box.x1 - at[0]), [1, 0, 0]], [abs(at[2] - box.z0), [0, 0, -1]], [abs(box.z1 - at[2]), [0, 0, 1]]].sort((a, b) => a[0] - b[0])[0]; if (near > 0.2) return null;
-    const mark = g.of ? { face: side, slip: [0, 0, 0], ...bodywork(autos[box.auto], at, side, box) } : touch(at, side, box); if (mark.bare) return null; const { face, slip, out } = mark, from = at.map((v, k) => v + slip[k] + side[k] * out), group = new T.Group(), deep = (g.of ? 2.5 : 0.95) - at[1], push = 0.7 + deep * 1.1, fall = Math.sqrt((2 * from[1]) / 9.8);
-    const run = [0, 1].map((k) => { const b = new Batch(); let last = [0, 0, 0]; for (let i = 1; i <= 8; i++) { const u = (fall * i) / 8, o = (speck(i, n + k * 9) - 0.5) * 0.01 * i, p = [face[0] * push * u + o, -4.9 * u * u, face[2] * push * u - o]; b.rod(last, p, 0.011 + i * 0.0008, 0.5, { end: 1.05, seg: 5 }); last = p; } const m = b.mesh(skin, { cast: false }); m.position.set(...from); m.visible = !k; group.add(m); return m; });
-    const pool = new T.Mesh(disc, wet); pool.receiveShadow = true; pool.position.set(from[0] + face[0] * push * fall * 0.8, 0.026 + (n % 9) * 0.0008, from[2] + face[2] * push * fall * 0.8); pool.scale.setScalar(0.05); pool.renderOrder = 1; group.add(pool); all.add(group); return { group, run, pool, t: 0, lasts: g.of ? 60 : 4 + deep * 22, wide: g.of ? 2.3 : 0.45 + deep * 0.9 };
-  };
-  return {
-    sync(w) {
-      const now = new Set(); for (const g of LEAKS) (w.broken?.[g.i]?.at ?? []).forEach((at, n) => { const key = `${g.i} ${n}`; now.add(key); if (!jets.has(key)) jets.set(key, jet(g, at, g.i + n)); });
-      for (const [key, one] of jets) if (!now.has(key)) { if (one) { all.remove(one.group); for (const m of one.run) m.geometry.dispose(); } jets.delete(key); }
-    },
-    move(dt, calm) {
-      t += dt; let n = 0; for (const one of jets.values()) { if (!one) continue; n++; one.t += dt; const left = max(0, 1 - one.t / one.lasts), flick = calm ? 0 : Math.floor(t * 13 + n * 0.6) % 2; one.run.forEach((m, k) => { m.visible = left > 0 && k === flick; m.scale.set(0.25 + left * 0.75, 1, 0.25 + left * 0.75); }); const r = one.wide * Math.sqrt(1 - left * left * 0.96); one.pool.scale.set(r, 1, r * 0.82); }
-    },
-  };
 }

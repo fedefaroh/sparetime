@@ -42,6 +42,21 @@ export function nextStep({ step, calm = 0, wait = 3, tried = false }, ms, { slow
   return calm + 1 < wait ? { step, calm: calm + 1, wait, tried } : { step: step - 1, calm: 0, wait, tried: true };
 }
 
+/**
+ * The same, for a screen that might only be showing so many pictures a second whatever's in them, as one does to save a battery. If two steps coarser
+ * hasn't made them come any sooner then it was never the picture: it goes back to where it was. From then on only a good deal slower than that is too slow, and one bad moment is made up for.
+ */
+export function heldStep({ held = 0, from = null, ...pace }, ms, limits) {
+  if (held && ms > limits.slow) {
+    const { step, calm = 0, wait = 3, tried = false } = pace;
+    if (ms > held * 1.3) return step === limits.fewest ? { step, calm: 0, wait, tried: false, held: ms, from: null } : { step: step + 1, calm: 0, wait: tried ? Math.min(96, wait * 2) : wait, tried: false, held, from: null };
+    return !step ? { step, calm: 0, wait, tried: false, held, from: null } : calm + 1 < wait ? { step, calm: calm + 1, wait, tried, held, from: null } : { step: step - 1, calm: 0, wait, tried: true, held, from: null };
+  }
+  if (ms <= limits.slow) return { ...nextStep(pace, ms, limits), held: 0, from: null };
+  const start = from ?? { step: pace.step, ms }, last = pace.step === limits.fewest; if (pace.step > start.step && (pace.step >= start.step + 2 || last) && ms > start.ms * 0.88) return { step: start.step, calm: 0, wait: pace.wait ?? 3, tried: false, held: ms, from: null };
+  return { ...nextStep(pace, ms, limits), held: 0, from: ms < start.ms * 0.88 ? { step: pace.step, ms } : start };
+}
+
 /** Which of `sizes` to draw at next, the finest first, when this share of the pictures at `now` came `late` and they took `ms`. Machines slow down when there's less to do, so
  * how long it takes is no reason to go coarser if they still come in time. */
 export function nextSize(sizes, now, { late, ms }) {

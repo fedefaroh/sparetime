@@ -1,5 +1,6 @@
 // The airfield with the power off, in plain boxes. x runs along the runway, z runs north (minus), y is up. Metres.
 import { auto } from "./blackout-autos.js";
+import { openness } from "./blackout-open.js";
 import { roundly } from "./blackout-trees.js";
 const { abs, hypot, max, min, round } = Math;
 const speck = (a, b = 0) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -161,9 +162,7 @@ export function touch(at, normal, box) {
 }
 
 /** How far out in the open a spot is, 0 to 1, a metre at a time. People going anywhere would sooner go from one thing to the next. */
-const DEEP = 128, bare = new Float32Array(70 * DEEP);
-{ const behind = boxes.filter((b) => b.y0 < 0.4 && b.y1 >= 0.95 && !b.wire && b.kind !== "post"); for (let j = 0; j < DEEP; j++) for (let i = 0; i < 70; i++) { const x = i - 34.5, z = j - 126.5; let d = 9; for (const b of behind) d = min(d, hypot(max(b.x0 - x, 0, x - b.x1), max(b.z0 - z, 0, z - b.z1))); bare[j * 70 + i] = min(1, max(0, d - 1.8) / 3.5); } }
-export const openAt = (x, z) => bare[min(DEEP - 1, max(0, Math.floor(z + 127))) * 70 + min(69, max(0, Math.floor(x + 35)))];
+export const openAt = openness(boxes, -35, -127, 70, 128);
 /** Where people start from when it's everybody for themselves, well away from each other. */
 const APART = [[-1, -6], [-27, -11], [-15, -25], [26, -19], [-29, -42], [13, -36], [0, -55.5], [23, -51], [-21, -66], [27, -71], [-5, -79], [-27, -88], [16, -92], [-14, -106], [14, -112]];
 /** Whatever there is to hang about by, and what you'd call it. */

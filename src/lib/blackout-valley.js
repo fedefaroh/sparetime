@@ -7,14 +7,14 @@ const speck = (a, b = 0) => { const v = sin(a * 127.1 + b * 311.7) * 43758.5453;
 /** Noise that changes slowly from one whole number to the next. */
 const soft = (x, y = 0) => { const [i, j] = [floor(x), floor(y)], [u, v] = [x - i, y - j].map((t) => t * t * (3 - 2 * t)); return (speck(i, j) * (1 - u) + speck(i + 1, j) * u) * (1 - v) + (speck(i, j + 1) * (1 - u) + speck(i + 1, j + 1) * u) * v; };
 
-/** The night in order. The ones with `ways` are played as Last One Up or in Teams, and the rest still have a job to do. */
+/** The night in order. Each with `ways` is played as Last One Up or in Teams, which is all of them now. The jobs they had are all still in their own files. */
 export const PLACES = [
   { id: "street", name: "Bell Row", what: "A narrow street, with a shop to go into behind every door.", ready: true, ways: true },
   { id: "orchard", name: "The orchard", what: "Long rows of old apple trees, a shed, a tank and a pump house, and crates of apples to get down behind.", ready: true, ways: true },
   { id: "hotel", name: "The hotel", what: "Two long corridors of bedrooms with a ballroom between them, and more than one way into nearly every room.", ready: true, ways: true },
   { id: "airfield", name: "The airfield", what: "A wide runway with a searchlight going over it, planes to get down behind, two hangars, and a control tower you can see everything from.", ready: true, ways: true },
   { id: "forest", name: "The forest", what: "Deep snow and tall trees, with a track through the middle and somebody behind every trunk.", ready: true, ways: true },
-  { id: "mast", name: "The mast", what: "Bring it up a landing at a time, and keep them off the cables.", ready: true },
+  { id: "mast", name: "The mast", what: "The top of the hill, with a station, two trucks in the snow, and stairs all the way up to where you can see everybody and there’s nowhere to hide.", ready: true, ways: true },
 ];
 /** The clock at the end of Bell Row, where you could keep the lights on until six, and the inn. They're only there to look at now: Last One Up is played on the maps themselves. */
 export const MORNING = "morning";
