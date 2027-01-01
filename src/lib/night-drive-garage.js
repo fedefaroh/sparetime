@@ -75,12 +75,12 @@ const SHAPES = {
   },
 };
 const ENGINES = {
-  small: { name: "Small", power: 48_000, weight: 70, voice: 1.28 },
-  middling: { name: "Middling", power: 98_000, weight: 120, voice: 1 },
-  big: { name: "Big", power: 175_000, weight: 190, voice: 0.76 },
-  enormous: { name: "Enormous", power: 310_000, weight: 320, voice: 0.55 },
-  diesel: { name: "Diesel", power: 82_000, weight: 230, voice: 0.68, pull: 0.8, loud: 1.15 },
-  electric: { name: "Electric", power: 150_000, weight: 330, voice: 2.3, pull: 1.2, loud: 0.4 },
+  small: { name: "Small", power: 48_000, weight: 70 },
+  middling: { name: "Middling", power: 98_000, weight: 120 },
+  big: { name: "Big", power: 175_000, weight: 190 },
+  enormous: { name: "Enormous", power: 310_000, weight: 320 },
+  diesel: { name: "Diesel", power: 82_000, weight: 230, pull: 0.8, loud: 1.15 },
+  electric: { name: "Electric", power: 150_000, weight: 330, pull: 1.2, loud: 0.4 },
 };
 const DRIVEN = {
   front: { name: "The front", traction: 6.2, tail: 0.03, weight: 0 },
@@ -125,9 +125,9 @@ const BUMPERS = {
   bars: { name: "Bars", weight: 45, guard: 2.4 },
 };
 const PIPES = {
-  quiet: { name: "Quiet", power: 0.97, loud: 0.62, voice: 1 },
-  twin: { name: "Twin", power: 1.03, loud: 1, voice: 0.96 },
-  stacks: { name: "Stacks", power: 1.06, loud: 1.45, voice: 0.88, weight: 25 },
+  quiet: { name: "Quiet", power: 0.97, loud: 0.62 },
+  twin: { name: "Twin", power: 1.03, loud: 1 },
+  stacks: { name: "Stacks", power: 1.06, loud: 1.45, weight: 25 },
 };
 const TOPS = {
   nothing: { name: "Nothing", weight: 0, drag: 0 },
@@ -204,7 +204,7 @@ export function buildCar({ id, name, plan }) {
     tail: clamp(driven.tail + (plan.driven === "front" ? 0 : push * 0.0011), 0, 0.46),
     rough: clamp(tyres.rough + height.rough + springs.rough + (driven.rough ?? 0), 0.25, 0.97), wet: tyres.wet, sure: tyres.sure + (driven.sure ?? 0), wing: top.wing ?? 0,
     half: half + (tyres.tread > 0.15 ? 0.1 : 0), eye: tallest - shape.sits - (shape.snub ? 0.06 : 0), tall: tallest + (top.tall ?? 0),
-    voice: engine.voice * (electric ? 1 : pipes.voice), loud: engine.loud ?? pipes.loud,
+    loud: engine.loud ?? pipes.loud,
     beam: lights.beam + fogs.beam, spread: lights.spread + fogs.spread, row: lights.row ?? 0, guard: bumper.guard, snub: Boolean(shape.snub), block: plan.engine === "enormous",
     body: {
       half, foot, roof, axles: shape.axles, doors: shape.doors, blank: shape.blank, hatch: shape.hatch, bed: shape.bed,

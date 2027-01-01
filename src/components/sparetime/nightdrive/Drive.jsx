@@ -21,14 +21,16 @@ import { Light } from "@/lib/night-drive-light";
 import { hasField } from "@/lib/night-drive-field";
 import { hasPeak } from "@/lib/night-drive-peak";
 import { blinking, drawPulledOver } from "@/lib/night-drive-pulled-over";
+import { nearestOf, passedOver, placeOf, spotIn } from "@/lib/night-drive-heard";
 import { driveSound, soundOf } from "@/lib/night-drive-sound";
 import { goOn, noteOf } from "@/lib/night-drive-onward";
-import { findRoad, homeOf, isMade, nameAt } from "@/lib/night-drive-roads";
+import { findRoad, homeOf, isMade, nameAt, slopeAt } from "@/lib/night-drive-roads";
 import { followAround, isAround } from "@/lib/night-drive-seen";
 import { createShare, nextSize, nextStep, workersFor } from "@/lib/night-drive-share";
 import { VIEWS, gapTo, nextOf, timeText } from "@/lib/night-drive-saved";
 import { TIMES, WEATHERS, airOf, easeAir, hourOf, lightningAt, skyName, timeAt } from "@/lib/night-drive-sky";
 import { canTurn } from "@/lib/night-drive-turn";
+import { seeTraffic } from "@/lib/night-drive-traffic";
 import { changeWorld, gapNow, interrupt, othersOf, passTime, stepTrip, toBeat } from "@/lib/night-drive-trip";
 import { recallRadio, selectStation, toggleRadio, useRadio } from "@/lib/playback";
 import { STATIONS, stationIndex } from "@/lib/radio-stations";
@@ -261,17 +263,19 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
   // Everything there is to hear, for as long as it's being driven. It ends with it: paused, over or left, nothing goes on.
   const sound = useRef(null);
   const started = useRef(false);
+  const heard = useRef({}); // what there was to hear a step ago
   useEffect(() => {
     if (!driving) return undefined;
-    const made = driveSound();
+    const made = driveSound(car);
     if (!started.current && !drive.moved) made.start();
     started.current = true;
+    heard.current = {};
     sound.current = made;
     return () => {
       sound.current = null;
       made.stop();
     };
-  }, [driving, drive]);
+  }, [driving, drive, car]);
 
   useEffect(() => {
     if (!news) return undefined;
@@ -279,6 +283,20 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
     return () => clearTimeout(timer);
   }, [news]);
 
+  /** Everything to be heard at this step, and whatever has only just happened. */
+  const hear = (input) => {
+    const made = sound.current;
+    if (!made) return;
+    const was = heard.current;
+    const here = findRoad(drive.road);
+    const near = nearestOf(seeTraffic(trip.traffic, drive), drive, was.near);
+    made.set(soundOf(drive, input, camera.air, inside, car, { place: placeOf(here, drive), near, slope: slopeAt(here, drive.at) }));
+    for (const what of passedOver(here, was.spot, drive)) made.over(what);
+    if (drive.gear > was.gear) made.gear();
+    const foot = drive.ride?.gas ?? input.gas;
+    if (was.foot > 0.8 && foot <= 0.8 && drive.revs > 0.66) made.pops();
+    heard.current = { near, spot: spotIn(drive), gear: drive.gear, foot };
+  };
   const quiet = useRef(0); // steps before another knock is heard
   const pulled = useRef(false); // the handbrake
   const stepped = useRef(false); // whether anything's moved since the last picture: on a fast screen, not always
@@ -292,7 +310,7 @@ export default function Drive({ trip, startPaused, view, shown, weather, rules, 
       const { round, passed, what } = stepTrip(trip, input);
       (around ? followAround : follow)(camera, drive, reduceMotion);
       easeAir(camera.air, goal);
-      sound.current?.set(soundOf(drive, input, camera.air, inside, car));
+      hear(input);
       if (input.hand && !pulled.current) sound.current?.handbrake();
       pulled.current = input.hand;
       if (!drive.moved) return;
