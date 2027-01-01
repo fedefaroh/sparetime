@@ -5,10 +5,13 @@ import { drawBody, seatOver } from "./night-drive-body.js";
 import { behindOf, plateFor, drawInside, drawShine, drawSpray } from "./night-drive-draw.js";
 import { LIGHTS, MOON, WOODED, STARS, lumpsAt } from "./night-drive-far.js";
 import { createWoods } from "./night-drive-around-woods.js";
+import { createField } from "./night-drive-around-field.js";
+import { astray, fieldMap, hasField } from "./night-drive-field.js";
 import { growingOn } from "./night-drive-growing.js";
 import { FRONT, signsOf } from "./night-drive-fronts.js";
 import { EDGE, NOISE, homeward, landOf, sheetSteps } from "./night-drive-land.js";
 import { Light, TONES } from "./night-drive-light.js";
+import { blinking, drawHazards, shadeUnder } from "./night-drive-pulled-over.js";
 import { drawPlace } from "./night-drive-places.js";
 import { SEG, along, findRoad, slopeAt } from "./night-drive-roads.js";
 import { plant, stoneSheets } from "./night-drive-scenery.js";
@@ -29,6 +32,7 @@ const [NEAR, FAR] = [0.25, 6000]; // metres
 const PIECE = 40; // readings of road to a piece, so what's behind you is never drawn
 const NOTHING = -100; // a dot nobody has painted: anything added to it is light laid on what's behind
 const TAIL = 1.9; // metres from the middle of a car to the back of it
+const [OUT_ROUND, OUT_BACK, OUT_UP] = [0.5, 7.4, 1.9]; // where you stand when you've pulled over: how far round to the side, how far back, and how high
 const LEAST = 4.7; // metres the view keeps behind the car, however close its back is to something
 
 // ---- making the place
@@ -292,10 +296,11 @@ export async function createAround(id, breathe = async () => {}) {
     sheets: { value: sheets }, plates: { value: plates.texture }, shapes: { value: plates.shapes }, litBy: { value: 1 }, inHill: { value: 0 }, cut: { value: 0 }, backed: { value: new T.Vector4() },
     size: { value: new T.Vector2(2, 2) }, reach: { value: 100 }, horizon: { value: 50 }, facing: { value: 0 },
     stars: { value: 0 }, sun: { value: 0 }, sunAt: { value: 0 }, sunUp: { value: 0 }, rain: { value: 0 }, moonAt: { value: MOON }, blink: { value: 1 }, wind: { value: 0 }, calm: { value: 0 },
-    ridges: { value: keep(plain(Float32Array.from(WOODED.flatMap(([line]) => [...line].map((high, at) => (shore ? mix(high, -9, seaward((at / 4096) * Math.PI * 2)) : high)))), 4096, 3)) },
+    ridges: { value: keep(plain(Float32Array.from(WOODED.flatMap(([line]) => [...line].map((high, at) => (shore ? mix(high, -9, seaward((at / 4096) * Math.PI * 2)) : hasField(road) ? high * mix(0.52, 1, clamp(1.4 - Math.abs((at / 4096) * Math.PI * 2 - 5.1) * 5)) : high)))), 4096, 3)) },
     tide: { value: shore ? SEA : -99 }, swell: { value: 0 }, lantern: { value: new T.Vector4(0, 0, 0, 0) }, sweep: { value: new T.Vector2(1, 0) },
     lit: { value: 0.6 }, towns: { value: null }, signs: { value: null }, mirror: { value: null }, mirror2: { value: null }, mirrored: { value: new T.Vector2() },
     depths: { value: null }, depthsAt: { value: new T.Vector4(0, 0, 1, 1) }, harbour: { value: Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0)) }, shine: { value: 0 }, shineAt: { value: 0 }, moving: { value: new T.Vector3() }, many: { value: 1 }, inside: { value: 0 },
+    paved: { value: 0 }, slabAt: { value: Array.from({ length: 16 }, () => new T.Vector4()) }, slabIs: { value: Array.from({ length: 16 }, () => new T.Vector4()) }, calledAs: { value: Array.from({ length: 4 }, () => new T.Vector4()) }, glyphs: { value: null },
     casting: { value: 0 }, baking: { value: 0 }, shaded: { value: 0 }, lampShade: { value: null }, moonShade: { value: null }, lampSees: { value: new T.Matrix4() }, moonSees: { value: new T.Matrix4() }, glade: { value: new T.Vector4(0, 0, -99, 0) },
   };
   const add = (made, look, order = 0, culled = false) => {
@@ -310,7 +315,8 @@ export async function createAround(id, breathe = async () => {}) {
   const looks = { sea: dress(SEA_SURFACE), beam: dress(BEAM, { ...LAID_OVER }), spray: dress(SPRAY, { ...LAID_OVER }), road: dress(ROAD), land: dress(LAND), water: dress(WATER_SURFACE), stone: dress(STONE), turf: dress(TURF), rail: dress(RAIL), leaf: dress(LEAF), made: dress(MADE), glow: dress(GLOW, { ...LAID_OVER }), stud: dress(STUD), sky: dress(SKY, { depthWrite: false }), star: dress(STAR, { ...LAID_OVER }), front: land.canal ? dress(FRONT) : null, canal: land.canal ? dress(CANAL) : null, mark: dress(MARK, { ...LAID_OVER, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), falling: dress(FALLING, { ...LAID_OVER }), banks: dress(BANKS, { ...LAID_OVER }) };
 
   // The ground, near and far, and the water lying in it.
-  const laying = sheetSteps(land);
+  const open = hasField(road);
+  const laying = open ? sheetSteps(land, 540, (x, z) => clamp(-fieldMap(road).inside(x, z) / 30)) : sheetSteps(land);
   let laid = laying.next();
   for (; !laid.done; laid = laying.next()) await breathe();
   const sheet = laid.value;
@@ -422,7 +428,10 @@ export async function createAround(id, breathe = async () => {}) {
     u.glade.value.set(x, z, ((clear.length * SEG) / 2) * 0.55, 0);
   }
 
-  const glowList = standing.pile.glows;
+  const field = open ? await createField({ road, land, u, add, dress, keep, plain, solid, shapeOf, manyOf, looks, breathe, wires, studs }) : null;
+  if (field) standing.lights.push(...field.lights);
+
+  const glowList = [...standing.pile.glows, ...(field?.glows ?? [])];
   add(manyOf(MIDDLE, { root: [glowList.flatMap(([x, y, z, size]) => [x, y, z, size]), 4], sort: [glowList.flatMap(([, , , , much, most]) => [much, most]), 2] }), looks.glow, 6).layers.enable(1);
   add(manyOf(STANDING, { root: [Array.from({ length: road.count / 2 }, (_, n) => { const { x, y, z } = land.placeAt(n * 2 * SEG); return [x, y, z, (n * 0.61803) % 1]; }).flat(), 4] }), looks.banks, 5).name = "banks";
   // The lighthouse's beams, the light in the top of it, and the sea breaking on whatever's in its way.
@@ -507,29 +516,35 @@ export async function createAround(id, breathe = async () => {}) {
     const own = findRoad(drive.road);
     const [inside, bonnet] = [view === "inside", view === "bonnet"];
     const riding = inside || bonnet;
+    const out = view === "out"; // pulled over, and a few steps back from it
     const car = carOf(drive.car);
     const speed = speedOf(drive);
-    const tick = still ? 0 : drive.ticks;
+    const tick = still ? 0 : drive.ticks + (look.tick ?? 0);
     const air = lightened(roadAir(camera.air), still ? 0 : flashAt(drive.ticks, camera.air));
     const seen = camera.around;
     const facing = facingOf(drive);
     const spot = homeward(own, { at: drive.at, across: drive.across, facing });
     const flip = own.back ? Math.PI : 0;
     const here = land.placeAt(spot.at, spot.across);
+    const strayed = open ? astray(spot.across) : 0; // off the road altogether, it's the ground that says how high you are
+    if (strayed) here.y = mix(here.y, land.groundAt(here.x, here.z).y, strayed);
     const heading = here.h + spot.facing;
 
     const g = Math.max(1, Math.sqrt((width * height) / 57600));
     const wide = g * Math.min(1.25, Math.sqrt(width / g / 320), (height / g / 180) * 1.05);
-    const reach = (riding ? 186 : 174 - (still ? 0 : Math.min(26, speed * 0.5))) * wide;
+    const slim = height > width * 0.9;
+    const reach = out ? 293 * (slim ? 0.94 : 1.02) * Math.min(width / 320, height / 180) : (riding ? 186 : 174 - (still ? 0 : Math.min(26, speed * 0.5))) * wide;
     const shake = NOISE[(drive.ticks * 157) & 4095] - 0.5;
     const jolt = g * camera.shake * shake;
     const share = riding ? 0.385 + (bonnet ? clamp((height / width - 1) * 0.25, 0, 0.14) : 0) : 0.4 + clamp((height / width - 1) * 0.17, 0, 0.14) - (shown === "all" ? clamp(stripTall(g) / height - 0.14, 0, 0.1) : 0);
     let horizon = height * share + clamp(seen.slope * reach * 0.8, -26 * g, 26 * g) + (riding ? camera.pitch * reach : 0) + jolt;
 
+    if (out) horizon = height * (slim ? 0.8 : 0.84) - (OUT_UP * reach) / OUT_BACK;
+
     // Where you're looking from. Behind the car, it's as far back as there's room for, and higher the less there is.
     const seat = bonnet ? seatOver(drive.car) : null;
     const behind = behindOf(car);
-    const turn = riding ? heading : here.h + flip + seen.yaw;
+    const turn = riding ? heading : out ? heading + OUT_ROUND : here.h + flip + seen.yaw;
     const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
     let back = inside ? 0 : bonnet ? seat.back : behind;
     let up = inside ? car.eye : bonnet ? seat.up : 2.3 + clamp((car.tall - 1.46) * 0.75, 0, 0.6);
@@ -537,7 +552,12 @@ export async function createAround(id, breathe = async () => {}) {
     let [ex, ez] = [here.x - back * sin - (inside ? 0.3 * carCos : 0), here.z - back * cos + (inside ? 0.3 * carSin : 0)];
     let base = here.y;
     u.cut.value = u.inHill.value = u.backed.value.w = 0;
-    if (!riding) {
+    if (out) {
+      const aside = slim ? 0 : (0.16 * width * OUT_BACK) / reach;
+      [back, up] = [OUT_BACK, OUT_UP];
+      [ex, ez] = [here.x - back * sin + aside * cos, here.z - back * cos - aside * sin];
+      u.cut.value = back - 3.4; // nothing between you and the car
+    } else if (!riding) {
       // It never climbs onto what's behind you: whatever of it would be in the way isn't drawn. Only houses are kept out of.
       const off = -back * Math.sin(turn - here.h); // how far across the road that puts it
       const which = off > 0 ? 1 : 0;
@@ -549,7 +569,7 @@ export async function createAround(id, breathe = async () => {}) {
       up += (behind - back) * 0.12;
       [ex, ez] = [here.x - back * sin, here.z - back * cos];
       const under = land.groundAt(ex, ez);
-      base = Math.max(land.placeAt(spot.at - back * Math.cos(turn - here.h), 0).y, here.y - 0.3);
+      base = strayed ? here.y : Math.max(land.placeAt(spot.at - back * Math.cos(turn - here.h), 0).y, here.y - 0.3);
       const was = seen.base ?? base;
       base = seen.base = was + clamp(base - was, -0.25, 0.25) + (Math.abs(base - was) > 6 ? base - was : 0);
       if (wall && streets && (ex - here.x) * Math.cos(here.h) * (which ? 1 : -1) - (ez - here.z) * Math.sin(here.h) * (which ? 1 : -1) > room - 0.2) {
@@ -580,11 +600,12 @@ export async function createAround(id, breathe = async () => {}) {
     cam.projectionMatrixInverse.copy(u.seen.value).invert();
     u.car.value.set(here.x, here.y, here.z);
     u.way.value.set(carSin, carCos);
-    u.incline.value = slopeAt(road, spot.at) * Math.cos(spot.facing);
+    u.incline.value = slopeAt(road, spot.at) * Math.cos(spot.facing) * (1 - strayed);
     u.lampOn.value.set(drive.lamps[0] ? 1 : 0, drive.lamps[1] ? 1 : 0);
     [u.beamed.value, u.spreadBy.value, u.row.value] = [car.beam, car.spread, car.row ?? 0];
     u.dark.value = air.dark + air.eyes; // what you make out with no lamp at all
     for (const key of ["haze", "clear", "snow", "wet", "low", "moon", "stars", "sun", "sunUp", "rain"]) u[key].value = air[key];
+    if (open && air.clear > 90) u.clear.value *= 1.7; // there's nothing in the way, so you see a good deal further
     u.topLight.value = air.top;
     u.lit.value = air.lit;
     u.sunAt.value = road.sunset && air.sunAt > 3 ? road.sunset : air.sunAt;
@@ -640,6 +661,7 @@ export async function createAround(id, breathe = async () => {}) {
     drift.needsUpdate = true;
     drawMarks(seen.marks ?? [], air.wet > 0.3);
     const down = drive.fallen;
+    field?.now({ tick, air, unlit, down, x: ex, z: ez });
     if (down.join() !== fallen) {
       fallen = down.join();
       const pile = postsOn(land, standing.posts, down);
@@ -713,9 +735,12 @@ export async function createAround(id, breathe = async () => {}) {
     }
     const light = 0.44 + Math.min(0.5, air.dark * 0.6) + passing * 0.4;
     if (!riding) paint(here, 3.7, 2.7, (p, from, x, z) => {
-      const pose = { x, z, ground: here.y, yaw: about(heading - turn), roll: camera.roll, pitch: camera.pitch, heave: camera.heave ?? 0, steer: drive.wheel, light, braking: drive.braking && drive.moved, reversing: drive.ahead < -0.3, tick: still ? null : drive.ticks, fine: g > 2, words: g > 2 ? plateFor(car.name) : "" };
-      drawSpray(p, from, pose, drive, tick, air);
+      const pose = out ? { x, z, ground: here.y, yaw: about(heading - turn), roll: 0, pitch: 0, steer: 0, light: 0.42, fine: g > 2, words: g > 2 ? plateFor(car.name) : "", soft: true } : { x, z, ground: here.y, yaw: about(heading - turn), roll: camera.roll, pitch: camera.pitch, heave: camera.heave ?? 0, steer: drive.wheel, light, braking: drive.braking && drive.moved, reversing: drive.ahead < -0.3, tick: still ? null : drive.ticks, fine: g > 2, words: g > 2 ? plateFor(car.name) : "" };
+      const mine = { car: drive.car, x, z, yaw: pose.yaw, up: eyeUp - here.y };
+      if (out) shadeUnder(p, from, mine);
+      else drawSpray(p, from, pose, drive, tick, air);
       drawBody(p, drive.car, from, pose);
+      if (out && blinking(look.tick ?? 0, still)) drawHazards(p, from, mine);
       if (air.wet > 0.3) drawShine(p, from, pose, tick, Math.min(1.2, air.wet));
     });
     for (let k = used; k < cards.length; k += 1) if (cards[k]) cards[k].mesh.visible = false;

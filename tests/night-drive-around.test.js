@@ -16,8 +16,8 @@ const PLACES = ["hill", "coast", "town", "forest"].map((id) => ({ id, road: find
 const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 const about = (turn) => Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)));
 
-test("the hill road, the coast road, the town and the forest are places you can look all round, both ways", () => {
-  assert.deepEqual(["hill", "hill-back", "coast", "coast-back", "town", "town-back", "forest", "airfield", "mast"].map(isAround), [true, true, true, true, true, true, true, false, false]);
+test("the hill road, the coast road, the town, the forest and the airfield are places you can look all round, both ways", () => {
+  assert.deepEqual(["hill", "hill-back", "coast", "coast-back", "town", "town-back", "forest", "airfield", "airfield-back", "mast"].map(isAround), [true, true, true, true, true, true, true, true, true, false]);
 });
 
 for (const { id, road, land } of PLACES) test(`${id}: the road comes back to where it began, with no step in it`, () => {

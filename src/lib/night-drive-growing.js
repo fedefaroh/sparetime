@@ -1,5 +1,6 @@
 // What grows along a road you can look all round. Beside the road it's the same trees and hedges as ever, in the same
 // places; behind them the woods go on up the hill, and there are hedges down in the valley. No React.
+import { fieldMap, hasField, solidsOn } from "./night-drive-field.js";
 import { cragTop } from "./night-drive-mountain.js";
 import { BANK, DROP, landOf, speck, spreadOut } from "./night-drive-land.js";
 import { SEG } from "./night-drive-roads.js";
@@ -11,6 +12,33 @@ const [FULL, CLOSE] = [2.4, 0.7]; // metres: nearer than this, a tree or a tuft 
 const BUILT = { farmhouse: 9, barn: 14, chapel: 12, cabin: 8, watermill: 10 };
 
 /** Every plant: { kind, which, x, y, z, tall, dim, near }, in the order of the road, then the ones out in the country. */
+/** Nothing tall grows inside the airfield's fence, and nothing on the concrete: a bush or two that nobody's cut, thistles, and a hedge all round the outside. */
+function fieldGrowing(road, land, all) {
+  const { inside, gapAt, fence } = fieldMap(road);
+  const solid = solidsOn(road);
+  const kept = all.filter(({ x, z }) => inside(x, z) < -12);
+  const put = (kind, which, x, z, tall, dim, near = FULL) => { const { y, i } = land.groundAt(x, z); kept.push({ kind, which, x, y: y - 0.1, z, tall, dim, near, i }); };
+  fence.forEach(([ax, az], n) => {
+    const [bx, bz] = fence[(n + 1) % fence.length];
+    const size = Math.hypot(bx - ax, bz - az);
+    for (let d = 0; d < size; d += 1.9) {
+      const k = Math.floor(d / 1.9) + n * 400;
+      const out = 2.6 + speck(k, 31) * 1.6;
+      const at = (off) => [ax + ((bx - ax) * d) / size + ((bz - az) / size) * off, az + ((bz - az) * d) / size - ((bx - ax) / size) * off];
+      put("bush", k, ...at(out), 1.5 + speck(k, 32) * 1.1, 0.8);
+      if (speck(k, 33) > 0.9) put("broadleaf", k, ...at(out + 3), 6 + speck(k, 34) * 5, 0.85);
+    }
+  });
+  const random = seeded(29);
+  const [left, right, near, far] = [Math.min(...fence.map(([x]) => x)), Math.max(...fence.map(([x]) => x)), Math.min(...fence.map(([, z]) => z)), Math.max(...fence.map(([, z]) => z))];
+  for (let n = 0; n < 5200; n += 1) {
+    const [x, z] = [left + random() * (right - left), near + random() * (far - near)];
+    const [a, b] = [random(), random()];
+    if (inside(x, z) < 3 || gapAt(x, z) < 1.2 || land.groundAt(x, z).out < 1 || solid.near(x, z).some((one) => Math.hypot(one.x - x, one.z - z) < (one.r ?? Math.hypot(one.long, one.wide)) + 0.5)) continue;
+    if (a > 0.985) put("bush", n, x, z, 1 + b * 0.5, 0.85); else put(a > 0.55 ? "flowers" : "fern", n, x, z, 0.5 + b * 0.45, 0.95, CLOSE);
+  }
+  return kept.sort((p, q) => p.i - q.i);
+}
 export function growingOn(road) {
   const land = landOf(road);
   const forest = hasWoods(road); // where the trees, and what's under them, are another matter
@@ -126,5 +154,6 @@ export function growingOn(road) {
     if (out < 26 || shore < 5 || (land.shore && (shore < 24 || (land.shore.light && Math.hypot(x - land.shore.light.x, z - land.shore.light.z) < 60) || land.homes.some((home) => Math.hypot(home.x - x, home.z - z) < 15))) || (hill && y < 14) || (road.bare?.[i] && out < 90)) continue;
     all.push({ kind: copse && field(m + 5, k) > 0.5 ? "conifer" : "broadleaf", which: pick, x, y: y - 0.2, z, tall: 6 + random() * 6, dim: 0.9, near: FULL, i });
   }
+  if (hasField(road)) return fieldGrowing(road, land, all);
   return all.filter(({ x, z, tall }) => tall < 1 || !taken.some(([tx, tz, r]) => Math.hypot(tx - x, tz - z) < r)).sort((p, q) => p.i - q.i);
 }

@@ -1,6 +1,7 @@
 // How a car drives in Night Drive: weight, tyres, slides and walls, sixty steps a second.
 // Everything is measured along the road: `at` metres on, `across` metres right of the middle,
 // and `facing`, how far the car is turned from the way the road goes. No React.
+import { astray, hardAt, hasField, meetsField, roadFrom, spotOf } from "./night-drive-field.js";
 import { onSlabs } from "./night-drive-airfield.js";
 import { worldOf } from "./night-drive-sky.js";
 import { holdOn, rollOn } from "./night-drive-laid.js";
@@ -144,16 +145,8 @@ function meetThing(drive, { at, out, round }, road, half) {
   }
 }
 
-/** A trunk. It doesn't move, and where it catches the car decides what happens: square on it stops you, and by a corner it swings you round. */
-function meetTree(drive, road, car) {
-  for (let n = 0; n < 3; n += 1) if (!offTree(drive, road, car)) return; // out of one, it can be up against the next
-}
-function offTree(drive, road, car) {
-  const met = meetsTree(road, drive, car.half);
-  if (!met) return false;
-  const { ahead, side, at, beside, deep } = met;
-  drive.at += (met.on * deep) / Math.max(0.3, 1 - drive.across * along(road, road.bend, drive.at));
-  drive.across += met.out * deep;
+/** Something solid, and where it catches the car decides what happens: square on it stops you, and by a corner it swings you round. */
+function shoveOff(drive, car, { ahead, side, at, beside }, hard) {
   const arm = at * side - beside * ahead;
   const into = -(drive.ahead * ahead + drive.side * side + drive.turning * arm);
   if (into > 0) {
@@ -166,15 +159,73 @@ function offTree(drive, road, car) {
     if (into > 1.5) drive.ride.swung = swing * clamp(1 - Math.abs(drive.ahead) / 7, 0, 1);
     drive.knock = Math.max(drive.knock, into);
     drive.hit = "thing";
-    if (at > 1 && into > HARD * car.guard) drive.lamps[beside > 0 ? 1 : 0] = false;
+    if (at > 1 && into > hard) drive.lamps[beside > 0 ? 1 : 0] = false;
   }
   // Nose to it and steering away, the front slides round until it's clear.
-  if (ahead < -0.5 && Math.abs(drive.ahead) < 1.5 && drive.ride.gas > 0 && drive.steer) {
+  return ahead < -0.5 && Math.abs(drive.ahead) < 1.5 && drive.ride.gas > 0 && drive.steer;
+}
+
+/** A trunk. It doesn't move, and where it catches the car decides what happens: square on it stops you, and by a corner it swings you round. */
+function meetTree(drive, road, car) {
+  for (let n = 0; n < 3; n += 1) if (!offTree(drive, road, car)) return; // out of one, it can be up against the next
+}
+function offTree(drive, road, car) {
+  const met = meetsTree(road, drive, car.half);
+  if (!met) return false;
+  const { deep } = met;
+  drive.at += (met.on * deep) / Math.max(0.3, 1 - drive.across * along(road, road.bend, drive.at));
+  drive.across += met.out * deep;
+  if (shoveOff(drive, car, met, HARD * car.guard)) {
     drive.facing += drive.steer * NUDGE;
     drive.at -= Math.sin(drive.facing) * drive.steer * 0.012;
     drive.across += Math.cos(drive.facing) * drive.steer * 0.012;
   }
   return true;
+}
+
+/**
+ * Out on the airfield there's no edge. The car goes where it goes on the map, and the nearest bit of road only says whereabouts that is.
+ * What's solid there stops it, and nothing else does.
+ */
+function roam(drive, road, car, dt) {
+  const { ride } = drive;
+  const was = spotOf(road, drive);
+  let { x, z, way } = was;
+  const [sin, cos] = [Math.sin(way), Math.cos(way)];
+  x += (drive.ahead * sin + drive.side * cos) * dt;
+  z += (drive.ahead * cos - drive.side * sin) * dt;
+  way += (drive.turning + ride.swung) * dt;
+  ride.swung = Math.abs(ride.swung) < 0.05 ? 0 : ride.swung * (1 - dt * 4.5);
+  if (drive.ahead > 0) drive.travelled += drive.ahead * dt;
+  for (let n = 0; n < 4; n += 1) { // out of one thing, it can be up against the next
+    const met = meetsField(road, { x, z, way }, car.half, drive.fallen, topple);
+    if (!met) break;
+    x += met.dx * met.deep;
+    z += met.dz * met.deep;
+    if (shoveOff(drive, car, met, HARD * car.guard)) {
+      way += drive.steer * NUDGE;
+      x += Math.cos(way) * drive.steer * 0.012;
+      z -= Math.sin(way) * drive.steer * 0.012;
+    }
+  }
+  // Wedged between two of them, it stops where it was before.
+  if (meetsField(road, { x, z, way }, car.half, drive.fallen)?.deep > 0.02 && !(meetsField(road, was, car.half, drive.fallen)?.deep > 0.02)) {
+    ({ x, z, way } = was);
+    drive.ahead = drive.side = drive.turning = ride.swung = 0;
+  }
+  /** An empty drum goes over, and costs you next to nothing. */
+  function topple({ id }) {
+    drive.fallen.push(id);
+    drive.ahead *= 0.97;
+    drive.knock = Math.max(drive.knock, Math.min(1.6, Math.hypot(drive.ahead, drive.side)));
+    drive.hit = "post";
+  }
+  const found = roadFrom(road, x, z, drive.at);
+  drive.at = found.at;
+  drive.across = found.across;
+  const facing = way - found.h;
+  drive.facing = facing - Math.round((facing - drive.facing) / (Math.PI * 2)) * Math.PI * 2;
+  ride.spot = { x, z, way };
 }
 
 /** Coming up against the edge. A steel rail gives, and lets you slide along it; stone doesn't. The end of a lay-by comes in at an angle. */
@@ -275,8 +326,11 @@ function move(drive, car, road, input, dt) {
   const gravity = GRAVITY * world.gravity;
   const { weight, front, rear } = car;
   const speed = Math.abs(drive.ahead);
-  const bay = inBay(road, drive.at, drive.across);
-  const beyond = !bay && Math.abs(drive.across) > HALF_ROAD + 0.2 && !onSlabs(road, drive.at, drive.across);
+  const open = Boolean(ride) && hasField(road);
+  const bay = !open && inBay(road, drive.at, drive.across);
+  const strayed = open ? astray(drive.across) : 0; // what the road does is nothing to you out there
+  if (open && !ride.spot) ride.spot = spotOf(road, drive);
+  const beyond = open ? !hardAt(road, ride.spot.x, ride.spot.z, drive.across) : !bay && Math.abs(drive.across) > HALF_ROAD + 0.2 && !onSlabs(road, drive.at, drive.across);
   const flags = beyond && Boolean(ride) && hasPavement(road); // flagstones, up a kerb: as good to drive on as the road
   const rough = beyond && !flags;
   drive.surface = rough ? "grass" : flags ? "pavement" : world.puddles && inPuddle(road, drive.at, drive.across) ? "puddle" : "road";
@@ -314,7 +368,7 @@ function move(drive, car, road, input, dt) {
   // Turned hard at speed the front tyres scrub, wherever you are, and it slows a little.
   force -= weight * SCRUB * steady * drive.steer ** 2 * clamp((speed - 8) / 10, 0, 1) * Math.min(1, holds);
   const shoved = force / weight;
-  force -= weight * gravity * slopeAt(road, drive.at) * Math.cos(drive.facing) * (speed < 0.4 && !gas ? 0 : 1);
+  force -= weight * gravity * slopeAt(road, drive.at) * (1 - strayed) * Math.cos(drive.facing) * (speed < 0.4 && !gas ? 0 : 1);
 
   // The weight goes forward when you brake and back when you pull away, a moment after you do it.
   drive.load += (clamp(-force / weight / 9, -0.6, 1) - drive.load) * Math.min(1, dt * 7);
@@ -348,6 +402,7 @@ function move(drive, car, road, input, dt) {
   if (speed < 0.25 && !gas && !brake) drive.ahead = 0;
   drive.slide = clamp((Math.abs(slipRear) - 0.12) * 4, 0, 1) * Math.min(1, speed / 8);
 
+  if (open) { roam(drive, road, car, dt); return; }
   const forward = drive.ahead * Math.cos(drive.facing) - drive.side * Math.sin(drive.facing);
   const out = drive.ahead * Math.sin(drive.facing) + drive.side * Math.cos(drive.facing);
   const bend = along(road, road.bend, drive.at);

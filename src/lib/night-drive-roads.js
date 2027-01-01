@@ -278,7 +278,7 @@ export const ROADS = Object.freeze([
     ["hare", 1180, -9.5], ["hare", 1196, -12], ["hare", 1330, 9], ["hangar", 1500, 25], ["engine", 1532, 15], ["hangar", 1560, 27], ["bowser", 1590, 14], ["hangar", 1622, 25], ["caravan", 1652, -13], ["biplane", 1772, 15], ["airliner", 1980, -22], ["bomber", 2100, 25],
     ["lights", 2196, -13], ["lights", 2196, 13], ["lights", 2232, -13], ["lights", 2232, 13], ["sock", 2310, 12], ["tail", 2500, -20], ["searchlight", 2600, -14], ["tank", 2735, 17], ["biplane", 2880, 19], ["airliner", 2960, -22],
   ], [830, 1640, 2440], [0, 830, 1640, 2440], 57, {
-    parts: { at: [0, 1], names: ["The runway", "The hangars", "The far end"] }, kind: "Flat out, then hard on the brakes", view: 330, crossings: [262, 1000, 1900],
+    meets: true, parts: { at: [0, 1], names: ["The runway", "The hangars", "The far end"] }, kind: "Flat out, then hard on the brakes", view: 330, crossings: [262, 1000, 1900],
     grounds: { "The main runway": "runway", "Tower corner": "tower", "The taxiway": "taxiway", "The hangars": "hangars", "The long runway": "runway", "The barrels": "barrels" },
   }),
   write("mast", "The mast road", "The long way up to the red light, and the longer way down.", MAST, [

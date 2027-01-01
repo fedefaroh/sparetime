@@ -183,7 +183,7 @@ export function sheetOf(land) {
   return laid.value;
 }
 /** The same, a few rows at a time. */
-export function* sheetSteps(land, spare = 540) {
+export function* sheetSteps(land, spare = 540, wildAt = null) {
   const { map, groundAt } = land;
   const [left, near] = [Math.min(...map.x) - spare, Math.min(...map.z) - spare];
   const [wide, deep] = [Math.ceil((Math.max(...map.x) + spare - left) / COARSE), Math.ceil((Math.max(...map.z) + spare - near) / COARSE)];
@@ -201,7 +201,7 @@ export function* sheetSteps(land, spare = 540) {
   const heightAt = (x, z) => {
     const { y, out, i } = groundAt(x, z);
     // Under the road and the ground beside it, it's well out of the way.
-    return [out < 4.4 ? Math.min(y, land.road.height[i]) - 2.6 : y, clamp((out - 14) / 70)];
+    return [out < 4.4 ? Math.min(y, land.road.height[i]) - 2.6 : y, wildAt ? wildAt(x, z) : clamp((out - 14) / 70)];
   };
   const point = (u, v) => {
     const key = v * (wide * parts + 1) + u;

@@ -34,10 +34,12 @@ const numberOf = (heading) => String((Math.round(((heading * 18) / Math.PI + 27 
 export function planField(road) {
   // A made road says which parts are airfield; the rest of it isn't.
   const grounds = road.plots ? road.plots.map(({ from, to, ground }) => ({ from, to, ...laid(road, GROUNDS[ground]) })) : road.names.map(([from, name], n) => ({ from, to: road.names[n + 1]?.[0] ?? road.length, ...laid(road, GROUNDS[road.grounds[name] ?? "grass"]) }));
+  // The road comes round onto the runway it began on, and that's still called what it was.
+  const firstOf = ({ from }) => (road.plots ? from : road.names.find(([, name]) => name === road.names.find(([at]) => at === from)?.[1])?.[0] ?? from);
   return Array.from({ length: road.count }, (_, i) => {
     const here = road.plots ? grounds.find(({ from, to }) => from <= i * 4 && i * 4 < to) : grounds.findLast(({ from }) => from <= i * 4);
     if (!here) return null;
-    return { ...here, name: here.painted ? numberOf(road.heading[Math.min(road.count - 1, Math.round(here.from / 4) + 4)]) : null, crossing: road.crossings?.find((at) => Math.abs(i * 4 + 2 - at) < HOLD + 4) ?? null };
+    return { ...here, name: here.painted ? numberOf(road.heading[Math.min(road.count - 1, Math.round(firstOf(here) / 4) + 4)]) : null, crossing: road.crossings?.find((at) => Math.abs(i * 4 + 2 - at) < HOLD + 4) ?? null };
   });
 }
 
