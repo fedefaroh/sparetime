@@ -1,6 +1,7 @@
 // The forest as it's seen. Everything solid is exactly where blackout-forest.js has it; the rest is only for looking at.
 import * as T from "three";
 import { BENCH, CABIN, EDGE, FELL, HUT, JOB, NORTH, POLES, ROCKS, SLEDGE, SWITCH, beyond, boxes, rideAt, trees } from "./blackout-forest.js";
+import { growTrees } from "./blackout-branches.js";
 import { BARK, Batch, CLOTH, DRIFT, PLANK, SHOPS, SLAB, STONE, TIN, grey, picture, surfaced } from "./blackout-make.js";
 import { sky } from "./blackout-town.js";
 const { PI, abs, cos, hypot, max, min, sin } = Math;
@@ -13,46 +14,39 @@ export function buildForest(scene) {
   for (const q of boxes) if (q.kind === "stone") b.box(q.x0, q.x1, q.y0, q.y1, q.z0, q.z1, 0.5, STONE); else LEFT[q.kind]?.(b, q);
   fence(b); line(b); cabin(b); hut(b); rocks(b); for (const f of FELL) fell(b, f);
   const mesh = b.mesh(surfaced()); mesh.frustumCulled = false; scene.add(mesh);
-  // The trees go in lots, so the ones nobody's looking at needn't be drawn.
-  const lots = new Map(), put = (t, far) => { const k = `${Math.floor(t.x / 16)},${Math.floor(t.z / 16)},${far}`; if (!lots.has(k)) lots.set(k, { lot: new Batch(), far }); spruce(lots.get(k).lot, t, far); };
-  for (const t of trees) put(t, false); for (const t of beyond) put(t, true);
-  for (const { lot, far } of lots.values()) { const m = lot.mesh(surfaced(), { cast: !far }); m.geometry.computeBoundingSphere(); scene.add(m); }
+  const grown = growTrees(scene, trees, beyond);
   const g = new Batch(); floor(g); const ground = g.mesh(surfaced(), { cast: false }); ground.frustumCulled = false; scene.add(ground);
   const strung = lamps(scene), panes = windows(scene), herd = deer(scene), flakes = falling(scene);
-  const breaks = cuts(scene);
+  const breaks = cuts(scene), near = Array.from({ length: 4 }, () => { const l = new T.PointLight(0xffffff, 0, 16, 1.1); scene.add(l); return l; }); let alight = [];
+  const heads = [-1, 1].map((s) => { const m = new Batch().rod([22.3 + s * 0.3, 0.95, -60.54], [22.3 + s * 0.3, 0.95, -60.6], 0.1, 1.2, { seg: 8 }).mesh(surfaced(), { cast: false }); scene.add(m); return m; });
   const lever = new T.Group(); lever.position.set(SWITCH.x + 0.22, 1.28, SWITCH.z + 0.03); lever.add(new Batch().rod([0, 0, 0], [0, 0.34, 0.06], 0.022, 0.4).rod([0, 0.3, 0.05], [0, 0.44, 0.075], 0.04, 1.3).mesh(surfaced())); scene.add(lever);
   return {
-    ...sky(scene), lever,
+    ...sky(scene), lever, shake: grown.sync, dust: grown.dust,
     moon: { from: [30, 52, -22], at: [0, 0, -64], reach: 70, far: 170 }, fog: [0.02, 18, 80], dim: 0.3, home: 0, // the snow gives back what light there is
-    tick(w, dt, calm) { flakes(w, calm); breaks(w, calm); },
+    lantern(n, out) { strung.out[n] = out; strung.bulbs[n].visible = !out; },
+    tick(w, dt, calm) {
+      // In a match the lamps nearest you light whoever's under them.
+      const on = w.game && !w.back; this.home = on ? 0.25 : 0; heads.forEach((m, k) => { m.visible = !w.broken?.[w.place.glass.find((g) => g.tractor === (k ? 1 : -1)).i]?.down; });
+      const by = on && w.power ? POLES.map(({ x, z }, i) => [hypot(x - w.x, z - w.z), i]).filter(([, i]) => alight[i] > 0).sort((a, b) => a[0] - b[0]) : []; near.forEach((l, k) => { const one = by[k]; l.intensity = one ? 7 * alight[one[1]] * min(1, max(0, (46 - one[0]) / 8)) : 0; if (one) l.position.set(POLES[one[1]].x - 0.85, 3.85, POLES[one[1]].z); });
+      panes.forEach((m, i) => { m.userData.out = Boolean(w.broken?.[i]?.down); }); flakes(w, calm); breaks(w, calm); grown.move(dt, calm);
+    },
     /** The power coming back: a lamp on each pole, from the hut back down the line, and who was standing there all along. */
-    wake({ back, calm }) {
+    wake({ back, calm, over = back }) {
       const on = (i) => { const t = back - 1.2 - (POLES.length - 1 - i) * 0.34; return t <= 0 ? 0 : t < 0.07 || (t > 0.14 && t < 0.19 && !calm) ? 0.5 : 1; };
-      strung.bulbs.forEach((m, i) => m.material.color.setScalar(max(0.14, on(i))));
-      strung.pools.forEach((m, i) => { m.material.opacity = on(i) * 0.62; m.visible = back > 0; }); strung.glows.forEach((m, i) => { m.material.opacity = on(i) * 0.8; m.visible = back > 0; });
-      panes.forEach((m) => m.material.color.setScalar(max(0.04, back > 3.4 ? 0.95 : 0)));
-      herd(back, calm);
+      strung.bulbs.forEach((m, i) => m.material.color.setScalar(max(0.14, on(i)))); alight = strung.bulbs.map((_, i) => (strung.out[i] ? 0 : on(i)));
+      strung.pools.forEach((m, i) => { m.material.opacity = on(i) * 0.62; m.visible = back > 0 && !strung.out[i]; }); strung.glows.forEach((m, i) => { m.material.opacity = on(i) * 0.8; m.visible = back > 0 && !strung.out[i]; });
+      panes.forEach((m) => m.material.color.setScalar(max(0.04, back > 3.4 ? (m.userData.out ? 0.34 : 0.95) : 0))); // with the glass gone you see the room, and what's left of the pane stands out against it
+      herd(over, calm);
     },
   };
 }
 
-/** A spruce: bare underneath, then its branches in tiers, with the snow lying on them. */
-function spruce(b, { x, z, r, high, turn }, far) {
-  const s = (k) => speck(x * 3.1 + k, z * 1.7), lean = (s(1) - 0.5) * 0.3, tiers = far ? 4 : 7, from = 2.1 + s(2) * 0.5;
-  b.rod([x, -0.02, z], [x + lean, high * 0.8, z], r, 0.34, { end: 0.35, seg: far ? 5 : 8, pat: BARK });
-  for (let k = 0; k < tiers; k++) {
-    const t = k / tiers, y = from + (high - from) * t, tall = ((high - from) / tiers) * 1.5, wide = (1.95 - t * 1.6) * (0.85 + s(k + 5) * 0.3), X = x + (lean * y) / high, seg = far ? 5 : 7, o = (s(k + 9) - 0.5) * 0.2;
-    b.rod([X + o, y - 0.25, z], [X, y + tall, z], wide, 0.1 + s(k + 13) * 0.05, { end: 0.06, seg, pat: BARK }); b.rod([X + o + 0.1, y + 0.02, z + 0.06], [X, y + tall + 0.05, z], wide * 0.78, 1.3 + s(k + 17) * 0.3, { end: 0.05, seg, pat: DRIFT });
-  }
-  if (far) return;
-  b.rod([x, 0, z], [x + 0.03, 0.16, z], r * 3.6, SNOW * 0.92, { end: 0.35, seg: 8, pat: DRIFT }); // where it's drifted round the foot
-  for (let k = 0; k < 6; k++) { const a = turn + k * 2.1, y = 0.9 + s(k + 21) * 1.5, l = 0.35 + s(k + 31) * 0.6; b.rod([x, y, z], [x + cos(a) * l, y + 0.05 - s(k) * 0.2, z + sin(a) * l], 0.022, 0.3, { end: 0.3, seg: 3 }); } // dead twigs
-}
 function floor(b) {
   const flat = (x0, x1, z0, z1, y, tone, pat = DRIFT) => b.box(x0, x1, y - 0.1, y, z0, z1, tone, pat);
   flat(-90, 90, NORTH - 60, 50, 0, SNOW);
-  for (let i = 0; i < 400; i++) { const z = -i * 0.3, x = rideAt(z); for (const s of [-1, 1]) { const o = x + s * 0.5 - 0.35 + (speck(i, s) - 0.5) * 0.04; flat(o - 0.09, o + 0.09, z - 0.31, z, 0.006, 0.55, 0); } } // a sledge has been up here
-  for (let i = 0; i < 170; i++) { const z = -1 - i * 0.7, x = rideAt(z) + 0.5 + (i % 2 ? 0.13 : -0.13) + (speck(i) - 0.5) * 0.06; flat(x - 0.06, x + 0.06, z - 0.15, z + 0.15, 0.007, 0.42, 0); } // and somebody after it
+  const way = (z) => Math.atan2(rideAt(z + 0.2) - rideAt(z - 0.2), 0.4);
+  for (let i = 0; i < 240; i++) { const z = -0.25 - i * 0.5, x = rideAt(z), a = way(z); for (const s of [-1, 1]) b.mid(x - 0.35 + s * 0.5 * cos(a), -0.044, z - s * 0.5 * sin(a), 0.16 + speck(i, s) * 0.04, 0.1, 0.52 / cos(a), 0.66, DRIFT, 0, a); } // a sledge has been up here
+  for (let i = 0; i < 170; i++) { const z = -1 - i * 0.7, x = rideAt(z) + 0.5 + (i % 2 ? 0.13 : -0.13) + (speck(i) - 0.5) * 0.06; b.mid(x, -0.043, z, 0.11, 0.1, 0.28, 0.42, 0, 0, way(z)); } // and somebody after it
   for (let i = 0; i < 240; i++) { const x = (speck(i, 1) - 0.5) * 58, z = -2 - speck(i, 2) * 124, r = 0.5 + speck(i, 3) * 1.2; if (z < -116 && abs(x) < 5) continue; b.rod([x, -0.02, z], [x, 0.05 + speck(i, 4) * 0.07, z], r, SNOW * (0.86 + speck(i, 5) * 0.14), { end: 0.45, seg: 8, pat: DRIFT }); }
   for (let i = 0; i < 130; i++) { const x = (speck(i, 11) - 0.5) * 58, z = -3 - speck(i, 12) * 114; if (abs(x - rideAt(z)) < 2) continue; for (let k = 0; k < 4; k++) { const a = k * 1.7 + i, l = 0.25 + speck(i, k) * 0.35; b.rod([x, 0, z], [x + cos(a) * l * 0.5, l, z + sin(a) * l * 0.5], 0.014, 0.28, { end: 0.4, seg: 3 }); } } // brambles, coming up through it
   flat(-HUT.x, HUT.x, HUT.back, HUT.front, 0.012, 0.5, SLAB); flat(CABIN.x0, CABIN.x1, CABIN.z0, CABIN.z1, 0.012, 0.42, PLANK); for (let i = 0; i < 90; i++) b.mid(BENCH.x + (speck(i, 21) - 0.5) * 4.4, 0.012, BENCH.z + (speck(i, 22) - 0.5) * 3.4, 0.05 + speck(i) * 0.12, 0.012, 0.05, 0.62, 0, 0, i); // chips
@@ -75,7 +69,7 @@ const LEFT = {
   works(b, q) { b.box(q.x0, q.x1, 0.1, 1.5, q.z0, q.z1, 0.42); for (let i = 0; i < 9; i++) b.box(q.x0 + 0.08 + i * 0.19, q.x0 + 0.16 + i * 0.19, 0.2, 1.35, q.z1, q.z1 + 0.12, 0.55); b.box(q.x0 - 0.04, q.x1 + 0.04, 1.5, 1.6, q.z0 - 0.04, q.z1 + 0.04, 0.6); for (const f of [0.25, 0.5, 0.75]) { const x = q.x0 + (q.x1 - q.x0) * f, z = (q.z0 + q.z1) / 2; for (let k = 0; k < 4; k++) b.rod([x, 1.6 + k * 0.12, z], [x, 1.68 + k * 0.12, z], 0.12 - k * 0.012, 0.85, { seg: 8, end: 0.6 }); b.rod([x, 2.05, z], [x, HUT.high, z], 0.015, 0.4, { seg: 4 }); } },
   metal(b, q) { const z = q.z1, x = SWITCH.x; b.box(q.x0, q.x1, 0.1, 2.05, q.z0, z, 0.5); b.box(q.x0 - 0.05, q.x1 + 0.05, 2.05, 2.13, q.z0, z + 0.05, 0.7); b.box(q.x0 + 0.08, q.x1 - 0.08, 0.75, 1.95, z, z + 0.02, 0.2); for (const o of [-0.5, -0.12]) { b.rod([x + o, 1.64, z + 0.02], [x + o, 1.64, z + 0.06], 0.14, 0.95, { seg: 12 }); b.mid(x + o, 1.68, z + 0.066, 0.014, 0.1, 0.01, 0.05, 0, 0, 0, 0.6); } for (let i = 0; i < 4; i++) b.box(x - 0.56 + i * 0.14, x - 0.47 + i * 0.14, 1, 1.24, z + 0.02, z + 0.05, 0.8); b.box(x + 0.1, x + 0.34, 1.02, 1.86, z + 0.02, z + 0.05, 0.72); },
   sledge(b, q) { const { x } = SLEDGE; for (const s of [-1, 1]) { b.rod([x + s * 0.42, 0.06, q.z0 - 0.2], [x + s * 0.42, 0.06, q.z1], 0.045, 0.5, { seg: 5 }); b.rod([x + s * 0.42, 0.06, q.z1], [x + s * 0.42, 0.5, q.z1 + 0.45], 0.045, 0.5, { seg: 5 }); for (const z of [q.z0 + 0.3, q.z1 - 0.3]) b.rod([x + s * 0.42, 0.06, z], [x + s * 0.42, 0.42, z], 0.035, 0.5, { seg: 4 }); } for (let i = 0; i < 5; i++) b.box(q.x0 + 0.02 + i * 0.24, q.x0 + 0.22 + i * 0.24, 0.42, 0.48, q.z0, q.z1, 0.55, PLANK); b.box(q.x0 + 0.1, q.x1 - 0.1, 0.48, 0.7, q.z0 + 0.1, q.z0 + 0.8, 0.6, CLOTH); b.box(q.x0 + 0.15, q.x1 - 0.2, 0.48, 0.68, q.z1 - 0.7, q.z1 - 0.15, 0.4, PLANK); },
-  tractor(b, q) { const x = (q.x0 + q.x1) / 2; b.box(x - 0.42, x + 0.42, 0.65, 1.3, q.z0 + 0.1, q.z0 + 1.7, 0.5); b.box(x - 0.36, x + 0.36, 0.7, 1.25, q.z0 + 0.06, q.z0 + 0.1, 0.12); b.box(x - 0.44, x + 0.44, 1.3, 1.36, q.z0 + 0.1, q.z0 + 1.7, SNOW, DRIFT); b.box(x - 0.3, x + 0.3, 0.95, 1.05, q.z1 - 1.3, q.z1 - 0.8, 0.2); b.box(x - 0.3, x + 0.3, 1.05, 1.5, q.z1 - 0.84, q.z1 - 0.76, 0.2); b.rod([x, 1.2, q.z0 + 1.7], [x, 1.5, q.z0 + 1.95], 0.025, 0.3); b.rod([x, 1.49, q.z0 + 1.93], [x, 1.52, q.z0 + 1.96], 0.2, 0.15, { seg: 10 }); b.rod([x + 0.25, 1.3, q.z0 + 0.6], [x + 0.25, 2, q.z0 + 0.6], 0.04, 0.25, { seg: 6 }); for (const s of [-1, 1]) { for (const [z, r, w] of [[q.z0 + 0.5, 0.36, 0.1], [q.z1 - 0.8, 0.66, 0.17]]) { b.rod([x + s * (0.72 - w), r, z], [x + s * (0.72 + w), r, z], r, 0.08, { seg: 12 }); b.rod([x + s * (0.7 - w), r, z], [x + s * (0.74 + w), r, z], r * 0.5, 0.6, { seg: 8 }); } b.rod([x + s * 0.3, 0.95, q.z0 + 0.06], [x + s * 0.3, 0.95, q.z0], 0.1, 1.2, { seg: 8 }); } },
+  tractor(b, q) { const x = (q.x0 + q.x1) / 2; b.box(x - 0.42, x + 0.42, 0.65, 1.3, q.z0 + 0.1, q.z0 + 1.7, 0.5); b.box(x - 0.36, x + 0.36, 0.7, 1.25, q.z0 + 0.06, q.z0 + 0.1, 0.12); b.box(x - 0.44, x + 0.44, 1.3, 1.36, q.z0 + 0.1, q.z0 + 1.7, SNOW, DRIFT); b.box(x - 0.3, x + 0.3, 0.95, 1.05, q.z1 - 1.3, q.z1 - 0.8, 0.2); b.box(x - 0.3, x + 0.3, 1.05, 1.5, q.z1 - 0.84, q.z1 - 0.76, 0.2); b.rod([x, 1.2, q.z0 + 1.7], [x, 1.5, q.z0 + 1.95], 0.025, 0.3); b.rod([x, 1.49, q.z0 + 1.93], [x, 1.52, q.z0 + 1.96], 0.2, 0.15, { seg: 10 }); b.rod([x + 0.25, 1.3, q.z0 + 0.6], [x + 0.25, 2, q.z0 + 0.6], 0.04, 0.25, { seg: 6 }); for (const s of [-1, 1]) { for (const [z, r, w] of [[q.z0 + 0.5, 0.36, 0.1], [q.z1 - 0.8, 0.66, 0.17]]) { b.rod([x + s * (0.72 - w), r, z], [x + s * (0.72 + w), r, z], r, 0.08, { seg: 12 }); b.rod([x + s * (0.7 - w), r, z], [x + s * (0.74 + w), r, z], r * 0.5, 0.6, { seg: 8 }); } b.rod([x + s * 0.3, 0.95, q.z0 + 0.1], [x + s * 0.3, 0.95, q.z0 + 0.02], 0.11, 0.2, { seg: 8 }); } },
 };
 function fell(b, [x0, x1, z]) { b.rod([x0, 0.48, z], [x1, 0.5, z], 0.34, 0.36, { end: 0.6, seg: 9, pat: BARK }); b.box(x0 + 0.3, x1 - 0.2, 0.74, 0.86, z - 0.17, z + 0.17, SNOW, DRIFT); b.rod([x0 - 0.3, 0.55, z], [x0, 0.5, z], 1.05, 0.2, { end: 0.35, seg: 9, pat: BARK }); for (let i = 0; i < 9; i++) { const a = i * 0.7; b.rod([x0 - 0.1, 0.55, z], [x0 - 0.4 - speck(i) * 0.4, 0.6 + cos(a) * 1.2, z + sin(a) * 1.2], 0.05, 0.28, { end: 0.3, seg: 4 }); } for (let i = 0; i < 16; i++) { const x = x0 + 1.4 + speck(i, x0) * (x1 - x0 - 1.4), s = i % 2 ? 1 : -1, l = 0.4 + speck(i, 5) * 0.5; b.rod([x, 0.5, z], [x + 0.25, 0.45 + (speck(i, 6) - 0.2) * 0.8, z + s * l], 0.035, 0.28, { end: 0.3, seg: 4 }); } }
 function rocks(b) { ROCKS.forEach(([x, z, r, y], i) => { b.rod([x, -0.05, z], [x + 0.08, y * 0.62, z], r * 0.98, 0.36, { end: 0.86, seg: 7, flat: 0.88, pat: STONE }); b.rod([x + 0.08, y * 0.6, z], [x + 0.16, y - 0.05, z - 0.05], r * 0.85, 0.42, { end: 0.55, seg: 6, flat: 0.88, pat: STONE }); b.rod([x + 0.14, y - 0.09, z - 0.04], [x + 0.16, y + 0.06, z - 0.05], r * 0.56, SNOW, { end: 0.6, seg: 7, flat: 0.9, pat: DRIFT }); b.rod([x, -0.02, z], [x, 0.14, z], r * 1.3, SNOW * 0.95, { end: 0.7, seg: 9, pat: DRIFT }); if (i % 2) b.rod([x + r, 0, z + 0.4], [x + r, 0.35, z + 0.4], 0.35, 0.4, { end: 0.6, seg: 6, pat: STONE }); }); }
@@ -129,7 +123,7 @@ function hut(b) {
 }
 /** A lamp for every pole, and the light it throws. */
 function lamps(scene) {
-  const map = picture(32, 32, (rect) => { for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) rect(x, y, 1, 1, max(0, 1 - hypot(x - 15.5, y - 15.5) / 16) ** 1.5); }), soft = (more) => new T.MeshBasicMaterial({ map, blending: T.AdditiveBlending, transparent: true, opacity: 0, depthWrite: false, ...more }), out = { bulbs: [], pools: [], glows: [] };
+  const map = picture(32, 32, (rect) => { for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) rect(x, y, 1, 1, max(0, 1 - hypot(x - 15.5, y - 15.5) / 16) ** 1.5); }), soft = (more) => new T.MeshBasicMaterial({ map, blending: T.AdditiveBlending, transparent: true, opacity: 0, depthWrite: false, ...more }), out = { bulbs: [], pools: [], glows: [], out: [] };
   for (const { x, z } of POLES) {
     const bulb = new Batch().rod([x - 0.85, 3.93, z], [x - 0.85, 4.07, z], 0.1, 1, { seg: 7 }).mesh(new T.MeshBasicMaterial({ color: grey(0.14) }), { cast: false, take: false }); scene.add(bulb); out.bulbs.push(bulb);
     const pool = new T.Mesh(new T.PlaneGeometry(11, 11).rotateX(-PI / 2), soft()); pool.position.set(x - 0.85, 0.09, z); pool.visible = false; scene.add(pool); out.pools.push(pool);

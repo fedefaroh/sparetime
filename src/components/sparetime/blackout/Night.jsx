@@ -355,7 +355,7 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
       {ready === "never" ? (
         <FuseBoard title="This can’t be drawn here" over actions={[{ label: "Back to the valley", onClick: () => onFront(false) }]}><p>Blackout needs 3D pictures, and this browser won’t give it any. Updating it, or trying another one, may help.</p></FuseBoard>
       ) : shown === "play" ? null : page === "controls" ? (
-        <Controls all={all} mode={mode} over onSet={onSet} onBack={() => setPage(null)} />
+        <Controls all={all} mode={mode} place={first.place.id} over onSet={onSet} onBack={() => setPage(null)} />
       ) : page === "guns" ? (
         <div className="st-blackout-wall">
           {first.yard ? <GunWall kit={all.kit} go="Practice" back="Leave the yard" onKit={(kit) => onSet({ kit })} onGo={carryOut} onBack={() => onFront(false)} /> : <GunWall kit={all.kit} go={shown === "down" && !first.all ? "Get up" : "Start again"} onKit={(kit) => onSet({ kit })} onGo={() => { setPage(null); if (shown === "down" && !first.all) getUp(all.kit); else afresh(); }} onBack={() => setPage(null)} />}

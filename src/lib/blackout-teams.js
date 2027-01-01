@@ -14,15 +14,14 @@ const EDGE = { easy: [0.92, 1], fair: [0.8, 1.15], hard: [0.72, 1.3] };
 /** How many it takes. */
 export const TO = 25;
 const BACK = 4, LIES = 14; // seconds until you're up again, and how long anybody stays lying there
-const ENDS = [-4, -76]; // where each side comes from, up the street
 const far = (a, b) => hypot(a.x - b.x, a.z - b.z);
 
-/** Somewhere at that side's end to start from, where nobody on the other side can see them. If that end's been overrun, it's wherever's safest. */
+/** Somewhere at that side's end (each place says where its `ends` are) to start from, where nobody on the other side can see them. If that end's been overrun, it's wherever's safest. */
 export function freshSpot(w, side) {
   const foes = [w.me, ...w.crew].filter((o) => !o.dead && o.side !== side), all = [w.me, ...w.crew].filter((o) => !o.dead);
-  const spots = covers().filter(([x, z]) => all.every((o) => hypot(o.x - x, o.z - z) > 2)).map(([x, z]) => {
+  const m = w.place.match, spots = covers().filter(([x, z]) => (!m.within || m.within(x, z)) && all.every((o) => hypot(o.x - x, o.z - z) > 2)).map(([x, z]) => {
     const near = min(99, ...foes.map((o) => hypot(o.x - x, o.z - z)));
-    return { at: [x, z], near, worth: min(near, 30) + max(0, 1 - abs(z - ENDS[side]) / 34) * 34 + w.random() * 7 };
+    return { at: [x, z], near, worth: min(near, 30) + max(0, 1 - abs(z - m.ends[side]) / m.deep) * 34 + w.random() * 7 };
   }).sort((a, b) => b.worth - a.worth);
   const hidden = ({ at: [x, z], near }) => near > 12 && foes.every((o) => !clear(x, 1.5, z, o.x, o.you ? w.eye : (o.y ?? 0) + 1.5, o.z));
   return (spots.find(hidden) ?? spots.reduce((a, b) => (b.near > a.near ? b : a))).at;
@@ -45,6 +44,7 @@ const say = (w, e, every, text) => {
 };
 /** Where somebody is, as you'd shout it. */
 function whereabouts(w, o) {
+  if (w.place.match.where) return w.place.match.where(w, o);
   const inside = roomAt(w.place, o.x, o.z); if (inside) return `${(o.y ?? 0) > 1.4 ? "upstairs at" : "in"} ${CALLED[inside.name]}`;
   const near = w.place.rooms?.map((r) => [hypot(r.out[0] - o.x, r.out[1] - o.z), r]).sort((a, b) => a[0] - b[0])[0];
   return near && near[0] < 9 ? `by ${CALLED[near[1].name]}` : o.z < -62 ? "in the yard" : o.z > w.z ? "behind us" : "up the street";
@@ -68,11 +68,11 @@ function roam(w, e) {
     }
     if (best && go(...best, 0, 1.5)) { e.after = hypot(w.x - e.x, w.z - e.z) > 9; return true; }
   }
-  const way = e.side ? 1 : -1, end = ENDS[1 - e.side], there = abs(e.z - end) < 14, aim = there ? end - way * w.random() * 50 : e.z + way * (9 + w.random() * 14), all = covers(); let best = null, top = -1e9;
+  const m = w.place.match, way = e.side ? 1 : -1, end = m.ends[1 - e.side], there = abs(e.z - end) < 14, aim = there ? end - way * w.random() * m.back : e.z + way * (9 + w.random() * 14), all = covers(); let best = null, top = -1e9;
   for (let t = 0; t < 18; t++) {
-    const [x, z] = all[Math.floor(w.random() * all.length)], d = hypot(x - e.x, z - e.z); if (d < 5) continue;
-    const near = w.crew.some((o) => o !== e && !o.dead && o.goal && hypot(o.goal[0] - x, o.goal[1] - z) < 4) ? 5 : 0, inside = abs(x) > 9 && z > -62;
-    const score = w.random() * 5 - abs(z - aim) * 0.4 - d * 0.05 - near + (e.way0 === "far" ? (inside ? -5 : 1) : e.way0 === "dark" ? (inside ? 3 : 0) + (abs(x) > 5 ? 2 : 0) : 0);
+    const [x, z] = all[Math.floor(w.random() * all.length)], d = hypot(x - e.x, z - e.z); if (d < 5 || (m.within && !m.within(x, z))) continue;
+    const near = w.crew.some((o) => o !== e && !o.dead && o.goal && hypot(o.goal[0] - x, o.goal[1] - z) < 4) ? 5 : 0, inside = m.inside(x, z), off = abs(x - m.line(z));
+    const score = w.random() * 5 - abs(z - aim) * 0.4 - d * 0.05 - near - off * m.pull + (e.way0 === "far" ? (inside ? -5 : 1) : e.way0 === "dark" ? (inside ? 3 : 0) + (off > 5 ? 2 : 0) : 0);
     if (score > top) { top = score; best = [x, z]; }
   }
   return Boolean(best) && go(...best, 0, { far: 5, dark: 1.5, bold: 0.5 }[e.way0] ?? 1);
@@ -94,11 +94,14 @@ function together(w) {
   }
 }
 
+/** One of them going round while another keeps their heads down. You only hear about it from your own. */
+function going(w, e, pal) { if (e.side === 0) say(w, w.random() < 0.5 ? e : pal, 7, [`Keep them busy, ${pal.name}!`, "I’m going round.", `Cover me, ${pal.name}!`][Math.floor(w.random() * 3)]); }
+
 /** You, on your feet again. */
 function upAgain(w) {
-  const [x, z] = freshSpot(w, 0), to = path(x, z, 0, -38)[3];
+  const [x, z] = freshSpot(w, 0), to = path(x, z, 0, w.place.match.mid)[3];
   for (const g of w.guns) g.ammo = fitted(g.kind, g.fit).mag;
-  stand(w, { x, z, yaw: to ? atan2(x - to[0], z - to[1]) : middle([x, z]) }); Object.assign(w, { bottles: BOTTLES, hurtAt: -9, fallen: false }); me(w);
+  stand(w, { x, z, yaw: to ? atan2(x - to[0], z - to[1]) : middle(w, [x, z]) }); Object.assign(w, { bottles: BOTTLES, hurtAt: -9, fallen: false }); me(w);
   for (const e of w.crew) if (e.by && !e.dead && !e.foe) Object.assign(e, { goal: null, way: [], until: 0 });
 }
 const STILL = {};
@@ -117,11 +120,10 @@ function step(w, i, dt) {
 }
 
 export function createTeams({ random = Math.random, hard = "fair", kit, place = "street" } = {}) {
-  const w = loose(createNight({ random, hard, kit, place }), hard, { step, roam, count, down: (one, dt) => step(one, STILL, dt) });
+  const w = loose(createNight({ random, hard, kit, place }), hard, { step, roam, count, going, down: (one, dt) => step(one, STILL, dt) });
   visit(w.place); w.sides = [0, 0]; w.edge = EDGE[hard]; w.me.side = 0;
   stand(w, { ...w.place.START });
-  const rows = [[[-3.4, -4], [3.2, -5.2], [-6.4, -5.5], [6.4, -3.4]], [[-9, -69.5], [8.2, -69], [-4, -75.5], [3.5, -74.8], [12, -69]]];
-  w.crew = SIDES.flatMap((all, side) => all.map((n, k) => join(w, n, side, beside(...rows[side][k]))));
+  w.crew = SIDES.flatMap((all, side) => all.map((n, k) => join(w, n, side, beside(...w.place.match.rows[side][k]))));
   me(w);
   return w;
 }

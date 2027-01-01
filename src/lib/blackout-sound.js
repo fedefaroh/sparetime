@@ -79,7 +79,7 @@ export function blackoutSound(e, w) {
     if (!m.normal || m.glass) return;
     const d = Math.hypot(m.at[0] - w.x, m.at[2] - w.z), level = much / (1 + d * 0.09), pan = side(m.at[0], m.at[2]), at = now + 0.03 + d * 0.0029;
     if (m.stuff === "metal") { tone(at, 0.26, 1900 + Math.random() * 900, 1500, 0.09 * level, pan, "triangle"); noise(at, 0.04, 4200, 0.3 * level, pan, "bandpass"); if (Math.random() < 0.3) tone(at + 0.03, 0.3, 3100, 900, 0.045 * level, pan); }
-    else if (m.stuff === "wood") { tone(at, 0.07, 340, 150, 0.4 * level, pan, "triangle"); noise(at, 0.06, 1700, 0.34 * level, pan, "bandpass"); }
+    else if (m.stuff === "wood" || m.stuff === "bark") { tone(at, 0.07, 340, 150, 0.4 * level, pan, "triangle"); noise(at, 0.06, 1700, 0.34 * level, pan, "bandpass"); }
     else if (m.stuff === "soft" || m.stuff === "earth") noise(at, 0.09, 420, 0.4 * level, pan);
     else if (m.stuff === "pane") { noise(at, 0.07, 5600, 0.26 * level, pan, "bandpass"); tone(at, 0.09, 2900, 2500, 0.05 * level, pan); }
     else { noise(at, 0.08, 2300, 0.34 * level, pan, "bandpass"); noise(at + 0.07, 0.16, 1200, 0.1 * level, pan, "bandpass"); }
@@ -134,6 +134,10 @@ export function blackoutSound(e, w) {
   else if (e.type === "horn") {
     const level = 0.11 / (1 + Math.hypot(e.x - w.x, e.z - w.z) * 0.045), pan = side(e.x, e.z);
     for (const pitch of [392, 494]) tone(now, 0.3, pitch, pitch, level, pan, "square");
+  } else if (e.type === "branch") {
+    const pan = side(e.at[0], e.at[2]), level = 1 / (1 + Math.hypot(e.at[0] - w.x, e.at[2] - w.z) * 0.08);
+    noise(now + 0.05, 0.5, 900, 0.1 * level, pan); noise(now + 0.45, 0.16, 300, 0.16 * level, pan); // snow, coming off and landing
+    if (e.down) { noise(now, 0.035, 2600, 0.5 * level, pan, "bandpass"); tone(now, 0.06, 520, 190, 0.28 * level, pan, "triangle"); noise(now + 0.07, 0.03, 1900, 0.3 * level, pan, "bandpass"); noise(now + 0.8, 0.22, 520, 0.3 * level, pan); }
   } else if (e.type === "break") {
     const pan = side(e.at[0], e.at[2]), level = 1 / (1 + Math.hypot(e.at[0] - w.x, e.at[2] - w.z) * 0.06), big = e.kind === "window", what = e.kind === "goods" ? w.place.glass[e.i].what : e.kind;
     if (what === "tire") { noise(now, 0.07, 500, 0.9 * level, pan); noise(now + 0.04, 1.5, 3800, 0.22 * level, pan, "bandpass"); noise(now + 0.3, 1.5, 2300, 0.1 * level, pan, "bandpass"); return; }

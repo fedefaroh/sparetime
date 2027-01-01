@@ -165,12 +165,20 @@ export const LOOSE = [{ kind: "shotgun", x: -11.3, y: 1.1, z: -26.6 }, { kind: "
 /** Doorways to start again from, once you've got that far. */
 export const STARTS = [START, { x: -8.6, z: -35.2, yaw: -Math.PI / 2 }, { x: 8.6, z: -57.1, yaw: Math.PI / 2 }];
 /** Everything the rules, the picture and the words need to know about being here. */
+/**
+ * What the two ways of playing need to know: the middle of it and how far that is from either end, where each side comes from and how far round there
+ * they can start, how far back from the other side's end somebody turns, how far across and along it goes, which way's indoors, and where the road is.
+ */
+const MATCH = {
+  mid: -38, half: 38, ends: [-4, -76], deep: 34, back: 50, side: 7, long: [-76, -2], pull: 0, inside: (x, z) => Math.abs(x) > 9 && z > -62, line: () => 0,
+  rows: [[[-3.4, -4], [3.2, -5.2], [-6.4, -5.5], [6.4, -3.4]], [[-9, -69.5], [8.2, -69], [-4, -75.5], [3.5, -74.8], [12, -69]]],
+};
 export const STREET = {
   id: "street", name: "Bell Row", START, SWITCH, STARTS, CREW, LAMPS, LOOSE, boxes, doors, rooms, wells, upper: UP, glass, autos, touch,
   parts: [99, -21, -50], // how far up you have to be before each part of the crew minds you
   grid: { x: -17, z: -79.5, wide: 34, deep: 80 }, inside: (x, z) => Math.abs(x) <= 15.9 && z <= -0.3 && z >= -78, most: 14000, sky: 0.05,
   flank: { x: 7, z: -3 }, see: "There! By the shops!",
-  rise: { y: 3.1, z: -62.6 }, job: JOB, dead: DEAD, apart: APART, lanterns: glass.filter((g) => g.kind === "lantern"),
+  rise: { y: 3.1, z: -62.6 }, job: JOB, dead: DEAD, apart: APART, match: MATCH, lanterns: glass.filter((g) => g.kind === "lantern"),
   words: {
     go: "Go up the street and put the power back on.", near: "The switch is in the yard, against the far wall.", nearAt: -60,
     safe: "the last doorway that’s safe", waits: "The street waits for you.", title: "Bell Row has its lights back", text: "Everybody’s at the window to see who did it.",

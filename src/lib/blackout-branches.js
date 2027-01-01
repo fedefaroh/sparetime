@@ -1,0 +1,83 @@
+// The trees as they're seen: trunks, and branches one by one, so any of them can lose its snow or come down. Where they are is blackout-trees.js's business.
+import * as T from "three";
+import { BARK, BIRCH, Batch, DRIFT, NEEDLE, surfaced } from "./blackout-make.js";
+import { along, boughsOf, sortOf, tallOf } from "./blackout-trees.js";
+const { cos, hypot, min, sin } = Math;
+const speck = (a, b = 0) => { const v = sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+const SNOW = 1.5, LYING = 36;
+
+/** Three corners, lit as though they belonged to something rounder. */
+function corner(b, p, q, r, tone, pat, out) {
+  const u = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], v = [r[0] - p[0], r[1] - p[1], r[2] - p[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const pts = n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0 ? [p, r, q] : [p, q, r];
+  for (const c of pts) { b.at.push(...c); b.way.push(...out); b.tone.push(tone, tone, tone); b.pat.push(pat); }
+}
+const unit = (v) => { const l = hypot(...v) || 1; return v.map((k) => k / l); };
+/** A branch with needles on it: `teeth` down each side, from `from` to `to` of the way along, `wide` next to its length. */
+function frond(b, t, one, { teeth, from, to, wide, up = 0, tone, pat, seed }) {
+  const c = cos(one.a), s = sin(one.a), spine = Array.from({ length: teeth + 1 }, (_, i) => { const p = along(t, one, from + ((to - from) * i) / teeth); p[1] += up; return p; });
+  for (let i = 0; i < teeth; i++) for (const k of [-1, 1]) {
+    const own = speck(seed + i * 3, k), u = from + ((to - from) * min(1, (i + 0.95 + own * 0.3))) / teeth, p = along(t, one, min(1.04, u)), w = wide * one.long * (teeth === 1 ? 0.9 : [0.8, 1, 0.78, 0.46][i]) * (0.8 + own * 0.4);
+    corner(b, spine[i], [p[0] - s * k * w, p[1] + up - w * (up ? 0.42 : 0.62), p[2] + c * k * w], spine[i + 1], tone * (0.85 + own * 0.3), pat, unit([c * 0.35 - s * k * 0.4, 0.85, s * 0.35 + c * k * 0.4]));
+  }
+}
+/** Something thin, from one point to another. */
+function twig(b, p, q, r, tone, pat) { const d = unit([q[0] - p[0], q[1] - p[1], q[2] - p[2]]), side = unit([-d[2], 0, d[0]]); for (const o of [side, unit([-d[0] * d[1], 1 - d[1] * d[1], -d[2] * d[1]])]) { const k = o.map((v) => v * r); corner(b, p.map((v, i) => v - k[i]), p.map((v, i) => v + k[i]), q, tone, pat, unit([side[0] * 0.3, 1, side[2] * 0.3])); } }
+/** One branch, in `b`, and the snow on it, in `s`. */
+function bough(b, s, t, one, k, far) {
+  const sort = sortOf(t), seed = k * 7 + t.x, tone = 0.15 + speck(seed, 2) * 0.09, big = one.long > 1.05;
+  if (sort === "birch") {
+    const at = (u) => along(t, one, u), tip = at(1); twig(b, at(0), tip, 0.028, 0.34, 0);
+    if (!far) for (let i = 0; i < 4; i++) { const u = 0.3 + i * 0.18, p = at(u), a = one.a + (i % 2 ? 1 : -1) * (0.7 + speck(seed, i) * 0.4), l = one.long * (0.5 - i * 0.07); twig(b, p, [p[0] + cos(a) * l, p[1] + l * (0.5 + speck(seed, i + 9) * 0.5), p[2] + sin(a) * l], 0.012, 0.3, 0); }
+    if (!far) twig(s, at(0.04).map((v, i) => v + (i === 1 ? 0.03 : 0)), at(0.7).map((v, i) => v + (i === 1 ? 0.03 : 0)), 0.02, SNOW, DRIFT); return;
+  }
+  const pine = sort === "pine"; if (pine) { twig(b, along(t, one, 0), along(t, one, 0.9), 0.045, 0.28, BARK); if (!far) for (const o of [-0.5, 0.5]) frond(b, t, { ...one, a: one.a + o, long: one.long * 0.8 }, { teeth: 2, from: 0.5, to: 1, wide: 0.24, tone, pat: NEEDLE, seed: seed + o }); }
+  frond(b, t, one, { teeth: far ? 1 : big ? 4 : 2, from: pine ? 0.45 : 0.04, to: 1, wide: pine ? 0.3 : 0.37, tone, pat: NEEDLE, seed });
+  frond(s, t, one, { teeth: far ? 1 : big ? 3 : 2, from: pine ? 0.5 : 0.14, to: 0.96, wide: pine ? 0.2 : 0.22, up: 0.045, tone: SNOW * (0.82 + speck(seed, 4) * 0.18), pat: DRIFT, seed: seed + 5 });
+}
+/** Everything about one that doesn't move. */
+function trunk(b, t, far) {
+  const { x, z, r, turn } = t, s = (k) => speck(x * 3.1 + k, z * 1.7), sort = sortOf(t), high = tallOf(t), birch = sort === "birch", tone = birch ? 1.05 : sort === "pine" ? 0.42 : 0.34;
+  b.rod([x, -0.02, z], [x, high, z], r * (birch ? 0.86 : 1), tone, { end: 0.12, seg: far ? 5 : 10, pat: birch ? BIRCH : BARK });
+  if (far) return;
+  for (let k = 0; k < 5; k++) { const a = turn + k * 1.26 + s(k) * 0.5, l = r * (1.7 + s(k + 3)); b.rod([x + cos(a) * r * 0.5, 0.34, z + sin(a) * r * 0.5], [x + cos(a) * l, -0.04, z + sin(a) * l], r * 0.42, tone * 0.9, { end: 0.4, seg: 5, pat: birch ? BIRCH : BARK }); } // roots
+  b.rod([x, 0, z], [x + 0.03, 0.15, z], r * 3.4, SNOW, { end: 0.34, seg: 9, pat: DRIFT }); { const a = 2.2 + s(4) * 0.6, o = r * 0.55; b.rod([x + cos(a) * o, 0.1, z + sin(a) * o], [x + cos(a) * o * 0.9, 1.1 + s(6) * 0.8, z + sin(a) * o * 0.9], r * 0.5, SNOW, { end: 0.25, seg: 6, pat: DRIFT }); } // drifted round the foot, and blown up one side
+  if (!birch) for (let k = 0; k < 8; k++) { const a = turn + k * 2.1, y = 1 + s(k + 21) * 1.5, l = 0.3 + s(k + 31) * 0.55; twig(b, [x, y, z], [x + cos(a) * l, y - 0.05 - s(k) * 0.16, z + sin(a) * l], 0.022, 0.3, 0); } // dead twigs
+}
+
+export function growTrees(scene, trees, beyond) {
+  // In lots, so the ones nobody's looking at needn't be drawn.
+  const skin = surfaced(); skin.side = T.DoubleSide; const lots = new Map(), where = trees.map(() => []);
+  const put = (t, n) => { const far = n === undefined, key = `${Math.floor(t.x / 16)},${Math.floor(t.z / 16)},${far}`; if (!lots.has(key)) lots.set(key, { wood: {}, snow: {}, b: new Batch(), s: new Batch(), far }); const lot = lots.get(key), { b, s } = lot; trunk(b, t, far); boughsOf(t).forEach((one, k) => { if (far && (k * 5) % 7 > 3) return; const from = b.pat.length, from1 = s.pat.length; bough(b, s, t, far ? { ...one, long: one.long * 1.15 } : one, k, far); if (!far) where[n].push({ wood: [lot.wood, from, b.pat.length], snow: [lot.snow, from1, s.pat.length] }); }); };
+  trees.forEach(put); for (const t of beyond) put(t);
+  for (const lot of lots.values()) for (const [part, b] of [[lot.wood, lot.b], [lot.snow, lot.s]]) { if (!b.at.length) continue; part.m = b.mesh(skin, { cast: !lot.far && b === lot.b }); part.m.geometry.computeBoundingSphere(); part.first = lot.far ? null : part.m.geometry.attributes.position.array.slice(); scene.add(part.m); }
+  const fell = [], shown = new Map(); let night = null;
+  /** Folds some of a lot away to nothing, or puts it back. */
+  const fold = ([{ m, first }, from, to], away) => { if (to <= from) return; const p = m.geometry.attributes.position, a = p.array; if (away) for (let i = from + 1; i < to; i++) for (let k = 0; k < 3; k++) a[i * 3 + k] = a[from * 3 + k]; else a.set(first.subarray(from * 3, to * 3), from * 3); p.addUpdateRange(from * 3, (to - from) * 3); p.needsUpdate = true; };
+  const drop = (n, k, late) => {
+    const t = { ...trees[n], x: 0, z: 0 }, one = boughsOf(trees[n])[k], b = new Batch(), mid = along(t, one, 0.5); bough(b, b, trees[n], one, k, false);
+    for (let i = 0; i < b.at.length; i += 3) { b.at[i] -= trees[n].x + mid[0]; b.at[i + 1] -= mid[1]; b.at[i + 2] -= trees[n].z + mid[2]; }
+    const m = b.mesh(skin), g = new T.Group(); g.add(m); g.position.set(trees[n].x + mid[0] * 1.15, mid[1], trees[n].z + mid[2] * 1.15); scene.add(g); m.frustumCulled = true; m.geometry.computeBoundingSphere();
+    const pitch = Math.atan2(one.drop, one.long), f = { g, m, v: 0, lies: 0.1 + speck(k, n) * 0.05, a: one.a, flat: pitch, turn: (speck(k, n + 3) - 0.5) * 1.6, t: 0, done: false }; fell.push(f); if (late) rest(f); if (fell.length > LYING) { const old = fell.shift(); scene.remove(old.g); old.m.geometry.dispose(); }
+  };
+  const axis = new T.Vector3(), turned = new T.Quaternion(), spun = new T.Quaternion(), UP = new T.Vector3(0, 1, 0);
+  const pose = (f, k) => { axis.set(-sin(f.a), 0, cos(f.a)); turned.setFromAxisAngle(axis, f.flat * k); spun.setFromAxisAngle(UP, f.turn * k); f.g.quaternion.copy(spun).multiply(turned); };
+  const rest = (f) => { f.done = true; f.g.position.y = f.lies; pose(f, 1); };
+  return {
+    /** Makes what's drawn the same as what's been done to them. */
+    sync(w) {
+      if (night !== w) { night = w; for (const key of shown.keys()) { const [n, k] = key.split(",").map(Number), { wood, snow } = where[n][k]; fold(wood, false); fold(snow, false); } shown.clear(); for (const f of fell.splice(0)) { scene.remove(f.g); f.m.geometry.dispose(); } }
+      for (const [n, all] of Object.entries(w.trees ?? {})) for (const [k, [now, at]] of Object.entries(all)) { const key = `${n},${k}`; if (shown.get(key) === now) continue; shown.set(key, now); fold(where[n][k].snow, true); if (now !== 2) continue; fold(where[n][k].wood, true); drop(+n, +k, w.time - at > 0.5); }
+    },
+    /** The ones on their way down. */
+    move(dt, calm) {
+      for (const f of fell) { if (f.done) continue; f.t += dt; f.v = min(5.5, f.v + dt * 8.5); f.g.position.y -= f.v * dt; if (calm || f.g.position.y <= f.lies) { rest(f); continue; } pose(f, min(1, f.t * 1.3)); f.g.rotateOnAxis(axis.set(1, 0, 0), sin(f.t * 9) * 0.16); }
+    },
+    /** What comes off one when it's hit. */
+    dust(bits, { n, k, down, at, way }, lit) {
+      const t = trees[n], one = boughsOf(t)[k], birch = sortOf(t) === "birch", many = birch ? 3 : 7;
+      for (let i = 0; i < many; i++) { const p = along(t, one, 0.2 + (i / many) * 0.8); bits.smoke([p[0], p[1] - 0.05, p[2]], [(Math.random() - 0.5) * 0.25, -0.9 - Math.random() * 1.5, (Math.random() - 0.5) * 0.25], { size: 0.06 + one.long * 0.03, grow: 0.42, tone: 0.9 * lit, much: 0.4, life: 1.5 }); bits.puff(p, [0, -0.5, 0], 3, 1.4 * lit, 1); }
+      if (down) { bits.splinter(at, way.map((v) => v * 0.6), 12, 0.9 * lit, 2.6); bits.puff(at, way, 8, 0.25 * lit, 1.6); }
+    },
+  };
+}

@@ -13,7 +13,7 @@ export const PLACES = [
   { id: "orchard", name: "The orchard", what: "Start the pump, keep them off it while the pressure builds, and throw the switch.", ready: true },
   { id: "hotel", name: "The hotel", what: "Find out from the front desk which rooms to search, find the key, and get into the boiler room.", ready: true },
   { id: "airfield", name: "The airfield", what: "Over the runway with a searchlight going back and forth, and up the control tower.", ready: true },
-  { id: "forest", name: "The forest", what: "No lamps at all, and the line’s cut in three places. Mend each one before the torches get to you.", ready: true },
+  { id: "forest", name: "The forest", what: "Deep snow and tall trees, with a track through the middle and somebody behind every trunk.", ready: true, ways: true },
   { id: "mast", name: "The mast", what: "Bring it up a landing at a time, and keep them off the cables.", ready: true },
 ];
 /** The clock at the end of Bell Row, where you could keep the lights on until six, and the inn. They're only there to look at now: Last One Up is played on the maps themselves. */
