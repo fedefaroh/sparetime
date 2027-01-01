@@ -23,13 +23,32 @@ export function drawPulledOver(p, driven, { air }, { tick = 0, still = false, ca
   drawDrive(p, there, { ...createCamera(), air, road: drive.road }, { shown: "nothing", still, stand, call });
   if (!blinking(tick, still)) return;
   const reach = stand.reach * Math.min(p.width / 320, p.height / 180);
-  const [middle, horizon] = [p.width * (0.5 + stand.aside), p.height * stand.low - (stand.up * reach) / stand.back];
+  drawHazards(p, { middle: p.width * (0.5 + stand.aside), horizon: p.height * stand.low - (stand.up * reach) / stand.back, reach }, { car: drive.car, x: 0, z: Z, yaw: turn, up: stand.up });
+}
+const SHADE = -200; // a dot with nothing in it but shade: this, less how much of what's behind it is taken away
+/** The shade under it, soft at the edges, to lay over ground that's already drawn. */
+export function shadeUnder(p, { middle, horizon, reach }, { car, x: aside, z: far, yaw: turn, up }) {
+  const body = bodyOf(car);
+  const [half, long, sin, cos] = [body.half, halfLong({ body }), Math.sin(turn), Math.cos(turn)];
+  for (let row = Math.max(0, Math.ceil(horizon + 2)); row < p.height; row += 1) {
+    const z = (up * reach) / (row - horizon) - far;
+    if (Math.abs(z) > long + 1.6) continue;
+    for (let col = 0; col < p.width; col += 1) {
+      const x = ((col - middle) / reach) * (z + far) - aside;
+      const out = Math.hypot(Math.max(0, Math.abs(x * sin + z * cos) - long + 0.1), Math.max(0, Math.abs(x * cos - z * sin) - half + 0.05));
+      if (out < 0.9) p.level[row * p.width + col] = SHADE - 0.88 * (1 - out / 0.9) ** 1.6;
+    }
+  }
+}
+/** The hazard lights, lit. The car's at (x, z) from your eye, turned by `yaw`, and you're `up` metres above the ground. */
+export function drawHazards(p, { middle, horizon, reach }, { car, x: aside, z, yaw: turn, up }) {
+  const body = bodyOf(car);
   const tail = Math.min(...body.lower.map(([forward]) => forward));
   for (const side of [-1, 1]) {
     const right = side * body.half * 0.88;
-    const metre = reach / (Z + tail * Math.cos(turn) - right * Math.sin(turn));
-    const x = right * Math.cos(turn) + tail * Math.sin(turn);
-    p.glow(middle + x * metre, horizon + (stand.up - 0.78) * metre, 0.8 * metre, 0.75);
-    p.rect(middle + (x - 0.05) * metre, horizon + (stand.up - 0.84) * metre, Math.max(2, 0.1 * metre), Math.max(2, 0.12 * metre), 1.2);
+    const metre = reach / (z + tail * Math.cos(turn) - right * Math.sin(turn));
+    const x = aside + right * Math.cos(turn) + tail * Math.sin(turn);
+    p.glow(middle + x * metre, horizon + (up - 0.78) * metre, 0.8 * metre, 0.75);
+    p.rect(middle + (x - 0.05) * metre, horizon + (up - 0.84) * metre, Math.max(2, 0.1 * metre), Math.max(2, 0.12 * metre), 1.2);
   }
 }

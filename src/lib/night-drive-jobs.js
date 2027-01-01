@@ -81,6 +81,7 @@ export const apartOf = (times) => {
 /** How far along you are next to a stop. Going right round and coming to it again is as good as backing up. */
 const near = (job, call, at) => {
   const { length } = findRoad(job.road);
+  if (at < 0 && Math.abs(at + length - middleOf(call)) < 60) return at + length; // got to from behind the start, which you can where there's no edge to the road
   return at - Math.max(0, Math.round((at - middleOf(call)) / length)) * length;
 };
 

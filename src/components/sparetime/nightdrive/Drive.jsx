@@ -18,6 +18,7 @@ import { isWide, scaleFor } from "@/lib/night-drive-dashboard";
 import { clockText, endText, leftOf, leftText, newsText, nextText } from "@/lib/night-drive-jobs";
 import { createCamera, drawDrive, follow, dashGrain } from "@/lib/night-drive-draw";
 import { Light } from "@/lib/night-drive-light";
+import { hasField } from "@/lib/night-drive-field";
 import { blinking, drawPulledOver } from "@/lib/night-drive-pulled-over";
 import { driveSound, soundOf } from "@/lib/night-drive-sound";
 import { goOn, noteOf } from "@/lib/night-drive-onward";
@@ -56,7 +57,7 @@ function Outside({ box: { width: W, height: H, stage, dots }, trip, camera, goal
   // Whole pixels, as near as they come to the same number of them on any screen.
   const helpers = typeof navigator === "undefined" ? 0 : workersFor(navigator.hardwareConcurrency ?? 2);
   // How much simpler the picture is, on a machine that needs it. Rain takes more drawing than a clear night does, and some roads more than others.
-  const round = around && !pulled; // it can be looked at all the way round
+  const round = around && (!pulled || hasField(findRoad(drive.road))); // it can be looked at all the way round
   const where = `${drive.road}${goal.rain > 0.3 ? ", wet" : ""}${round ? ", all round" : ""}`;
   const [steps, setSteps] = useState(settled);
   const start = round ? 0 : helpers ? (helpers < 4 ? 1 : 0) : ALONE;
@@ -104,7 +105,7 @@ function Outside({ box: { width: W, height: H, stage, dots }, trip, camera, goal
   const draw = useCallback((atOnce = false, part = 0, note = null) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const lookNow = () => (pulled ? { tick: tick.current, still: reduceMotion, call: run?.lamps }
+    const lookNow = () => (pulled ? { view: "out", shown: "nothing", tick: tick.current, still: reduceMotion, call: run?.lamps }
       : { view, shown, still: reduceMotion, radio, others: othersOf(trip), call: run?.lamps, unlit: Boolean(run?.job.unlit), reading: run ? leftText(leftOf(run)).split(" ") : timed ? [clockText(drive.time * 1000), "time"] : null });
     if (round) {
       const context = sizedTo(canvas, { width, height });
@@ -115,6 +116,7 @@ function Outside({ box: { width: W, height: H, stage, dots }, trip, camera, goal
       const putBack = goOn(trip, camera, note, part);
       context.drawImage(around.world.draw({ width, height, drive, camera, look: { ...lookNow(), part } }), 0, 0);
       putBack();
+      if (pulled) return;
       const [now, taken] = [performance.now(), spent.current];
       const since = taken.at === null ? STOPPED : now - taken.at;
       taken.at = now;
@@ -144,7 +146,7 @@ function Outside({ box: { width: W, height: H, stage, dots }, trip, camera, goal
   }, [round, around, picture, width, height, drive, trip, run, timed, camera, view, shown, pulled, reduceMotion, radio, canvasRef, setPlain]);
   useLayoutEffect(() => {
     drawing.current = draw;
-    if (!pulled) (round ? followAround : follow)(camera, drive, reduceMotion);
+    if (!pulled || (round && !camera.around)) (round ? followAround : follow)(camera, drive, reduceMotion);
     // The first is wanted at once. After that the last one stays up until the next is ready.
     draw(!begun.current);
     begun.current = true;

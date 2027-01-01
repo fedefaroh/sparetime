@@ -71,7 +71,7 @@ export const elsewhere = ({ road }, chance = Math.random) => ({
 export function leftText({ drive, hour }, { time, weather, rules, own = null }) {
   const { road, car, at, across, travelled, lamps } = drive;
   return JSON.stringify({
-    version: 1, road: own ? "hill" : road.replace(/-back$/, ""), ...(own ? { own: packOwn(own) } : {}), back: road.endsWith("-back"), at: at % findRoad(road).length, across, travelled, lamps, time, hour, weather, rules,
+    version: 1, road: own ? "hill" : road.replace(/-back$/, ""), ...(own ? { own: packOwn(own) } : {}), back: road.endsWith("-back"), at: (at % findRoad(road).length) + (at < 0 ? findRoad(road).length : 0), across, travelled, lamps, time, hour, weather, rules,
     ...(typeof car === "string" ? { car } : { car: "wren", garage: { id: car.id, name: car.name, plan: car.plan } }),
   });
 }
@@ -81,7 +81,7 @@ export function parseLeft(raw) {
   const night = saved?.version === 1 ? parseNight(saved) : null;
   if (night && saved.own && !night.own) return null; // the road it was on can't be made out
   const long = night && findRoad(wayId(night)).length;
-  if (!night || ![saved.at, saved.across, saved.travelled].every(Number.isFinite) || saved.at < 0 || saved.at >= long || Math.abs(saved.across) > 30 || saved.travelled < 0) return null;
+  if (!night || ![saved.at, saved.across, saved.travelled].every(Number.isFinite) || saved.at < 0 || saved.at >= long || Math.abs(saved.across) > (/^airfield/.test(saved.road) ? 500 : 30) || saved.travelled < 0) return null;
   const { garage } = saved;
   const built = isId(garage?.id) && garage.plan && typeof garage.plan === "object" ? { id: garage.id, name: tidyCarName(garage.name) || "Your car", plan: parsePlan(garage.plan) } : null;
   const hour = Number.isFinite(saved.hour) && saved.hour >= 0 && saved.hour <= LAST_HOUR ? saved.hour : hourOf(night.time);

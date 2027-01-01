@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { hasField, withinFence } from "../src/lib/night-drive-field.js";
 import { CARS, CAR_LIST, createDrive, milesAnHour, speedOf, step } from "../src/lib/night-drive.js";
 import { HALF_ROAD, ROADS, SEG, VERGE, WIDER, along, edgeAt, findRoad, nameAt, outBy, slopeAt } from "../src/lib/night-drive-roads.js";
 import { createCamera, dashGrain, drawDrive, follow } from "../src/lib/night-drive-draw.js";
@@ -518,7 +519,7 @@ test("whatever the rules, the car stays on the road and the numbers stay numbers
     const trip = createTrip({ mode: "free", road: road.id, car: "magpie", at: 200, weather: "snow", rules: { grip, gravity, traffic: "busy" } });
     for (let i = 0; i < 900; i += 1) {
       stepTrip(trip, { steer: Math.sin(i / 25), gas: 1, brake: 0, hand: i % 200 < 20 });
-      assert.ok(Math.abs(trip.drive.across) < edgeAt(findRoad(trip.drive.road), trip.drive.at, trip.drive.across) + deepAt(findRoad(trip.drive.road), trip.drive.at, trip.drive.across) + 1 && Math.abs(trip.drive.ahead) < 90 && Number.isFinite(trip.drive.at + trip.drive.facing + trip.drive.side), `${road.id} ${grip} ${gravity}`);
+      assert.ok((hasField(findRoad(trip.drive.road)) ? withinFence(findRoad(trip.drive.road), trip.drive) : Math.abs(trip.drive.across) < edgeAt(findRoad(trip.drive.road), trip.drive.at, trip.drive.across) + deepAt(findRoad(trip.drive.road), trip.drive.at, trip.drive.across) + 1) && Math.abs(trip.drive.ahead) < 90 && Number.isFinite(trip.drive.at + trip.drive.facing + trip.drive.side), `${road.id} ${grip} ${gravity}`);
     }
   }
 });

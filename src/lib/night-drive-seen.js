@@ -1,5 +1,6 @@
 // Where you're looking from, on a road you can look all the way round on. It goes with the car however it's pointing. No React.
-import { homeward } from "./night-drive-land.js";
+import { astray, hasField } from "./night-drive-field.js";
+import { homeward, landOf } from "./night-drive-land.js";
 import { shakeOf } from "./night-drive-laid.js";
 import { along, findRoad, slopeAt } from "./night-drive-roads.js";
 import { showRide } from "./night-drive-ride.js";
@@ -11,7 +12,7 @@ const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, value))
 export const about = (turn) => turn - Math.round(turn / (Math.PI * 2)) * Math.PI * 2;
 
 /** Which roads can be looked at like this. */
-export const isAround = (id) => /^(hill|coast|town|forest)(-back)?$/.test(id);
+export const isAround = (id) => /^(hill|coast|town|forest|airfield)(-back)?$/.test(id);
 
 // ---- the view
 /** Moves the camera a sixtieth of a second after the car. It goes wherever the car's nose does, all the way round. */
@@ -24,17 +25,20 @@ export function followAround(camera, drive, still) {
   camera.road = drive.road;
   const facing = facingOf(drive);
   const round = Math.cos(facing);
+  const open = hasField(road);
+  const near = open ? 1 - astray(drive.across) : 1; // out on the grass the road has no say in where you look
+  if (open) steadyOn(camera, road, drive, near);
   const travel = drive.ahead > 2 ? Math.atan2(drive.side, Math.max(3, drive.ahead)) : 0;
-  const ahead = along(road, road.bend, drive.at + 18 * round) * 11 * round;
+  const ahead = along(road, road.bend, drive.at + 18 * round) * 11 * round * near;
   // Looking nearly along the road it leans a little toward where the road goes, as it always has. Turned away from it, it's right behind the car.
-  const lean = Math.max(0, Math.cos(facing)) ** 2;
+  const lean = Math.max(0, Math.cos(facing)) ** 2 * near;
   const goal = facing + travel * 0.75 + (ahead * 0.35 - (facing + travel * 0.75) * 0.13) * lean;
-  const slope = slopeAt(road, drive.at) * round;
+  const slope = slopeAt(road, drive.at) * round * near;
   if (!camera.around) camera.around = { back, yaw: goal, across: drive.across, slope, seen: null };
   const seen = camera.around;
   const gap = about(goal - seen.yaw);
   seen.yaw = about(seen.yaw + gap * (Math.abs(gap) > 0.5 ? 0.12 : 0.09));
-  seen.slope += (slopeAt(road, drive.at + 4 * round) * round - seen.slope) * 0.08;
+  seen.slope += (slopeAt(road, drive.at + 4 * round) * round * near - seen.slope) * 0.08;
   const [pull, push] = [drive.turning * drive.ahead, drive.ahead - camera.before];
   camera.before = drive.ahead;
   if (drive.ride) showRide(camera, drive, still);
@@ -61,6 +65,14 @@ export function followAround(camera, drive, still) {
   const rough = drive.ride ? speedOf(drive) * (drive.surface === "grass" ? 0.012 : shakeOf(drive.surface) * 0.5) + drive.ride.near ** 2 * 0.35
     : drive.surface === "grass" ? speedOf(drive) * 0.03 : speedOf(drive) * shakeOf(drive.surface);
   camera.shake = still ? 0 : Math.max(camera.shake * 0.86, rough, drive.knock > KNOCK ? Math.min(5, drive.knock * 0.5) : 0);
+}
+/** The view's kept as so much to one side of the road. Out in the open, the nearest road can be another one all at once: you go on looking the way you were. */
+function steadyOn(camera, road, drive, near) {
+  const here = homeward(road, { at: drive.at, across: drive.across, facing: 0 });
+  const { h } = landOf(here.road).placeAt(here.at);
+  const turned = camera.way === undefined || !camera.around ? 0 : about(h - camera.way);
+  if (near < 1 || Math.abs(turned) > 0.05) camera.around && (camera.around.yaw = about(camera.around.yaw - turned));
+  camera.way = h;
 }
 /** Which way the car's pointing. Turning round with Down held is one smooth swing, with nothing hidden. */
 export function facingOf({ turn, facing }) {

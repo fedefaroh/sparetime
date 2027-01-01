@@ -630,7 +630,7 @@ export function standingOn(road, lit) {
     }
     if (i % 10 !== 3) continue;
     // Telegraph poles, on the left, with the wire hanging between them.
-    if (town || road.land[0][i] <= -0.35 || kind === "bridge" || kind === "wood") { pole = null; continue; }
+    if (town || road.land[0][i] <= -0.35 || kind === "bridge" || kind === "wood" || kind === "field") { pole = null; continue; }
     by(i * SEG, -(land.edgeOf(0, i) + 1.2 + land.banks[0][i] * 0.4));
     p.rod([0, 0, 0], [0, 6.6, 0], 0.11, PLAIN, 0.26, { sides: 7, tip: 0.08 });
     p.box([-0.05, 0.05], [6.1, 6.2], [-0.7, 0.7], PLAIN, 0.28);

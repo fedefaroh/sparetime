@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { hasField, withinFence } from "../src/lib/night-drive-field.js";
 import { CARS, CAR_LIST, createDrive, feelOf, step } from "../src/lib/night-drive.js";
 import { ROADS, edgeAt, findRoad } from "../src/lib/night-drive-roads.js";
 import { createCamera, drawDrive, follow } from "../src/lib/night-drive-draw.js";
@@ -84,7 +85,7 @@ test("any car can be driven round any road, and stays on it with its numbers goo
       if (k % 25 === 0) input = { steer: Math.round(roll() * 2 - 1), gas: roll() > 0.25 ? 1 : 0, brake: roll() > 0.8 ? 1 : 0, hand: roll() > 0.85 };
       step(drive, input);
     }
-    assert.ok(sound([drive.at, drive.across, drive.ahead, drive.side, drive.turning]) && Math.abs(drive.across) <= edgeAt(findRoad(id), drive.at, drive.across) + deepAt(findRoad(id), drive.at, drive.across), JSON.stringify(plan));
+    assert.ok(sound([drive.at, drive.across, drive.ahead, drive.side, drive.turning]) && (hasField(findRoad(id)) ? withinFence(findRoad(id), drive) : Math.abs(drive.across) <= edgeAt(findRoad(id), drive.at, drive.across) + deepAt(findRoad(id), drive.at, drive.across)), JSON.stringify(plan));
   });
 });
 
@@ -191,7 +192,7 @@ test("soft springs lean and forgive the grass, firm ones answer sooner, and usua
     assert.ok(soft.rough > usual.rough && usual.rough > firm.rough, shape);
     // Round a long bend, which is where you'd see it.
     const lean = (car) => {
-      const [drive, camera] = [createDrive("airfield", car, 60), createCamera()];
+      const [drive, camera] = [createDrive("mast", car, 60), createCamera()];
       for (let i = 0; i < 180; i += 1) follow(camera, Object.assign(drive, { turning: -0.25, ahead: 20 }), false);
       return camera.roll;
     };
