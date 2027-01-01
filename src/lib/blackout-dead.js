@@ -1,6 +1,8 @@
 // Dead Hours. The clock strikes, and they come out of the doorways, more of them every hour until six. You've only the
 // rounds you can find. No drawing in here.
-import { BOTTLES, HARD, clear, createNight, eyes, field, fitted, hurt, lean, lightAt, nextBy, settle, stand, tallOf, toss, visit } from "./blackout-rules.js";
+import { isLow, leftTo, limb } from "./blackout-limbs.js";
+import { boarded, climb, comeTo, freshWays, gatesOf, hangWays, nail, nicks, strain } from "./blackout-ways.js";
+import { MAPS, BOTTLES, HARD, clear, createNight, eyes, field, fitted, hurt, lean, lightAt, nextBy, settle, squareOf, stand, tallOf, toss, visit } from "./blackout-rules.js";
 
 const { abs, atan2, cos, exp, hypot, max, min, PI, round, sin } = Math;
 const turn = (a) => atan2(sin(a), cos(a));
@@ -11,6 +13,7 @@ export const DEAD = {
   runner: { hp: 60, slow: 2, pace: 5, hurt: 15, grab: 0.34, tall: 0.94, wide: 0.95 },
   big: { hp: 520, slow: 1.2, pace: 1.95, hurt: 46, grab: 0.8, tall: 1.5, wide: 1.4 },
 };
+const LOW = { slow: 0.85, pace: 1.5 }; // somebody you've put on the ground
 /** Who comes each hour, in the order they do. */
 const COME = [
   ["walker", "walker", "walker", "walker"],
@@ -24,7 +27,7 @@ const MANY = [10, 15, 20, 26, 32, 38], BIG = [0, 0, 1, 1, 2, 3], CROWD = { easy:
 /** How many rounds you have in your pockets for each to begin with. A box is two thirds of that. */
 export const ROUNDS = { rifle: 60, pistol: 36, shotgun: 18, smg: 90, long: 15, revolver: 24, stub: 16 };
 export const BLAZE = 12, WARM = 1; // seconds: how long every light stays on, and how long the switch takes
-const FIRST = 9, QUIET = 17;
+const FIRST = 14, QUIET = 22;
 export const HOURS = ["Midnight", "One o’clock", "Two o’clock", "Three o’clock", "Four o’clock", "Five o’clock", "Six o’clock"];
 /** How many are still about, or still to come. */
 export const leftOf = (w) => w.hours.due.length + w.crew.filter((e) => !e.dead).length;
@@ -40,7 +43,7 @@ function stock(w) {
   for (const b of boxes) b.last = false;
 }
 /** What you'd have again if you went down before the next one strikes. */
-const mark = (w) => { w.hours.kept = { guns: w.guns.map((g) => ({ ...g })), loose: w.loose.map((l) => ({ ...l })), bottles: w.bottles, full: w.hours.boxes.map((b) => b.full) }; };
+const mark = (w) => { w.hours.kept = { guns: w.guns.map((g) => ({ ...g })), loose: w.loose.map((l) => ({ ...l })), bottles: w.bottles, full: w.hours.boxes.map((b) => b.full), up: w.ways.map((one) => one.up) }; };
 function rest(w, long) { Object.assign(w.hours, { phase: "quiet", until: w.time + long, ready: true }); stock(w); mark(w); }
 function strike(w) {
   const { hours } = w, { n } = hours, many = max(4, round(MANY[n] * w.hard.many)), all = Array.from({ length: many }, (_, i) => COME[n][i % COME[n].length]);
@@ -62,7 +65,7 @@ function rise(w, kind) {
 const hear = (w, x, z, far) => { for (const e of w.crew) if (!e.dead && hypot(e.x - x, e.z - z) < far) e.roused = max(e.roused, 7); };
 /** Broken glass, and whoever hears it and hasn't got hold of you goes to it instead. */
 function lure(w, x, z, far) {
-  const by = field(x, z);
+  const by = field(x, z, 0, w.hours.gates);
   for (const e of w.crew) if (!e.dead && hypot(e.x - x, e.z - z) < far && hypot(e.x - w.x, e.z - w.z) > 2.2) e.lure = { x, z, by, until: w.time + 6 + w.random() * 2 };
 }
 /** Whoever's near enough in front of you to push off. */
@@ -81,7 +84,8 @@ function heave(w) {
 }
 
 function one(w, e, dt) {
-  if (e.dead) { e.dead = min(1, e.dead + dt / 0.55); e.gone = (e.gone ?? 0) + dt; return; }
+  if (e.low && e.tall > DEAD.crawler.tall) e.tall = max(DEAD.crawler.tall, e.tall - dt * 4.2);
+  if (e.dead) { e.dead = min(1, e.dead + dt / 0.55); e.gone = (e.gone ?? 0) + dt; if (e.climb && isLow(e)) e.y = max(0, e.y - dt * 3); return; }
   const k = DEAD[e.kind], [dx, dz] = [w.x - e.x, w.z - e.z], high = w.y - (e.y ?? 0), d = hypot(dx, dz, abs(high) > 1.5 ? high : 0);
   e.up = min(1, e.up + dt / 0.9); e.hurt = max(0, e.hurt - dt * 2.6); e.roused = max(0, e.roused - dt); e.rest -= dt; e.moving = 0;
   // Every so often: whether they can see you, and how much light they're standing in.
@@ -93,38 +97,54 @@ function one(w, e, dt) {
     e.slow = w.power ? 1 : 1 - 0.42 * min(1, lightAt(w, e.x, (e.y ?? 0) + 1.2, e.z) * 1.5); // they don't like the lamps either
   }
   e.cover = (e.cover ?? 0) + (e.blind - (e.cover ?? 0)) * min(1, dt * 6);
+  if (e.low && e.off[0] && e.off[1] && (e.hp -= dt * 7) <= 0) { e.dead = 1e-6; e.fall = [-sin(e.yaw), -cos(e.yaw)]; w.downs++; w.events.push({ type: "down", e }); return; } // nothing left to come with
+  if (e.climb) { climb(e, dt * (e.hurt > 0.15 ? 0.4 : 1) * (e.blind ? 0.3 : 1)); return; }
   // Pushed off, and getting their feet back.
   if (abs(e.vx) + abs(e.vz) > 0.2) { e.x += e.vx * dt; e.z += e.vz * dt; const ease = exp(-dt * 5.5); e.vx *= ease; e.vz *= ease; settle(e, dt); lean(w, e, dt); }
   if (e.lure && (w.time > e.lure.until || d < 2)) e.lure = null;
-  const low = e.kind === "crawler", within = d < 1.3 + (e.wide - 1) * 0.6 + (high > 0.8 ? 0.45 : 0) && high < (low ? 1 : 2.6), blind = e.blind && e.kind !== "big";
+  const low = isLow(e), within = d < 1.3 + (e.wide - 1) * 0.6 + (high > 0.8 ? 0.45 : 0) && high < (low ? 1 : 2.6), blind = e.blind && e.kind !== "big";
   if (blind) { e.grab = max(0, e.grab - dt * 3); return; }
   if (e.grab > 0 || (within && e.rest <= 0 && e.sees && !e.lure)) { // arms up, and then they have you, unless you've gone
     e.grab += dt; face(e, dx, dz, dt, 5);
-    if (e.grab < k.grab) return;
+    if (e.grab < k.grab * leftTo(e, "grab")) return;
     e.grab = 0; e.rest = 0.75; w.events.push({ type: "swipe", x: e.x, z: e.z });
-    if (d < 1.75 + (e.wide - 1) * 0.7 + (high > 0.8 ? 0.45 : 0) && high < (low ? 1 : 2.6) && e.sees) hurt(w, e, k.hurt * w.hard.hit);
+    if (d < 1.75 + (e.wide - 1) * 0.7 + (high > 0.8 ? 0.45 : 0) && high < (low ? 1 : 2.6) && e.sees) hurt(w, e, (e.low ? min(k.hurt, DEAD.crawler.hurt) : k.hurt) * leftTo(e, "hurt") * w.hard.hit);
     return;
   }
   if (e.rest > 0.25 || (within && e.sees && !e.lure)) { face(e, dx, dz, dt, 4); return; }
   // Coming.
   const goal = e.lure ?? w, near = e.lure ? hypot(goal.x - e.x, goal.z - e.z) : d;
   if (e.lure && near < 1.1) { e.yaw += sin(w.time * 1.7 + e.way) * dt; return; } // looking for whoever it was
-  let to = !e.lure && d < 4 && e.sees ? [w.x, w.z] : nextBy(e.lure ? e.lure.by : w.hours.by, e.x, e.z, e.y); to ??= [goal.x, goal.z];
-  const pace = (e.roused || e.lure ? k.pace : k.slow) * w.quick * e.slow * (e.hurt > 0.15 && e.kind !== "big" ? 0.3 : 1) * (e.blind ? 0.3 : 1) * (e.kind === "runner" ? 1 : 1 + 0.4 * sin(e.stride * PI * 2)) * e.up;
-  face(e, to[0] - e.x, to[1] - e.z, dt, e.kind === "runner" ? 8 : 4.5);
+  let to = !e.lure && d < 4 && e.sees ? [w.x, w.z] : nextBy(e.lure ? e.lure.by : w.hours.by, e.x, e.z, e.y, w.hours.gates); to ??= [goal.x, goal.z];
+  face(e, to[0] - e.x, to[1] - e.z, dt, e.kind === "runner" && !e.low ? 8 : 4.5);
+  if (comeTo(w, e, to, leftTo(e, "tear"), dt)) return;
+  const pace = (e.low ? (e.roused || e.lure ? LOW.pace : LOW.slow) * (e.kind === "runner" ? 1.35 : 1) : e.roused || e.lure ? k.pace : k.slow) * (low ? leftTo(e, "crawl") : 1) * (1 - 0.45 * (e.limp ?? 0)) * w.quick * e.slow * (e.hurt > 0.15 && e.kind !== "big" ? 0.3 : 1) * (e.blind ? 0.3 : 1) * (e.kind === "runner" ? 1 : 1 + 0.4 * sin(e.stride * PI * 2)) * e.up;
   const off = abs(turn(atan2(-(to[0] - e.x), -(to[1] - e.z)) - e.yaw)), s = min(near, pace * dt * max(0.15, cos(min(1.5, off)))), [fx, fz] = [to[0] - e.x, to[1] - e.z], long = hypot(fx, fz) || 1;
+  const was = [e.x, e.z], slips = (o) => (o.slip ?? 0) > w.time;
   e.x += (fx / long) * s; e.z += (fz / long) * s; e.stride += s / 1.25; e.moving = pace;
-  for (const o of w.crew) if (o !== e && !o.dead && abs((o.y ?? 0) - (e.y ?? 0)) < 1.2) { const [ox, oz] = [e.x - o.x, e.z - o.z], q = hypot(ox, oz), room = 0.32 * (e.wide + o.wide); if (q < room && q > 0.01) { e.x += (ox / q) * (room - q) * 0.35; e.z += (oz / q) * (room - q) * 0.35; } }
+  if (!slips(e)) for (const o of w.crew) if (o !== e && !o.dead && !slips(o) && abs((o.y ?? 0) - (e.y ?? 0)) < 1.2) { const [ox, oz] = [e.x - o.x, e.z - o.z], q = hypot(ox, oz), room = 0.32 * (e.wide + o.wide); if (q < room && q > 0.01) { e.x += (ox / q) * (room - q) * 0.35; e.z += (oz / q) * (room - q) * 0.35; } }
   settle(e, dt); lean(w, e, dt);
+  // A few of them at once can jam in a doorway. Whoever's got nowhere for a moment squeezes by.
+  e.jam = hypot(e.x - was[0], e.z - was[1]) < s * 0.25 ? (e.jam ?? 0) + dt : max(0, (e.jam ?? 0) - dt * 2);
+  if (e.jam > 1) { e.jam = 0; e.slip = w.time + 1.2; }
 }
 const face = (e, dx, dz, dt, quick) => { const off = turn(atan2(-dx, -dz) - e.yaw); e.yaw += max(-quick * dt, min(quick * dt, off)); };
 
+/** The nearest ground to you that they can get to, so there's no corner to stand in that they can't make out a way to. */
+function footing(w) {
+  const { start } = w.place.dead, all = (w.hours.ground ??= field(start.x, start.z)), good = (x, z) => { const c = squareOf(x, z); return c >= 0 && all[c] < 1e9; };
+  if (w.y > 0.3 || good(w.x, w.z)) return [w.x, w.z];
+  let best = [w.x, w.z], near = 2.3;
+  for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const [x, z] = [w.x + i * 0.5, w.z + j * 0.5], d = hypot(i, j) * 0.5; if (d < near && good(x, z) && clear(w.x, 0.5, w.z, x, 0.5, z)) { near = d; best = [x, z]; } }
+  return best;
+}
 /** Everything but you, for one step of it. */
 function step(w, i, dt) {
   const { hours } = w, { SWITCH } = w.place;
   w.hush = max(0, w.hush - dt * 2.6);
   toss(w, i, dt);
   if (i.take && heave(w)) i.take = false;
+  nail(w, i, dt);
   w.box = hours.boxes.find((b) => b.full && hypot(b.x - w.x, b.z - w.z) < 2) ?? null;
   if (i.take && w.box) {
     for (const g of w.guns) g.spare = min(round(ROUNDS[g.kind] * 1.5), g.spare + round((ROUNDS[g.kind] * 2) / 3));
@@ -135,7 +155,7 @@ function step(w, i, dt) {
   if (w.atSwitch && hours.ready && !w.power && i.use) { w.use += dt / WARM; if (w.use >= 1) { w.use = 0; hours.ready = false; w.power = w.time; for (const e of w.crew) e.at = 0; w.events.push({ type: "power" }); } } else w.use = max(0, w.use - dt * 2);
   if (w.power && w.time - w.power > BLAZE) { w.power = 0; for (const e of w.crew) e.at = 0; w.events.push({ type: "cut" }); }
   // Which way you are from everywhere.
-  if (!hours.by || w.time > hours.found) { hours.found = w.time + 0.3; hours.by = field(w.x, w.z, w.y); }
+  if (!hours.by || w.time > hours.found) { hours.found = w.time + 0.3; hours.gates = gatesOf(w); hours.by = field(...footing(w), w.y, hours.gates); }
   if (hours.phase === "quiet" && w.time >= hours.until) strike(w);
   const about = w.crew.filter((e) => !e.dead).length;
   if (hours.phase === "out") {
@@ -143,6 +163,7 @@ function step(w, i, dt) {
     if (!hours.due.length && about <= 3) for (const e of w.crew) e.roused = 1; // the last few don't keep you waiting
   }
   for (const e of w.crew) { one(w, e, dt); if (w.state !== "play") return; }
+  strain(w, dt);
   w.crew = w.crew.filter((e) => !e.dead || e.gone < 8);
   if (about && w.time > (hours.groan ?? 0)) { const all = w.crew.filter((e) => !e.dead && hypot(e.x - w.x, e.z - w.z) < 24), e = all[Math.floor(w.random() * all.length)]; hours.groan = w.time + 0.9 + w.random() * 1.6; if (e) w.events.push({ type: "groan", x: e.x, z: e.z, kind: e.kind }); }
   const gone = hours.phase === "out" ? 1 - leftOf(w) / hours.all : 0;
@@ -158,17 +179,19 @@ function again(w) {
   const { hours } = w, { kept } = hours;
   stand(w, w.place.dead.start);
   w.guns = kept.guns.map((g) => ({ ...g, ammo: fitted(g.kind, g.fit).mag, spare: max(g.spare, round(ROUNDS[g.kind] * 0.75)) })); w.slot = w.to = 0;
-  w.loose.forEach((l, k) => Object.assign(l, kept.loose[k])); hours.boxes.forEach((b, k) => { b.full = kept.full[k]; });
+  w.loose.forEach((l, k) => Object.assign(l, kept.loose[k])); hours.boxes.forEach((b, k) => { b.full = kept.full[k]; }); w.ways.forEach((one, k) => Object.assign(one, { up: kept.up[k], tear: 0, nail: 0 }));
   Object.assign(w, { crew: [], bottles: max(1, kept.bottles), thrown: [], hush: 0, power: 0, box: null });
   Object.assign(hours, { phase: "quiet", until: w.time + FIRST, due: [], ready: true, shown: hours.n, by: null, ups: hours.ups + 1 });
 }
 
+const PLACES = new Map(); // each place once, with somewhere to put the boards
+const placeOf = (id) => { if (!PLACES.has(id)) PLACES.set(id, boarded(MAPS[id])); return PLACES.get(id); };
 export function createDead({ random = Math.random, hard = "fair", kit, place = "street" } = {}) {
-  const w = createNight({ random, hard, kit, place }), { dead } = w.place;
+  const w = createNight({ random, hard, kit, place: placeOf(place) }), { dead } = w.place;
   visit(w.place);
   Object.assign(w, {
     job: null, wits: null, fuse: null, hard: HARD[hard], crew: [], quick: QUICK[hard], crowd: CROWD[hard],
-    game: { step, hear, lure, again, carry, mend: 4.5 },
+    game: { step, hear, lure, again, carry, hang: hangWays, limb, nicks, mend: 4.5 }, ways: freshWays(w.place), boarding: null,
     hours: { n: 0, shown: 0, phase: "quiet", until: 0, due: [], all: 0, ready: true, ups: 0, boxes: dead.boxes.map(([x, y, z]) => ({ x, y, z, full: false })) },
     loose: w.loose.map((l) => ({ ...l, spare: round((ROUNDS[l.kind] * 2) / 3) })),
   });

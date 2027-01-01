@@ -378,6 +378,23 @@ export function blackoutSound(e, w) {
   else if (e.type === "shove") {
     noise(now, 0.1, 600, 0.5);
     tone(now, 0.12, 130, 60, 0.6);
+  } else if (e.type === "nail" || e.type === "nailed") { // a hammer, and then the one that sets it
+    const pan = side(e.x, e.z), last = e.type === "nailed";
+    click(now, 0.34, 1900, pan); tone(now, 0.07, last ? 240 : 310, last ? 130 : 200, 0.34, pan, "triangle"); noise(now, 0.05, 900, 0.2, pan);
+    if (last) { tone(now + 0.02, 0.12, 120, 70, 0.4, pan); tone(now + 0.14, 0.05, 330, 210, 0.14, pan, "triangle"); }
+  } else if (e.type === "tear") { // hands on a board, and the nails giving. It's lower and harder the fewer there are left
+    const pan = side(e.x, e.z, 1.2, true), level = (1.15 - e.left * 0.13) / (1 + Math.hypot(e.x - w.x, e.z - w.z) * 0.075), low = 1 - (4 - e.left) * 0.09;
+    tone(now, 0.14, 128 * low, 62, 0.75 * level, pan); noise(now, 0.07, 800, 0.4 * level, pan);
+    tone(now + 0.1, 0.24, (430 + e.near * 260) * low, (300 + e.near * 200) * low, 0.06 * level, pan, "sawtooth"); noise(now + 0.1, 0.2, 1500, 0.07 * level, pan, "bandpass");
+  } else if (e.type === "snap" || e.type === "kicked") { // one comes away, and lands
+    const pan = side(e.x, e.z, 1.2, true), level = (e.left ? 1 : 1.3) / (1 + Math.hypot(e.x - w.x, e.z - w.z) * 0.06);
+    click(now, 0.7 * level, 1500, pan); noise(now, 0.16, 2100, 0.6 * level, pan, "bandpass"); tone(now, 0.12, 210, 80, 0.6 * level, pan, "triangle");
+    for (const [when, much] of [[0.36, 0.5], [0.47, 0.3], [0.55, 0.16]]) { tone(now + when, 0.07, 260, 150, much * level, pan, "triangle"); noise(now + when, 0.04, 1100, much * 0.5 * level, pan); }
+    if (!e.left) { tone(now + 0.05, 0.4, 82, 38, 0.8 * level, pan); noise(now + 0.05, 0.3, 420, 0.5 * level, pan); } // and that's them in
+  } else if (e.type === "climb") { const pan = side(e.x, e.z, 1, true), level = 0.5 / (1 + Math.hypot(e.x - w.x, e.z - w.z) * 0.12); noise(now, 0.34, 520, 0.5 * level, pan); tone(now + 0.3, 0.1, 110, 60, 0.6 * level, pan); noise(now + 0.55, 0.3, 430, 0.4 * level, pan);
+  } else if (e.type === "limb") { // cloth, and then something dropped
+    const pan = side(e.x, e.z, 0.8, true), level = 1 / (1 + Math.hypot(e.x - w.x, e.z - w.z) * 0.09);
+    noise(now, 0.13, 2600, 0.32 * level, pan, "bandpass"); noise(now + 0.05, 0.1, 1500, 0.24 * level, pan, "bandpass"); tone(now + 0.52, 0.09, 105, 58, 0.45 * level, pan); noise(now + 0.52, 0.06, 420, 0.3 * level, pan);
   } else if (e.type === "stock") [[0, 0.34, 1100], [0.13, 0.26, 2300], [0.21, 0.26, 2500], [0.29, 0.26, 2200], [0.4, 0.3, 1500]].forEach(([when, level, pitch]) => click(now + when, level, pitch));
   else if (e.type === "strike") for (let i = 0; i < e.n; i += 1) { // the clock at the end of the street
     tone(now + i * 0.95, 1.7, 294, 292, 0.26);
