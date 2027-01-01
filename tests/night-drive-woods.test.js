@@ -13,9 +13,9 @@ const land = landOf(road);
 const { trees, under, sights } = woodsOf(road);
 const chance = (seed) => { let n = seed * 7919 + 1; return () => (n = (n * 48271) % 2147483647) / 2147483647; };
 
-test("only the forest is a wood you can drive into", () => {
+test("of the valley's roads only the forest is a wood you can drive into, and a made one is where it's been given trees", () => {
   assert.deepEqual(ROADS.filter(hasWoods).map(({ id }) => id), ["forest"]);
-  assert.ok(hasWoods(findRoad("forest-back")) && !hasWoods({ made: true, id: "forest" }));
+  assert.ok(hasWoods(findRoad("forest-back")) && !hasWoods({ made: true, id: "forest", beside: ["open"] }) && hasWoods({ made: true, id: "made-1", beside: ["wood"] }));
   for (const { id } of ROADS) if (id !== "forest") assert.equal(deepAt(findRoad(id), 300, 12), 0);
 });
 

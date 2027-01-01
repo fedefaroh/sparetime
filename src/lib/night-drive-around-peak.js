@@ -75,14 +75,9 @@ in vec2 on; flat in vec2 much; flat in float core;
 void main() { float away = length(on); if (away >= 1.) discard; float halo = (1. - away) * (1. - away) * .5 * much.y; shown = vec4(max(halo, much.x * sat((core - away) / max(core * .35, .02) + .5)), 0., 0., 0.); }`,
 };
 
-export async function createPeak({ road, land, u, add, dress, solid, shapeOf, manyOf, bounded, looks, breathe, wires, studs }) {
-  const { peak } = land;
-  const made = peakStands(road);
-  await breathe();
-  u.peaked.value = 1;
-  const warned = { value: 1 };
-  const [cliff, fall, far] = [dress(CLIFF), dress(FALL, { transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor }), dress(FARLIGHT, { uniforms: { ...u, warned }, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor })];
-
+/** The rock a road's been cut into, wherever there's some, and the water coming down it. */
+export async function rocksOn({ road, land, add, dress, shapeOf, manyOf, bounded, looks, breathe }) {
+  const [cliff, fall] = [dress(CLIFF), dress(FALL, { transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor })];
   /** How high the rock is so many metres along, and where a place on it is. */
   const highAt = (which, metres) => { const i = Math.floor(metres / SEG); return mix(land.banks[which][land.round(i)], land.banks[which][land.round(i + 1)], metres / SEG - i); };
   const edgeAt = (which, metres) => { const i = Math.floor(metres / SEG); return mix(land.edgeOf(which, land.round(i)), land.edgeOf(which, land.round(i + 1)), metres / SEG - i); };
@@ -92,7 +87,7 @@ export async function createPeak({ road, land, u, add, dress, solid, shapeOf, ma
   };
   for (const which of [0, 1]) for (let first = 0; first < road.count; first += PIECE) {
     if (first % 100 === 0) await breathe();
-    const rocky = (i) => peak.craggy[land.round(i)] && Math.max(land.banks[which][land.round(i)], land.banks[which][land.round(i + 1)]) > TOO_LOW;
+    const rocky = (i) => land.craggy[land.round(i)] && Math.max(land.banks[which][land.round(i)], land.banks[which][land.round(i + 1)]) > TOO_LOW;
     const [place, lay, index] = [[], [], []];
     for (let i = first; i < Math.min(road.count, first + PIECE); i += 1) {
       if (!rocky(i)) continue;
@@ -127,7 +122,7 @@ export async function createPeak({ road, land, u, add, dress, solid, shapeOf, ma
   const mists = [];
   (road.falls ?? []).forEach((metres, n) => {
     let best = { high: 0 };
-    for (let at = metres - 30; at <= metres + 30; at += 2) for (const which of [0, 1]) if (peak.craggy[land.round(Math.floor(at / SEG))]) { const high = highAt(which, at); if (high > best.high + 0.05) best = { high, which, at }; }
+    for (let at = metres - 30; at <= metres + 30; at += 2) for (const which of [0, 1]) if (land.craggy[land.round(Math.floor(at / SEG))]) { const high = highAt(which, at); if (high > best.high + 0.05) best = { high, which, at }; }
     if (best.high < 2.5) return;
     const { which, at, high } = best;
     const [place, lay, index] = [[], [], []];
@@ -143,6 +138,18 @@ export async function createPeak({ road, land, u, add, dress, solid, shapeOf, ma
     add(bounded(shapeOf({ place: [place, 3], lay: [lay, 3] }, index), place), fall, 5, true);
     mists.push([...onFace(which, at, 0.35, 0.3), 1.7]);
   });
+  if (mists.length) add(manyOf([-1, -1, 1, -1, 1, 1, -1, 1], { root: [mists.flat(), 4], sort: [mists.flatMap(() => [0.16, 90]), 2] }), looks.glow, 6);
+}
+
+export async function createPeak({ road, land, u, add, dress, solid, shapeOf, manyOf, bounded, looks, breathe, wires, studs }) {
+  const { peak } = land;
+  const made = peakStands(road);
+  await breathe();
+  u.peaked.value = 1;
+  const warned = { value: 1 };
+  const far = dress(FARLIGHT, { uniforms: { ...u, warned }, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor });
+
+  await rocksOn({ road, land, add, dress, shapeOf, manyOf, bounded, looks, breathe });
 
   await breathe();
   add(solid(made.pile), looks.made);
@@ -154,7 +161,6 @@ export async function createPeak({ road, land, u, add, dress, solid, shapeOf, ma
   studs.geometry = shapeOf({ root: [[...eyes, ...made.eyes.flatMap((at) => [...at, 10])], 4] });
   studs.geometry.boundingSphere = new T.Sphere(new T.Vector3(), Infinity);
   const movers = made.movers.map(({ pile, x, y, z, n }) => ({ x, y, z, n, mesh: add(solid(pile), looks.made), from: { place: Float32Array.from(pile.place), normal: Float32Array.from(pile.normal) } }));
-  if (mists.length) add(manyOf([-1, -1, 1, -1, 1, 1, -1, 1], { root: [mists.flat(), 4], sort: [mists.flatMap(() => [0.16, 90]), 2] }), looks.glow, 6);
 
   // The red lights, and the windows and street lamps of everybody down there.
   const lamps = made.runners.map(({ at, size }) => [...at, size, 1, 150, 1]);

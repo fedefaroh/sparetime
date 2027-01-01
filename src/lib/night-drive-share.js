@@ -32,6 +32,16 @@ export function balanced(edges, took) {
   return [...next, width];
 }
 
+/**
+ * The same where the graphics chip draws it, by the ms between one picture and the next: { step, calm, wait }. Too slow and it's a step coarser.
+ * Once it's kept up for `wait` looks running it's a step finer, and each time that turns out to be too much it waits twice as long.
+ */
+export function nextStep({ step, calm = 0, wait = 3, tried = false }, ms, { slow, easy, fewest }) {
+  if (ms > slow) return { step: Math.min(fewest, step + 1), calm: 0, wait: tried ? Math.min(96, wait * 2) : wait, tried: false };
+  if (ms > easy || !step) return { step, calm: 0, wait, tried: tried && step > 0 };
+  return calm + 1 < wait ? { step, calm: calm + 1, wait, tried } : { step: step - 1, calm: 0, wait, tried: true };
+}
+
 /** Which of `sizes` to draw at next, the finest first, when this share of the pictures at `now` came `late` and they took `ms`. Machines slow down when there's less to do, so
  * how long it takes is no reason to go coarser if they still come in time. */
 export function nextSize(sizes, now, { late, ms }) {

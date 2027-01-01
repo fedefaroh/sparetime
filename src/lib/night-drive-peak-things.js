@@ -24,7 +24,7 @@ function dish(p, [x, up, on], r, turn, tone = 0.62) {
 }
 
 /** Seventy-two metres of steel, held up by wires, with a pole on the top and lamps all the way down. */
-function mast(p, land, wires) {
+export function mast(p, land, wires) {
   const half = 0.95;
   p.box([-2.1, 2.1], [-1.5, 0.7], [-2.1, 2.1], PLAIN, 0.46);
   const legs = [[-half, -half], [half, -half], [half, half], [-half, half]];
@@ -205,7 +205,7 @@ function owl(p, n) {
   for (const x of [-0.06, 0.06]) { p.box([x - 0.045, x + 0.045], [1.72, 1.81], [-0.155, -0.13], PLAIN, 0.9); p.box([x - 0.022, x + 0.022], [1.74, 1.79], [-0.165, -0.15], PLAIN, 0.03); p.eyes.push(p.at([x, 1.77, -0.18])); }
 }
 
-const MADE = { observatory, refuge, weather, boulder, van, barrier, goat, owl };
+export const MADE = { observatory, refuge, weather, boulder, van, barrier, goat, owl };
 export const PEAK_KINDS = Object.freeze([...Object.keys(MADE), "mast"]);
 
 /** All of it: { pile, lights, runners, movers, eyes, wires }. `road` is the one going the usual way. */

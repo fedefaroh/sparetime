@@ -2,7 +2,7 @@
 import { astray, hasField } from "./night-drive-field.js";
 import { homeward, landOf } from "./night-drive-land.js";
 import { shakeOf } from "./night-drive-laid.js";
-import { along, findRoad, slopeAt } from "./night-drive-roads.js";
+import { along, findRoad, isMade, slopeAt } from "./night-drive-roads.js";
 import { showRide } from "./night-drive-ride.js";
 import { KNOCK, feelOf, speedOf } from "./night-drive.js";
 
@@ -12,7 +12,7 @@ const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, value))
 export const about = (turn) => turn - Math.round(turn / (Math.PI * 2)) * Math.PI * 2;
 
 /** Which roads can be looked at like this. */
-export const isAround = (id) => /^(hill|coast|town|forest|airfield|mast)(-back)?$/.test(id);
+export const isAround = (id) => /^(hill|coast|town|forest|airfield|mast)(-back)?$/.test(id) || (isMade(id) && findRoad(id).id === id && !findRoad(id).tangled);
 
 // ---- the view
 /** Moves the camera a sixtieth of a second after the car. It goes wherever the car's nose does, all the way round. */

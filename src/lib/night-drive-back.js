@@ -24,7 +24,7 @@ export function turnRound(road) {
     ...road, id: `${road.id}-back`, back: true, from: road, about: ABOUT[road.id] ?? "The same road from its other end.",
     bend: flip(road.bend, (bend) => -bend), height: flip(road.height), heading: flip(road.heading, (heading) => heading + Math.PI),
     beside: along(road.beside), turf: along(road.turf), bare: along(road.bare), woods: along(road.woods), sea: [along(road.sea[1]), along(road.sea[0])],
-    ...(road.made ? { laid: along(road.laid), canal: along(road.canal), plots: road.plots?.map(({ from, to, ground }) => ({ from: length - to, to: length - from, ground })).reverse() } : {}),
+    ...(road.made ? { laid: along(road.laid), canal: along(road.canal), over: along(road.over), under: along(road.under), near: road.near && swap(road.near), plots: road.plots?.map(({ from, to, ground }) => ({ from: length - to, to: length - from, ground })).reverse() } : {}),
     boards: flip(road.boards, (side) => -side), lamps: flip(road.lamps, (side) => (side ? 3 - side : 0)),
     lamplit: swap(road.lamplit), land: swap(road.land),
     landmarks, wide: swap(road.wide), grassy: swap(road.grassy), give: swap(road.give), solid: road.solid.map((thing) => ({ ...thing, at: there(thing.at), out: -thing.out })),

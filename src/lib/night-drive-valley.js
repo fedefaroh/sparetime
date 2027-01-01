@@ -40,8 +40,9 @@ export function valleyOf(road) {
     if (kind !== "bridge" || road.beside[(i + road.count - 1) % road.count] === "bridge") return [];
     let on = i;
     while (on - i < road.count && road.beside[(on + 1) % road.count] === "bridge") on += 1;
+    for (let k = i; k <= on; k += 1) if (road.over?.[k % road.count]) return []; // it's only going over another part of the road
     const half = Math.floor((i + on + 1) / 2) % road.count;
-    return [{ i: half, x: x[half], z: z[half], sin: Math.sin(road.heading[half]), cos: Math.cos(road.heading[half]), floor: road.height[half] - GORGE }];
+    return [{ from: i, to: on + 1, i: half, x: x[half], z: z[half], sin: Math.sin(road.heading[half]), cos: Math.cos(road.heading[half]), floor: road.height[half] - GORGE }];
   });
   const homes = [];
   const random = seeded(47);

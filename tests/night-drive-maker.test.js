@@ -40,7 +40,9 @@ test("a copy of a valley road is that road, to the metre, and the road itself ne
     const copy = roadOf({ name: "Mine", plan });
     assert.equal(copy.count, road.count);
     // The forest is bent the least bit all round to come home. A copy's as it was written, and comes home by its own pieces.
-    for (const part of ["bend", "height", ...(road.meets ? [] : ["heading"])]) assert.ok(road[part].every((value, i) => Math.abs(value - copy[part][i]) < (road.meets && part === "bend" ? 0.003 : 0.02)), `${road.id} ${part}`);
+    const up = copy.height[0] - road.height[0]; // the whole of it may stand higher, to be clear of the water, but never one part more than another
+    assert.ok(road.height.every((value, i) => Math.abs(copy.height[i] - value - up) < 0.02), `${road.id} height`);
+    for (const part of ["bend", ...(road.meets ? [] : ["heading"])]) assert.ok(road[part].every((value, i) => Math.abs(value - copy[part][i]) < (road.meets && part === "bend" ? 0.003 : 0.02)), `${road.id} ${part}`);
     for (const part of ["beside", "lamps"]) assert.deepEqual(copy[part], road[part], `${road.id} ${part}`);
     // The hill's gateways stand back from the road; a copy has the gates but not the gateways.
     const places = ({ landmarks }) => Object.entries(landmarks).map(([i, all]) => [i, all.map(({ kind, out }) => [kind, ["gate", "lantern"].includes(kind) ? Math.sign(out) : out])]);

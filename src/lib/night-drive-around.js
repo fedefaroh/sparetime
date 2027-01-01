@@ -7,6 +7,7 @@ import { LIGHTS, MOON, WOODED, STARS, lumpsAt } from "./night-drive-far.js";
 import { createWoods } from "./night-drive-around-woods.js";
 import { createField } from "./night-drive-around-field.js";
 import { createPeak } from "./night-drive-around-peak.js";
+import { createMade, groundCode } from "./night-drive-around-made.js";
 import { astray, fieldMap, hasField } from "./night-drive-field.js";
 import { growingOn } from "./night-drive-growing.js";
 import { FRONT, signsOf } from "./night-drive-fronts.js";
@@ -20,7 +21,7 @@ import { lightningAt, roadAir } from "./night-drive-sky.js";
 import { postsOn, standingOn, wheelPile } from "./night-drive-standing.js";
 import { MARKS, about, facingOf } from "./night-drive-seen.js";
 import { SEA, SEAWARD, depthsOf } from "./night-drive-shore.js";
-import { KERB, dataOf, hasStreets, lineAt, spillAt, waterOf } from "./night-drive-streets.js";
+import { KERB, dataOf, hasStreets, lineAt, pavedAt, spillAt, waterOf } from "./night-drive-streets.js";
 import { drawStrip, stripTall } from "./night-drive-strip.js";
 import { BANKS, BEAM, CANAL, FALLING, GLOW, LAND, LAST, LEAF, MADE, MARK, PAINTED, RAIL, ROAD, SEA_SURFACE, SKY, SPRAY, STAR, STONE, STUD, TURF, VERTEX_HEAD, WATER_SURFACE } from "./night-drive-surfaces.js";
 import { hasWoods } from "./night-drive-woods.js";
@@ -119,6 +120,8 @@ function* stripsOf(road, land) {
   const { count } = road;
   const step = 2; // to a reading
   const town = hasStreets(road);
+  const isCanal = (i) => town || Boolean(land.made && land.canal && i >= land.canal.first - 1 && i <= land.canal.last);
+  const lined = town || (land.made && road.beside.includes("street")); // with a street on it somewhere
   for (let first = 0; first < count; first += PIECE) {
     const last = Math.min(count, first + PIECE);
     const way = { place: [], spotM: [], kinds: [], bays: [], index: [] };
@@ -138,15 +141,16 @@ function* stripsOf(road, land) {
       const next = land.round(i + 1);
       const wide = [0, 1].map((which) => (road.wide ? mix(road.wide[which][i], road.wide[which][next], t) : 0));
       const grassy = [0, 1].map((which) => (road.grassy?.[which][i] ? 1 : 0));
-      const ms = town ? [-(EDGE + 0.7), -EDGE, -6.2, -(KERB + 0.1), -KERB, -5.9, 0, 5.9, KERB, KERB + 0.1, 6.2, EDGE, EDGE + 0.7] : [-(EDGE + wide[0] + 0.7), -EDGE, -5.9, 0, 5.9, EDGE, EDGE + wide[1] + 0.7];
-      const spill = town ? [0, 1].map((which) => spillAt(road, which, on)) : null;
+      const paved = pavedAt(road, i);
+      const ms = lined ? [-(EDGE + wide[0] + 0.7), -EDGE, -6.2, -(KERB + 0.1), -KERB, -5.9, 0, 5.9, KERB, KERB + 0.1, 6.2, EDGE, EDGE + wide[1] + 0.7] : [-(EDGE + wide[0] + 0.7), -EDGE, -5.9, 0, 5.9, EDGE, EDGE + wide[1] + 0.7];
+      const spill = paved ? [0, 1].map((which) => spillAt(road, which, on)) : null;
       const row = way.spotM.length / 2;
       for (const m of ms) {
         const { x, y, z } = land.placeAt(on * SEG, m);
         way.place.push(x, y, z);
         way.spotM.push(on * SEG, m);
-        way.kinds.push(road.beside[i] === "houses" ? 1 : 0, road.beside[i] === "wood" ? 1 : 0, town ? 1 : 0, 0);
-        if (town) way.bays.push(spill[0][0], spill[1][0], spill[0][1], spill[1][1]); else way.bays.push(...wide, ...grassy);
+        way.kinds.push(road.beside[i] === "houses" ? 1 : 0, road.beside[i] === "wood" ? 1 : 0, paved ? 1 : 0, land.made ? groundCode(road, i) : 0);
+        if (paved) way.bays.push(spill[0][0], spill[1][0], spill[0][1], spill[1][1]); else way.bays.push(...wide, ...grassy);
       }
       if (n < last * step) for (let k = 0; k < ms.length - 1; k += 1) way.index.push(row + k, row + k + 1, row + k + 1 + ms.length, row + k, row + k + 1 + ms.length, row + k + ms.length);
       // The first few metres beyond the edge, laid over the coarser ground.
@@ -162,9 +166,10 @@ function* stripsOf(road, land) {
         for (const [k, out] of [0, 1.2, 3.2, 6, 8.7].entries()) {
           const beyond = Math.min(out, most);
           const { x, y, z } = land.placeAt(on * SEG, side * (edge + beyond));
-          const rise = land.turf?.[i] && bank > 0.4 ? bank * clamp(((beyond - (road.beside[i] === "open" ? 0 : 0.55)) / 0.45 - 1.1) / 6.2) - 0.3 * clamp(5 - beyond) : land.peak && bank > 0.4 ? [-0.5, -0.5, -0.5, bank - 0.4, bank][k] : bank;
+          const rise = land.turf?.[i] && bank > 0.4 ? bank * clamp(((beyond - (road.beside[i] === "open" ? 0 : 0.55)) / 0.45 - 1.1) / 6.2) - 0.3 * clamp(5 - beyond) : land.craggy?.[i] && bank > 0.4 ? [-0.5, -0.5, -0.5, bank - 0.4, bank][k] : bank;
           const fall = steep > 0 ? steep * 0.26 * beyond : steep * 0.75 * beyond;
-          if (town && (road.beside[i] === "bridge" || road.beside[next] === "bridge")) { shoulder.place.push(x, y - 9, z); shoulder.wild.push(0); continue; } // the canal's there
+          if (road.over?.[i] || road.over?.[next]) { shoulder.place.push(x, Math.min(y - 3, land.groundAt(x, z).y - 1.1), z); shoulder.wild.push(0); continue; } // and another part of the road is there
+          if (isCanal(i) && (road.beside[i] === "bridge" || road.beside[next] === "bridge")) { shoulder.place.push(x, y - 9, z); shoulder.wild.push(0); continue; } // the canal's there
           if (land.shore && (road.sea[which][i] || road.sea[which][next])) {
             // Down to the sea, or straight down where it's the side of the causeway.
             const bridged = road.beside[i] === "bridge" || road.beside[next] === "bridge";
@@ -179,7 +184,7 @@ function* stripsOf(road, land) {
       }
     }
     // The square, and the yard in front of the station, are paved right across.
-    if (town) for (let n = first * step; n < last * step; n += 1) for (const which of [0, 1]) {
+    if (lined) for (let n = first * step; n < last * step; n += 1) for (const which of [0, 1]) {
       const line = lineAt(road, which, land.round(Math.floor(n / step)));
       if (!line || line < EDGE + 1) continue;
       const side = which ? 1 : -1;
@@ -197,7 +202,7 @@ function* stripsOf(road, land) {
     // And at the foot of a bank, level ground that's only seen when you're looking from inside it.
     for (const side of [-1, 1]) for (let i = first; i < last; i += 1) {
       const which = side > 0 ? 1 : 0;
-      if (Math.max(land.banks[which][i], land.banks[which][land.round(i + 1)]) < 0.4 && road.land[which][i] < 0.5) continue;
+      if (road.over?.[i] || (Math.max(land.banks[which][i], land.banks[which][land.round(i + 1)]) < 0.4 && road.land[which][i] < 0.5)) continue;
       const at = shoulder.wild.length;
       for (const [metres, out] of [[i, -0.3], [i, 9], [i + 1, -0.3], [i + 1, 9]]) {
         const { x, y, z } = land.placeAt(metres * SEG, side * (land.edgeOf(which, land.round(metres)) + out));
@@ -223,7 +228,7 @@ function* stripsOf(road, land) {
         };
         const [a, b] = ends;
         const banked = Math.max(a.bank, b.bank) > 0.4;
-        const walled = { wall: [0.95, 0.8], bridge: town ? null : [0.8, 1.14], houses: [0.6, 0.86] }[kind]; // over the canal there are railings: see furnish
+        const walled = { wall: [0.95, 0.8], bridge: isCanal(i) ? null : [0.8, 1.14], houses: [0.6, 0.86] }[kind]; // over the canal there are railings: see furnish
         if (banked && land.turf?.[i]) {
           for (let row = 0; row < 7; row += 1) {
             const out = row * 0.45 + (walled ? 0.55 : 0);
@@ -231,7 +236,7 @@ function* stripsOf(road, land) {
             const top = (end) => (end.bank * (row + 1)) / 7 + 0.55;
             face(turf, point(a, foot(a), out), point(b, foot(b), out), point(b, top(b), out), point(a, top(a), out), [[a.metres, foot(a), a.bank, 1], [b.metres, foot(b), b.bank, 1], [b.metres, top(b), b.bank, 1], [a.metres, top(a), a.bank, 1]], [row, 1]);
           }
-        } else if (banked && !land.peak) face(stone, point(a, -0.2), point(b, -0.2), point(b, b.bank), point(a, a.bank), [[a.metres, -0.2, a.bank, 1], [b.metres, -0.2, b.bank, 1], [b.metres, b.bank, b.bank, 1], [a.metres, a.bank, a.bank, 1]], [0, 1]);
+        } else if (banked && !land.craggy?.[i]) face(stone, point(a, -0.2), point(b, -0.2), point(b, b.bank), point(a, a.bank), [[a.metres, -0.2, a.bank, 1], [b.metres, -0.2, b.bank, 1], [b.metres, b.bank, b.bank, 1], [a.metres, a.bank, a.bank, 1]], [0, 1]);
         // (Beside the sea a bank that's taller than the wall is all there is: they'd stand on the same line.)
         if (walled && !(land.shore && banked && !land.turf?.[i] && Math.min(a.bank, b.bank) >= walled[0])) {
           const [tall, tone] = walled;
@@ -240,11 +245,12 @@ function* stripsOf(road, land) {
           face(stone, point(a, tall), point(b, tall), point(b, tall, 0.45), point(a, tall, 0.45), [[a.metres, 0, 9, 1.5], [b.metres, 0, 9, 1.5], [b.metres, 0.45, 9, 1.5], [a.metres, 0.45, 9, 1.5]], [1, tone]);
           const washed = land.shore && road.sea[which][i]; // the sea comes up to the foot of it
           const arched = washed && kind === "bridge";
-          const deep = arched ? 14 : kind === "bridge" ? 11 : washed ? Math.max(1.6, land.shore.wall[i] * (road.height[i] - SEA + 2)) : 1.6;
+          const crossing = road.over?.[i]; // another part of the road goes under it
+          const deep = crossing ? 1.3 : arched ? Math.max(14, road.height[i] - SEA + 7) : kind === "bridge" ? 11 : washed ? Math.max(1.6, land.shore.wall[i] * (road.height[i] - SEA + 2)) : 1.6;
           const how = arched ? 20 : 9;
           face(stone, point(a, tall, 0.45), point(b, tall, 0.45), point(b, -deep, 0.45), point(a, -deep, 0.45), [[a.metres, tall, how, 0.8], [b.metres, tall, how, 0.8], [b.metres, -deep, how, 0.8], [a.metres, -deep, how, 0.8]], [1, tone]);
-          if (arched && which) { // what it's built of, under the road
-            const under = (metres, side2) => { const { x, y, z } = land.placeAt(metres, side2 * (EDGE + 0.45)); return [x, y - 1.35, z]; };
+          if ((arched || crossing) && which) { // what it's built of, under the road
+            const under = (metres, side2) => { const { x, y, z } = land.placeAt(metres, side2 * (EDGE + 0.45)); return [x, y - (crossing ? 1.28 : 1.35), z]; };
             face(stone, under(a.metres, -1), under(b.metres, -1), under(b.metres, 1), under(a.metres, 1), [[a.metres, 0, 9, 0.35], [b.metres, 0, 9, 0.35], [b.metres, 12, 9, 0.35], [a.metres, 12, 9, 0.35]], [1, tone]);
           }
         } else if (kind === "open" && Math.max(a.bank, b.bank) < 1) {
@@ -278,6 +284,7 @@ export async function createAround(id, breathe = async () => {}) {
   const keep = (one) => { kept.push(one); return one; };
 
   const { shore, peak } = land;
+  const toSea = land.made ? land.made.seaToward : seaward;
   const growing = growingOn(road);
   await breathe();
   const growingKinds = new Set(growing.map(({ kind }) => kind));
@@ -297,12 +304,12 @@ export async function createAround(id, breathe = async () => {}) {
     sheets: { value: sheets }, plates: { value: plates.texture }, shapes: { value: plates.shapes }, litBy: { value: 1 }, inHill: { value: 0 }, cut: { value: 0 }, backed: { value: new T.Vector4() },
     size: { value: new T.Vector2(2, 2) }, reach: { value: 100 }, horizon: { value: 50 }, facing: { value: 0 },
     stars: { value: 0 }, sun: { value: 0 }, sunAt: { value: 0 }, sunUp: { value: 0 }, rain: { value: 0 }, moonAt: { value: MOON }, blink: { value: 1 }, wind: { value: 0 }, calm: { value: 0 },
-    ridges: { value: keep(plain(Float32Array.from(WOODED.flatMap(([line]) => [...line].map((high, at) => (shore ? mix(high, -9, seaward((at / 4096) * Math.PI * 2)) : hasField(road) ? high * mix(0.52, 1, clamp(1.4 - Math.abs((at / 4096) * Math.PI * 2 - 5.1) * 5)) : high)))), 4096, 3)) },
+    ridges: { value: keep(plain(Float32Array.from(WOODED.flatMap(([line]) => [...line].map((high, at) => (shore ? mix(high, -9, toSea((at / 4096) * Math.PI * 2)) : hasField(road) ? high * mix(0.52, 1, clamp(1.4 - Math.abs((at / 4096) * Math.PI * 2 - 5.1) * 5)) : high)))), 4096, 3)) },
     tide: { value: shore ? SEA : -99 }, swell: { value: 0 }, lantern: { value: new T.Vector4(0, 0, 0, 0) }, sweep: { value: new T.Vector2(1, 0) },
     lit: { value: 0.6 }, towns: { value: null }, signs: { value: null }, mirror: { value: null }, mirror2: { value: null }, mirrored: { value: new T.Vector2() },
     depths: { value: null }, depthsAt: { value: new T.Vector4(0, 0, 1, 1) }, harbour: { value: Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0)) }, shine: { value: 0 }, shineAt: { value: 0 }, moving: { value: new T.Vector3() }, many: { value: 1 }, inside: { value: 0 },
     paved: { value: 0 }, slabAt: { value: Array.from({ length: 16 }, () => new T.Vector4()) }, slabIs: { value: Array.from({ length: 16 }, () => new T.Vector4()) }, calledAs: { value: Array.from({ length: 4 }, () => new T.Vector4()) }, glyphs: { value: null },
-    peaked: { value: 0 }, tarn: { value: new T.Vector4(0, 0, 0, -99) }, casting: { value: 0 }, baking: { value: 0 }, shaded: { value: 0 }, lampShade: { value: null }, moonShade: { value: null }, lampSees: { value: new T.Matrix4() }, moonSees: { value: new T.Matrix4() }, glade: { value: new T.Vector4(0, 0, -99, 0) },
+    peaked: { value: 0 }, tarn: { value: new T.Vector4(0, 0, 0, -99) }, mixed: { value: land.made ? 1 : 0 }, leafHere: { value: 1 }, casting: { value: 0 }, baking: { value: 0 }, shaded: { value: 0 }, lampShade: { value: null }, moonShade: { value: null }, lampSees: { value: new T.Matrix4() }, moonSees: { value: new T.Matrix4() }, glade: { value: new T.Vector4(0, 0, -99, 0) },
   };
   const add = (made, look, order = 0, culled = false) => {
     const mesh = new T.Mesh(made, look);
@@ -313,7 +320,7 @@ export async function createAround(id, breathe = async () => {}) {
     return mesh;
   };
   const dress = (surface, more) => keep(material(surface, { uniforms: u, ...more }));
-  const looks = { sea: dress(SEA_SURFACE), beam: dress(BEAM, { ...LAID_OVER }), spray: dress(SPRAY, { ...LAID_OVER }), road: dress(ROAD), land: dress(LAND), water: dress(WATER_SURFACE), stone: dress(STONE), turf: dress(TURF), rail: dress(RAIL), leaf: dress(LEAF), made: dress(MADE), glow: dress(GLOW, { ...LAID_OVER }), stud: dress(STUD), sky: dress(SKY, { depthWrite: false }), star: dress(STAR, { ...LAID_OVER }), front: land.canal ? dress(FRONT) : null, canal: land.canal ? dress(CANAL) : null, mark: dress(MARK, { ...LAID_OVER, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), falling: dress(FALLING, { ...LAID_OVER }), banks: dress(BANKS, { ...LAID_OVER }) };
+  const looks = { sea: dress(SEA_SURFACE), beam: dress(BEAM, { ...LAID_OVER }), spray: dress(SPRAY, { ...LAID_OVER }), road: dress(ROAD), land: dress(LAND), water: dress(WATER_SURFACE), river: land.made ? dress(WATER_SURFACE, { side: T.DoubleSide }) : null, stone: dress(STONE), turf: dress(TURF), rail: dress(RAIL), leaf: dress(LEAF), made: dress(MADE), glow: dress(GLOW, { ...LAID_OVER }), stud: dress(STUD), sky: dress(SKY, { depthWrite: false }), star: dress(STAR, { ...LAID_OVER }), front: hasStreets(road) || land.made ? dress(FRONT) : null, canal: land.canal ? dress(CANAL) : null, mark: dress(MARK, { ...LAID_OVER, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), falling: dress(FALLING, { ...LAID_OVER }), banks: dress(BANKS, { ...LAID_OVER }) };
 
   // The ground, near and far, and the water lying in it.
   const open = hasField(road);
@@ -321,7 +328,8 @@ export async function createAround(id, breathe = async () => {}) {
   let laid = laying.next();
   for (; !laid.done; laid = laying.next()) await breathe();
   const sheet = laid.value;
-  const ground = shapeOf({ place: [sheet.place, 3], wild: [sheet.wild, 1] }, sheet.index);
+  const covers = (place) => (land.made ? { cover: [Array.from({ length: place.length / 3 }, (_, n) => land.made.coverAt(place[n * 3], place[n * 3 + 2])).flat(), 2] } : {}); // trees or moor
+  const ground = shapeOf({ place: [sheet.place, 3], wild: [sheet.wild, 1], ...covers(sheet.place) }, sheet.index);
   ground.computeVertexNormals();
   add(ground, looks.land, 1);
   const spare = shore || peak ? 5400 : 2600;
@@ -348,7 +356,7 @@ export async function createAround(id, breathe = async () => {}) {
   for (const { way, shoulder, stone, turf, rail } of stripsOf(road, land)) {
     await breathe();
     add(bounded(shapeOf({ place: [way.place, 3], spotM: [way.spotM, 2], kinds: [way.kinds, 4], bays: [way.bays, 4] }, way.index), way.place), looks.road, 0, true);
-    const made = shapeOf({ place: [shoulder.place, 3], wild: [shoulder.wild, 1] }, shoulder.index);
+    const made = shapeOf({ place: [shoulder.place, 3], wild: [shoulder.wild, 1], ...covers(shoulder.place) }, shoulder.index);
     made.computeVertexNormals();
     add(bounded(made, shoulder.place), looks.land, 0, true);
     for (const [part, look] of [[stone, looks.stone], [turf, looks.turf], [rail, looks.rail]]) if (part.index.length) add(bounded(shapeOf({ place: [part.place, 3], lay: [part.lay, 4], sort: [part.sort, 2] }, part.index), part.place), look, 0, true);
@@ -387,6 +395,7 @@ export async function createAround(id, breathe = async () => {}) {
       }
       add(bounded(shapeOf({ place: [made.place, 3], normal: [made.normal, 3], lay: [made.lay, 2], sort: [made.sort, 3] }), made.place), looks.front, 0, true).layers.enable(1);
     }
+    if (!land.canal) return;
     const water = waterOf(land.canal);
     add(shapeOf({ place: [water, 3], wild: [Array(water.length / 3).fill(0), 1], normal: [water.map((_, n) => (n % 3 === 1 ? 1 : 0)), 3] }), looks.canal, 2);
   }
@@ -424,9 +433,10 @@ export async function createAround(id, breathe = async () => {}) {
   const woods = hasWoods(road) ? await createWoods({ road, scene, gl, u, add, dress, keep, shapeOf, bounded, breathe }) : null;
   if (woods) {
     built.layers.enable(2);
-    const clear = road.beside.flatMap((kind, i) => (kind === "open" ? [i] : []));
+    if (land.made) u.glade.value.set(0, 0, -999, 0);
+    const clear = land.made ? [0] : road.beside.flatMap((kind, i) => (kind === "open" ? [i] : []));
     const { x, z } = land.placeAt(((clear[0] + clear[clear.length - 1] + 1) / 2) * SEG);
-    u.glade.value.set(x, z, ((clear.length * SEG) / 2) * 0.55, 0);
+    if (!land.made) u.glade.value.set(x, z, ((clear.length * SEG) / 2) * 0.55, 0);
   }
 
   const field = open ? await createField({ road, land, u, add, dress, keep, plain, solid, shapeOf, manyOf, looks, breathe, wires, studs }) : null;
@@ -434,7 +444,10 @@ export async function createAround(id, breathe = async () => {}) {
   const mountain = peak ? await createPeak({ road, land, u, add, dress, solid, shapeOf, manyOf, bounded, looks, breathe, wires, studs }) : null;
   if (mountain) { standing.lights.push(...mountain.lights); u.tarn.value.set(peak.tarn.x, peak.tarn.z, peak.tarn.room, land.water); }
 
-  const glowList = [...standing.pile.glows, ...(field?.glows ?? []), ...(mountain?.glows ?? [])];
+  const extra = land.made ? await createMade({ road, land, u, add, dress, solid, shapeOf, manyOf, bounded, looks, breathe, wires, studs }) : null;
+  if (extra) standing.lights.push(...extra.lights);
+
+  const glowList = [...standing.pile.glows, ...(extra?.glows ?? []), ...(field?.glows ?? []), ...(mountain?.glows ?? [])];
   add(manyOf(MIDDLE, { root: [glowList.flatMap(([x, y, z, size]) => [x, y, z, size]), 4], sort: [glowList.flatMap(([, , , , much, most]) => [much, most]), 2] }), looks.glow, 6).layers.enable(1);
   add(manyOf(STANDING, { root: [Array.from({ length: road.count / 2 }, (_, n) => { const { x, y, z } = land.placeAt(n * 2 * SEG); return [x, y, z, (n * 0.61803) % 1]; }).flat(), 4] }), looks.banks, 5).name = "banks";
   // The lighthouse's beams, the light in the top of it, and the sea breaking on whatever's in its way.
@@ -460,7 +473,7 @@ export async function createAround(id, breathe = async () => {}) {
       }
     }
     spray = add(manyOf(MIDDLE, { root: [throws.flat(), 4] }), looks.spray, 5);
-    const shown = [...standing.lights].filter((light) => land.groundAt(light[0], light[2]).i * SEG < 230 || land.groundAt(light[0], light[2]).i * SEG > road.length - 240);
+    const shown = [...standing.lights].filter((light) => land.made || land.groundAt(light[0], light[2]).i * SEG < 230 || land.groundAt(light[0], light[2]).i * SEG > road.length - 240);
     // The ones nearest the water are what it gives back.
     shown.map((light) => [Math.min(...shore.homes.length ? [land.groundAt(light[0], light[2]).shore] : [0]), light]).sort((a, b) => a[0] - b[0]).slice(0, 12).forEach(([, [x, y, z, much]], n) => u.harbour.value[n].set(x, y + 0.6, z, much * 1.5));
   }
@@ -474,7 +487,7 @@ export async function createAround(id, breathe = async () => {}) {
   const falling = add(manyOf([-1, 0, 1, 0, 1, 1, -1, 1], { seed: [Array.from({ length: 2600 * 4 }, (_, n) => some(n + 1)), 4] }), looks.falling, 8);
   add(shapeOf({ corner: [SQUARE, 2] }, [0, 1, 2, 0, 2, 3]), looks.sky, 3);
   // The stars, and the windows of the town across the valley.
-  const stars = new T.Points(shapeOf({ root: [[...STARS.flatMap(([turn, up, bright]) => [turn, 0.335 * (1 - (0.01 + up * 0.84)), bright]), ...LIGHTS.filter(([turn]) => !peak && (!shore || seaward(turn) < 0.05)).flatMap(([turn, up, big]) => [turn, up / 215, -big])], 3] }), looks.star);
+  const stars = new T.Points(shapeOf({ root: [[...STARS.flatMap(([turn, up, bright]) => [turn, 0.335 * (1 - (0.01 + up * 0.84)), bright]), ...LIGHTS.filter(([turn]) => !peak && (!shore || toSea(turn) < 0.05)).flatMap(([turn, up, big]) => [turn, up / 215, -big])], 3] }), looks.star);
   Object.assign(stars, { frustumCulled: false, renderOrder: 4 });
   scene.add(stars);
 
@@ -501,6 +514,7 @@ export async function createAround(id, breathe = async () => {}) {
   let over = null; // what's painted over the whole picture: the dashboard, or the bonnet
   let overTexture = null;
   let size = "";
+  let lastTick = -9;
 
   await breathe();
   await gl.compileAsync(scene, cam);
@@ -666,6 +680,9 @@ export async function createAround(id, breathe = async () => {}) {
     const down = drive.fallen;
     field?.now({ tick, air, unlit, down, x: ex, z: ez });
     mountain?.now({ tick, still, unlit, x: ex, z: ez });
+    extra?.now({ tick, still, unlit, x: ex, z: ez });
+    if (land.made) u.leafHere.value += ((road.beside[land.round(Math.floor(spot.at / SEG))] === "wood" ? 1 : 0) - u.leafHere.value) * (still || drive.ticks !== lastTick + 1 ? 1 : 0.04);
+    lastTick = drive.ticks;
     if (down.join() !== fallen) {
       fallen = down.join();
       const pile = postsOn(land, standing.posts, down);
@@ -791,7 +808,7 @@ export async function createAround(id, breathe = async () => {}) {
       gl.setSize(width, height, false);
       target.setSize(width, height);
     }
-    if (streets) drawMirrors(here, eyeUp, width, height, air);
+    if (streets) drawMirrors({ ...here, i: Math.floor(spot.at / SEG) }, eyeUp, width, height, air);
     if (woods) woods.cast(woods.follow(ex, ez));
     gl.setRenderTarget(target);
     gl.clear(true, true, false);
@@ -802,10 +819,11 @@ export async function createAround(id, breathe = async () => {}) {
   }
   /** The town upside down, for what's wet to give back: once as the street sees it, and once as the canal does. */
   function drawMirrors(here, eyeUp, width, height, air) {
-    const near = land.canal.shoreAt(u.eye.value.x, u.eye.value.z) < Math.min(170, air.clear * 2.5);
-    u.mirrored.value.set(air.wet > 0.2 ? 1 : 0, near ? 1 : 0);
+    const near = Boolean(land.canal) && land.canal.shoreAt(u.eye.value.x, u.eye.value.z) < Math.min(170, air.clear * 2.5);
+    const about3 = land.made ? [-8, -3, 0, 3, 8, 14].some((by) => pavedAt(road, land.round(here.i + by))) : true;
+    u.mirrored.value.set(air.wet > 0.2 && about3 ? 1 : 0, near ? 1 : 0);
     const [straight, cutAt] = [u.seen.value.clone(), u.cut.value];
-    for (const [n, level, wanted] of [[0, here.y, u.mirrored.value.x], [1, land.canal.level, near]]) {
+    for (const [n, level, wanted] of [[0, here.y, u.mirrored.value.x], [1, land.canal?.level, near]]) {
       if (!wanted) continue;
       const [w, h] = [Math.ceil(width / 2), Math.ceil(height / 2)];
       mirrors[n] ??= keep(new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: true, generateMipmaps: false }));

@@ -14,7 +14,7 @@ uniform vec4 lights[10]; uniform vec2 moonWay; uniform vec4 others[6]; uniform v
 uniform sampler2D noise; uniform sampler2D lump; uniform float inHill; uniform float cut; // whether you're looking from inside a bank, and how far off things have to be not to be in the way of the car
 uniform vec4 backed; // the wall you've got your back to, if there is one
 uniform float tide; uniform float swell; uniform vec4 lantern; uniform vec2 sweep; // how high the sea is, how rough it is, and the lighthouse: where its lamp is and which way it's looking
-uniform float casting; uniform float baking; uniform float shaded; uniform highp sampler2D lampShade; uniform highp sampler2D moonShade; uniform mat4 lampSees; uniform mat4 moonSees; uniform vec4 glade; // in the forest, what's in the way of your lamps and of the moon, and where there are no trees
+uniform float casting; uniform float baking; uniform float mixed; uniform float leafHere; uniform float shaded; uniform highp sampler2D lampShade; uniform highp sampler2D moonShade; uniform mat4 lampSees; uniform mat4 moonSees; uniform vec4 glade; // in the forest, what's in the way of your lamps and of the moon, and where there are no trees
 uniform float peaked; uniform vec4 tarn; // on the mountain, and where the water is in the hollow of it: its middle, how wide and how high
 float sat(float v) { return clamp(v, 0., 1.); }
 /** Whether your headlamps get as far as a place, from 0 to 1, or there's a tree in the way. */
@@ -37,7 +37,7 @@ float moonOn(vec3 p, vec3 n, float leafy) {
     vec2 size2 = vec2(textureSize(moonShade, 0)), f = (q.xy * .5 + .5) * size2 - .5; ivec2 i = ivec2(floor(f)); f -= floor(f); vec4 off;
     for (int k = 0; k < 4; k++) off[k] = step(q.z - .0035, texelFetch(moonShade, i + ivec2(k & 1, k >> 1), 0).r * 2. - 1.);
     open = mix(mix(mix(off.x, off.y, f.x), mix(off.z, off.w, f.x), f.y), .3, gone); }
-  return moon * .62 * open * facing;
+  return moon * .62 * open * facing * leafHere;
 }
 /** Whether a place is inside the building you've backed up to. */
 bool behindWall(vec3 p, float spare) { float off = dot(p.xz - eye.xz, p.xz - eye.xz); return backed.w > .5 && off < 14400. && dot(p.xz, backed.xy) > backed.z + .02 - (off < 150. ? spare : 0.); } // spare takes in what hangs out from the front of it
@@ -119,18 +119,38 @@ vec4 streetWet(vec3 p, float pool, float px) {
   vec2 uv = gl_FragCoord.xy / size; float sum = 0.; for (int k = 0; k < 6; k++) { vec2 o = vec2(n.x * .22, n.y * .8 + (float(k) - 2.5) * .36) * rough; float one = texture(mirror, uv + o).r; sum += one * (.1 + one * 1.75); } sum /= 6.;
   float gaze = sat((eye.y - p.y) / max(away, .1)), back = mix(.3, 1., pow(1. - gaze, 4.)); return vec4(sum, 0., 0., back * (.55 + .6 * sat(pool)) * exp(-away / (clear * 1.4))); }
 float grain(float m, float s, float a, float b, float share) { return mix(.5, speck(m * a, s * b), share); }
+/** Stones set in rows, loose gravel, or bare earth. Its edges are ragged, and there's nothing worn into any of it. */
+float laidOn(int laid, float m, float spot, float px, float fine, float finest, float some) {
+  float edge = smoothstep(.9, .0, ${f(HALF_ROAD)} - abs(m) + (lumps(spot * 5., m * 3.) - .5) * .9), broad = lumps(spot * .9, m * 1.7) - .5;
+  if (laid == 1) {
+    float row = floor(spot / .17), x = m / .23 + .5 * mod(row, 2.) + (speck(row, 3.) - .5) * .3; vec2 e = vec2(fract(x), fract(spot / .17)), d = abs(e - .5); float own = hash(floor(x) + 700., row), sharp = sat(.075 / px - .35), dome = 1. - dot(d, d) * 2.;
+    float tone = .33 + (own - .5) * .2 * sat(.16 / px - .15) + broad * .1; tone *= mix(1., .55 + .55 * dome, sharp); tone = mix(tone, .1 + .05 * speck(m * 60., spot * 60.), sharp * smoothstep(.37, .47, max(d.x, d.y))); return tone + (speck(m * 90., spot * 90.) - .5) * .07 * finest + edge * .05; }
+  float pebble = .5; if (px < .05) { vec2 q = vec2(m, spot) * (laid == 2 ? 17. : 9.), c = floor(q); float a = speck(c.x, c.y), b = speck(c.x + 40., c.y + 9.); vec2 d = q - c - .5 - (vec2(a, b) - .5) * .5; float r = length(d * vec2(1., 1.2 + b * .5)); pebble = mix(.5, r < .3 + a * .16 ? .55 + b * .5 - r * .5 : .2 + a * .15, sat(.02 / px - .3) * (laid == 2 ? 1. : step(.7, b))); }
+  if (laid == 2) return .42 + broad * .2 + (mix(.5, speck(m * 31., spot * 27.), fine) - .5) * .22 + (speck(m * 120., spot * 110.) - .5) * .14 * finest + (pebble - .5) * .3 - edge * .1;
+  float tufts = smoothstep(.57, .7, lumps(spot * 3.1 + 40., m * 5.3)) * .6; return mix(.29 + broad * .22 + (mix(.5, speck(m * 23., spot * 19.), fine) - .5) * .13 + (pebble - .5) * .2, .15 + mix(.5, speck(m * 44., spot * 34.), fine) * .15, max(tufts, edge));
+}
+/** Beside an airfield's road: slabs of concrete with tar in the joints, or grass with the last of the tar breaking up in it. How bright, how much is paint, and how hard it is. */
+vec3 yardOn(int ground, float m, float spot, float side, float px, float grass, float fine, float some) {
+  if (ground == 3 || ground == 6) { float tar = sat(.5 - (side - ${f(HALF_ROAD + 1.1)} + (lumps(spot * 2.6, m * 1.9) - .5) * 1.4) / max(px, .1)); return vec3(mix(grass * 1.05, .29 + (speck(m * 40., spot * 30.) - .5) * .1 * fine, tar), 0., tar); }
+  vec2 size2 = ground == 1 ? vec2(6., 4.6) : vec2(5., 5.), on2 = vec2(spot, m + 40.), cell = floor(on2 / size2), in2 = on2 - cell * size2, joint = min(in2, size2 - in2); float own = hash(cell.x + 900., cell.y + 700.);
+  float tone = .36 + (own - .5) * .1 * sat(8. / px) + (lumps(spot * 1.3, m * .9) - .5) * .15 + (speck(m * 70., spot * 63.) - .5) * .08 * fine + (mix(.5, speck(m * 11., spot * 9.), some) - .5) * .05, seam = min(joint.x, joint.y) + (speck(m * 2.2, spot * 2.2) - .5) * .05;
+  tone = mix(tone, .1, sat((.055 - seam) / max(px, .02) + .5) * sat(.16 / px + .12) * .85); float weeds = sat((speck(spot * 1.7 + 9., m * 1.7) - .62) * 5.) * sat(1. - seam / .2) * sat(.35 / px); tone = mix(tone, grass * 1.15, weeds * .9); tone *= 1. - .3 * smoothstep(.62, .7, lumps(spot * 2.9 + 300., m * 1.1 + 30.));
+  float paint = 0.; if (ground == 7) paint = max(sat((.45 - abs(spot - 60.)) / max(px, .05) + .5) * step(14., mod(m, 30.)), sat((.45 - abs(abs(spot - 60.) - 13.6)) / max(px, .05) + .5)) * (.45 + .55 * step(.33, lumps(spot * 7., m * 2.))); if (ground < 3) paint = sat((.16 - abs(side - ${f(HALF_ROAD + 1.5)})) / max(px, .02) + .5) * (.35 + .65 * step(.35, lumps(spot * 7., 4.))) * step(ground == 1 ? 0. : 2.5, mod(spot, 5.)); return vec3(mix(tone, .78, paint * .8), paint, 1.);
+}
 void main() {
   float spot = on.x, m = on.y, side = abs(m), away = length(at - eye); int which = m > 0. ? 1 : 0;
   float alongPx = length(vec2(dFdx(spot), dFdy(spot))), acrossPx = length(vec2(dFdx(m), dFdy(m)));
   float px = max(alongPx, acrossPx * 2.), cell = 1. / 7. / max(px, 1e-5), fine = sat((cell - min(3., g * 1.5)) / 4.), finest = sat((cell - 14.) / 16.), some = sat(cell * 1.6);
   float light = lampsAt(at) + theirs(at) * .7; light /= 1. + light * .32;
   float tone, painted = 0., off = side - 1.6, thin = .55 * acrossPx, pooling = 0., watery = 0., sheen = 0.;
+  int ground = int(kind.w * .1 + .01), laid = int(kind.w + .5) - ground * 10; // what it's been laid with, and what of the airfield's beside it: only on a road somebody's made
   if (side < ${f(HALF_ROAD)}) {
     tone = .3 + grain(m, spot, 30., 7., some) * .1 * (1. - fine) + (grain(m, spot, 45., 34., 1.) * (1. - finest) * .1 + speck(m * 150., spot * 130.) * .1 * finest) * fine;
     if (speck(spot / 7., m > 0. ? 3. : 4.) > .93 && side > .7 && side < 4.8) tone *= .92;
     vec4 field = vec4(0.); if (paved > 0) { field = fieldAt(at.xz, max(acrossPx, alongPx), tone, 1.); tone = mix(tone, field.x, field.w); pooling = field.z * field.w * 1.2 * step(.6, wet); }
     float dash = mod(spot, 9.), middle = sat((.1 + thin - side) / max(acrossPx, .012) + .5) * sat(min(dash, 4.2 - dash) / max(alongPx, .02) + .5), line = sat((.075 + thin - abs(side - ${f(HALF_ROAD - 0.28)})) / max(acrossPx, .012) + .5);
-    painted = max(middle * .9, line * .8); tone = mix(tone, .84, max(middle, line)) * (1. - .1 * max(middle, line) * speck(m * 40., spot * 24.));
+    painted = max(middle * .9, line * .8); if (laid > 0) { painted = middle = line = 0.; tone = laidOn(laid, m, spot, px, fine, finest, some); }
+    tone = mix(tone, .84, max(middle, line)) * (1. - .1 * max(middle, line) * speck(m * 40., spot * 24.));
     if (snow > .05) tone = mix(tone, .34 + mix(grain(m, spot, 16., 7., some), speck(m * 60., spot * 50.), fine) * .12, snow * mix(.9, .15, painted));
     if (wet > .6) for (int i = 0; i < 12; i++) { if (pools[i].z <= 0.) continue; float a = (mod(spot - pools[i].x + longRoad * 1.5, longRoad) - longRoad * .5) / pools[i].z, b = (m - pools[i].y) / pools[i].w, deep = a * a + b * b; if (deep < 1.) { pooling = max(pooling, 1.4 * sat((1. - deep) * 5.)); tone = mix(tone, .22, sat((1. - deep) * 5.)); painted *= .3; } }
     if (spot > 0. && spot < 2.) { tone = mod(floor(m + 20.) + floor(spot), 2.) > .5 ? .95 : .08; }
@@ -139,6 +159,7 @@ void main() {
     if (paved > 0) { // the last of the tar, broken at its edge, and then whatever the airfield is here
       float px2 = length(vec2(length(dFdx(at.xz)), length(dFdy(at.xz)))) * .75, edge2 = side - ${f(HALF_ROAD + 1.15)} + (lumps(spot * 2.6, m * 1.9) - .5) * 1.3, tar = sat(.5 - edge2 / max(px2, .1)); vec4 field = fieldAt(at.xz, px2, verge * 1.05, 0.);
       verge = mix(field.x, .29 + (mix(.5, speck(m * 40., spot * 30.), fine) - .5) * .1, tar * (1. - field.w)); painted = field.y * .5; float hard2 = max(tar, field.w); if (wet > .2) { pooling = field.z * step(.6, wet); watery = (.3 + pooling * .6) * hard2 * min(1., wet); verge *= 1. - .2 * hard2 * min(1., wet); sheen = low * .22 * hard2 * min(1., wet) * min(1., away / 16.) * (.3 + pooling * .9); } }
+    if (ground > 0) { vec3 yard = yardOn(ground, m, spot, side, px, verge, fine, some); verge = yard.x; painted = yard.y * .6; if (wet > .2) { pooling = sat((lumps(spot * 2.1, m * 1.3 + 30.) - .45) * 5.) * step(.6, wet); watery = (.3 + pooling * .6) * yard.z * min(1., wet); verge *= 1. - .2 * yard.z * min(1., wet); sheen = low * .22 * yard.z * min(1., wet) * min(1., away / 16.) * (.3 + pooling * .9); } }
     float room = which == 1 ? bay.y : bay.x, rough = which == 1 ? grassy.y : grassy.x;
     if (shaded > .5) verge = mix(verge, litter(at.xz, px), sat((side - 6.1 + (lumps(spot * 12., m * 5.) - .5) * 1.6) * 1.2) * step(.5, kind.y));
     tone = verge;
@@ -185,15 +206,16 @@ float fields(vec2 p, float px, float bright) {
 }`;
 export const LAND = {
   vertex: `${VERTEX_HEAD}
-in vec3 place; in float wild; out vec3 at; out float far; out vec3 lie;
-void main() { at = place; far = wild; lie = normal; gl_Position = put(place); }`,
+in vec3 place; in float wild; in vec2 cover; out vec3 at; out float far; out vec3 lie; out vec2 over2;
+void main() { at = place; far = wild; lie = normal; over2 = mixed > .5 ? cover : vec2(0.); gl_Position = put(place); }`,
   fragment: `${OUT}
-in vec3 at; in float far; in vec3 lie; uniform float shine; uniform float shineAt; ${FIELDS} ${CRAG} ${FIELD}
+in vec3 at; in float far; in vec3 lie; in vec2 over2; uniform float shine; uniform float shineAt; ${FIELDS} ${CRAG} ${FIELD}
 void main() {
   if (inHill > .5 && dot(lie.y < 0. ? -lie : lie, eye - at) < 0.) discard; // the underside of it
   float away = length(at - eye), px = max(length(dFdx(at.xz)), length(dFdy(at.xz))), some = sat(.12 / px), fine = sat(.03 / px);
   vec3 n = normalize(lie); if (n.y < 0.) n = -n;
   float grass = .13 + mix(.5, mix(speck(at.x * 12., at.z * 6.), speck(at.x * 40., at.z * 34.), fine), some) * .16 + mix(.5, speck(at.x * 1.6, at.z * .8), sat(1. / px)) * .07 + (lumps(at.x * 3., at.z * .7) - .5) * .12;
+  if (over2.y > .01) { float heath = lumps(at.x * 1.9 + 120., at.z * .61 + 9.) * .7 + lumps(at.x * .55, at.z * .17) * .3; grass = mix(grass, (.07 + lumps(at.x * 9. + 40., at.z * 2.9) * .12 + mix(.5, speck(at.x * 11., at.z * 11.), some) * .1), smoothstep(.34, .62, heath) * over2.y * .9); }
   if (snow > .05) grass = mix(grass, .74 + mix(.5, speck(at.x * 9., at.z * 9.), some) * .12, snow * .92 * smoothstep(.45, .8, n.y));
   float light = lampsAt(at) + theirs(at); light /= 1. + light * .32;
   float here = grass * (dark * 1.05 + light + standing(at));
@@ -202,10 +224,11 @@ void main() {
   open = mix(open, bright * 1.05 + .03, sat(sin(at.x / 150. + 1.) * sin(at.z / 190.) * 1.6 - .45) * .5 * (1. - exp(-away / 260.)) * step(at.y, 24.));
   if (at.y < ${f(-2.6)}) open = mix(open, .34 * bright * (.8 + speck(at.x * 2., at.z * 2.) * .7), sat((${f(-2.6)} - at.y) * 2.)); // stones at the edge of the water
   float share = smoothstep(.05, 1., far), level = mix(here * slope, open + grass * light * .8, share);
-  if (shaded > .5) { // in the forest: last year's leaves and moss, all the way over the hills, and grass in the clearing
+  if (shaded > .5 && (mixed < .5 || over2.x > .002)) { float was = level, wasShare = share; // in the forest: last year's leaves and moss, all the way over the hills, and grass in the clearing
     float open2 = smoothstep(glade.z + 7., glade.z - 5., distance(at.xz, glade.xy) + (lumps(at.x * 5., at.z * 1.4) - .5) * 9.), clump = mix(.5, speck(at.x * 7., at.z * 7.), some);
     float floor2 = litter(at.xz, px); if (snow > .05) floor2 = mix(floor2, .74 + clump * .12, snow * .85 * smoothstep(.45, .8, n.y));
     light += spilled(at) * .55; float tone = mix(floor2, grass, open2), lid = smoothstep(90., 190., away); level = tone * (dark * .5 + low * .25 + .02 + light + standing(at) + moonOn(at, n, 0.)) * slope; level = mix(level, (.05 + dark * .14) * (.75 + .6 * lumps(at.x * 1.1, at.z * .9)) + snow * .1, lid * (1. - open2)); share *= .35;
+    if (mixed > .5) { level = mix(was, level, over2.x); share = mix(wasShare, share, over2.x); }
   }
   if (peaked > .5) { // up the mountain: heather and thin grass, loose stones where it's steeper, and rock where it's too steep for either
     vec3 moonTo = normalize(vec3(moonWay.x, .75, moonWay.y)); float glim = dark * (.7 + .4 * n.y) + .03 + moon * .46 * sat(.1 + dot(n, moonTo)) + low * .1 + light + standing(at) * .8;
@@ -228,6 +251,10 @@ void main() {
     if (w > .05) { tone *= 1. - .2 * w * (1. - field.y); watery = (.3 + field.z * .65) * w * step(.2, wet); }
     float lit2 = tone * glim * mix(slope, 1., field.w) + field.y * (.05 + light * .25) + low * .22 * w * min(1., away / 16.) * (.3 + field.z * .9); if (lit2 > .68) lit2 = .68 + (lit2 - .68) * .25;
     level = mix(lit2, level, smoothstep(.2, 1., far)); share = smoothstep(.2, 1., far); watery *= 1. - share;
+  }
+  if (mixed > .5 && tide < -50. && n.y < .8) { // a road somebody's made can be a long way above another part of itself: bare rock, wherever it's too steep for grass
+    float glim = dark * (.6 + .4 * n.y) + .04 + moon * .4 * sat(.15 + dot(n, normalize(vec3(moonWay.x, .7, moonWay.y)))) + light + standing(at);
+    float stands = smoothstep(.76, .64, n.y + (lumps(at.x * 2.3 + at.y, at.z * .9) - .5) * .2); level = mix(level, crag(at, n, px) * (glim > .4 ? .4 + (glim - .4) * .25 : glim), stands * (1. - .6 * snow * step(.6, n.y))); share *= 1. - stands * .6;
   }
   if (tide > -50.) { // beside the sea: shingle at the edge of it, and bare rock wherever it's too steep for grass
     float glim = dark * 1.05 + .04 + moon * .3 * sat(.25 + dot(n, normalize(vec3(moonWay.x, .5, moonWay.y)))) + light + standing(at) + swept(at) * .6;

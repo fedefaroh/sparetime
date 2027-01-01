@@ -157,7 +157,7 @@ test("there's water in the canal and nowhere on the road, with a wall down to it
   for (let i = 0; i < town.road.count; i += 1) if (i < canal.first - 1 || i > canal.last + 1) assert.ok(canal.shoreAt(placeAt(i * SEG).x, placeAt(i * SEG).z) > 4, `dry at ${i}`);
 });
 
-test("only the town itself is made like this: streets on a made road are as they were", () => {
+test("only the town itself is streets from end to end: on a made road they're where they've been put", () => {
   assert.deepEqual(["hill", "coast", "town", "forest"].map((id) => hasStreets(findRoad(id))), [false, false, true, false]);
   assert.equal(hasStreets({ made: true, beside: ["street"] }), false);
 });
