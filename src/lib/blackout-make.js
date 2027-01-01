@@ -2,7 +2,7 @@
 import * as T from "three";
 export const grey = (v) => new T.Color(v, v, v);
 export const PLAIN = 0, BRICK = 1, STONE = 2, PLANK = 3, COBBLE = 4, SLATE = 5, SLAB = 6, PLASTER = 7, TIN = 8, SLAT = 9, CLOTH = 10, PAPER = 11, CARPET = 14, TILE = 15, FROST = 12, BARK = 13, DRIFT = 16;
-/** Whether the walls indoors are the High Street's. */
+/** Whether the walls indoors are Bell Row's. */
 export const SHOPS = { value: 1 };
 /** Whether everything's drawn finely, as it is out at night, or in small squares, as it is on the shed's bench. Whoever draws says so first. */
 export const FINE = { value: 1 };

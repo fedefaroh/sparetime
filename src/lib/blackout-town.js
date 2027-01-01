@@ -1,21 +1,22 @@
-// The High Street as it's seen. Everything solid is exactly where blackout-street.js has it; the rest is only for looking at.
+// Bell Row as it's seen. Everything solid is exactly where blackout-street.js has it; the rest is only for looking at.
 import * as T from "three";
-import { LAMPS, SWITCH, boxes, panes, posts } from "./blackout-street.js";
+import { web } from "./blackout-breaks.js";
+import { BUILT, LAMPS, SWITCH, boxes, panes, posts } from "./blackout-street.js";
 import { BRICK, Batch, CLOTH, COBBLE, PLANK, PLASTER, SHOPS, SLAB, SLAT, SLATE, STONE, TIN, glowing, grey, painted, shade, surfaced } from "./blackout-make.js";
 import { sky } from "./blackout-sky.js";
 import { lookingOut, nameOver, notice, shopWindow } from "./blackout-windows.js";
 export { lookingOut, sky };
 const { PI, abs, cos, max, min, sin } = Math;
 const speck = (a, b = 0) => { const v = sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
-// The shops you know, up one side and down the other: [name, what it's built of, roof, open]
-const LEFT = [["HATS", PLASTER, "slate"], ["BAKERY", BRICK, "slate", 1], ["CHEESE", PLASTER, "gable", 1], ["CHEMIST", STONE, "flat"], ["POST", BRICK, "slate"], ["RADIOS", PLASTER, "slate", 1], ["IRON", BRICK, "gable"]];
-const RIGHT = [["BARBER", BRICK, "slate"], ["HONEY", PLASTER, "gable"], ["BOOKS", STONE, "slate"], ["TEA", BRICK, "gable", 1], ["CLOCKS", STONE, "slate", 1], ["FINCH", BRICK, "slate"], ["REGAL", PLASTER, "flat"]];
-export const LOTS = [[-1, LEFT], [1, RIGHT]].flatMap(([s, list]) => list.map(([name, built, roof, open], i) => ({ s, name, built, roof, open: !!open, z: -6 - i * 8 })));
+// The shops you know, up one side and down the other: [name, roof, open]
+const LEFT = [["HATS", "slate"], ["BAKERY", "slate", 1], ["CHEESE", "gable", 1], ["CHEMIST", "flat"], ["POST", "slate"], ["RADIOS", "slate", 1], ["IRON", "gable"]];
+const RIGHT = [["BARBER", "slate"], ["HONEY", "gable"], ["BOOKS", "slate"], ["TEA", "gable", 1], ["CLOCKS", "slate", 1], ["FINCH", "slate"], ["REGAL", "flat"]];
+export const LOTS = [[-1, LEFT], [1, RIGHT]].flatMap(([s, list]) => list.map(([name, roof, open], i) => ({ s, name, built: { plaster: PLASTER, brick: BRICK, stone: STONE }[BUILT[s < 0 ? 0 : 1][i]], roof, open: !!open, z: -6 - i * 8 })));
 const lotAt = (x, z) => LOTS.find((l) => Math.sign(x) === l.s && z < l.z && z > l.z - 8);
 
 export function buildTown(scene, uniforms) {
   SHOPS.value = 1;
-  const b = new Batch(true), shown = [], top = (l) => max(...boxes.filter((q) => q.z1 <= l.z + 0.01 && q.z0 >= l.z - 8.01 && Math.sign(q.x0 + q.x1) === l.s && abs(q.x0 + q.x1) > 16 && q.y1 > 5).map((q) => q.y1));
+  const b = new Batch(true), shown = [], hung = [], top = (l) => max(...boxes.filter((q) => q.z1 <= l.z + 0.01 && q.z0 >= l.z - 8.01 && Math.sign(q.x0 + q.x1) === l.s && abs(q.x0 + q.x1) > 16 && q.y1 > 5).map((q) => q.y1));
   // Walls, exactly as they stop you.
   for (const q of boxes) {
     if (["car", "van", "wood", "stone", "metal", "door", "sign", "post"].includes(q.kind)) continue;
@@ -26,8 +27,9 @@ export function buildTown(scene, uniforms) {
   // The two houses at the bottom, and the wall behind you.
   for (const s of [-1, 1]) { roof(b, s, 0, -6, 6, "slate", 0.34); b.box(s * 7.9, s * 8, 0, 0.5, -6, 0, 0.26, STONE); for (const z of [-1.6, -4.4]) house(b, s, z); }
   b.box(-16, 16, 5, 5.2, -0.15, 1.1, 0.5, STONE);
-  yard(b); things(b); overhead(b); lived(b);
+  yard(b); things(b); overhead(b); lived(b, hung);
   const mesh = b.mesh(surfaced()); mesh.frustumCulled = false; scene.add(mesh);
+  for (const one of hung) { one.m = one.h.mesh(surfaced({ inside: true })); one.m.position.set(0, one.y, one.z); scene.add(one.m); }
   // Names over the doors.
   const signs = LOTS.map((l) => {
     const map = nameOver(l.name, speck(l.z, l.s) > 0.45, l.z * l.s);
@@ -53,16 +55,25 @@ export function buildTown(scene, uniforms) {
   const ground = g.mesh(wet, { cast: false }); ground.frustumCulled = false; scene.add(ground);
   // Pools of light under the lamps, for when they're on.
   const pool = glowing();
-  const pools = new T.MeshBasicMaterial({ map: pool, blending: T.AdditiveBlending, transparent: true, opacity: 0, depthWrite: false }); for (const { x, z } of posts) { const m = new T.Mesh(new T.PlaneGeometry(9, 9), pools); m.rotation.x = -PI / 2; m.position.set(x, 0.03, z); scene.add(m); }
+  const pools = new T.MeshBasicMaterial({ map: pool, blending: T.AdditiveBlending, transparent: true, opacity: 0, depthWrite: false }); const pooled = posts.map(({ x, z }) => { const m = new T.Mesh(new T.PlaneGeometry(9, 9), pools); m.rotation.x = -PI / 2; m.position.set(x, 0.03, z); scene.add(m); return m; });
   // The clock, stopped when the power went.
   const dial = new T.Mesh(new T.PlaneGeometry(2.7, 2.7), new T.MeshBasicMaterial({ color: grey(0.3), map: painted(512, 512, (p) => { p.fillStyle = shade(0.1); p.fillRect(0, 0, 512, 512); p.translate(256, 256); for (const [rad, v] of [[246, 0.14], [226, 0.95], [214, 0.2], [210, 0.95]]) { p.fillStyle = shade(v); p.beginPath(); p.arc(0, 0, rad, 0, PI * 2); p.fill(); } p.fillStyle = shade(0.07); for (let i = 0; i < 60; i++) { p.save(); p.rotate((i * PI) / 30); p.fillRect(i % 5 ? -1.5 : -4, -206, i % 5 ? 3 : 8, i % 5 ? 10 : 18); p.restore(); } p.font = '800 46px "Anybody", "Arial Black", sans-serif'; p.textAlign = "center"; p.textBaseline = "middle"; for (let i = 1; i <= 12; i++) p.fillText(["I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"][i - 1], sin((i * PI) / 6) * 160, -cos((i * PI) / 6) * 160 + 3, 62); }) }));
   dial.position.set(0, 14.6, -85.58); scene.add(dial);
   const hands = [[0.66, 0.16], [1.02, 0.09]].map(([long, w]) => { const h = new T.Group(), m = new T.Mesh(new T.PlaneGeometry(w, long), new T.MeshBasicMaterial({ color: grey(0.02) })); m.position.y = long / 2 - 0.12; h.add(m); h.position.set(0, 14.6, -85.55); scene.add(h); return h; });
   // The lever.
   const lever = new T.Group(); lever.position.set(0.22, 1.28, SWITCH.z + 0.03); const arm = new Batch().rod([0, 0, 0], [0, 0.34, 0.06], 0.022, 0.4).rod([0, 0.3, 0.05], [0, 0.44, 0.075], 0.04, 1.3); lever.add(arm.mesh(surfaced())); scene.add(lever);
-  const heaven = sky(scene);
+  const heaven = sky(scene), cracks = { n: 0, m: null };
   return {
     ...heaven, ground, lever,
+    /** What's in a shop window, once the glass isn't; or with it back. `g` is the window, as the map has it. */
+    smash(g, gone) { const i = shown.findIndex((o) => o.s === g.s && abs(o.z - (g.z0 + g.z1) / 2) < 0.1); if (i < 0) return; const { name, w, h } = shown[i], m = wares[i].material; m.map.dispose(); m.map = m.emissiveMap = shopWindow(name, w, h, i * 0.37, gone); },
+    /** One of the road's own lamps, and whether it's been shot out. */
+    lantern(n, out) { heads[n].visible = pooled[n].visible = !out; },
+    /** The signs over the doors, which swing. */
+    knock(g, by) { const one = hung.find((o) => o.s === g.s && o.lot === g.lot); if (one) one.go += by; },
+    swing(dt, calm) { for (const one of hung) { if (!one.go && !one.turn) continue; if (calm) { one.go = one.turn = 0; continue; } let left = min(dt, 0.1); while (left > 0) { const h = min(left, 1 / 120); left -= h; one.go += (-sin(one.turn) * 30 - one.go * 0.9) * h; one.turn += one.go * h; } if (abs(one.go) < 0.01 && abs(one.turn) < 0.002) one.go = one.turn = 0; one.m.rotation.x = one.turn; } },
+    /** The clock, if somebody's had a go at it. */
+    face(marks) { if (marks.length === cracks.n) return; cracks.n = marks.length; cracks.m?.removeFromParent(); cracks.m = null; if (!marks.length) return; const map = painted(512, 512, (p) => { p.clearRect(0, 0, 512, 512); marks.slice(-8).forEach(([x, y], i) => web(p, 256 + (x / 2.7) * 512, 256 - ((y - 14.6) / 2.7) * 512, 190, i + y, 1.8)); }); cracks.m = new T.Mesh(new T.PlaneGeometry(2.7, 2.7), new T.MeshBasicMaterial({ map, transparent: true })); cracks.m.position.set(0, 14.6, -85.53); scene.add(cracks.m); },
     moon: { from: [26, 40, -8], at: [0, 0, -38], reach: 48, far: 120 }, fog: [0, 34, 125],
     /** The power coming back, a few windows at a time. `when` is what the clock says. */
     wake({ back, when, calm }) {
@@ -93,7 +104,7 @@ function upstairs(b, s, z, y) {
   for (const e of [-1, 1]) b.box(X(0), X(0.07), y - h, y + h, z + e * w - 0.05, z + e * w + 0.05, 0.66);
   b.box(X(0.035), X(0.065), y - h, y + h, z - 0.025, z + 0.025, 0.6); b.box(X(0.035), X(0.065), y - 0.03, y + 0.03, z - w, z + w, 0.6);
 }
-function house(b, s, z) { const X = (o) => s * (8 - o); b.box(X(0), X(0.03), 1.1, 2.5, z - 0.5, z + 0.5, 0.09); upstairs(b, s, z, 1.8); b.box(X(0), X(0.03), 3.6, 4.9, z - 0.5, z + 0.5, 0.07); upstairs(b, s, z, 4.25); }
+function house(b, s, z) { const X = (o) => s * (8 - o); upstairs(b, s, z, 1.8); upstairs(b, s, z, 4.25); }
 function shopFront(b, l, h, shown) {
   const { s, z, open, name } = l, near = z, far = z - 8, X = (o) => s * (8 - o), tone = 0.3 + speck(z, s * 3) * 0.3, wood = 0.2 + speck(z, s) * 0.42;
   const f = (u0, u1, y0, y1, o0, o1, t, p) => b.box(X(o0), X(o1), y0, y1, z - u0, z - u1, t, p);
@@ -124,13 +135,11 @@ function shopFront(b, l, h, shown) {
   }
 }
 const lastPiece = (b, end) => { const same = b.pat.length; void same; return end - 24 * 3; }; // a three-sided piece is eight triangles
-function inside(b, { s, z, name }) {
+function inside(b, { s, z }) {
   const at = (d) => s * (8 + d), far = z - 8, q = (d0, d1, y0, y1, u0, u1, t, p) => b.box(at(d0), at(d1), y0, y1, far + u0, far + u1, t, p);
   q(2.9, 3.7, 1.0, 1.06, 1.3, 5.1, 0.72, PLANK); q(3.02, 3.58, 0, 1, 1.42, 4.98, 0.42, PLANK); for (let u = 1.6; u < 4.6; u += 0.9) q(2.98, 3.02, 0.15, 0.88, u, u + 0.7, 0.54);
   q(3.15, 3.5, 1.06, 1.3, 4.2, 4.65, 0.24); q(3.2, 3.32, 1.3, 1.42, 4.24, 4.61, 0.5);
   q(6.6, 7.6, 0, 0.08, 2.4, 5.2, 0.3, PLANK); for (const y of [0.55, 1.05, 1.55, 1.96]) q(6.6, 7.6, y, y + 0.05, 2.4, 5.2, 0.55, PLANK); q(7.5, 7.6, 0, 2, 2.4, 5.2, 0.3, PLANK); for (const u of [2.4, 3.78, 5.14]) q(6.6, 7.6, 0, 2, u, u + 0.06, 0.45, PLANK);
-  for (let r = 0; r < 4; r++) for (let i = 0; i < 9; i++) { const u = 2.56 + i * 0.29 + (r % 2) * 0.05, k = speck(i + r * 9, z), y = [0.08, 0.6, 1.1, 1.6][r], t = 0.25 + speck(i, r + z) * 0.65; if (k < 0.22) continue;
-    if (name === "RADIOS") { if (i % 2) q(6.75, 7.2, y, y + 0.26, u, u + 0.42, t * 0.8), q(6.74, 6.75, y + 0.06, y + 0.2, u + 0.05, u + 0.22, 0.12); } else if (name === "CLOCKS") { b.rod([at(6.8), y + 0.17, far + u + 0.1], [at(6.9), y + 0.17, far + u + 0.1], 0.13, 0.95, { seg: 10 }); q(6.82, 7.05, y, y + 0.08, u, u + 0.2, 0.3); } else if (name === "CHEESE") b.rod([at(7), y, far + u + 0.1], [at(7), y + 0.1 + k * 0.15, far + u + 0.1], 0.13, 0.55 + t * 0.4, { seg: 9 }); else if (name === "TEA") { b.rod([at(6.9), y, far + u + 0.1], [at(6.9), y + 0.18, far + u + 0.1], 0.1, t + 0.1, { seg: 8, end: 0.8 }); b.rod([at(6.9), y + 0.18, far + u + 0.1], [at(6.9), y + 0.23, far + u + 0.1], 0.04, 0.9, { seg: 6 }); } else b.rod([at(6.85), y + 0.09, far + u - 0.02], [at(6.85), y + 0.09, far + u + 0.24], 0.1, 0.55 + t * 0.3, { seg: 7 }); }
   // Things knocked about.
   b.mid(at(1.7), 0.16, z - 3.4, 0.42, 0.06, 0.42, 0.5, PLANK, 0.3, 0.6, 0.2); for (const [i, j] of [[0, 0], [0.3, 0], [0, 0.3], [0.3, 0.3]]) b.rod([at(1.5) + s * i, 0.12, z - 3.2 - j], [at(1.4) + s * i, 0.46, z - 3.05 - j], 0.022, 0.4, { seg: 5 });
   b.rod([at(4), 3, z - 4], [at(4), 2.86, z - 4], 0.02, 0.2, { seg: 5 });
@@ -151,23 +160,17 @@ export function crate(b, x0, x1, y0, y1, z0, z1, tone = 0.5) {
 }
 export function sack(b, x, z, r, tone) { b.rod([x, 0, z], [x, r * 0.8, z], r, tone, { end: 0.72, seg: 7, pat: CLOTH }); b.rod([x, r * 0.8, z], [x, r * 1.25, z], r * 0.72, tone, { end: 0.2, seg: 7, pat: CLOTH }); b.rod([x, r * 1.2, z], [x, r * 1.5, z], r * 0.12, tone * 1.2, { end: 2, seg: 6 }); }
 function things(b) {
-  car(b, 2.1, 3.9, -16.2, -12, true, 0.55); car(b, -5, -0.8, -48.8, -47, false, 0.34);
   for (const q of boxes) { if (q.kind === "wood" && abs(q.x0 + q.x1) < 16 && !(q.x0 === 3.6)) crate(b, q.x0, q.x1, q.y0, q.y1, q.z0, q.z1, q.tone);
     if (q.kind === "stone") { b.box(q.x0, q.x1, 0, q.y1 - 0.12, q.z0, q.z1, 0.5, STONE); b.box(q.x0 - 0.05, q.x1 + 0.05, q.y1 - 0.12, q.y1, q.z0 - 0.05, q.z1 + 0.05, 0.8, SLAB); } }
-  // The crew's van: they borrowed the baker's.
-  b.cut([[-32.2, 0.32], [-32.2, 1.0], [-31.55, 1.16], [-31.05, 2.12], [-30.8, 2.34], [-27.05, 2.35], [-27, 2.28], [-27, 0.32]], -3.6, -1.5, 0, "z", 0.78); b.cut([[-31.42, 1.24], [-31.0, 2.02], [-30.3, 2.02], [-30.3, 1.24]], -3.615, -1.485, 0, "z", 0.05); b.cut([[-32.2, 0.5], [-32.2, 0.62], [-27, 0.62], [-27, 0.5]], -3.615, -1.485, 0, "z", 0.2);
-  b.box(-3.45, -1.65, 0.36, 0.5, -32.3, -32.18, 0.9); for (const x of [-3.3, -2.1]) b.box(x, x + 0.3, 0.7, 0.9, -32.23, -32.19, 1.3); b.box(-2.56, -2.54, 0.45, 2.2, -27.0, -26.985, 0.2); for (const x of [-3.35, -2.4]) b.box(x, x + 0.7, 1.35, 1.95, -27, -26.985, 0.06); b.box(-2.75, -2.6, 1, 1.05, -26.99, -26.95, 0.2); wheels(b, [-3.45, -1.65], [-31.2, -28], 0.36, true);
   // A market stall, with the cloth pulled over it.
   b.box(3.6, 6.2, 0.94, 1.05, -31.3, -30.1, 0.62, PLANK); for (let i = 0; i < 13; i++) for (const z of [-31.32, -30.09]) b.box(3.6 + i * 0.2, 3.8 + i * 0.2, 0.2, 1.0, z, z + 0.02, i % 2 ? 0.88 : 0.3, CLOTH); for (const x of [3.6, 6.18]) b.box(x, x + 0.02, 0.2, 1, -31.3, -30.1, 0.42, CLOTH); for (const x of [3.68, 6.08]) for (const z of [-31.2, -30.2]) b.box(x, x + 0.05, 0, 0.95, z, z + 0.05, 0.3);
-  // What they were taking.
-  for (const [x, z, r] of [[-1.05, -27.9, 0.24], [-1.15, -28.5, 0.2], [-4.05, -26.75, 0.23], [-3.2, -26.45, 0.19], [6.9, -70.4, 0.24], [7.4, -70.1, 0.2]]) sack(b, x, z, r, 0.5);
   // Lamp posts, a drain or two, and a cover in the road.
   for (const { x, z } of posts) { b.rod([x, 0, z], [x, 0.5, z], 0.12, 0.2, { end: 0.75 }); b.rod([x, 0.5, z], [x, 4.02, z], 0.052, 0.22, { seg: 8 }); b.rod([x, 3.98, z], [x, 4.12, z], 0.08, 0.26, { end: 2 }); b.rod([x, 4.44, z], [x, 4.66, z], 0.22, 0.2, { end: 0.2, seg: 4 }); for (const [i, j] of [[-1, -1], [1, 1], [-1, 1], [1, -1]]) b.box(x + i * 0.14 - 0.012, x + i * 0.14 + 0.012, 4.1, 4.46, z + j * 0.14 - 0.012, z + j * 0.14 + 0.012, 0.2); b.box(x - 0.34, x + 0.34, 3.62, 3.66, z - 0.02, z + 0.02, 0.22); }
   for (const [x, z] of [[-4.95, -14], [4.95, -25], [-4.95, -41], [4.95, -55]]) for (let i = 0; i < 6; i++) b.box(x - 0.2, x + 0.2, 0, 0.014, z + i * 0.08, z + i * 0.08 + 0.04, 0.08);
   for (const z of [-22, -44]) { b.rod([0.6, 0, z], [0.6, 0.012, z], 0.36, 0.2, { seg: 14 }); b.rod([0.6, 0.012, z], [0.6, 0.016, z], 0.28, 0.3, { seg: 14 }); }
 }
 /** What people leave about, and what the crew brought with them. None of it's in anybody's way. */
-function lived(b) {
+function lived(b, hanging) {
   const X = (s, o) => s * (8 - o), cable = (points) => { let last = null; points.forEach((to, n) => { if (!n) { last = [to[0], 0.022, to[1]]; return; } const from = points[n - 1], many = max(1, Math.round(Math.hypot(to[0] - from[0], to[1] - from[1]) / 0.7)); for (let k = 1; k <= many; k++) { const t = k / many, end = k === many, p = [from[0] + (to[0] - from[0]) * t + (end ? 0 : (speck(k, n + from[1]) - 0.5) * 0.16), to[2] && end ? to[2] : 0.022, from[1] + (to[1] - from[1]) * t + (end ? 0 : (speck(k, n + from[0]) - 0.5) * 0.1)]; b.rod(last, p, 0.015, 0.05, { seg: 5 }); last = p; } }); };
   // Cables, from the generator to every lamp they've put up.
   const [west, shopW, east, shopE, mid, yardE, yardW] = LAMPS; cable([[7.2, -69.1], [yardE.x, yardE.z, 0.9]]); cable([[9, -71.5], [0.6, -70.4], [yardW.x, yardW.z, 0.9]]); cable([[7.2, -69.1], [5.9, -62.4], [5.62, -50], [5.7, east.z], [east.x, east.z, 0.9]]); cable([[yardW.x, yardW.z], [-5.9, -62.4], [-5.66, mid.z], [mid.x, mid.z, 0.9]]); cable([[-5.66, mid.z], [-5.7, -36], [-5.64, west.z], [west.x, west.z, 0.9]]); cable([[-5.64, -23.7], [-9, -23.8], [-9.4, -25.2], [shopW.x + 0.7, shopW.z]]); cable([[5.62, -39.7], [9, -39.8], [9.5, -41.4], [shopE.x - 0.7, shopE.z]]);
@@ -175,11 +178,9 @@ function lived(b) {
   for (const { s, z, name, open } of LOTS) {
     const own = (n) => speck(z * 3 + n, s * 7);
     // Iron brackets with a sign on them, over the doors.
-    if (own(1) > 0.35) { const u = z - 7.3, y = 3.95; b.rod([X(s, 0), y, u], [X(s, 0.95), y, u], 0.016, 0.16, { seg: 6 }); b.rod([X(s, 0), y - 0.34, u], [X(s, 0.5), y, u], 0.012, 0.16, { seg: 6 }); b.rod([X(s, 0.95), y, u], [X(s, 1), y + 0.05, u], 0.016, 0.16, { seg: 6 }); for (const o of [0.34, 0.82]) b.rod([X(s, o), y, u], [X(s, o), y - 0.07, u], 0.006, 0.3, { seg: 5 }); b.box(X(s, 0.28), X(s, 0.88), y - 0.47, y - 0.07, u - 0.018, u + 0.018, 0.16); b.box(X(s, 0.305), X(s, 0.855), y - 0.445, y - 0.095, u - 0.021, u + 0.021, own(2) > 0.5 ? 0.78 : 0.34); badge(b, name, X(s, 0.58), y - 0.27, u); }
-    // Boxes of flowers under the upstairs windows, gone over.
-    for (const u of [2, 6]) if (own(u) > 0.46) { b.box(X(s, 0.17), X(s, 0.4), 3.48, 3.66, z - u - 0.56, z - u + 0.56, 0.3, PLANK); for (let i = 0; i < 15; i++) { const a = z - u - 0.5 + i * 0.071, up = 0.1 + speck(i, z + u) * 0.18, x = 0.2 + speck(i, u) * 0.16; b.rod([X(s, x), 3.64, a], [X(s, x + 0.05), 3.64 + up, a + 0.03], 0.006, 0.25, { seg: 4 }); b.lump(X(s, x + 0.05), 3.65 + up, a + 0.03, 0.045, 0.035, 0.045, i % 3 ? 0.24 : 0.75, CLOTH); if (i % 4 === 0) b.rod([X(s, 0.4), 3.64, a], [X(s, 0.44), 3.42 - up * 0.4, a], 0.009, 0.22, { seg: 4 }); } }
+    if (own(1) > 0.35) { const u = z - 7.3, y = 3.95; b.rod([X(s, 0), y, u], [X(s, 0.95), y, u], 0.016, 0.16, { seg: 6 }); b.rod([X(s, 0), y - 0.34, u], [X(s, 0.5), y, u], 0.012, 0.16, { seg: 6 }); b.rod([X(s, 0.95), y, u], [X(s, 1), y + 0.05, u], 0.016, 0.16, { seg: 6 }); const h = new Batch(true); for (const o of [0.34, 0.82]) h.rod([X(s, o), 0, 0], [X(s, o), -0.07, 0], 0.006, 0.3, { seg: 5 }); h.box(X(s, 0.28), X(s, 0.88), -0.47, -0.07, -0.018, 0.018, 0.16); h.box(X(s, 0.305), X(s, 0.855), -0.445, -0.095, -0.021, 0.021, own(2) > 0.5 ? 0.78 : 0.34); badge(h, name, X(s, 0.58), -0.27, 0); hanging.push({ s, lot: z, y, z: u, h, turn: 0, go: 0 }); }
     for (const u of [0.35, 4, 7.65]) b.box(X(s, 0), X(s, 0.12), 4.86, 4.9, z - u - 0.02, z - u + 0.02, 0.2);
-    if (!open) { const door = z - (3.1 + (s < 0 ? 1.4 : 0)); for (const [n, o] of [[0, 0.62], [1, 0.74]]) { b.rod([X(s, -0.9), 0, door + o], [X(s, -0.9), 0.19, door + o], 0.042, 0.85, { seg: 9 }); b.rod([X(s, -0.9), 0.19, door + o], [X(s, -0.9), 0.25, door + o], 0.042, 0.85, { seg: 9, end: 0.55 }); b.rod([X(s, -0.9), 0.25, door + o], [X(s, -0.9), 0.262, door + o], 0.027, n ? 0.4 : 1.1, { seg: 8 }); } b.box(X(s, -1.12), X(s, -0.5), 0.03, 0.045, door - 0.38, door + 0.38, 0.2, CLOTH); }
+    if (!open) { const door = z - (3.1 + (s < 0 ? 1.4 : 0)); b.box(X(s, -1.12), X(s, -0.5), 0.03, 0.045, door - 0.38, door + 0.38, 0.2, CLOTH); }
   }
   // Ivy, up the end of the two old houses and round the yard.
   for (const [x, z0, z1, high, s] of [[-7.96, -5.6, -3.2, 4.4, 1], [7.96, -2.6, -0.3, 3.4, -1], [-13.84, -77, -72, 3.8, 1]]) for (let i = 0; i < 210; i++) { const u = speck(i, z0), up = speck(i, z1) ** 1.3 * high * (0.45 + 0.55 * sin(u * 9 + x)), k = 0.05 + speck(i, 7) * 0.05; b.mid(x + s * (0.02 + speck(i, 8) * 0.07), max(0.05, up), z0 + (z1 - z0) * u, 0.012, k * 1.3, k * 1.2, 0.13 + speck(i, 9) * 0.2, 0, speck(i, 4) * 3, s * speck(i, 5) * 0.9, speck(i, 6)); }

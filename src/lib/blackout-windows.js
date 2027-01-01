@@ -1,4 +1,4 @@
-// What's painted by hand on the High Street: the names over the doors, what's in the windows, and who's looking out of them.
+// What's painted by hand on Bell Row: the names over the doors, what's in the windows, and who's looking out of them.
 import { painted, shade } from "./blackout-make.js";
 const { PI, cos, sin } = Math;
 const speck = (a, b = 0) => { const v = sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -49,12 +49,12 @@ const IN = {
   REGAL(p, x, y, s, i) { block(p, x - s * 0.42, y - s * 1.16, s * 0.84, s * 1.16, 0.66); block(p, x - s * 0.36, y - s * 1.1, s * 0.72, s * 0.76, 0.18); if (i % 2) { blob(p, x, y - s * 0.66, s * 0.18, s * 0.2, 0.74); shape(p, [[x - s * 0.34, y - s * 0.35], [x - s * 0.1, y - s * 0.52], [x + s * 0.1, y - s * 0.52], [x + s * 0.34, y - s * 0.35]], 0.5); } else { blob(p, x + s * 0.14, y - s * 0.84, s * 0.12, s * 0.12, 0.9); shape(p, [[x - s * 0.36, y - s * 0.34], [x - s * 0.1, y - s * 0.7], [x + s * 0.1, y - s * 0.46], [x + s * 0.22, y - s * 0.58], [x + s * 0.36, y - s * 0.34]], 0.5); } for (let k = 0; k < 2; k++) block(p, x - s * (0.3 - k * 0.08), y - s * (0.25 - k * 0.11), s * (0.6 - k * 0.16), s * 0.055, 0.12); },
 };
 /** A shop window that's still whole: what's in it, two shelves deep, behind glass that hasn't been cleaned since the power went. */
-export function shopWindow(name, across, high, seed) {
+export function shopWindow(name, across, high, seed, broken = false) {
   return painted(Math.round(across * 190), Math.round(high * 190), (p, w, h) => {
     const g = p.createLinearGradient(0, 0, 0, h); g.addColorStop(0, shade(0.04)); g.addColorStop(1, shade(0.15)); p.fillStyle = g; p.fillRect(0, 0, w, h);
     const draw = IN[name] ?? IN.FINCH, size = 92, many = Math.max(1, Math.floor(w / (size * 1.06)));
-    for (const [y, dim, s] of [[h * 0.5, 0.5, 0.8], [h - 12, 1, 1]]) { block(p, 0, y, w, 7, 0.32 * dim); p.globalAlpha = dim; for (let i = 0; i < many; i++) draw(p, ((i + 0.5) / many) * w + (speck(i, seed) - 0.5) * 8, y, size * s, i + Math.floor(seed * 7)); p.globalAlpha = 1; }
-    for (let i = 0; i < 4; i++) { const x = speck(i, seed + 3) * w; p.fillStyle = shade(1, 0.03 + speck(i, seed) * 0.03); p.beginPath(); p.moveTo(x, 0); p.lineTo(x + 30 + speck(i, 2) * 60, 0); p.lineTo(x - 90, h); p.lineTo(x - 150, h); p.fill(); }
+    for (const [y, dim, s] of [[h * 0.5, 0.5, 0.8], [h - 12, 1, 1]]) { block(p, 0, y, w, 7, 0.32 * dim); p.globalAlpha = dim; for (let i = 0; i < many; i++) { const x = ((i + 0.5) / many) * w + (speck(i, seed) - 0.5) * 8, luck = broken ? speck(i, seed + y) : 1; if (luck < 0.25) continue; p.save(); if (luck < 0.6) { p.translate(x, y - size * s * 0.2); p.rotate(luck < 0.42 ? 1.5 : -1.5); p.translate(-x, -y + size * s * 0.36); } draw(p, x, y, size * s, i + Math.floor(seed * 7)); p.restore(); } p.globalAlpha = 1; }
+    if (!broken) for (let i = 0; i < 4; i++) { const x = speck(i, seed + 3) * w; p.fillStyle = shade(1, 0.03 + speck(i, seed) * 0.03); p.beginPath(); p.moveTo(x, 0); p.lineTo(x + 30 + speck(i, 2) * 60, 0); p.lineTo(x - 90, h); p.lineTo(x - 150, h); p.fill(); }
   });
 }
 /** A notice somebody's put up. */

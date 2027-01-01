@@ -1,6 +1,8 @@
 // Blackout: moving, shooting, light, and what the crew do about you. No drawing in here.
 import { AIRFIELD } from "./blackout-airfield.js";
 import { FOREST } from "./blackout-forest.js";
+import { through } from "./blackout-autos.js";
+import { landed } from "./blackout-hits.js";
 import { HOTEL } from "./blackout-hotel.js";
 import { HILL } from "./blackout-mast.js";
 import { ORCHARD } from "./blackout-orchard.js";
@@ -62,6 +64,14 @@ export function cast(x, y, z, dx, dy, dz, far, low = 0) {
     let a = (b.x0 - x) * ix, c = (b.x1 - x) * ix; if (a > c) [a, c] = [c, a]; if (a > t0) { t0 = a; n = 1; } if (c < t1) t1 = c; if (t0 > t1) continue;
     a = (b.y0 - y) * iy; c = (b.y1 - y) * iy; if (a > c) [a, c] = [c, a]; if (a > t0) { t0 = a; n = 2; } if (c < t1) t1 = c; if (t0 > t1) continue;
     a = (b.z0 - z) * iz; c = (b.z1 - z) * iz; if (a > c) [a, c] = [c, a]; if (a > t0) { t0 = a; n = 3; } if (c < t1) t1 = c; if (t0 > t1) continue;
+    if (n && b.gaps) { // a car with its glass out: in through one window, and out through another or into the far side
+      const on = b.gaps.map((g) => through(g, [x, y, z], [dx, dy, dz])).filter(Boolean);
+      if (on.some((g) => !g.out)) {
+        if (on.some((g) => g.out)) continue;
+        const ends = [[dx, b.x0, b.x1, x], [dy, b.y0, b.y1, y], [dz, b.z0, b.z1, z]].map(([d, lo, hi, p]) => (d ? ((d > 0 ? hi : lo) - p) / d : 1e9)), t = Math.min(...ends), k = ends.indexOf(t); if (t >= (best ? best.t : far)) continue;
+        best = { t, box: b, nx: k === 0 ? -Math.sign(dx) : 0, ny: k === 1 ? -Math.sign(dy) : 0, nz: k === 2 ? -Math.sign(dz) : 0, in: true }; continue;
+      }
+    }
     if (n) best = { t: t0, box: b, nx: n === 1 ? -Math.sign(dx) : 0, ny: n === 2 ? -Math.sign(dy) : 0, nz: n === 3 ? -Math.sign(dz) : 0 };
   }
   return best;
@@ -197,6 +207,7 @@ export const BOTTLES = 3;
 function hang(w) {
   visit(w.place);
   w.place.doors?.forEach((d, i) => { d.box.open = w.doors[i].open; });
+  w.place.autos?.forEach((one) => { one.hollow.gaps = w.gaps?.[one.n]; });
 }
 /** Opens whatever `who` is about to walk into. Running at it makes a noise. */
 function shove(w, who, near, loud) {
@@ -227,7 +238,7 @@ export const MAPS = { street: STREET, orchard: ORCHARD, hotel: HOTEL, airfield: 
 export function createNight({ random = Math.random, hard = "fair", place: id = "street", before = [], kit = [{ kind: "rifle" }, { kind: "pistol" }] } = {}) {
   const place = MAPS[id] ?? id, { START, LOOSE, LAMPS, job } = place, wits = job ? WITS[hard] : null;
   const CREW = job ? [...place.CREW, ...job.more.filter((e) => (e.from ?? 0) <= wits.watch)] : place.CREW;
-  visit(place);
+  visit(place); place.autos?.forEach((one) => { one.hollow.gaps = undefined; });
   return {
     place, before, doors: (place.doors ?? []).map(() => ({ open: false, way: 1, at: -9 })),
     hard: { ...HARD[hard], ...(wits?.hit && { hit: wits.hit, aim: wits.aim }) }, morning: false, power: 0,
@@ -304,6 +315,13 @@ function lure(w, x, z, far) {
     first ??= e;
   }
   if (first) say(w, first, "what", 0.4);
+}
+/** A car making a fuss. They come to see what it is, and it's nowhere near you, if you're clever about it. */
+function ringing(w, dt) {
+  const a = w.alarm; if (!a) return;
+  a.left -= dt; if ((a.call -= dt) <= 0 && a.left > 0) { a.call = 4; lure(w, a.x, a.z, 32); }
+  if ((a.next -= dt) <= 0) { a.next = 0.62; w.events.push({ type: "horn", n: a.n, x: a.x, z: a.z }); }
+  if (a.left <= 0) w.alarm = null;
 }
 /** Whoever you could take from behind without a sound, if there's anybody. */
 export function reach(w) {
@@ -589,7 +607,7 @@ function trace(w, x, y, z, dx, dy, dz) {
     if (l.on && t > 0 && t < far + 0.2 && hypot(mx - dx * t, my - dy * t, mz - dz * t) < (l === w.sweep ? l.r : 0.24)) { far = t; who = null; lamp = l; }
   }
   const normal = who || lamp ? null : isFloor ? [0, 1, 0] : wall ? [wall.nx, wall.ny, wall.nz] : null;
-  return { at: [x + dx * far, y + dy * far, z + dz * far], far, normal, who, head, lamp };
+  return { at: [x + dx * far, y + dy * far, z + dz * far], far, normal, who, head, lamp, box: normal && !isFloor ? wall.box : null };
 }
 function shoot(w) {
   const g = gunOf(w), [x, y, z] = eyeOf(w), d = looking(w), loose = spread(w), right = [cos(w.yaw), 0, -sin(w.yaw)], struck = new Map(), marks = [];
@@ -599,7 +617,7 @@ function shoot(w) {
     let dx = d[0] + right[0] * cos(a) * k, dy = d[1] + sin(a) * k, dz = d[2] + right[2] * cos(a) * k;
     const long = hypot(dx, dy, dz); dx /= long; dy /= long; dz /= long;
     const t = trace(w, x, y, z, dx, dy, dz);
-    marks.push(t);
+    marks.push(Object.assign(t, landed(w, [x, y, z], t.at, t.normal, t.box)));
     if (t.lamp?.on && t.lamp === w.sweep) { w.events.push({ type: "lamp", at: t.at }); blind(w); }
     else if (t.lamp?.on) { t.lamp.on = false; w.events.push({ type: "lamp", at: t.at }); const e = w.crew.find((one) => !one.dead && hypot(one.x - t.lamp.x, one.z - t.lamp.z) < 16); if (e) say(w, e, "out", 0); }
     if (t.who) { const was = struck.get(t.who) ?? { much: 0, head: false, dx, dz }; was.much += g.damage * (t.head ? g.head : 1) * clamp(1.35 - t.far / (g.far * 2.6), 0.3, 1); was.head ||= t.head; struck.set(t.who, was); }
@@ -645,6 +663,7 @@ export function step(w, i, dt) {
   hang(w);
   w.time += dt;
   if (w.state === "down") { w.downFor += dt; if (w.morning) night(w, dt); return; }
+  ringing(w, dt);
   w.yaw = turn(w.yaw + i.dyaw); w.pitch = clamp(w.pitch + i.dpitch, -1.35, 1.35);
   if (i.crouch) w.crouch = !w.crouch;
   if (i.torch) { w.torch = !w.torch; w.torched = true; w.events.push({ type: "torch" }); }
@@ -922,7 +941,8 @@ function fire(w, e, k, d, px, py, pz, dt) {
   const [tx, ty, tz] = hit ? [px, py - 0.25, pz] : [ax + cos(a) * wide, w.eye - 0.1 + sin(a) * wide * 0.6, az + sin(a) * wide];
   let [dx, dy, dz] = [tx - e.x, ty - y, tz - e.z]; const n = hypot(dx, dy, dz) || 1; dx /= n; dy /= n; dz /= n;
   const wall = cast(e.x, y, e.z, dx, dy, dz, 90), floor = dy < 0 ? -y / dy : 1e9, far = hit ? n : min(wall?.t ?? 90, floor);
-  w.events.push({ type: "theirs", e, hit, from: [e.x + dx * 0.6, y, e.z + dz * 0.6], at: [e.x + dx * far, y + dy * far, e.z + dz * far], normal: hit ? null : far === floor ? [0, 1, 0] : wall ? [wall.nx, wall.ny, wall.nz] : null, past: way && !hit });
+  const at = [e.x + dx * far, y + dy * far, e.z + dz * far], normal = hit ? null : far === floor ? [0, 1, 0] : wall ? [wall.nx, wall.ny, wall.nz] : null;
+  w.events.push({ type: "theirs", e, hit, from: [e.x + dx * 0.6, y, e.z + dz * 0.6], at, normal, ...landed(w, [e.x, y, e.z], at, normal, far === floor ? null : wall?.box), past: way && !hit });
   if (hit) hurt(w, e, 15 * w.hard.hit);
   if (e.shots <= 0 && !e.way.length) { e.aim = 0; rest(w, e, k); }
 }

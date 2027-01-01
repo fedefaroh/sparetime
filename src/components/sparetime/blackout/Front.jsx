@@ -49,9 +49,9 @@ export default function Front({ all, from = null, opening, shed = false, onSet, 
   /** What it says about each of them: its name, whether it's lit, and what's to be done there. */
   const says = {
     ...Object.fromEntries(PLACES.map((one) => [one.id, [one.name, all.lit.includes(one.id) ? "Lights on" : "Dark", one.what]])),
-    [DEAD]: ["Dead Hours", null, `Zombies, out of every doorway on the High Street, and more each time the clock strikes. Find rounds, and last until morning.${seen(all.dead)}`],
-    [EVERYBODY]: ["Last One Up", null, `You and some others, loose on the High Street, and nobody’s with anybody. Be the last one on your feet.${all.last ? ` You’ve managed it ${all.last === 1 ? "once" : `${all.last} times`}.` : ""}`],
-    [MORNING]: ["Until Morning", null, `Keep the High Street’s lights on from midnight until six. If they pull the switch, you have ${DARK} seconds to put it back.${seen(all.mornings)}`],
+    [DEAD]: ["Dead Hours", null, `Zombies, out of every doorway on Bell Row, and more each time the clock strikes. Find rounds, and last until morning.${seen(all.dead)}`],
+    [EVERYBODY]: ["Last One Up", null, `You and some others, loose on Bell Row, and nobody’s with anybody. Be the last one on your feet.${all.last ? ` You’ve managed it ${all.last === 1 ? "once" : `${all.last} times`}.` : ""}`],
+    [MORNING]: ["Until Morning", null, `Keep Bell Row’s lights on from midnight until six. If they pull the switch, you have ${DARK} seconds to put it back.${seen(all.mornings)}`],
   };
   says.none = ["The valley", lit === PLACES.length ? "All lit" : lit ? `${lit} of ${PLACES.length} lit` : "All dark", `Pick anywhere you like, or get your guns for ${says[next][0].replace(/^The /, "the ")}.`];
   const names = useMemo(() => ({ ...Object.fromEntries(PLACES.map((one) => [one.id, `${one.name}, ${all.lit.includes(one.id) ? "lights on" : "dark"}`])), [MORNING]: "Until Morning", [DEAD]: "Dead Hours", [EVERYBODY]: "Last One Up" }), [all.lit]);
