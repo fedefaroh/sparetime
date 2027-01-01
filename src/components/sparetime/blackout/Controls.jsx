@@ -2,8 +2,9 @@ import Cabinet from "@/components/sparetime/blackout/Cabinet";
 import { Fuse, FuseRow, Unkept } from "@/components/sparetime/blackout/FuseBoard";
 import { useFreshKeys } from "@/components/sparetime/game/useFreshKeys";
 import { TO } from "@/lib/blackout-teams";
+import { PLACES } from "@/lib/blackout-valley";
 import { AIM_BY, AIM_SPEEDS, SPEEDS } from "@/lib/blackout-saved";
-import { ALL_WORTH, BOARD, DEAD_WORTH, NO_MOUSE, TEAMS_WORTH, THUMBS, WORTH, YARD_WORTH } from "@/lib/blackout-words";
+import { BOARD, DEAD_WORTH, NO_MOUSE, THUMBS, WORTH, YARD_WORTH, worthOn } from "@/lib/blackout-words";
 
 /** How quick something is, from half to twice as you'd hear it: even steps to the hand. */
 function Dial({ label, value, limits, onChange }) {
@@ -20,17 +21,18 @@ function Dial({ label, value, limits, onChange }) {
 const APART = {
   dead: [DEAD_WORTH, "Find rounds, keep them off you, and last until six."],
   yard: [YARD_WORTH, "Shoot at whatever you like. Nothing’s being counted."],
-  everybody: [ALL_WORTH, "Everybody’s after everybody. Be the last one up."],
-  teams: [TEAMS_WORTH, `You and four others against five. The first side to ${TO} wins.`],
-  street: [WORTH, "Play it as Last One Up, where nobody’s with anybody, or in Teams."],
+  everybody: [null, "Everybody’s after everybody. Be the last one up."],
+  teams: [null, `You and four others against five. The first side to ${TO} wins.`],
 };
+const EITHER = [WORTH, "Play it as Last One Up, where nobody’s with anybody, or in Teams."];
 const USUAL = [WORTH, "Find the way to the switch, keep out of the light, and put the power back on."];
 
-/** The inside of the lid: every key where it is, the mouse beside it, how you like them, and what's worth knowing. `mode` is what you're about to play, and `over` is laid over a stopped night. */
-export default function Controls({ all, mode, over = false, onSet, onBack }) {
+/** The inside of the lid: every key where it is, the mouse beside it, how you like them, and what's worth knowing. `mode` is what you're about to play, or the place you were looking at, `place` is where you're playing it, and `over` is laid over a stopped night. */
+export default function Controls({ all, mode, place, over = false, onSet, onBack }) {
   const { mainRef, keyProps } = useFreshKeys("controls");
   const touching = window.matchMedia("(pointer: coarse)").matches;
-  const [worth, line] = APART[mode] ?? USUAL;
+  const [usual, line] = APART[mode] ?? (PLACES.some((one) => one.ways && one.id === mode) ? EITHER : USUAL);
+  const worth = usual ?? worthOn(mode, place);
   const tips = touching ? worth : [...worth, `Without a mouse: ${NO_MOUSE.map(([key, does]) => `${key} to ${does}`).join(", ")}.`];
   return (
     <section aria-label="How to Play" {...keyProps} className={`st-lid ${over ? "st-lid-over" : ""}`}>

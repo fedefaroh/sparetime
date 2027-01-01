@@ -296,6 +296,16 @@ export const TEAMS_WORTH = [
   "If you’re hit, get behind something for a few seconds and you’ll be all right.",
 ];
 
+/** What's different about each of those on the other maps: [which line, what it says instead]. */
+const THERE = {
+  forest: {
+    everybody: [[2, "Bright marks on the strip are where shots came from. Snow coming off a tree is somebody’s shot too, and it might have been at you."], [4, "A bottle sends whoever hears it to the noise. The switch in the hut, at the end of the line, lights a lamp on every pole for everybody, and each can be shot out."]],
+    teams: [[1, "Two of them stay by you, from one tree to the next. When one says to keep somebody busy, shoot, and they’ll go round."], [4, "The switch in the hut, at the end of the line, lights a lamp on every pole for both sides. Each can be shot out."]],
+  },
+};
+/** What's worth knowing on a map, played either way. */
+export const worthOn = (way, place) => (THERE[place]?.[way] ?? []).reduce((all, [n, line]) => all.with(n, line), way === "teams" ? TEAMS_WORTH : ALL_WORTH);
+
 /** And in the yard. */
 export const YARD_WORTH = [
   "The numbers on the walls are how far it is from the white line.",
@@ -306,7 +316,7 @@ export const YARD_WORTH = [
 
 /** What each gun on the wall is for. */
 export const GUN_WORDS = {
-  rifle: "Good at most things, near or far.", smg: "Quick and light. Best across a room.", shotgun: "One shot close up, and not much use across the street.", long: "One careful shot from the far end. Slow to do it twice.",
+  rifle: "Good at most things, near or far.", smg: "Quick and light. Best across a room.", shotgun: "One shot close up, and not much use far off.", long: "One careful shot from the far end. Slow to do it twice.",
   pistol: "Quick to bring up when the other one’s empty.", revolver: "Six heavy shots, and a long wait for six more.", stub: "Two barrels, for when they’re on top of you.",
 };
 export const FITTED_WORDS = { quiet: "Only those close by hear it. It doesn’t hit quite as hard.", more: "Half as many shots again, and longer to load.", steady: "Kicks less and shoots straighter. Slower to bring up to your eye." };

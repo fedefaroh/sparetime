@@ -1,7 +1,7 @@
 // Making things out of simple solids, all with one material: each piece has a tone and a surface.
 import * as T from "three";
 export const grey = (v) => new T.Color(v, v, v);
-export const PLAIN = 0, BRICK = 1, STONE = 2, PLANK = 3, COBBLE = 4, SLATE = 5, SLAB = 6, PLASTER = 7, TIN = 8, SLAT = 9, CLOTH = 10, PAPER = 11, CARPET = 14, TILE = 15, FROST = 12, BARK = 13, DRIFT = 16;
+export const PLAIN = 0, BRICK = 1, STONE = 2, PLANK = 3, COBBLE = 4, SLATE = 5, SLAB = 6, PLASTER = 7, TIN = 8, SLAT = 9, CLOTH = 10, PAPER = 11, CARPET = 14, TILE = 15, FROST = 12, BARK = 13, DRIFT = 16, NEEDLE = 17, BIRCH = 18;
 /** Whether the walls indoors are Bell Row's. */
 export const SHOPS = { value: 1 };
 /** Whether everything's drawn finely, as it is out at night, or in small squares, as it is on the shed's bench. Whoever draws says so first. */
@@ -54,6 +54,8 @@ const SURFACE = `
     else if (k < 8.5) v = mix(.9, mod(q.x, 6.) < 3. ? 1.1 : .66, keep);
     else if (k < 9.5) v = mix(.84, mod(q.y, 4.) < 1. ? .5 : .96, keep);
     else if (k < 10.5) v = 1. - step(.5, speck(q)) * .1 * keep;
+    else if (k > 17.5) v = 1. - step(.8, speck(floor(vec2(p.x * 7., p.y * 22.)))) * .7 * keep;
+    else if (k > 16.5) v = .7 + speck(q) * .6 * keep;
     else if (k > 15.5) { float a = speck(floor(p * .9 + sin(p.yx * 1.3) * .5)), c = speck(floor(p * vec2(5., 2.4) + sin(p.yx * 2.) * .7)); v = .94 + a * .08 - step(c, .16) * .07 * keep + step(.985, speck(q)) * .3 * keep; }
     else if (k > 14.5) { vec2 t = floor(p * 1.6 + .01); vec2 i = mod(q, floor(px / 1.6)); v = (mod(t.x + t.y, 2.) < .5 ? 1.1 : .42) + speck(t) * .1; v *= 1. - step(min(i.x, i.y), .5) * .25 * keep; }
     else if (k > 13.5) { vec2 t = mod(q, 16.) - 7.5; float d = abs(t.x) + abs(t.y); float line = step(abs(d - 6.), .8) + step(d, 1.6); v = mix(.95, .82 + line * .55, keep) - step(.7, speck(q)) * .1 * keep; }
@@ -88,6 +90,8 @@ const CLOSE = `
     else if (k < 8.5) { float s = sin(p.x * 48.); v = .86 + s * .14 - smoothstep(.56, .8, soft(vec2(p.x * 9., p.y * .7))) * .26; h = s * .007 * KEEP(.06); g = .6; }
     else if (k < 9.5) { float i = fract(p.y / .075); v = mix(.8, mix(.5, 1.02, smoothstep(0., .5, i)), KEEP(.05)); h = i * .012 * KEEP(.05); g = .2; }
     else if (k < 10.5) { float weave = sin(p.x * 1500.) * sin(p.y * 1500.); v = .9 + rough * .18 + weave * .05 * KEEP(.004); h = worn(p * 5.) * .012; }
+    else if (k > 17.5) { float m = soft(vec2(p.x * 9. + 3., p.y * 46.)), s = soft(vec2(p.x * 3., p.y * 90.)), low = smoothstep(1.1, .1, w.y + rough * .6); v = .96 - smoothstep(.62, .7, m) * .74 - smoothstep(.6, .8, s) * .12 - low * .45 * rough; h = -smoothstep(.62, .7, m) * .004 * KEEP(.05); }
+    else if (k > 16.5) { float f = soft(vec2(p.x * 95. + soft(p * 11.) * 5., p.y * 34.)), c = soft(vec2(p.x * 30., p.y * 110.) + 5.); v = .62 + worn(p * 4.) * .4 + (max(f, c) - .55) * .9 * KEEP(.025); h = max(f, c) * .012 * KEEP(.03); }
     else if (k > 15.5) { float a1 = worn(p * .7), c = worn(p * 3.); v = .93 + a1 * .1 + (c - .5) * .07 + step(.992, speck(floor(p * 190.))) * .3 * KEEP(.006); h = c * .03; g = .15; }
     else if (k > 14.5) { vec2 t = floor(p * 1.6 + .01), i = abs(fract(p * 1.6) - .5); float line = smoothstep(.494 - a * 1.6, .494 + a * 1.6, max(i.x, i.y)), dark = mod(t.x + t.y, 2.), vein = abs(worn(p * 3. + t * 7.) - .5); v = mix(1.08, .4, dark) + speck(t) * .08; v += (1. - smoothstep(0., .03, vein)) * mix(-.14, .12, dark); v *= 1. - line * .35; h = -line * .002; g = 1.; }
     else if (k > 13.5) { vec2 t = mod(p, .62) - .31; float d = abs(t.x) + abs(t.y), line = 1. - smoothstep(.014, .014 + a, abs(d - .23)) + 1. - smoothstep(.05, .05 + a, d); v = .84 + line * .45 - soft(p * 210.) * .1; }

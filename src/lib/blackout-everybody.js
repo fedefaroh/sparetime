@@ -1,4 +1,4 @@
-// Last One Up. You and some others, loose on the same street, and nobody's with anybody. They see, hear and shoot at each
+// Last One Up. You and some others, loose in the same place, and nobody's with anybody. They see, hear and shoot at each
 // other just as they do at you. No drawing in here.
 import { BOTTLES, HARD, beside, boards, clear, covers, createNight, fitted, hide, hurt, hush, lightAt, look, open, path, person, pierce, reach, settle, stand, tallOf, toss, visit, walk } from "./blackout-rules.js";
 
@@ -83,7 +83,7 @@ export function turnOn(w, e, by) {
 function watch(w, e) {
   let best = null, top = 0; e.sees = null; if (w.time < 5) return; // a moment to get your bearings
   for (const o of everyone(w, e)) {
-    const [dx, dz] = [o.x - e.x, o.z - e.z], d = hypot(dx, dz), far = (4.8 + min(1, o.lit) * 34) * (e.foe ? 1.4 : 1.15) * (o.low ? 0.75 : 1) * (e.way0 === "far" ? 1.25 : 1);
+    const [dx, dz] = [o.x - e.x, o.z - e.z], d = hypot(dx, dz), far = (4.8 + min(1, o.lit) * 34) * (e.foe ? 1.4 : 1.15) * (o.low ? 0.75 : 1) * (e.way0 === "far" ? 1.25 : 1) * (w.place.match.sight ?? 1);
     if (d > far || (abs(turn(atan2(-dx, -dz) - e.yaw)) > 1.2 && d > 1.5)) continue;
     if (!clear(e.x, topOf(e), e.z, o.x, topOf(o), o.z) && !clear(e.x, topOf(e), e.z, o.x, topOf(o) - 0.5, o.z)) continue;
     const worth = (1.3 - d / far) * (o === e.foe ? 1.7 : 1) + (d < 5 ? 0.6 : 0);
@@ -94,21 +94,22 @@ function watch(w, e) {
 /** Somewhere to go when there's nobody to go after. */
 function roam(w, e) {
   if (errand(w, e) || w.game.roam?.(w, e)) return;
-  const all = covers(), far = (x, z) => hypot(x - e.x, z - e.z); let best = null, top = -1e9;
+  const m = w.place.match, all = covers(), far = (x, z) => hypot(x - e.x, z - e.z); let best = null, top = -1e9;
   for (let t = 0; t < 14; t++) {
     const [x, z] = all[Math.floor(w.random() * all.length)], d = far(x, z); if (d < 7) continue;
-    const mid = abs(z + 38) / 38, inside = abs(x) > 9 && z > -62, light = w.place.sky + (e.way0 === "dark" || e.way0 === "open" ? lightAt(w, x, 1.2, z) : 0);
+    if (m.within && !m.within(x, z)) continue;
+    const mid = abs(z - m.mid) / m.half, inside = m.inside(x, z), light = w.place.sky + (e.way0 === "dark" || e.way0 === "open" ? lightAt(w, x, 1.2, z) : 0);
     const near = w.crew.some((o) => o !== e && !o.dead && o.goal && hypot(o.goal[0] - x, o.goal[1] - z) < 5) ? 6 : 0;
-    const score = w.random() * 5 - d * 0.1 - near + { careful: (abs(x) > 6 ? 3 : 0) - mid * 3, bold: -mid * 6, open: -mid * 5 + light * 3, dark: -light * 9 - mid * 3, far: (inside ? -4 : 2) + mid * 5, wait: (inside ? 7 : 0) - mid * 2, doors: byDoor(w, x, z) * 6 - mid * 4 }[e.way0];
+    const score = w.random() * 5 - d * 0.1 - near + { careful: (abs(x - m.line(z)) > 6 ? 3 : 0) - mid * 3, bold: -mid * 6, open: -mid * 5 + light * 3, dark: -light * 9 - mid * 3, far: (inside ? -4 : 2) + mid * 5, wait: (inside ? 7 : 0) - mid * 2, doors: byDoor(w, x, z) * 6 - mid * 4 }[e.way0];
     if (score > top) { top = score; best = [x, z]; }
   }
   if (!best) return;
-  e.goal = best; e.way = path(e.x, e.z, ...best, e.way0 === "dark" ? (x) => (abs(x) < 5 ? 1.5 : 0) : null, e.y);
+  e.goal = best; e.way = path(e.x, e.z, ...best, e.way0 === "dark" ? (x, z) => (abs(x - m.line(z)) < 5 ? 1.5 : 0) : null, e.y);
   e.stay = { careful: 3.5, bold: 0.8, open: 1.6, dark: 3, far: 11, wait: 13, doors: 6 }[e.way0] * (0.7 + w.random() * 0.6) * (w.late ? 0.35 : 1);
 }
 
-/** Whether a spot's outside somebody's door, 0 or 1. */
-const byDoor = (w, x, z) => Number(Boolean(w.place.rooms?.some((r) => abs(hypot(r.out[0] - x, r.out[1] - z) - 3) < 2)));
+/** Whether a spot's outside somebody's door, 0 or 1, or near whatever there is to hang about by where there are no doors. */
+const byDoor = (w, x, z) => Number(w.place.rooms ? w.place.rooms.some((r) => abs(hypot(r.out[0] - x, r.out[1] - z) - 3) < 2) : w.place.match.haunts.some(([a, b]) => hypot(a - x, b - z) < 5));
 /** The ones who like it light go and put it on, sooner or later. */
 function errand(w, e) {
   const { SWITCH } = w.place;
@@ -116,7 +117,7 @@ function errand(w, e) {
   const to = beside(SWITCH.x, SWITCH.z + 1.2); e.way = path(e.x, e.z, to[0], to[1], null, e.y); if (!e.way.length) return false;
   e.goal = to; e.stay = 1.6; return true;
 }
-/** The switch, which anybody can throw, and which lights the street for everybody until it's shot out a lamp at a time. */
+/** The switch, which anybody can throw, and which lights the place for everybody until it's shot out a lamp at a time. */
 function throwing(w, i, dt) {
   const { SWITCH } = w.place, at = (o) => hypot(o.x - SWITCH.x, o.z - SWITCH.z) < 1.9, on = (who) => { w.use = 0; w.power = w.time; w.events.push({ type: "power" }); if (who) news(w, `${who} put the lights on.`); };
   w.atSwitch = !w.power && !w.back && w.state === "play" && at(w);
@@ -150,10 +151,10 @@ function one(w, e, dt) {
   if (e.wait > 0 && !e.way.length) { look(e, e.last[0] - e.x, e.last[1] - e.z, dt, 7); if (e.spot?.low) e.tall += (0 - e.tall) * dt * 9; return; }
   if (!e.spot) {
     e.spot = shy(e) ? away(w, e) : null; const here = { x: e.x, z: e.z, out: [e.x, e.z], low: false, open: true };
-    const press = e.late && d > 5; // late on, nobody trades shots from behind things for ever
+    const press = e.late && d > 5, round = !press && !e.spot && w.place.trees ? treed(w, e, d) : null; if (round) e.spot = round; // late on, nobody trades shots from behind things for ever
     if (!e.spot && (press || e.way0 === "bold" || (e.way0 === "wait" && d < 9))) { const a = atan2(e.x - e.last[0], e.z - e.last[1]) + about(w, 0.8), r = press ? max(2.5, d * 0.45) : 3 + w.random() * 2.5, [x, z, y] = beside(e.last[0] + sin(a) * r, e.last[1] + cos(a) * r, e.last[2]); e.spot = { x, z, out: [x, z], low: false, open: true }; e.way = path(e.x, e.z, x, z, null, e.y, y); }
-    else if (!e.spot && e.way0 === "dark" && !e.been && d > 7) { e.been = true; const s = e.last[0] > 0 ? -1 : 1, [x, z] = beside(clamp(e.last[0] + s * 5, -7, 7), clamp(e.last[1] + (w.random() < 0.5 ? 7 : -7), -76, -2)); e.spot = { x, z, out: [x, z], low: false, open: true }; e.way = path(e.x, e.z, x, z, open(e.last), e.y); }
-    else { e.spot ??= hide(w, e) ?? here; e.way = e.spot === here ? [] : path(e.x, e.z, e.spot.x, e.spot.z, null, e.y); }
+    else if (!e.spot && e.way0 === "dark" && !e.been && d > 7) { e.been = true; const s = e.last[0] > 0 ? -1 : 1, [x, z] = beside(clamp(e.last[0] + s * 5, -w.place.match.side, w.place.match.side), clamp(e.last[1] + (w.random() < 0.5 ? 7 : -7), ...w.place.match.long)); e.spot = { x, z, out: [x, z], low: false, open: true }; e.way = path(e.x, e.z, x, z, open(e.last), e.y); }
+    else { e.spot ??= hide(w, e) ?? here; e.way = e.spot === here ? [] : e.spot.round ? path(e.x, e.z, e.spot.x, e.spot.z, open(e.last), e.y) : path(e.x, e.z, e.spot.x, e.spot.z, null, e.y); }
     e.wait = 0;
   }
   if (e.way.length) {
@@ -188,7 +189,7 @@ function quietly(w, e, dt) {
   }
   if (e.wait > 0 && !e.way.length) { if (e.facing) look(e, e.facing[0] - e.x, e.facing[1] - e.z, dt, 5); return; }
   if (e.way.length) { walk(w, e, e.after && e.way0 !== "dark" ? e.pace : e.pace * (e.way0 === "dark" ? 0.55 : 0.72), dt); step(w, e, false); return; }
-  if (e.goal) { e.goal = null; e.after = false; e.until = w.time + e.stay; e.crept = e.way0 === "wait" || e.way0 === "far" || shy(e); e.mid = atan2(e.x, e.z + 38 + (abs(e.z + 38) < 8 ? about(w, 20) : 0)); }
+  if (e.goal) { e.goal = null; e.after = false; e.until = w.time + e.stay; e.crept = e.way0 === "wait" || e.way0 === "far" || shy(e); { const { mid } = w.place.match; e.mid = atan2(e.x, e.z - mid + (abs(e.z - mid) < 8 ? about(w, 20) : 0)); } }
   if (w.time < (e.until ?? 0)) { const a = e.mid + sin(w.time * 0.7 + e.x) * (e.way0 === "far" ? 0.45 : 1.2); e.yaw += clamp(turn(a - e.yaw), -1.6 * dt, 1.6 * dt); return; }
   if (shy(e)) { e.spot = null; e.until = w.time + 4; return; }
   roam(w, e); if (!e.goal) e.until = w.time + 1;
@@ -198,6 +199,26 @@ function step(w, e, running) {
   const at = Math.floor(e.stride); if (at === e.trod) return; e.trod = at;
   const loud = running || e.moving > 3.6 ? 12 : e.way0 === "dark" ? 2 : 5; heard(w, e.x, e.z, loud, false, e);
   const d = hypot(e.x - w.x, e.z - w.z); if (d < loud * 1.4) w.events.push({ type: "tread", x: e.x, z: e.z, near: 1 - d / (loud * 1.4) });
+}
+/**
+ * Where there are trees to go between, nobody stays behind one for long: they go round to another that sees you from the side, by way of the ones in
+ * between, and keep out of the light as they do. On a side, whoever's with them keeps your head down while they go. Gives back a spot, or null.
+ */
+function treed(w, e, d) {
+  if (shy(e) || d < 6 || w.time - (e.wentAt ?? -9) < 3) return null;
+  const pal = w.sides ? w.crew.find((o) => o !== e && !o.dead && o.side === e.side && o.foe === e.foe && !o.spot?.round && hypot(o.x - e.x, o.z - e.z) < 22) : null;
+  if (w.random() > (pal ? 0.75 : e.way0 === "far" ? 0.15 : 0.45)) return null;
+  const [px, pz, high = 0] = e.last, from = atan2(e.x - px, e.z - pz); let best = null, top = -1e9;
+  for (const [x, z] of covers()) {
+    const far = hypot(x - e.x, z - e.z), to = hypot(x - px, z - pz); if (far > 15 || far < 2.5 || to < max(4, e.k.near * 0.7) || to > d + 3 || w.random() < 0.5) continue;
+    const off = abs(turn(atan2(x - px, z - pz) - from)); if (off < 0.4 || off > 1.7) continue;
+    const score = off * 4 - far * 0.35 - abs(to - (e.k.near + e.k.far) / 2) * 0.2 - (w.power ? lightAt(w, x, 1.2, z) * 5 : 0) + w.random() * 2; if (score <= top) continue;
+    if (w.crew.some((o) => o !== e && !o.dead && hypot((o.spot?.x ?? o.x) - x, (o.spot?.z ?? o.z) - z) < 1.8) || clear(x, 0.85, z, px, 1.5 + high, pz)) continue;
+    const out = [[0, 0], [0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]].map(([i, j]) => [x + i, z + j]).find(([a, b]) => clear(a, 1.6, b, px, 1.5 + high, pz) && beside(a, b).every((v, k) => k > 1 || abs(v - [a, b][k]) < 0.6)); if (!out) continue;
+    top = score; best = { x, z, out, low: out[0] === x && out[1] === z, round: true };
+  }
+  if (best) { e.wentAt = w.time; if (pal) { w.game.going?.(w, e, pal); pal.wait = 0; pal.shots = max(pal.shots, 3); } }
+  return best;
 }
 /** Out of sight of whoever's winning, and further off. */
 function away(w, e) {
@@ -265,10 +286,10 @@ function spread(w, many) {
   while (out.length < many) { let k = 0, top = -1; spots.forEach(([x, z], n) => { const d = min(...out.map(([a, b]) => hypot(a - x, b - z))) * (0.85 + w.random() * 0.3); if (d > top) { top = d; k = n; } }); out.push(spots.splice(k, 1)[0]); }
   return out;
 }
-/** Facing the middle of the street from somewhere. */
-export const middle = ([x, z]) => atan2(x, z + 38);
+/** Facing the middle of the place from somewhere in it. */
+export const middle = (w, [x, z]) => atan2(x, z - w.place.match.mid);
 /** One of OTHERS, standing somewhere and not after anybody yet. */
-export const somebody = (w, o, [x, z]) => ({ ...person({ kind: o.kind, x, z, part: 0 }), ...o, way0: o.way, way: [], k: USED[o.gun], mag: USED[o.gun].mag, yaw: middle([x, z]), foe: null, sees: null, mind: null, clear: 0, noise: null, goal: null, hitAt: -9, loud: 0, lit: 0, shine: 0, at: w.random() * 0.14, until: 1.5 + w.random() * 3, mid: middle([x, z]) });
+export const somebody = (w, o, [x, z]) => ({ ...person({ kind: o.kind, x, z, part: 0 }), ...o, way0: o.way, way: [], k: USED[o.gun], mag: USED[o.gun].mag, yaw: middle(w, [x, z]), foe: null, sees: null, mind: null, clear: 0, noise: null, goal: null, hitAt: -9, loud: 0, lit: 0, shine: 0, at: w.random() * 0.14, until: 1.5 + w.random() * 3, mid: middle(w, [x, z]) });
 /** What's the same however they're playing it. */
 export const loose = (w, hard, game) => Object.assign(w, { job: null, wits: null, fuse: null, hard: HARD[hard], bottles: BOTTLES, news: [], tells: 0, shots: [], late: false, me: { you: true, name: "you" }, game: { step: every, hear, lure, struck, behind: true, mend: 5, ...game } });
 /** `who` is which of OTHERS are out there, and can be anything from one of them to all ten. */
@@ -277,7 +298,7 @@ export function createEverybody({ random = Math.random, hard = "fair", kit, plac
   visit(w.place); w.all = out.length;
   const [mine, ...theirs] = spread(w, out.length + 1).sort(() => random() - 0.5);
   w.crew = out.map((o, n) => somebody(w, o, theirs[n]));
-  stand(w, { x: mine[0], z: mine[1], yaw: middle(mine) });
+  stand(w, { x: mine[0], z: mine[1], yaw: middle(w, mine) });
   me(w);
   return w;
 }

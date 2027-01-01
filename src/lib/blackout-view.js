@@ -93,11 +93,18 @@ export function createView(canvas, w0) {
   const bits = createBits(scene), spare = [], holes = [], lines = [];
   const lineOf = (v) => { const m = spare.pop() ?? new T.Mesh(cube, new T.MeshBasicMaterial()); m.material.color.copy(grey(v)); scene.add(m); return m; };
   // A hole's different in everything: [how wide, how tall, what it looks like]. Wood splits up and down, metal's pushed in, plaster comes away, and glass stars.
+  // Bark tears off in a strip, up and down, with the pale wood showing in splinters under it.
+  const torn = (p, ring) => {
+    const strip = (v, wide, top, low, rough, seed) => { p.fillStyle = shade(v); p.beginPath(); for (let i = 0; i <= 8; i++) p.lineTo(64 - wide + (wide * i) / 4, 64 - top * (1 - ((i - 3.5) / 5.4) ** 2) - Math.abs(sin(i * seed)) * rough); for (let i = 8; i >= 0; i--) p.lineTo(64 - wide + (wide * i) / 4, 64 + low * (1 - ((i - 4.6) / 5.4) ** 2) + Math.abs(sin(i * seed + 2)) * rough); p.fill(); };
+    strip(0.07, 27, 40, 42, 16, 2.3); strip(0.62, 20, 34, 34, 18, 1.9); strip(0.8, 11, 28, 24, 20, 2.9);
+    p.fillStyle = shade(0.34); for (const [x, y, l] of [[49, 40, 30], [56, 70, 32], [60, 24, 24], [71, 34, 26], [76, 62, 24], [67, 78, 26]]) p.fillRect(x, y, 2, l); ring(13, 0.01, 3.1, [0.85, 1.15]);
+  };
   const holeOf = ([wide, tall, draw]) => ({ shape: new T.PlaneGeometry(wide, tall), mat: new T.MeshLambertMaterial({ alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2, map: painted(128, 128, (p) => { p.clearRect(0, 0, 128, 128); draw(p, (rad, v, n, [x, y] = [1, 1], k0 = 0.78, k1 = 0.34) => { p.fillStyle = shade(v); p.beginPath(); for (let i = 0; i < 27; i++) { const a = (i / 27) * PI * 2, k = rad * (k0 + k1 * Math.abs(sin(i * n))); p.lineTo(64 + sin(a) * k * x, 64 + cos(a) * k * y); } p.fill(); }); }) }) });
   const HOLES = Object.fromEntries(Object.entries({
     stone: [0.11, 0.11, (p, ring) => { ring(58, 0.8, 2.3); ring(42, 0.4, 1.7); ring(24, 0.01, 3.1); }],
     brick: [0.13, 0.11, (p, ring) => { ring(60, 0.92, 2.3); ring(48, 0.5, 1.7); ring(26, 0.01, 3.1); }],
     plaster: [0.17, 0.17, (p, ring) => { ring(60, 1, 1.9, [1, 0.94], 0.66, 0.4); ring(46, 0.34, 2.7); ring(24, 0.01, 3.1); }],
+    bark: [0.13, 0.3, torn],
     wood: [0.1, 0.19, (p, ring) => { ring(60, 0.95, 2.9, [0.44, 1], 0.5, 0.56); ring(42, 0.3, 2.1, [0.46, 1], 0.5, 0.5); ring(24, 0.01, 3.1, [0.8, 1]); }],
     metal: [0.07, 0.07, (p, ring) => { ring(60, 0.3, 0.4, [1, 1], 0.9, 0.1); ring(46, 1.0, 0.4, [1, 1], 0.9, 0.1); ring(30, 0.01, 0.7, [1, 1], 0.86, 0.14); }],
     soft: [0.055, 0.055, (p, ring) => { ring(58, 0.22, 2.3); ring(30, 0.01, 1.7); }],
@@ -106,12 +113,13 @@ export function createView(canvas, w0) {
   }).map(([stuff, one]) => [stuff, holeOf(one)]));
   Object.assign(HOLES.pane.mat, { alphaTest: 0, transparent: true, depthWrite: false }); // cracks are too fine to cut out
   { const all = new T.Group(); all.visible = false; for (const { shape, mat } of Object.values(HOLES)) { const m = new T.Mesh(shape, mat); m.receiveShadow = true; all.add(m); } scene.add(all); } // made ready with everything else
-  const hole = (at, n, { stuff, out = 0, car, door }) => { const { shape, mat } = HOLES[stuff] ?? HOLES.stone, m = new T.Mesh(shape, mat), off = out + (stuff === "pane" ? 0.024 : 0.006); m.position.set(at[0] + n[0] * off, at[1] + n[1] * off, at[2] + n[2] * off); m.lookAt(at[0] + n[0] * 2, at[1] + n[1] * 2, at[2] + n[2] * 2); m.rotateZ(stuff === "wood" && !n[1] ? (Math.random() - 0.5) * 0.25 + (Math.random() < 0.5 ? PI : 0) : Math.random() * 6); m.scale.setScalar(0.75 + Math.random() * 0.5); m.receiveShadow = true; scene.add(m); if (car !== undefined) cars.attach(car, m); if (door !== undefined) town.nail?.(door, m); holes.push(m); if (holes.length > 90) holes.shift().removeFromParent(); };
+  const hole = (at0, n0, { stuff, out = 0, car, door, face, slip }) => { const n = face ?? n0, at = slip ? at0.map((v, k) => v + slip[k]) : at0; const { shape, mat } = HOLES[stuff] ?? HOLES.stone, m = new T.Mesh(shape, mat), off = out + (stuff === "pane" ? 0.024 : 0.006); m.position.set(at[0] + n0[0] * out + n[0] * (off - out), at[1] + n0[1] * out + n[1] * (off - out), at[2] + n0[2] * out + n[2] * (off - out)); m.lookAt(at[0] + n[0] * 2, at[1] + n[1] * 2, at[2] + n[2] * 2); m.rotateZ((stuff === "wood" || stuff === "bark") && !n[1] ? (Math.random() - 0.5) * 0.25 + (Math.random() < 0.5 ? PI : 0) : Math.random() * 6); m.scale.setScalar(0.75 + Math.random() * 0.5); m.receiveShadow = true; scene.add(m); if (car !== undefined) cars.attach(car, m); if (door !== undefined) town.nail?.(door, m); holes.push(m); if (holes.length > 90) holes.shift().removeFromParent(); };
   // And so is what comes off it. `much` is less for each of a lot of them at once.
   const litAt = (w, at) => min(1, lightAt(w, ...at) + (w.torch ? 0.45 : 0) + 0.15);
   const strike = (w, at, n, m, much = 1) => {
     const many = (k) => Math.max(1, Math.round(k * much)), p = at.map((v, k) => v + n[k] * ((m.out ?? 0) + 0.01)), lit = 0.3 + 0.7 * litAt(w, p);
-    if (m.stuff === "wood") { bits.splinter(p, n, many(9), 0.75 * lit); bits.puff(p, n, many(2), 0.6 * lit, 1.5); }
+    if (m.stuff === "bark") { bits.splinter(p, n, many(8), 0.95 * lit, 3.4); bits.splinter(p, n, many(7), 0.28 * lit, 2.4); bits.puff(p, n, many(3), 0.5 * lit, 1.5); }
+    else if (m.stuff === "wood") { bits.splinter(p, n, many(9), 0.75 * lit); bits.puff(p, n, many(2), 0.6 * lit, 1.5); }
     else if (m.stuff === "metal") { bits.spark(p, n, many(11), 6); bits.spark(p, [0, 0.5, 0], many(4), 3); }
     else if (m.stuff === "pane") bits.glass(p, n, many(8), 1.1 * lit, { speed: 2 });
     else if (m.stuff === "plaster") { bits.puff(p, n, many(8), 0.95 * lit, 1.7); for (let i = 0; i < many(2); i++) bits.smoke(p, [n[0] * 0.5, n[1] * 0.5 - 0.15, n[2] * 0.5], { size: 0.06, grow: 0.5, tone: 0.6 * lit, much: 0.3, life: 1.5 }); }
@@ -213,6 +221,7 @@ export function createView(canvas, w0) {
       if (event.type === "land" && !calm) dipT = max(dipT, event.hard);
       if (event.type === "theirs") { streak(event.from, event.at, 1); if (event.normal && !event.glass) { strike(w, event.at, event.normal, event, 0.8); hole(event.at, event.normal, event); } theirs.position.set(...event.from); theirGlow = 1; }
       if (event.type === "break") { changed = true; shatter(w, event); }
+      if (event.type === "branch") { changed = true; town.dust(bits, event, 0.3 + 0.7 * litAt(w, event.at)); }
       if (event.type === "horn") cars.horn(event.n);
       if (event.type === "reload" && held(w).kind === "revolver") drop(w, 6 - held(w).ammo);
       if (event.type === "smash") bits.puff(event.at, event.n, 26, 0.95, 2.8);
@@ -262,7 +271,7 @@ export function createView(canvas, w0) {
       crates.forEach(({ lid, full, mark }, i) => { const on = w.hours.boxes[i].full; full.visible = on; mark.visible = !w.back; mark.rotation.y = calm ? 0 : w.time * 1.5; lid.rotation.x = on ? -1.9 : 0; });
       for (const [e, p] of people) if (!w.crew.includes(e)) { lose(p); people.delete(e); }
       if (tonight !== w) { tonight = w; bits.clear(); for (const m of holes.splice(0)) m.removeFromParent(); hot = spent = 0; } // a new night starts clean
-      if (told !== w || changed) { told = w; changed = false; breaks.sync(w); cars.sync(w); for (const g of w.place.glass ?? []) if (g.kind === "lantern") town.lantern(g.n, Boolean(w.broken?.[g.i])); else if (g.kind === "clock") town.face(w.broken?.[g.i]?.at ?? []); }
+      if (told !== w || changed) { told = w; changed = false; breaks.sync(w); cars.sync(w); town.shake?.(w); for (const g of w.place.glass ?? []) if (g.kind === "lantern") town.lantern(g.n, Boolean(w.broken?.[g.i])); else if (g.kind === "clock") town.face(w.broken?.[g.i]?.at ?? []); }
       breaks.doors?.(w); cars.move(w, dt, calm); town.swing?.(dt, calm);
       // Spent cases, out of the right side, and smoke off the end of the barrel.
       if (spent > 0 && (spent -= dt) <= 0 && gun.visible) { const right = [c, 0, -s], big = held(w).kind === "shotgun", hipNow = 1 - w.aim; bits.shell([ex + f[0] * 0.42 + right[0] * (0.05 + 0.17 * hipNow), ey + f[1] * 0.42 - 0.07 - 0.1 * hipNow, ez + f[2] * 0.42 + right[2] * (0.05 + 0.17 * hipNow)], [right[0] * 1.7 + w.vx, big ? 1.1 : 1.6, right[2] * 1.7 + w.vz], (big ? 0.35 : 0.85) * (0.35 + 0.65 * min(1, w.shine ?? 0.3)), big ? 0.022 : 0.012); }
@@ -270,7 +279,7 @@ export function createView(canvas, w0) {
       bits.move(dt);
       for (let i = lines.length - 1; i >= 0; i--) { const l = lines[i]; l.t += dt * 160; l.m.visible = true; if (l.t > l.d) { scene.remove(l.m); spare.push(l.m); l.m.rotation.set(0, 0, 0); lines.splice(i, 1); } else l.m.position.lerpVectors(l.a, l.b, min(1, (l.t + l.long / 2) / l.d)); }
       const hours = w.hours?.shown ?? w.time / HOUR, long = w.morning || w.hours, since = long || w.fuse ? w.power : w.game ? w.power || w.back : w.back, back = since ? w.time - since + (w.hours && !w.back ? 2.4 : 0) : 0, dawn = long ? min(1, max(0, (hours - 4.5) / 1.6)) ** 1.5 : 0; // the big switch, thrown for a moment, brings it all on at once
-      const when = long ? hours : 20.87 + (back > 1 ? (back - 1) * 0.02 : 0); town.day.material.opacity = dawn; town.day.visible = dawn > 0; town.moonFace.visible = dawn < 0.35; scene.fog.color.setScalar(max(haze, dawn * 0.3)); town.wake({ back, when, calm }); if (town.drift && !calm) town.drift.value = 3 + w.time * 0.0022; town.tick?.(w, dt, calm); // ten to nine, when it all went off
+      const when = long ? hours : 20.87 + (back > 1 ? (back - 1) * 0.02 : 0); town.day.material.opacity = dawn; town.day.visible = dawn > 0; town.moonFace.visible = dawn < 0.35; scene.fog.color.setScalar(max(haze, dawn * 0.3)); town.wake({ back, when, calm, over: w.back ? w.time - w.back : 0 }); if (town.drift && !calm) town.drift.value = 3 + w.time * 0.0022; town.tick?.(w, dt, calm); // ten to nine, when it all went off
       { const p = w.pulling && !w.pump ? w.pulling.pull / PULL : 0; town.lever.rotation.x = 0.35 - (since ? 1 - p * p : w.atPump || w.mend?.at || w.raise?.at ? 0 : w.use * w.use) * 2.5; }
       home.intensity = min(long ? 0.5 : 0.9, max(0, back - 0.6) * 0.28) * (town.home ?? 1) + dawn * 0.9; home.position.set(-6, 20 - dawn * 9, 14 + dawn * 22); if (w.posed) { home.intensity = w.posed.light; home.position.set(3, 6, 20); } night.intensity = (town.dim ?? 0.12) + min(long ? 0.2 : 0.3, max(0, back - 0.6) * 0.1) * (town.home ?? 1) + dawn * 0.45;
       // The gun: out to one side, up to your eye, down when you run, and off to the side to load.

@@ -1,5 +1,6 @@
 // What a shot touches: what that's made of, and whether it breaks. No drawing, and it never changes where a shot goes, who it hits or who hears it.
 import { bodywork, through } from "./blackout-autos.js";
+import { shaken } from "./blackout-trees.js";
 const { abs, max, min } = Math;
 const MADE = {
   wood: "wood door sign table bar bed desk drawers piano shelf wardrobe bench bunk cabin chopped logs log fell tree stump crate cart gate fence shed plank sledge rack works trolley turned hold board trunk",
@@ -51,7 +52,7 @@ export function breaking(w, from, at, side, box) {
 }
 /** Everything about where a shot ended that isn't already known: { stuff, out, glass }. */
 export function landed(w, from, at, normal, box) {
-  const glass = breaking(w, from, at, normal, box), car = box?.auto;
+  shaken(w, from, at, box); const glass = breaking(w, from, at, normal, box), car = box?.auto;
   const hurt = w.place.autos?.find((one) => one.alarm && !w.rung?.[one.n] && (one.n === car || one.glass.some((g) => w.broken?.[g.i])));
   if (hurt) { (w.rung ??= {})[hurt.n] = true; w.alarm = { n: hurt.n, x: hurt.x, z: hurt.z, left: 9, next: 0, call: 0 }; }
   return normal ? { ...touched(w.place, at, normal, box), glass, car } : { stuff: null, out: 0, glass };

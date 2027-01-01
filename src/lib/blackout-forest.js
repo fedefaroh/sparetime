@@ -1,4 +1,5 @@
 // The forest with the power off, in plain boxes. x is across, z runs north (minus), y is up. Metres.
+import { thick } from "./blackout-trees.js";
 export const boxes = [];   // solid: they stop people and shots. A `wire` one only stops people
 const box = (x0, x1, y0, y1, z0, z1, tone = 0.4, kind = "", more) => { const b = { x0: Math.min(x0, x1), x1: Math.max(x0, x1), y0, y1, z0: Math.min(z0, z1), z1: Math.max(z0, z1), tone, kind, ...more }; boxes.push(b); return b; };
 const speck = (a, b = 0) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -80,7 +81,7 @@ export const trees = [], beyond = [];
     if (boxes.some((b) => !b.wire && x > b.x0 - 1 && x < b.x1 + 1 && z > b.z0 - 1 && z < b.z1 + 1)) continue;
     trees.push(tree);
   }
-  for (const { x, z, r } of trees) box(x - r, x + r, 0, 4, z - r, z + r, 0.4, "tree"); }
+  trees.forEach(({ x, z, r }, tree) => box(x - r, x + r, 0, 4, z - r, z + r, 0.4, "tree", { tree })); }
 
 /** The line's cut in three places, one in each stretch of it: after any one of these poles, by number. `hunt` is who comes with a light once you start on the first, the second and the third, and how long that takes them. */
 export const JOB = {
@@ -88,9 +89,36 @@ export const JOB = {
   hunt: [[[2, "lamp"], [6, "steady"], [9, "rush"]], [[1.5, "lamp"], [5, "lamp"], [8, "steady"], [10, "round"]], [[1.5, "lamp"], [4, "lamp"], [7, "rush"], [9, "steady"], [12, "lamp"]]],
 };
 
+/** A shot into a trunk, which is round where its box is square: where the bark really is, and which way it faces there. */
+export function touch(at, normal, box) {
+  if (box?.tree === undefined || !normal) return null;
+  const { x, z, r } = trees[box.tree], wood = thick(trees[box.tree], at[1]) * 0.98, across = normal[0] ? 2 : 0, mid = across ? z : x, o = Math.max(-0.9, Math.min(0.9, (at[across] - mid) / wood)), deep = Math.sqrt(1 - o * o), face = [0, 0, 0], slip = [0, 0, 0];
+  face[across] = o; face[2 - across] = normal[2 - across] * deep; slip[across] = mid + o * wood - at[across]; return { stuff: "bark", out: wood * deep - r, face, slip }; // `slip` brings one that caught the box's corner in to the wood
+}
+// What breaks besides the trees: the two windows, the lamp on every pole, the tractor's, and the bottles somebody's left about.
+export const glass = [];
+const pane = (face, y, z, wide, high) => glass.push({ kind: "pane", s: -1, face: -face, x0: face - 0.03, x1: face + 0.03, y0: y - high / 2, y1: y + high / 2, z0: z - wide / 2, z1: z + wide / 2 }); // both look east
+pane(CABIN.x1 + 0.17, 1.5, -54, 0.7, 0.8); pane(HUT.x + 0.02, 1.7, -120.8, 0.8, 0.8);
+POLES.forEach(({ x, z }, n) => glass.push({ kind: "lantern", n, x0: x - 1.07, x1: x - 0.63, y0: 3.86, y1: 4.24, z0: z - 0.22, z1: z + 0.22 }));
+for (const s of [-1, 1]) glass.push({ kind: "light", tractor: s, x0: 22.3 + s * 0.3 - 0.1, x1: 22.3 + s * 0.3 + 0.1, y0: 0.85, y1: 1.05, z0: -60.62, z1: -60.52 });
+const bottle = (x, y, z, r = 0.045, tall = 0.26) => glass.push({ kind: "bottle", x0: x - r * 1.5, x1: x + r * 1.5, y0: y, y1: y + tall, z0: z - r * 1.5, z1: z + r * 1.5, x, z, r, tall });
+bottle(-17.95, 0.9, -53.3); bottle(-16.8, 0.9, -53.3, 0.04, 0.29); bottle(-16.95, 0.9, -53.15); bottle(-9.3, 1.04, -52.7); bottle(-9.05, 1.04, -53.2, 0.04, 0.3); bottle(15.1, 0.7, -85.6); bottle(-2.75, 1.07, -119.58, 0.045, 0.24); bottle(-2, 1.07, -119.6, 0.04, 0.3); // on the table, the woodpile, the sledge and the hut's sill
+glass.forEach((g, i) => { g.i = i; });
+
+/** Where people start from when it's everybody for themselves, as far apart as the trees allow. */
+const APART = [[0, -8], [-18, -14], [17, -17], [-22, -36], [3, -33], [22, -41], [-17.4, -51], [-3, -60], [15, -62], [-20, -76], [4, -79], [20, -90], [-8, -96], [9, -109]];
+/** Whatever there is out here to hang about by, and what you'd call it. */
+const MARKS = [[-17.3, -52, "the cabin", 6], [0, -122, "the hut", 7], [22.3, -58.8, "the tractor", 5], [15.4, -86.4, "the sledge", 5], [-6.6, -56.4, "the sawhorse", 4], [-20.7, -31.4, "the fallen tree", 5], [14.3, -46.6, "the fallen tree", 5], [-16.6, -83.6, "the fallen tree", 5], ...ROCKS.map(([x, z]) => [x, z, "the rocks", 3.5])];
+/** What the two ways of playing need to know; blackout-street.js says what each of them is. `within` keeps everybody where the others are, and `sight` is how much further anybody can make somebody out against the snow. */
+const MATCH = {
+  mid: -56, half: 56, ends: [-10, -102], deep: 40, back: 60, side: 24, long: [-112, -3], pull: 0.12, sight: 1.4, inside: (x, z) => Math.abs(x - rideAt(z)) > 12, line: rideAt,
+  within: (x, z) => z > -113 && z < -3 && Math.abs(x - rideAt(z) * 0.6) < 21, haunts: MARKS,
+  rows: [[[-3.4, -4.4], [3.4, -5], [-6.6, -6.4], [6.4, -7]], [[-7, -99], [4, -100], [-3, -106], [8, -106], [-12, -104]]],
+  where(w, o) { const by = MARKS.map((m) => [Math.hypot(m[0] - o.x, m[1] - o.z) - m[3], m[2]]).sort((a, b) => a[0] - b[0])[0], off = o.x - rideAt(o.z); return by[0] < 0 ? `by ${by[1]}` : o.z > w.z + 8 ? "behind us" : Math.abs(off) < 4 ? "on the track" : `in the trees, ${off < 0 ? "left" : "right"} of the track`; },
+};
 /** Everything the rules, the picture and the words need to know about being here. */
 export const FOREST = {
-  id: "forest", name: "the forest", START, SWITCH, STARTS, CREW, LAMPS: [], LOOSE, boxes, job: JOB,
+  id: "forest", name: "the forest", START, SWITCH, STARTS, CREW, LAMPS: [], LOOSE, boxes, trees, touch, job: JOB, glass, apart: APART, match: MATCH, lanterns: glass.filter((g) => g.kind === "lantern"),
   parts: [99, -41, -84],
   grid: { x: -31, z: -129, wide: 62, deep: 130 }, inside: (x, z) => Math.abs(x) <= EDGE - 0.3 && z <= -0.3 && z >= NORTH + 0.3, most: 26000, sky: 0.13, // the moon, on snow
   unlit: 0.15, flank: { x: 27, z: -3 }, see: "There! Behind the trees!", floor: (x, z) => (Math.abs(x) < HUT.x && z < HUT.front) || (x > CABIN.x0 && x < CABIN.x1 && z > CABIN.z0 && z < CABIN.z1) ? "stone" : "snow",

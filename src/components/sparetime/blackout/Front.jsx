@@ -50,7 +50,7 @@ export default function Front({ all, from = null, opening, start = "valley", onS
   const lit = PLACES.filter((one) => all.lit.includes(one.id)).length;
   /** What it says about each of them: its name, whether it's lit, and what's to be done there. */
   const says = {
-    ...Object.fromEntries(PLACES.map((one) => [one.id, [one.name, all.lit.includes(one.id) ? "Lights on" : "Dark", one.ways && all.last ? `${one.what} You’ve been the last one up here ${all.last === 1 ? "once" : `${all.last} times`}.` : one.what]])),
+    ...Object.fromEntries(PLACES.map((one) => [one.id, [one.name, all.lit.includes(one.id) ? "Lights on" : "Dark", one.ways && all.last ? `${one.what} You’ve been the last one up ${all.last === 1 ? "once" : `${all.last} times`}, on any map.` : one.what]])),
     [DEAD]: ["Dead Hours", null, `Zombies, out of every doorway on Bell Row, and more each time the clock strikes. Find rounds, and last until morning.${seen(all.dead)}`],
   };
   says.none = ["The valley", lit === PLACES.length ? "All lit" : lit ? `${lit} of ${PLACES.length} lit` : "All dark", "Pick a place to go, or the churchyard for Dead Hours."];
