@@ -328,9 +328,10 @@ const inBeam = ({ sweep: s }, x, y, z) => Boolean(s?.on) && offBeam(s, x, y, z) 
 export function lightAt(w, x, y, z) {
   hang(w);
   if (w.back) return 1;
-  if (w.power && !(w.game && w.place.lanterns)) return 0.6;
+  if (w.power && !(w.game && (w.place.lanterns || w.place.strung))) return 0.6;
   let sum = w.place.sky; // what there is without a lamp
-  if (w.power) { sum += 0.17; for (const g of w.place.lanterns) { const a = (g.x0 + g.x1) / 2, c = (g.z0 + g.z1) / 2, d = hypot(a - x, g.y0 - y, c - z); if (!w.broken?.[g.i] && d < 13 && clear(x, y, z, a, g.y0 - 0.15, c)) sum += (1 - d / 13) * 0.55; } } // each of the road's own that hasn't been shot out
+  if (w.power && w.place.strung) { sum += 0.12; for (const s of w.place.strung) { const d = hypot(s.x - x, s.z - z); if (d < 7) sum += (1 - d / 7) * 0.24 * (w.broken ? s.i.filter((i) => !w.broken[i]).length / s.i.length : 1); } } // strung overhead, so there's nothing much to be behind
+  else if (w.power) { sum += 0.17; for (const g of w.place.lanterns) { const a = (g.x0 + g.x1) / 2, c = (g.z0 + g.z1) / 2, d = hypot(a - x, g.y0 - y, c - z); if (!w.broken?.[g.i] && d < 13 && clear(x, y, z, a, g.y0 - 0.15, c)) sum += (1 - d / 13) * 0.55; } } // each of the road's own that hasn't been shot out
   for (const f of w.flares) { const d = hypot(f.x - x, f.y + 0.3 - y, f.z - z); if (d < 9 && clear(x, y, z, f.x, f.y + 0.3, f.z)) sum += (1 - d / 9) * 0.9; }
   if (w.pump?.stage && z > w.place.litTo(0) && z < w.place.litTo(w.pump.stage)) sum += 0.35; // among the trees the pump has lit
   if (inBeam(w, x, y, z)) sum += 0.9;

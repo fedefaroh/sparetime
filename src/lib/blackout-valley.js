@@ -10,7 +10,7 @@ const soft = (x, y = 0) => { const [i, j] = [floor(x), floor(y)], [u, v] = [x - 
 /** The night in order. The ones with `ways` are played as Last One Up or in Teams, and the rest still have a job to do. */
 export const PLACES = [
   { id: "street", name: "Bell Row", what: "A narrow street, with a shop to go into behind every door.", ready: true, ways: true },
-  { id: "orchard", name: "The orchard", what: "Start the pump, keep them off it while the pressure builds, and throw the switch.", ready: true },
+  { id: "orchard", name: "The orchard", what: "Long rows of old apple trees, a shed, a tank and a pump house, and crates of apples to get down behind.", ready: true, ways: true },
   { id: "hotel", name: "The hotel", what: "Find out from the front desk which rooms to search, find the key, and get into the boiler room.", ready: true },
   { id: "airfield", name: "The airfield", what: "Over the runway with a searchlight going back and forth, and up the control tower.", ready: true },
   { id: "forest", name: "The forest", what: "Deep snow and tall trees, with a track through the middle and somebody behind every trunk.", ready: true, ways: true },

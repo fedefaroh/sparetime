@@ -1,6 +1,8 @@
 // The orchard with the power off, in plain boxes. x is across the rows, z runs north (minus), y is up. Metres.
+import { forkOf, leanOf, roundly, thick } from "./blackout-trees.js";
 export const boxes = [];   // solid: they stop people and shots
-const box = (x0, x1, y0, y1, z0, z1, tone = 0.4, kind = "") => boxes.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), y0, y1, z0: Math.min(z0, z1), z1: Math.max(z0, z1), tone, kind });
+const box = (x0, x1, y0, y1, z0, z1, tone = 0.4, kind = "", more) => boxes.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), y0, y1, z0: Math.min(z0, z1), z1: Math.max(z0, z1), tone, kind, ...more });
+const speck = (a, b = 0) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 export const START = { x: 0, z: -2.2, yaw: 0 };
 export const SWITCH = { x: 1.8, y: 1.35, z: -111.5 };
 export const EDGE = 27, NORTH = -112;
@@ -12,9 +14,9 @@ const LINES = [-8, -14, -20, -26, -32, -38, -50, -56, -62, -68, -74, -80];
 const GONE = new Set(["21,-50", "21,-56", "15,-56", "-21,-62", "-21,-68", "-15,-32", "9,-26"]);
 export const trees = ROWS.flatMap((x, i) => LINES.filter((z) => !GONE.has(`${x},${z}`)).map((z, k) => {
   const off = (n) => (((i * 7 + k * 13 + n * 5) % 11) - 5) / 22; // nobody plants them perfectly straight
-  return { x: x + off(1), z: z + off(2), r: 0.2 + ((i * 5 + k * 3) % 4) * 0.018, turn: i * 2.1 + k * 1.3 };
+  return { x: x + off(1), z: z + off(2), r: 0.2 + ((i * 5 + k * 3) % 4) * 0.018, turn: i * 2.1 + k * 1.3, sort: "apple" };
 }));
-for (const { x, z, r } of trees) box(x - r, x + r, 0, 2.5, z - r, z + r, 0.4, "tree");
+trees.forEach(({ x, z, r }, tree) => box(x - r, x + r, 0, 2.5, z - r, z + r, 0.4, "tree", { tree }));
 export const STUMP = { x: 9, z: -26 };
 box(8.7, 9.3, 0, 0.5, -26.3, -25.7, 0.45, "stump"); box(9.3, 13.4, 0, 0.62, -27.1, -26.5, 0.4, "log");
 
@@ -109,9 +111,67 @@ const JOB = {
 /** How far down the orchard the lamps are lit with the pump at `stage` quarters. The last rows and the farmhouse wait for the switch. */
 export const litTo = (stage) => HOUSE.front + Math.min(stage, 3) * 24;
 
+
+/** The lamps the pickers work by, strung from tree to tree down every row, and then in to the pump house: each stretch is { p, q, sag, at }, with `at` where its bulbs are. */
+export const HANG = 2.78;
+export const SPANS = [];
+{ const span = (p, q, sag, n) => SPANS.push({ p, q, sag, at: Array.from({ length: n }, (_, i) => { const t = (i + 0.5) / n; return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t - Math.sin(t * Math.PI) * sag, p[2] + (q[2] - p[2]) * t]; }) });
+  for (const row of ROWS) { const all = trees.filter((t) => Math.abs(t.x - row) < 1); all.forEach((t, i) => { const n = all[i + 1], d = n && t.z - n.z; if (n && d < 14) span([t.x, HANG, t.z], [n.x, HANG, n.z], d > 8 ? 0.4 : 0.26, d > 8 ? 5 : 3); }); }
+  for (const s of [-1, 1]) { const t = trees.filter((one) => Math.abs(one.x - s * 3) < 1).at(-1); span([t.x, HANG, t.z], [s * 2.4, 3.6, HOUSE.front + 0.1], 0.35, 7); } }
+
+// What breaks besides the trees: every crate, every window, the tractor's lamps, what's on the shed table, and every bulb that's strung up. The tank only leaks.
+export const glass = [];
+const pane = (more) => glass.push({ kind: "pane", lit: true, ...more }); // `lit` is that what's left of it catches the light, once there is some
+/** One in a wall that looks east or west, as it is everywhere else, and one in a wall that looks up or down the orchard. `zs` is which way it looks. */
+const sideways = (face, y, z, wide, high) => pane({ s: -1, face: -face, x0: face - 0.03, x1: face + 0.03, y0: y - high / 2, y1: y + high / 2, z0: z - wide / 2, z1: z + wide / 2 });
+const facing = (x, y, at, wide, high, zs, more) => pane({ zs, at, x0: x - wide / 2, x1: x + wide / 2, y0: y - high / 2, y1: y + high / 2, z0: at - 0.03, z1: at + 0.03, ...more });
+export const PANES = 10; // the ones with a light to go on behind them come first
+for (const z of [-102.6, -109.6]) sideways(HOUSE.x + 0.02, 2.2, z, 1.4, 1.8);
+facing(0, HOUSE.high + 1.25, HOUSE.front + 0.06, 0.7, 0.7, 1, { round: true });
+for (const x of [6.8, 9.4, 12.6, 15.2]) facing(x, 4, 11.97, 1.2, 1.4, -1); for (const x of [6.8, 9.4, 15.2]) facing(x, 1.7, 11.97, 1.2, 1.4, -1); // the farmhouse, over the hedge
+facing(-3.9, 1.775, HOUSE.front - 0.17, 2, 1.45, 1, { clear: true }); // and the one you can see in by
+for (const s of [-1, 1]) glass.push({ kind: "light", tractor: s, x0: 6.42 + s * 0.3 - 0.1, x1: 6.42 + s * 0.3 + 0.1, y0: 0.93, y1: 1.14, z0: -93.64, z1: -93.55 });
+const bottle = (x, y, z, r = 0.045, tall = 0.26) => glass.push({ kind: "bottle", x0: x - r * 1.5, x1: x + r * 1.5, y0: y, y1: y + tall, z0: z - r * 1.5, z1: z + r * 1.5, x, z, r, tall });
+bottle(19.9, 1, -55.6, 0.09, 0.2); bottle(21.4, 1, -55.3, 0.06, 0.11); bottle(21.65, 1, -55.34, 0.06, 0.11); bottle(20.5, 1, -55.25); bottle(21.05, 1, -55.72, 0.04, 0.3); // a teapot and two cups, still out, and the cider
+bottle(-2.9, 1.06, -90.7); bottle(-1.3, 1.06, -90.62, 0.04, 0.3); bottle(-1.05, 1.06, -90.78); bottle(3.7, 1.16, -102.5); bottle(4.05, 1.16, -102.2, 0.04, 0.29);
+// The crates, one by one. `top` is whether there's nothing on it, so you can see what's in it.
+{ let set = 0; const one = (x0, x1, y0, y1, z0, z1, top, name, hit) => glass.push({ kind: "crate", set: name, top, tone: 0.46 + speck(x0 + y0 * 3, z0) * 0.16, draw: [x0, x1, y0, y1, z0, z1], x0, x1, y0, y1, z0, z1, ...hit });
+  for (const q of boxes.filter((b) => b.kind === "wood" && !(b.x0 > 22 && b.z0 < -50 && b.z0 > -56))) {
+    const rows = Math.max(1, Math.round(q.y1 / 0.575)), nx = Math.round((q.x1 - q.x0) / 1.2), nz = Math.round((q.z1 - q.z0) / 1.2), w = (q.x1 - q.x0) / nx, d = (q.z1 - q.z0) / nz, h = q.y1 / rows, name = `crates${set++}`;
+    for (let r = 0; r < rows; r++) for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) one(q.x0 + i * w, q.x0 + (i + 1) * w, r * h, (r + 1) * h, q.z0 + k * d, q.z0 + (k + 1) * d, r === rows - 1, name);
+  }
+  for (let i = 0; i < 3; i++) for (const s of [0, 1]) { const z = -22.25 + i * 1.22; one(0.62 + s * 0.92, 1.48 + s * 0.92, 0.76, i === 1 ? 1.75 : 1.4, z, z + 1.1, true, "cart", { x0: s ? 1.5 : 0.5, x1: s ? 2.5 : 1.5, z0: i ? z - 0.06 : -22.4, z1: i < 2 ? z + 1.16 : -18.6 }); } } // on the cart, whose sides are what stop a shot
+export const LEAKS = glass.push({ kind: "tank", x0: TANK.x - 2, x1: TANK.x + 2, y0: 4, y1: 6.4, z0: TANK.z - 2, z1: TANK.z + 2 }) - 1;
+{ let n = 0; for (const span of SPANS) { span.i = []; for (const [x, y, z] of span.at) { span.i.push(glass.length); glass.push({ kind: "bulb", n: n++, x0: x - 0.09, x1: x + 0.09, y0: y - 0.2, y1: y, z0: z - 0.09, z1: z + 0.09 }); } } }
+glass.forEach((g, i) => { g.i = i; });
+/** Each stretch of lamps as the rules want it: the middle of it, and which of `glass` are its bulbs. */
+const STRUNG = SPANS.map(({ p, q, i }) => ({ x: (p[0] + q[0]) / 2, z: (p[2] + q[2]) / 2, i }));
+
+/** A shot into a trunk, or the tank, both of them round where their boxes are square. Over the fork of a tree there are only limbs, and nothing to leave a mark on. */
+export function touch(at, normal, box) {
+  if (!normal) return null;
+  if (box?.kind === "tank" && !normal[1]) return { stuff: "wood", ...roundly(at, normal, [TANK.x, TANK.z], TANK.r) };
+  if (box?.tree === undefined) return null;
+  const t = trees[box.tree], [lx, lz] = leanOf(t, at[1]); if (at[1] > forkOf(t)) return { stuff: "bark", out: 0, bare: true };
+  return { stuff: "bark", ...roundly(at, normal, [t.x + lx, t.z + lz], thick(t, at[1]) * 0.98) };
+}
+
+/** Where people start from when it's everybody for themselves, well away from each other. */
+const APART = [[0, -5.5], [-18, -17], [18, -14], [-24, -38], [6, -29.5], [24, -40], [-6, -53], [12, -65], [-23.5, -73], [21, -77], [0, -83], [-20, -90], [17, -103], [-9, -41]];
+/** Whatever there is out here to hang about by, and what you'd call it. */
+const MARKS = [[20.3, -54.6, "the shed", 5.5], [TANK.x, TANK.z, "the tank", 5], [1.5, -20.5, "the cart", 4], [-13.6, -32.4, "the hives", 4], [SCARE.x, SCARE.z, "the scarecrow", 3.5], [-3.8, -44.2, "the gap in the wall", 3.5], [9.4, -44.2, "the gap in the wall", 3.5], [6.5, -92, "the tractor", 4], [11.6, -84.5, "the logs", 4], [-11.8, -84.9, "the logs", 4], [0, -105, "the pump house", 8.5], [-16, -93, "the pipe", 4]];
+const ROW = ["first", "second", "third", "last"];
+/** What the two ways of playing need to know; blackout-street.js says what each of them is. With `lanes` they keep to the rows, where there's a trunk every few steps. */
+const MATCH = {
+  mid: -55, half: 55, ends: [-9, -100], deep: 38, back: 58, side: 24, long: [-111, -3], pull: 0.08, sight: 1.25, lanes: ROWS, inside: (x) => Math.abs(x) > 12, line: () => 0,
+  within: (x, z) => z > -111.4 && z < -3 && Math.abs(x) < 25.6 && !(x < -6 && z < -92), haunts: MARKS,
+  // behind the pipe there's nowhere to come out again
+  rows: [[[-1.5, -4.2], [1.7, -4.8], [-5.4, -5.6], [5.4, -6]], [[-3, -97.6], [3, -98], [0, -102.4], [10, -98.6], [-9, -89.8]]],
+  where(w, o) { const by = MARKS.map((m) => [Math.hypot(m[0] - o.x, m[1] - o.z) - m[3], m[2]]).sort((a, b) => a[0] - b[0])[0], off = Math.abs(o.x); return by[0] < 0 ? `by ${by[1]}` : o.z > w.z + 8 ? "behind us" : off < 1.8 ? "on the track" : `in the ${ROW[Math.min(3, Math.max(0, Math.round((off - 3) / 6)))]} row, on the ${o.x < 0 ? "left" : "right"}`; },
+};
 /** Everything the rules, the picture and the words need to know about being here. */
 export const ORCHARD = {
-  id: "orchard", name: "the orchard", START, SWITCH, STARTS, CREW, LAMPS, LOOSE, boxes,
+  id: "orchard", name: "the orchard", START, SWITCH, STARTS, CREW, LAMPS, LOOSE, boxes, trees, touch, glass, apart: APART, match: MATCH, strung: STRUNG,
   parts: [99, -37, -78],
   grid: { x: -28, z: -113, wide: 56, deep: 114 }, inside: (x, z) => Math.abs(x) <= EDGE - 0.1 && z <= -0.3 && z >= NORTH, most: 20000, sky: 0.17, // nothing overhead but twigs and the moon
   flank: { x: 22, z: -3 }, see: "There! In the trees!", floor: (x, z) => (z < -99.6 || Math.abs(x) < 1.1 ? "stone" : "grass"),

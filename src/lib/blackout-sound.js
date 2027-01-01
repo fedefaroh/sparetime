@@ -136,11 +136,15 @@ export function blackoutSound(e, w) {
     for (const pitch of [392, 494]) tone(now, 0.3, pitch, pitch, level, pan, "square");
   } else if (e.type === "branch") {
     const pan = side(e.at[0], e.at[2]), level = 1 / (1 + Math.hypot(e.at[0] - w.x, e.at[2] - w.z) * 0.08);
-    noise(now + 0.05, 0.5, 900, 0.1 * level, pan); noise(now + 0.45, 0.16, 300, 0.16 * level, pan); // snow, coming off and landing
+    if (w.place.id === "orchard") for (let i = 0; i < 2; i += 1) tone(now + 0.55 + i * 0.13, 0.05, 150 - i * 20, 90, 0.2 * level, pan, "triangle"); // an apple or two, on the grass
+    else { noise(now + 0.05, 0.5, 900, 0.1 * level, pan); noise(now + 0.45, 0.16, 300, 0.16 * level, pan); } // snow, coming off and landing
     if (e.down) { noise(now, 0.035, 2600, 0.5 * level, pan, "bandpass"); tone(now, 0.06, 520, 190, 0.28 * level, pan, "triangle"); noise(now + 0.07, 0.03, 1900, 0.3 * level, pan, "bandpass"); noise(now + 0.8, 0.22, 520, 0.3 * level, pan); }
   } else if (e.type === "break") {
     const pan = side(e.at[0], e.at[2]), level = 1 / (1 + Math.hypot(e.at[0] - w.x, e.at[2] - w.z) * 0.06), big = e.kind === "window", what = e.kind === "goods" ? w.place.glass[e.i].what : e.kind;
     if (what === "tire") { noise(now, 0.07, 500, 0.9 * level, pan); noise(now + 0.04, 1.5, 3800, 0.22 * level, pan, "bandpass"); noise(now + 0.3, 1.5, 2300, 0.1 * level, pan, "bandpass"); return; }
+    if (what === "crate") { noise(now, 0.05, 1500, 0.55 * level, pan, "bandpass"); tone(now, 0.08, 300, 140, 0.35 * level, pan, "triangle"); if (e.down) { noise(now + 0.05, 0.12, 900, 0.45 * level, pan, "bandpass"); for (let i = 0; i < 6; i += 1) tone(now + 0.16 + i * 0.07, 0.05, 190 - i * 9, 100, 0.16 * level, pan, "triangle"); } return; }
+    if (what === "tank") { tone(now, 0.12, 210, 110, 0.5 * level, pan, "triangle"); noise(now + 0.04, 1.8, 2400, 0.16 * level, pan, "bandpass"); return; }
+    if (what === "bulb") { noise(now, 0.04, 5200, 0.25 * level, pan, "bandpass"); tone(now, 0.05, 1900, 900, 0.08 * level, pan); return; }
     if (what === "sack" || what === "cheese" || what === "loaf") { noise(now, 0.13, 380, 0.55 * level, pan); return; }
     if (what === "hanging" || what === "tea") { tone(now, what === "tea" ? 0.25 : 0.9, 920, 900, 0.1 * level, pan, "triangle"); tone(now, 0.5, 2340, 2300, 0.045 * level, pan); noise(now, 0.03, 4200, 0.3 * level, pan, "bandpass"); return; }
     if (what === "flowers") { tone(now, 0.08, 260, 130, 0.4 * level, pan, "triangle"); noise(now + 0.02, 0.2, 900, 0.3 * level, pan); noise(now + 0.62, 0.16, 420, 0.5 * level, pan); return; }

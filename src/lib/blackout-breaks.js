@@ -1,5 +1,6 @@
 // What breaks: shop windows that crack and then come down, the ones upstairs and in the doors, bottles, what's on the shelves, flower boxes and sacks. (Cars have their own, in blackout-cars.js.) The rules keep what's broken; this only draws it.
 import * as T from "three";
+import { crate, spilled } from "./blackout-apples.js";
 import { inSight, loose } from "./blackout-shopfit.js";
 import { Batch, CLOTH, PLANK, painted, shade, surfaced } from "./blackout-make.js";
 const { PI, abs, cos, hypot, min, round, sin } = Math;
@@ -27,6 +28,7 @@ export function createBreaks(scene, place, smash) {
   // What's still standing, a shelf at a time, so only that shelf is done again when something goes off it.
   const sets = new Map(); glass.forEach((g) => { const set = g.set ?? (g.kind === "bottle" ? "bottles" : null); if (set) sets.set(set, [...(sets.get(set) ?? []), g]); });
   const stood = new Map(), DRAW = {
+    crate,
     bottle(b, { i, x, z, r, y0: y, tall }) {
       const tone = [0.85, 0.34, 0.6][round(speck(i, 3) * 2)], neck = r < 0.055, up = (k) => [x, y + tall * k, z];
       b.rod(up(0), up(neck ? 0.68 : 0.84), r, tone, { seg: 9 }); b.rod(up(neck ? 0.68 : 0.84), up(0.93), r, tone, { seg: 9, end: neck ? 0.42 : 0.8 }); b.rod(up(0.93), up(1), r * (neck ? 0.46 : 0.86), neck ? 1.1 : 0.3, { seg: 8 });
@@ -52,12 +54,12 @@ export function createBreaks(scene, place, smash) {
   const standing = (broken) => {
     for (const [set, list] of sets) {
       const now = list.map((g) => (broken?.[g.i] ? `${g.i}:${broken[g.i].down ? "x" : broken[g.i].at.length}` : "")).join(""), had = stood.get(set); if (had?.now === now) continue;
-      const b = new Batch(true); for (const g of list) { const one = broken?.[g.i]; if (!one?.down) DRAW[g.kind](b, g, one?.at.length ?? 0); }
+      const b = new Batch(true); for (const g of list) { const one = broken?.[g.i]; if (!one?.down) DRAW[g.kind](b, g, g.kind === "crate" ? one : one?.at.length ?? 0); else if (g.kind === "crate") crate(b, g, one); }
       if (had?.m) { scene.remove(had.m); had.m.geometry.dispose(); } const m = b.at.length ? b.mesh(skin) : null; if (m) scene.add(m); stood.set(set, { now, m, r: list[0].loose ? place.rooms.find((r) => list[0].x > r.x0 && list[0].x < r.x1 && list[0].z > r.z0 && list[0].z < r.z1) : null });
     }
   };
   // Where it all ended up. It's only ever added to, until there's a new night.
-  const BITS = { window: 46, pane: 22, sheet: 26, bottle: 7, light: 7, lantern: 16, mirror: 5 };
+  const BITS = { window: 46, pane: 22, bulb: 4, sheet: 26, bottle: 7, light: 7, lantern: 16, mirror: 5 };
   const swept = (broken, first) => {
     if (first) { heap = new Batch(); done = new Set(); } let more = first; const b = heap;
     for (const [i, one] of Object.entries(broken ?? {})) {
@@ -65,11 +67,13 @@ export function createBreaks(scene, place, smash) {
       for (let k = 0; k < (BITS[g.kind] ?? 0); k++) {
         const far = speck(k, n) ** 1.6, big = (g.kind === "window" || g.kind === "pane" ? 0.03 : 0.022) * (0.5 + speck(k, n + 1)); let x, z, y = 0.018;
         if (g.kind === "bottle") { x = g.x + any(k, 2) * 0.3; z = g.z + any(k, 3) * 0.3; y = g.y0 + 0.006; }
+        else if (g.zs) { x = g.x0 + (g.x1 - g.x0) * (speck(k, n + 3) * 1.16 - 0.08); z = g.at + g.zs * (0.05 + far * 1.7) * (g.clear && k % 2 ? -1 : 1); }
         else if (g.kind === "window" || g.kind === "pane") { x = g.s * ((g.face ?? 7.95) - 0.05 - far * (g.door ? 0.9 : g.kind === "pane" ? 1.7 : 1.1)); z = g.z0 + (g.z1 - g.z0) * (speck(k, n + 3) * 1.16 - 0.08); }
         else if (g.kind === "sheet") { const o = 0.12 + far * 0.7, flat = hypot(g.way[0], g.way[2]) || 1, car = place.autos[g.auto]; x = mid[0] + (g.way[0] / flat) * o + any(k, 2) * (g.x1 - g.x0); z = mid[1] + (g.way[2] / flat) * o + any(k, 3) * (g.z1 - g.z0); if (x > car.x0 && x < car.x1 && z > car.z0 && z < car.z1) { if (car.kind === "van" || car.along !== abs(g.way[2]) > abs(g.way[0])) continue; y = (car.along ? z - car.z0 : x - car.x0) / car.L < 0.5 ? 0.925 : 0.955; } }
         else { const o = g.kind === "lantern" ? 1.1 : 0.5; x = mid[0] + any(k, 2) * o; z = mid[1] + any(k, 3) * o; }
         b.mid(x, y, z, big * 2, 0.005, big * 1.3, 0.55 + speck(k, n + 4), 0, any(k, 5) * 0.25, speck(k, n + 6) * 6, any(k, 7) * 0.25);
       }
+      if (g.kind === "crate") spilled(b, g, one);
       if (g.kind === "goods" && g.loose) for (let k = 0; k < 5; k++) { const x = g.x + any(k, 2) * 0.9, z = g.z + any(k, 3) * 0.9, soft = g.what === "hat" || g.what === "parcel" || g.what === "book"; b.mid(x, (g.y0 > 2.9 ? 2.95 : 0) + 0.015, z, 0.05 + speck(k, n) * (soft ? 0.16 : 0.06), 0.014, soft ? 0.14 : 0.05, k % 3 ? g.tone : 0.95, soft && g.what !== "book" ? CLOTH : 0, any(k, 7) * 0.3, speck(k, n + 6) * 6, any(k, 8) * 0.3); }
       else if (g.kind === "goods") for (let k = 0; k < 7; k++) { const x = g.s * (14.35 - speck(k, n) * 0.6), z = g.at + any(k, 2) * 0.8, t = speck(k, n + 3) * 6, v = g.tone * (0.5 + speck(k, n + 4) * 0.6); if (g.what === "cheese" || g.what === "loaf") b.lump(x, 0.03, z, 0.035 + speck(k, 5) * 0.04, 0.03, 0.04, 0.6 + v * 0.3); else if (g.what === "tea") k ? b.mid(x, 0.012, z, 0.05, 0.012, 0.04, 0.1, 0, 0, t) : b.rod([x, 0.09, z], [x + 0.14, 0.09, z + 0.1], 0.085, g.tone + 0.1, { seg: 8 }); else b.mid(x, 0.02, z, 0.05 + speck(k, 6) * 0.1, 0.02, 0.05, k % 3 ? v : 0.95, 0, any(k, 7) * 0.3, t, any(k, 8) * 0.3); }
       if (g.kind === "flowers") { const x = g.s * 7.3, z = g.z - g.u; b.lump(x, 0.02, z, 0.34, 0.07, 0.42, 0.1); for (let k = 0; k < 5; k++) b.mid(x + any(k, 1) * 0.8, 0.05, z + any(k, 2) * 1.1, 0.16, 0.02, 0.34, 0.3, PLANK, any(k, 3) * 0.4, speck(k, n) * 6, any(k, 4) * 0.5); for (let k = 0; k < 12; k++) b.lump(x + any(k, 5) * 0.9, 0.06, z + any(k, 6) * 1.1, 0.045, 0.03, 0.045, k % 3 ? 0.24 : 0.8, CLOTH); }
@@ -78,13 +82,14 @@ export function createBreaks(scene, place, smash) {
     if (!more) return; if (litter) { scene.remove(litter); litter.geometry.dispose(); } litter = b.at.length ? b.mesh(skin, { cast: false }) : null; if (litter) scene.add(litter);
   };
   const show = (i, one) => {
-    const g = glass[i]; if (one.down && g.kind === "window") smash?.(g, true); const across = g.z1 - g.z0, high = g.y1 - g.y0, w = round(across * DOTS), h = round(high * DOTS), old = panes.get(i); if (old) { scene.remove(old); old.geometry.dispose(); old.material.map.dispose(); old.material.dispose(); }
+    const g = glass[i]; if (one.down && g.kind === "window") smash?.(g, true); const across = g.zs ? g.x1 - g.x0 : g.z1 - g.z0, high = g.y1 - g.y0, w = round(across * DOTS), h = round(high * DOTS), old = panes.get(i); if (old) { scene.remove(old); old.geometry.dispose(); old.material.map.dispose(); old.material.dispose(); }
     const map = painted(w, h, (p) => {
-      p.clearRect(0, 0, w, h); const spot = (at) => [(g.s > 0 ? (at[2] - g.z0) : (g.z1 - at[2])) * DOTS, (g.y1 - at[1]) * DOTS];
-      if (one.down) { const far = p.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, hypot(w, h) / 2); far.addColorStop(0, shade(0.01, g.door ? 0.75 : g.kind === "pane" ? 0.5 : 0.22)); far.addColorStop(1, shade(0.01, 0.1)); p.fillStyle = far; p.fillRect(0, 0, w, h); jagged(p, w, h, i); }
+      p.clearRect(0, 0, w, h); const spot = (at) => [(g.zs ? (g.zs > 0 ? at[0] - g.x0 : g.x1 - at[0]) : g.s > 0 ? (at[2] - g.z0) : (g.z1 - at[2])) * DOTS, (g.y1 - at[1]) * DOTS];
+      if (g.round) { p.beginPath(); p.arc(w / 2, h / 2, w / 2, 0, PI * 2); p.clip(); }
+      if (one.down && g.clear) jagged(p, w, h, i); else if (one.down) { const far = p.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, hypot(w, h) / 2); far.addColorStop(0, shade(0.01, g.door ? 0.75 : g.kind === "pane" ? 0.5 : 0.22)); far.addColorStop(1, shade(0.01, 0.1)); p.fillStyle = far; p.fillRect(0, 0, w, h); jagged(p, w, h, i); }
       else for (const at of one.at) { const [x, y] = spot(at); web(p, x, y, 95, i + at[1]); }
     });
-    const m = new T.Mesh(new T.PlaneGeometry(across, high), clear(map)); m.position.set(g.s * (g.face ?? (g.kind === "pane" ? 7.955 : 7.951)), (g.y0 + g.y1) / 2, (g.z0 + g.z1) / 2); m.rotation.y = (-g.s * PI) / 2; m.receiveShadow = true; m.renderOrder = 2; if (g.door) m.visible = !w0?.doors?.[g.leaf]?.open; scene.add(m); panes.set(i, m); m.name = one.at.length + String(one.down);
+    const m = new T.Mesh(new T.PlaneGeometry(across, high), clear(map)); if (g.clear) m.material.side = T.DoubleSide; if (g.zs) m.position.set((g.x0 + g.x1) / 2, (g.y0 + g.y1) / 2, g.at + g.zs * 0.012); else m.position.set(g.s * (g.face ?? (g.kind === "pane" ? 7.955 : 7.951)), (g.y0 + g.y1) / 2, (g.z0 + g.z1) / 2); m.rotation.y = g.zs ? (g.zs > 0 ? 0 : PI) : (-g.s * PI) / 2; m.receiveShadow = true; m.renderOrder = 2; if (g.door) m.visible = !w0?.doors?.[g.leaf]?.open; scene.add(m); panes.set(i, m); m.name = one.at.length + String(one.down);
   };
   let w0 = null;
   return {
@@ -92,10 +97,11 @@ export function createBreaks(scene, place, smash) {
     doors(w) { for (const { m, r } of stood.values()) if (m && r) m.visible = inSight(w, r); for (const [i, m] of panes) if (glass[i].leaf !== undefined) m.visible = !w.doors[glass[i].leaf].open; },
     /** Makes what's drawn the same as what's broken. */
     sync(w) {
-      w0 = w; const broken = w.broken, now = broken ? Object.entries(broken).map(([i, one]) => `${i}${one.down ? "x" : one.at.length}`).join() : ""; if (was === broken && now === key) return;
+      w0 = w; const broken = w.broken, now = `${Boolean(w.power || w.back)}` + (broken ? Object.entries(broken).map(([i, one]) => `${i}${one.down ? "x" : one.at.length}`).join() : ""); if (was === broken && now === key) return;
       const first = was !== broken; was = broken; key = now;
       if (first) { for (const [i, m] of panes) { if (m.name.endsWith("true") && glass[i].kind === "window") smash?.(glass[i], false); scene.remove(m); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); } panes.clear(); }
       for (const [i, one] of Object.entries(broken ?? {})) if ((glass[i].kind === "window" || glass[i].kind === "pane") && panes.get(+i)?.name !== one.at.length + String(one.down)) show(+i, one);
+      for (const [i, m] of panes) if (glass[i].lit) m.material.emissiveIntensity = w.back || w.power ? 0.7 : 0.05;
       standing(broken); swept(broken, first);
     },
   };
