@@ -1,9 +1,10 @@
 // The four guns as you hold them, and the hands that hold them. Where the sights sit is fixed: it's what the aiming was tuned on.
 import * as T from "three";
 import { Batch, CLOTH, PLANK, grey, surfaced } from "./blackout-make.js";
-const stuff = surfaced({ inside: true });
+// Steel catches the light and hands don't.
+const stuff = surfaced({ inside: true, held: true, shine: "own.z * (1. - smoothstep(.62, .9, diffuseColor.r)) * 1.1", tail: "if (fine > .5) { float over = normal.y * .5 + .5; outgoingLight *= mix(.2, .86, over * over) + specularStrength * pow(max(0., normal.y), 6.) * .5; }" });
 const part = (parent, make) => { const b = new Batch(); make(b); const m = b.mesh(stuff, { cast: false, take: false }); parent.add(m); return m; };
-const steel = 0.5, dark = 0.24, wood = 0.72, skin = 1.05, knit = 0.36, coat = 0.62;
+const steel = 0.5, dark = 0.24, wood = 0.72, skin = 1.05, knit = 0.36, coat = 0.3;
 const dot = (g, y, z, w = 0.006) => { const t = new T.Mesh(new T.BoxGeometry(w, 0.008, 0.01), new T.MeshBasicMaterial({ color: grey(1) })); t.position.set(0, y - 0.004, z); g.add(t); };
 const rear = (b, y, z) => { for (const s of [-1, 1]) b.mid(s * 0.0135, y - 0.0155, z, 0.005, 0.022, 0.012, dark); b.mid(0, y - 0.0275, z, 0.034, 0.006, 0.016, dark); };
 const sleeve = (b, from, to, r = 0.046) => { b.rod(from, to, r, coat, { end: 1.35, seg: 9, pat: CLOTH }); const n = to.map((v, i) => v - from[i]), l = Math.hypot(...n), at = (t) => from.map((v, i) => v + (n[i] / l) * t); b.rod(at(-0.035), at(0.03), r * 0.93, knit, { seg: 9, pat: CLOTH }); b.rod(at(0.028), at(0.042), r * 1.1, coat * 1.25, { seg: 9 }); };

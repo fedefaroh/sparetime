@@ -1,6 +1,7 @@
 // The ones who come out in Dead Hours. They were the street's: a baker in an apron, somebody in their good coat, somebody in a
 // nightshirt. You can tell the four sorts by how they hold themselves. Everybody of a sort is made once and shared.
 import * as T from "three";
+import { HEAD, AL, AR, EL, ER, FL, FR, GRIP, HL, HR, KL, KR, MUZZLE, SL, SR, createFall, stepFall, unit } from "./blackout-bones.js";
 import { body } from "./blackout-folk.js";
 import { Batch, CLOTH, grey } from "./blackout-make.js";
 const { abs, cos, max, min, PI, sin } = Math;
@@ -41,6 +42,20 @@ export function deadFolk() {
     });
     const eyes = [-1, 1].map((s) => { const m = new T.Mesh(cube, shine); m.position.set(s * 0.043, 0.139, -0.121); m.scale.set(0.02, 0.016, 0.01); head.add(m); return m; });
     const lean = n - 1; // each lists their own way
+    // Once they're down they're a few weights on rods, the same as the crew, starting from however they stood.
+    let fall = null, still = false; const at = (i) => new T.Vector3(...fall.at[i]).divideScalar(g.scale.x);
+    const begin = (one, w) => {
+      g.updateMatrixWorld(true); const from = (o, y, z = 0) => o.localToWorld(new T.Vector3(0, y, z)).toArray(), p = [];
+      [[HL, SL, EL, AL, KL, FL], [HR, SR, ER, AR, KR, FR]].forEach(([h, s, e, a, k, f], i) => { p[h] = from(legs[i].hip, 0); p[k] = from(legs[i].knee, 0); p[f] = from(legs[i].knee, -0.38); p[s] = from(arms[i], 0); p[e] = from(arms[i], -0.27); p[a] = from(arms[i], -0.55); });
+      p[HEAD] = from(head, 0.13); p[GRIP] = [...p[AR]]; p[MUZZLE] = from(arms[1], -0.7);
+      return createFall(p, { way: unit([one.fall[0], 0, one.fall[1]]).filter((_, i) => i !== 1), boxes: w.place.boxes, seed: one.x * 3.1 + one.z * 1.7 });
+    };
+    const face = (o, up, right, under) => { const y = up.normalize(), z = new T.Vector3().crossVectors(right, y).normalize(), x = new T.Vector3().crossVectors(y, z), whole = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, z)); o.quaternion.copy(under ? under.clone().invert().multiply(whole) : whole); return whole; };
+    const lie = () => {
+      const hips = at(HL).add(at(HR)).multiplyScalar(0.5), chest = at(SL).add(at(SR)).multiplyScalar(0.5), right = at(SR).sub(at(SL)).add(at(HR)).sub(at(HL)).normalize();
+      trunk.position.copy(hips); const turn = face(trunk, chest.sub(hips), right); face(head, at(HEAD).sub(new T.Vector3(0, 0.6, -0.02).applyQuaternion(turn).add(hips)), right, turn);
+      [[HL, KL, FL, SL, AL], [HR, KR, FR, SR, AR]].forEach(([h, k, f, s, a], i) => { legs[i].hip.position.copy(at(h)); const thigh = face(legs[i].hip, at(h).sub(at(k)), right); face(legs[i].knee, at(k).sub(at(f)), right, thigh); face(arms[i], at(s).sub(at(a)), right, turn); });
+    };
     return {
       g, shared: true, seen: 1e9,
       pose(one, w, dt, i) {
@@ -48,6 +63,7 @@ export function deadFolk() {
         const sink = one.dead ? max(0, (one.gone ?? 0) - 5.4) * 0.22 : (1 - one.up) ** 2 * (crawl ? 0.5 : 1.5);
         g.position.set(one.x, -sink, one.z); g.rotation.set(0, one.yaw, 0); g.visible = !w.back;
         for (const m of eyes) m.visible = !one.dead;
+        if (fall) { g.position.set(0, -sink, 0); g.rotation.set(0, 0, 0); if (!still) { still = !stepFall(fall, dt); lie(); } return; }
         if (crawl) { // along on their front, by the arms
           const back = 0.66; trunk.position.set(0, 0.2 + abs(sin(t)) * 0.03, back); trunk.rotation.set(-1.32 + hurt * 0.2, sin(t) * 0.12, sin(t) * 0.1); head.rotation.set(dead ? 0 : 1.05 + grab * 0.25, sin(t) * 0.15, lean * 0.3);
           legs.forEach(({ hip, knee }, k) => { hip.position.set((k ? 1 : -1) * 0.12, 0.13, back + 0.02); hip.rotation.set(1.5, (k ? 1 : -1) * 0.14 + sin(t) * 0.08, 0); knee.rotation.x = k ? 0.05 : -0.25; });
@@ -59,7 +75,7 @@ export function deadFolk() {
         trunk.position.set(0, 0.84 + abs(sin(t)) * 0.03 * going, 0); trunk.rotation.set(-(thin ? 0.5 * going + 0.1 : big ? 0.2 : 0.14) - grab * 0.22 + hurt * 0.4, sin(t) * 0.12 * going, lean * 0.09 + sin(t) * 0.09 * going + sway * 0.02);
         head.rotation.set((thin ? 0.35 * going : 0.05) + hurt * 0.3 - blind * 0.3, sway * 0.1, lean * 0.34 + (n === 1 ? 0.3 : 0));
         arms.forEach((a, k) => { const hang = thin ? 0.4 + sin(t + (k ? 0 : PI)) * 0.9 * going : (k === n % 2 || big ? 1.15 : 0.35) + sin(t + k * 2) * 0.1, up = hang + (1.62 - hang) * grab; a.rotation.set(up + (2.35 - up) * blind, 0, (k ? 1 : -1) * (0.1 - 0.16 * grab) - (k ? 1 : -1) * 0.55 * blind); });
-        if (one.dead) { const a = Math.atan2(one.fall[0], one.fall[1]) - one.yaw; g.rotateOnAxis(new T.Vector3(cos(a), 0, -sin(a)), drop * 1.5); g.position.y = drop * 0.13 - sink; legs[0].hip.rotation.x = drop * 0.4; legs[0].knee.rotation.x = -drop * 0.8; arms.forEach((m, k) => m.rotation.set(0.4 + drop * 0.5, 0, (k ? 1 : -1) * (0.2 + drop * 0.7))); }
+        if (one.dead) fall = begin(one, w);
       },
     };
   };
