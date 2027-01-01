@@ -11,8 +11,11 @@ uniform vec3 eye; uniform vec3 car; uniform vec2 way; uniform float incline; uni
 uniform float dark; uniform float haze; uniform float clear; uniform float snow; uniform float wet; uniform float low; uniform float topLight; uniform float moon; uniform float tick; uniform float g;
 uniform vec4 lights[10]; uniform vec2 moonWay; uniform vec4 others[6]; uniform vec4 otherWays[6];
 uniform sampler2D noise; uniform sampler2D lump; uniform float inHill; uniform float cut; // whether you're looking from inside a bank, and how far off things have to be not to be in the way of the car
+uniform vec4 backed; // the wall you've got your back to, if there is one
 uniform float tide; uniform float swell; uniform vec4 lantern; uniform vec2 sweep; // how high the sea is, how rough it is, and the lighthouse: where its lamp is and which way it's looking
 float sat(float v) { return clamp(v, 0., 1.); }
+/** Whether a place is inside the building you've backed up to. */
+bool behindWall(vec3 p, float spare) { float off = dot(p.xz - eye.xz, p.xz - eye.xz); return backed.w > .5 && off < 14400. && dot(p.xz, backed.xy) > backed.z + .02 - (off < 150. ? spare : 0.); } // spare takes in what hangs out from the front of it
 float speckle(float x, float y) { int h = (int(floor(x)) * 374761393 ^ int(floor(y)) * 668265263) * 1274126177; return float(uint(h ^ int(uint(h) >> 15))) / 4294967296.; }
 float speck(float a, float b) { int k = (int(floor(a)) * 157 + int(floor(b)) * 2713) & 4095; return texelFetch(noise, ivec2(k & 63, k >> 6), 0).r; }
 int mul(int a, int b) { return a * b; }
@@ -64,7 +67,7 @@ float crag(vec3 p, vec3 n, float px) {
   if (snow > .05) tone = mix(tone, .86, snow * smoothstep(.45, .8, n.y));
   return tone;
 }`;
-const OUT = `${HEAD}
+export const OUT = `${HEAD}
 layout(location = 0) out vec4 shown;
 /** Whether the face this is part of stands between you and the car. */
 bool between(vec3 p) { vec3 n = cross(dFdx(p), dFdy(p)); return 1. / gl_FragCoord.w < cut || dot(n, eye - p) * dot(n, car + vec3(0., .7, 0.) - p) < 0.; }
@@ -77,6 +80,12 @@ in vec3 place; in vec2 spotM; in vec4 kinds; in vec4 bays; out vec3 at; out vec2
 void main() { at = place; on = spotM; kind = kinds; bay = bays.xy; grassy = bays.zw; gl_Position = put(place); }`,
   fragment: `${OUT}
 in vec3 at; in vec2 on; flat in vec4 kind; in vec2 bay; flat in vec2 grassy; uniform vec4 pools[12]; uniform float longRoad;
+uniform float lit; uniform sampler2D mirror; uniform vec2 size; uniform float horizon; uniform vec2 mirrored;
+/** What a wet street gives back of the houses over it, broken up by the grain of the tar. */
+vec4 streetWet(vec3 p, float pool, float px) {
+  if (mirrored.x < .5) return vec4(0.); float away = length(p - eye), rough = mix(.055, .008, sat(pool)); vec2 n = vec2(lumps(p.x * 31., p.z * 7.3) - .5, lumps(p.z * 29. + 400., p.x * 6.1) - .5) * .5 + (vec2(speck(p.x * 26., p.z * 26.), speck(p.x * 26. + 71., p.z * 26.)) - .5) * sat(.05 / max(px, .001));
+  vec2 uv = gl_FragCoord.xy / size; float sum = 0.; for (int k = 0; k < 6; k++) { vec2 o = vec2(n.x * .22, n.y * .8 + (float(k) - 2.5) * .36) * rough; float one = texture(mirror, uv + o).r; sum += one * (.1 + one * 1.75); } sum /= 6.;
+  float gaze = sat((eye.y - p.y) / max(away, .1)), back = mix(.3, 1., pow(1. - gaze, 4.)); return vec4(sum, 0., 0., back * (.55 + .6 * sat(pool)) * exp(-away / (clear * 1.4))); }
 float grain(float m, float s, float a, float b, float share) { return mix(.5, speck(m * a, s * b), share); }
 void main() {
   float spot = on.x, m = on.y, side = abs(m), away = length(at - eye); int which = m > 0. ? 1 : 0;
@@ -96,8 +105,13 @@ void main() {
     float verge = mix(kind.y > .5 ? .12 : .14, .14, 0.) + mix(grain(m, spot, 12., 6., some), mix(speck(m * 40., spot * 30.), speck(m * 130., spot * 110.), finest), fine) * .16 + speck(m * 1.6, spot * .8) * .07;
     float room = which == 1 ? bay.y : bay.x, rough = which == 1 ? grassy.y : grassy.x;
     tone = verge;
-    if (room > .3 && rough < .5) { float edge = side + (lumps(spot * 9., m * 3.) - .5) * 1.1; tone = mix(verge, .46 + (grain(m, spot, 13., 8., some) - .5) * .24, sat((${f(HALF_ROAD)} + 2.6 + room - edge) * 2.) * sat(room)); }
-    if (kind.x > .5 && off < 6.2) { // the kerb, and flagstones behind it
+    if (kind.z < .5 && room > .3 && rough < .5) { float edge = side + (lumps(spot * 9., m * 3.) - .5) * 1.1; tone = mix(verge, .46 + (grain(m, spot, 13., 8., some) - .5) * .24, sat((${f(HALF_ROAD)} + 2.6 + room - edge) * 2.) * sat(room)); }
+    if (kind.z > .5) { // in town it's paved right up to the houses
+      float step2 = .62, row = floor((side - 6.2) / step2), flag = spot / .92 + mod(row, 2.) * .5, sharp = sat(.05 / max(px, .001) - .3);
+      vec2 j = vec2(min(fract(flag), 1. - fract(flag)) * .92, min(fract((side - 6.2) / step2), 1. - fract((side - 6.2) / step2)) * step2);
+      tone = side < 6.2 ? .5 + (speck(m * 40., spot * 30.) - .5) * .1 * fine - (fract(spot / .92) < .03 ? .2 * sharp : 0.) - .24 * sat((6.02 - side) / .08) : .34 + (hash(floor(flag) + 500., row) - .5) * .11 * sat(cell * .5) + (mix(grain(m, spot, 13., 8., some), speck(m * 60., spot * 50.), fine) - .5) * .06 - .16 * sharp * sat(1. - min(j.x, j.y) / max(.022, acrossPx));
+      if (side > 9.2) { vec2 sett = vec2(spot / .2, side / .14 + .5 * mod(floor(spot / .2), 2.)); vec2 e = abs(fract(sett) - .5); tone = .27 + (hash(floor(sett.x) + 900., floor(sett.y)) - .5) * .12 * sat(.1 / max(px, .001) - .2) - .12 * sat(.06 / max(px, .001) - .2) * smoothstep(.36, .5, max(e.x, e.y)); }
+    } else if (kind.x > .5 && off < 6.2) { // the kerb, and flagstones behind it
       float row = floor((off - 4.55) / .62), flag = spot / .92 + mod(row, 2.) * .5, joint = min(fract(flag) * .92, fract((off - 4.55) / .62) * .62), sharp = sat(.05 / max(px, .001) - .3);
       tone = off < 4.55 ? .55 + (speck(m * 40., spot * 30.) - .5) * .08 * fine - (fract(spot / .92) < .035 ? .2 * sharp : 0.) : .37 + (hash(floor(flag) + 500., row) - .5) * .09 * sat(cell * .5) + (mix(grain(m, spot, 13., 8., some), speck(m * 60., spot * 50.), fine) - .5) * .07 - (joint < .035 ? .15 * sharp : 0.);
     }
@@ -111,6 +125,7 @@ void main() {
   }
   float level = tone * (dark + light * (1. - snow * .5)) + painted * (.14 + light * .5) + sheen;
   level += tone * .95 * standing(at);
+  if (kind.z > .5) { float from = max(0., 8.6 - side), spill = which == 1 ? bay.y * step(grassy.y, lit) : bay.x * step(grassy.x, lit); level += (.25 + tone) * spill * .62 * exp(-from * .62) * step(side, 8.8); if (wet > .2) { vec4 m2 = streetWet(at, side < 5.96 ? pooling : .25, px); level += m2.r * m2.a * min(1., wet); watery = 0.; } }
   if (snow > .05 && level > .62) level = .62 + (level - .62) * mix(1., .34, snow);
   if (painted < .3 && level > .68) level = .68 + (level - .68) * .25;
   level += (haze + light * (clear < 90. ? .22 : .05) - level) * fogAt(away);
@@ -175,6 +190,21 @@ void main() {
 }`,
 };
 
+/** The canal: nearly still, with the houses along it upside down in it. `mirror` is the picture of them, made first. */
+export const CANAL = {
+  vertex: LAND.vertex,
+  fragment: `${OUT}
+in vec3 at; in float far; in vec3 lie; uniform sampler2D mirror2; uniform vec2 size; uniform vec2 mirrored;
+void main() {
+  vec3 to = at - eye; float away = length(to), px = max(length(dFdx(at.xz)), length(dFdy(at.xz))), t = tick / 60., seen = sat(1.3 - px * 1.6);
+  vec2 p = at.xz, n = vec2(sin(p.x * 1.9 + t * .9 + sin(p.y * .7) * 2.) + sin(p.y * 3.1 - t * 1.3 + p.x), sin(p.y * 2.3 + t * .8 + sin(p.x * .9) * 2.) + sin(p.x * 3.7 + t * 1.1 - p.y)) * .25 + (vec2(lumps(p.x * 9. + t * 2., p.y * 2.3), lumps(p.y * 9. + 300. - t * 2., p.x * 2.3)) - .5) * .9;
+  float gaze = sat(-to.y / away), back = .05 + .95 * pow(1. - gaze, 4.), strong = .011 + .01 * min(1., rain2());
+  vec2 uv = gl_FragCoord.xy / size + vec2(n.x * .3, n.y) * strong * mix(.5, 1., seen) * min(1., 9. / away + .25); vec4 got = texture(mirror2, uv) * .5 + texture(mirror2, uv + vec2(0., .006)) * .25 + texture(mirror2, uv - vec2(0., .006)) * .25;
+  float sky = mix(low * .9, topLight, sat(gaze * 1.4)), above = mirrored.y > .5 ? mix(sky, got.r, got.a) : sky;
+  float shines = got.a > .5 ? max(0., got.r - .5) * .9 : 0., level = .015 + dark * .1 + above * mix(.55, .95, back) + shines + n.y * .02 * (low + .2); if (level > .75) level = .75 + (level - .75) * .3;
+  shown = vec4(mix(level, haze, fogAt(away)), 0., 0., 1.);
+}`.replace("void main() {", "float rain2() { return max(0., wet); }\nvoid main() {"),
+};
 /** The sea: waves from out in the open, and a chop on top of them that goes with the wind. It takes its light from the sky, and gives back whatever's shining. */
 export const SEA_SURFACE = {
   vertex: LAND.vertex,
@@ -302,7 +332,7 @@ void main() { at = place; face = normal; on = lay; what = sort; if (fract(sort.x
   fragment: `${OUT} ${CRAG}
 in vec3 at; in vec3 face; in vec2 on; flat in vec3 what; uniform float litBy;
 void main() {
-  if (1. / gl_FragCoord.w < cut) discard;
+  if (1. / gl_FragCoord.w < cut || (cut > 0. && behindWall(at, 1.3))) discard;
   int kind = int(what.x + .5); float tone = what.y, seed = what.z, u = on.x, v = on.y, away = length(at - eye), px = max(length(vec2(dFdx(u), dFdy(u))), length(vec2(dFdx(v), dFdy(v)))), near = sat(.16 / px - .4), own = 0.;
   vec3 n = normalize(face), to = normalize(eye - at); if (dot(n, to) < 0.) n = -n;
   if (kind == 1) { float line = floor(v / .32), block = u / .62 + mod(line, 2.) * .5 + 40.; tone *= mix(1., (fract(v / .32) < .14 || fract(block) < .09) ? .66 : .82 + hash(floor(block) + seed * 31., line) * .4, near); }
