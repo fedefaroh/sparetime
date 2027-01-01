@@ -21,6 +21,7 @@ import { GRAVITIES, GRIPS, TIMES, WEATHERS, airOf, easeAir, lightningAt, worldOf
 import { PACERS, paceRound } from "../src/lib/night-drive-pace.js";
 import { createTraffic, seeTraffic, stepTraffic } from "../src/lib/night-drive-traffic.js";
 import { addTurn, createMatch, namesProblem, nextTurn, parsePlayers, rivalsIn, standings, tidyName } from "../src/lib/night-drive-friends.js";
+import { deepAt } from "../src/lib/night-drive-woods.js";
 
 const [HILL] = ROADS;
 const REST = { steer: 0, gas: 0, brake: 0, hand: false };
@@ -517,7 +518,7 @@ test("whatever the rules, the car stays on the road and the numbers stay numbers
     const trip = createTrip({ mode: "free", road: road.id, car: "magpie", at: 200, weather: "snow", rules: { grip, gravity, traffic: "busy" } });
     for (let i = 0; i < 900; i += 1) {
       stepTrip(trip, { steer: Math.sin(i / 25), gas: 1, brake: 0, hand: i % 200 < 20 });
-      assert.ok(Math.abs(trip.drive.across) < edgeAt(findRoad(trip.drive.road), trip.drive.at, trip.drive.across) + 1 && Math.abs(trip.drive.ahead) < 90 && Number.isFinite(trip.drive.at + trip.drive.facing + trip.drive.side), `${road.id} ${grip} ${gravity}`);
+      assert.ok(Math.abs(trip.drive.across) < edgeAt(findRoad(trip.drive.road), trip.drive.at, trip.drive.across) + deepAt(findRoad(trip.drive.road), trip.drive.at, trip.drive.across) + 1 && Math.abs(trip.drive.ahead) < 90 && Number.isFinite(trip.drive.at + trip.drive.facing + trip.drive.side), `${road.id} ${grip} ${gravity}`);
     }
   }
 });

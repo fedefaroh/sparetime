@@ -128,6 +128,28 @@ export const solidIn = (landmarks, wide, beside) => Object.entries(landmarks).fl
   return round && room > 0.3 && Math.abs(outBy(out)) - round < HALF_ROAD + VERGE + room ? [{ at: i * SEG, out: outBy(out), round }] : [];
 }));
 
+/** Bends a road the least bit all the way round, so that its end comes to where it began. Nobody could tell, and everything along it is as far apart as it says. */
+function meet(bend) {
+  const count = bend.length;
+  const turnAt = ([a, b], i) => { const round = (i / count) * Math.PI * 2; return a * (Math.cos(round) - 1) + b * Math.sin(round); };
+  const end = (by) => {
+    let [x, z, way] = [0, 0, 0];
+    for (let i = 0; i < count; i += 1) { const h = way + turnAt(by, i); x += Math.sin(h) * SEG; z += Math.cos(h) * SEG; way += bend[i] * SEG; }
+    return [x, z];
+  };
+  let by = [0, 0];
+  for (let n = 0; n < 40; n += 1) {
+    const [here, a, b] = [end(by), end([by[0] + 1e-4, by[1]]), end([by[0], by[1] + 1e-4])];
+    const [p, q, r, s] = [a[0] - here[0], b[0] - here[0], a[1] - here[1], b[1] - here[1]].map((change) => change / 1e-4);
+    const whole = p * s - q * r;
+    const go = [(s * here[0] - q * here[1]) / whole, (p * here[1] - r * here[0]) / whole];
+    const share = Math.min(1, 0.2 / (Math.hypot(...go) || 1)); // a little at a time
+    by = [by[0] - go[0] * share, by[1] - go[1] * share];
+  }
+  const was = bend.slice();
+  for (let i = 0; i < count; i += 1) bend[i] = was[i] + (turnAt(by, i + 1) - turnAt(by, i)) / SEG;
+}
+
 /** Turns stretches into a road. `more.bays` is where the verge opens out, and `fenced` when it has a white fence and not a steel rail. `more.made` is for one from the Road Maker (night-drive-maker.js): its bends come to exactly what was asked, it can be `loose` while its ends don't meet, and it says for itself where its lamps are. */
 export function build(id, name, about, stretches, names, places, checks, starts, seed, more) {
   const length = stretches.reduce((sum, [metres]) => sum + metres, 0);
@@ -166,9 +188,11 @@ export function build(id, name, about, stretches, names, places, checks, starts,
   }
   // The rounding that turns stretches into readings is put back evenly.
   const turned = bend.reduce((sum, value) => sum + value * SEG, 0);
+  if (!more.loose) for (let i = 0; i < count; i += 1) bend[i] += (Math.PI * 2 * turns - turned) / (count * SEG);
+  const planned = bend.slice();
+  if (more.meets) meet(bend);
   let facing = 0;
   for (let i = 0; i < count; i += 1) {
-    if (!more.loose) bend[i] += (Math.PI * 2 * turns - turned) / (count * SEG);
     height[i] -= tilt * i * SEG;
     heading[i] = facing;
     facing += bend[i] * SEG;
@@ -187,7 +211,7 @@ export function build(id, name, about, stretches, names, places, checks, starts,
     if (lit?.[i] === "none") continue;
     if (lit?.[i] === "all") lamps[i] = i % 10 === 0 ? 2 : i % 10 === 5 ? 1 : 0;
     else if (beside[i] === "houses" || beside[i] === "street") lamps[i] = i % 10 === 0 ? 2 : i % 10 === 5 ? 1 : 0;
-    else if (beside[i] !== "field" && i - last >= 9 && (Math.abs(bend[i]) > LAMPS || ((more.lamped || lit?.[i] === "some") && beside[i] !== "wood" && i % 11 === 0))) lamps[i] = sea[1][i] || bend[i] > LAMPS ? 1 : 2;
+    else if (beside[i] !== "field" && i - last >= 9 && (Math.abs(planned[i]) > LAMPS || ((more.lamped || lit?.[i] === "some") && beside[i] !== "wood" && i % 11 === 0))) lamps[i] = sea[1][i] || planned[i] > LAMPS ? 1 : 2;
     if (lamps[i]) last = i;
   }
   // How much of their light falls on each side, all the way along.
@@ -244,7 +268,7 @@ export const ROADS = Object.freeze([
     ["logs", 1180, 10.5], ["cabin", 1222, -14], ["tent", 1256, 14], ["slab", 1284, -12], ["deer", 1640, -10.5], ["fox", 1812, 8.6], ["fox", 1900, -8.8], ["fox", 1912, -11],
     ["lantern", 2072, -7.4], ["lantern", 2192, 7.4], ["mushrooms", 2318, -8.4], ["hollow", 2392, 12], ["stump", 2470, 8.8], ["logs", 2560, 10], ["gatepost", 2636, -7.6], ["gatepost", 2636, 7.6],
   ], [780, 1300, 2080], [0, 780, 1150, 2080], 45, {
-    bays: FOREST_BAYS, parts: { at: [1, 2], names: ["The old oaks", "The switchbacks", "The stream"] }, kind: "Never straight for long", view: 960, valley: [], stony: [],
+    meets: true, bays: FOREST_BAYS, parts: { at: [1, 2], names: ["The old oaks", "The switchbacks", "The stream"] }, kind: "Never straight for long", view: 960, valley: [], stony: [],
     trees: { "The first trees": "birch", "The ride": "pines", "The old oaks": "oaks", "The switchbacks": "pines", "The long drop": "pines", "Fox bends": "birch", "The dark part": "dark" },
   }),
   write("airfield", "The old airfield", "Flat, wide and very fast. Nobody has landed here for years.", AIRFIELD, [

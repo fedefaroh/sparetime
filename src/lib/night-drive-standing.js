@@ -307,6 +307,90 @@ const BUILT = {
     p.glow([1.6, 2.4, -0.2], 2.4, 0.34, 60);
     for (let k = 0; k < 8; k += 1) p.rod([-4.9 + (k % 4) * 0.34, 0.18 + (k > 3 ? 0.3 : 0), 0.4], [-4.9 + (k % 4) * 0.34, 0.18 + (k > 3 ? 0.3 : 0), 1.3], 0.16, PLAIN, 0.4, { sides: 7, ends: PLAIN, endTone: 0.64 });
   },
+  gatepost(p, seed) {
+    // One each side of the way in, with a lamp on top.
+    p.box([-0.8, 0.8], [-0.4, 0.3], [-0.8, 0.8], STONEWORK, 0.4, seed);
+    p.box([-0.55, 0.55], [0.3, 2.5], [-0.55, 0.55], STONEWORK, 0.5, seed);
+    p.box([-0.7, 0.7], [2.5, 2.72], [-0.7, 0.7], WEATHERED, 0.6, seed);
+    for (const x of [-0.22, 0.18]) for (const z of [-0.22, 0.18]) p.box([x, x + 0.04], [2.72, 3.34], [z, z + 0.04], PLAIN, 0.2);
+    p.box([-0.17, 0.17], [2.76, 3.3], [-0.17, 0.17], LAMP, 0.95);
+    for (const [a, b] of [[[-0.34, -0.34], [0.34, -0.34]], [[0.34, -0.34], [0.34, 0.34]], [[0.34, 0.34], [-0.34, 0.34]], [[-0.34, 0.34], [-0.34, -0.34]]]) p.flat([[a[0], 3.34, a[1]], [b[0], 3.34, b[1]], [0, 3.72, 0], [0, 3.72, 0]], PLAIN, 0.24);
+    p.glow([0, 3.05, 0], 2.8, 0.45, 60);
+  },
+  stump(p, seed) {
+    // Cut down not long ago, with the axe left in it.
+    const ring = (up, r, n) => [Math.cos((n / 14) * Math.PI * 2) * r * (1 + (up < 0.2 ? 0.22 * Math.sin((n / 14) * Math.PI * 10 + seed) : 0)), up, Math.sin((n / 14) * Math.PI * 2) * r * (1 + (up < 0.2 ? 0.22 * Math.sin((n / 14) * Math.PI * 10 + seed) : 0))];
+    for (let n = 0; n < 14; n += 1) {
+      for (const [low, a, high, b] of [[-0.2, 0.92, 0.28, 0.64], [0.28, 0.64, 0.82, 0.55]]) p.flat([ring(low, a, n), ring(low, a, n + 1), ring(high, b, n + 1), ring(high, b, n)], LOGS, 0.3, [[n * 0.25, low], [(n + 1) * 0.25, low], [(n + 1) * 0.25, high], [n * 0.25, high]], seed);
+      const [a, b] = [ring(0.82, 0.55, n), ring(0.82, 0.55, n + 1)];
+      p.flat([[0, 0.84, 0], a, b, [0, 0.84, 0]], ENDS, 0.5, [[0, 0], [a[0] * 1.7, a[2] * 1.7], [b[0] * 1.7, b[2] * 1.7], [0, 0]]);
+    }
+    p.rod([0.05, 0.92, -0.05], [0.72, 1.5, -0.2], 0.028, PLAIN, 0.52, { sides: 6 });
+    p.flat([[-0.16, 0.8, -0.03], [-0.02, 0.78, 0], [0.12, 1.02, -0.06], [-0.02, 1.06, -0.09]], PLAIN, 0.82);
+  },
+  hide(p) {
+    // Somewhere to sit very quietly and watch for deer.
+    for (const [x, z] of [[-1.15, 0], [1.15, 0], [-1.15, 2], [1.15, 2]]) p.rod([x * 1.18, -0.3, z + (z ? 0.15 : -0.15)], [x, 3.55, z], 0.085, PLAIN, 0.42, { sides: 7 });
+    for (const z of [0, 2]) for (const turn of [-1, 1]) p.rod([1.2 * turn, 1, z], [-1.15 * turn, 2.9, z], 0.045, PLAIN, 0.38, { sides: 5 });
+    p.box([-1.35, 1.35], [3.5, 3.66], [-0.2, 2.2], PLANKS, 0.46);
+    for (const [low, high] of [[3.66, 4.5], [5.1, 5.55]]) p.box([-1.25, 1.25], [low, high], [-0.1, 2.1], PLANKS, 0.42);
+    for (const x of [-1.25, 1.17]) for (const z of [-0.1, 2.02]) p.box([x, x + 0.08], [4.5, 5.1], [z, z + 0.08], PLANKS, 0.42);
+    p.box([-1.15, 1.15], [4.5, 5.1], [1.2, 1.25], PLAIN, 0.02);
+    p.flat([[-1.55, 5.95, -0.5], [1.55, 5.95, -0.5], [1.55, 5.45, 2.5], [-1.55, 5.45, 2.5]], TILES, 0.26);
+    for (const x of [-0.34, 0.34]) p.rod([x, 0, -0.95], [x, 3.7, -0.15], 0.045, PLAIN, 0.5, { sides: 5 });
+    for (let k = 0; k < 8; k += 1) { const t = (k + 0.7) / 8.4; p.rod([-0.34, t * 3.7, -0.95 + t * 0.8], [0.34, t * 3.7, -0.95 + t * 0.8], 0.032, PLAIN, 0.56, { sides: 5 }); }
+  },
+  hollow(p) {
+    // The tree itself is one of the woods' own. This is the way in, and how dark it is inside.
+    const edge = [[-0.5, 0], [-0.46, 0.7], [-0.3, 1.35], [-0.04, 1.8], [0.24, 1.42], [0.42, 0.8], [0.5, 0]];
+    const on = (x, r) => -Math.sqrt(Math.max(0, r * r - x * x));
+    for (let n = 0; n < edge.length - 1; n += 1) {
+      const [[a, b], [c, d]] = [edge[n], edge[n + 1]];
+      p.flat([[a, 0, on(a, 1.16)], [c, 0, on(c, 1.16)], [c, d, on(c, 1.06)], [a, b, on(a, 1.06)]], PLAIN, 0.004);
+      const out = (x, y, by) => [x * (1 + by), y + by * 0.35, on(x, 1.13 - y * 0.05) - by * 0.3];
+      p.flat([out(a, b, 0), out(c, d, 0), out(c, d, 0.24), out(a, b, 0.24)], LOGS, 0.3);
+    }
+  },
+  mushrooms(p, seed) {
+    // A ring of them.
+    for (let k = 0; k < 15; k += 1) {
+      const turn = (k / 15) * Math.PI * 2;
+      const [x, z, tall, r] = [Math.cos(turn) * (1.1 + speck(k, seed) * 0.25), Math.sin(turn) * (1.1 + speck(k, seed + 1) * 0.25), 0.16 + speck(k, 4) * 0.2, 0.09 + speck(k, 5) * 0.09];
+      p.rod([x, 0, z], [x + 0.02, tall, z], r * 0.24, PLAIN, 0.72, { sides: 6 });
+      for (const [low, a, high, b, tone] of [[tall - 0.02, r, tall + r * 0.4, r * 0.8, 0.86], [tall + r * 0.4, r * 0.8, tall + r * 0.72, 0.01, 0.98]]) p.rod([x, low, z], [x, high, z], a, PLAIN, tone, { sides: 9, tip: b });
+    }
+  },
+  tent(p) {
+    // Somebody's up late, with a light inside and a fire going.
+    const [ridge, half, long] = [1.75, 1.35, 2.7];
+    for (const side of [-1, 1]) p.flat([[side * half, 0, 0], [side * half, 0, long], [0, ridge, long], [0, ridge, 0]], PLAIN, 0.6);
+    p.flat([[-half, 0, long], [half, 0, long], [0, ridge, long], [0, ridge, long]], PLAIN, 0.5);
+    for (const side of [-1, 1]) p.flat([[side * half, 0, 0], [side * 0.34, 0, 0], [0, ridge, 0], [0, ridge, 0]], LAMP, 0.42);
+    p.flat([[-0.34, 0, 0.5], [0.34, 0, 0.5], [0, 1.4, 0.5], [0, 1.4, 0.5]], LAMP, 0.85);
+    for (const z of [0, long]) p.rod([0, 0, z], [0, ridge + 0.12, z], 0.025, PLAIN, 0.5, { sides: 5 });
+    for (const [z, way] of [[0, -1], [long, 1]]) for (const x of [-1, 1]) p.rod([0, ridge, z], [x * 0.9, 0, z + way * 1.1], 0.008, PLAIN, 0.5, { sides: 3 });
+    for (let k = 0; k < 9; k += 1) { const turn = (k / 9) * Math.PI * 2; const [x, z] = [-3 + Math.cos(turn) * 0.5, -0.6 + Math.sin(turn) * 0.5]; p.box([x - 0.12, x + 0.12], [0, 0.17], [z - 0.12, z + 0.12], WEATHERED, 0.45, k); }
+    for (let k = 0; k < 5; k += 1) { const turn = (k / 5) * Math.PI * 2; p.rod([-3 + Math.cos(turn) * 0.38, 0.06, -0.6 + Math.sin(turn) * 0.38], [-3, 0.42, -0.6], 0.045, PLAIN, 0.12, { sides: 5 }); }
+    for (const [turn, tall] of [[0.3, 0.8], [1.35, 0.95], [2.4, 0.7]]) { const [c, s] = [Math.cos(turn) * 0.2, Math.sin(turn) * 0.2]; p.flat([[-3 - c, 0.16, -0.6 - s], [-3 + c, 0.16, -0.6 + s], [-3, tall, -0.6], [-3, tall, -0.6]], LAMP, 0.98); }
+    p.glow([-3, 0.6, -0.6], 3.4, 0.5, 100);
+    p.glow([0, 0.9, 0], 2.4, 0.25, 70);
+    p.rod([-4.9, 0.2, 0.2], [-3.9, 0.2, 1.1], 0.2, LOGS, 0.34, { sides: 8, ends: ENDS, endTone: 0.5 });
+  },
+  fox(p, seed) {
+    // Sitting, with its tail round its feet, waiting for you to go.
+    const turn = seed % 2 ? 1 : -1;
+    const round = (from, to, r, tip, tone) => p.rod(from, to, r, PLAIN, tone, { sides: 9, tip });
+    round([0.14 * turn, 0.02, 0], [0.1 * turn, 0.24, 0], 0.15, 0.15, 0.46);
+    round([0.1 * turn, 0.24, 0], [-0.04 * turn, 0.52, 0], 0.15, 0.08, 0.5);
+    round([-0.1 * turn, 0, -0.05], [-0.06 * turn, 0.36, -0.03], 0.025, 0.04, 0.16);
+    round([-0.12 * turn, 0, 0.05], [-0.06 * turn, 0.36, 0.03], 0.025, 0.04, 0.16);
+    p.flat([[-0.13 * turn, 0.22, -0.045], [-0.13 * turn, 0.22, 0.045], [-0.11 * turn, 0.5, 0.05], [-0.11 * turn, 0.5, -0.05]], PLAIN, 0.9);
+    round([0.02 * turn, 0.58, 0], [-0.1 * turn, 0.57, -0.02], 0.085, 0.07, 0.54);
+    round([-0.1 * turn, 0.57, -0.02], [-0.24 * turn, 0.53, -0.05], 0.06, 0.014, 0.62);
+    for (const z of [-0.055, 0.055]) p.flat([[0, 0.64, z - 0.035], [0, 0.64, z + 0.035], [0.01 * turn, 0.77, z], [0.01 * turn, 0.77, z]], PLAIN, 0.3);
+    round([0.24 * turn, 0.06, 0.05], [0.18 * turn, 0.07, -0.2], 0.07, 0.09, 0.44);
+    round([0.18 * turn, 0.07, -0.2], [-0.08 * turn, 0.06, -0.24], 0.09, 0.02, 0.88);
+  },
   logs(p) {
     for (const [row, count] of [[0, 5], [1, 4], [2, 3]]) for (let k = 0; k < count; k += 1) {
       const [x, up, r] = [(k - (count - 1) / 2) * 0.88, 0.42 + row * 0.73, 0.38 + speck(k, row) * 0.07];
@@ -476,6 +560,10 @@ export function standingOn(road, lit) {
     if (kind === "cabin") smoke.push(p.at([2.6, 6.8, 2.6]));
     if (kind === "lantern" || kind === "lookout" || kind === "phone" || kind === "shelter") lights.push([...p.at([kind === "lookout" ? -2.2 : 0, 2.8, 0]), 0.75]);
     if (["chapel", "farmhouse", "cabin", "barn"].includes(kind)) lights.push([...p.at([kind === "chapel" ? -1.9 : 0, 2.6, -1]), 0.5]);
+    if (kind === "gatepost") lights.push([...p.at([0, 3, 0]), 0.55]);
+    if (kind === "tent") lights.push([...p.at([-3, 0.8, -0.6]), 0.9, 1]); // and a fire's never still
+    if (kind === "fox") for (const x of [-0.035, 0.035]) studs.push([...p.at([0, 0.6, -0.14]), 10 + x]);
+    if (kind === "hollow") for (const x of [-0.08, 0.08]) studs.push([...p.at([0, 1, -1.24]), 30 + x]);
   }
   let streets = null;
   if (town) {

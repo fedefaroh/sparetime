@@ -24,9 +24,9 @@ function stops(car, weather, across = 1.8) {
   return metres;
 }
 
-test("the hill, the coast and the town have springs, both ways, and the other three drive as they did", () => {
-  for (const id of ["hill", "hill-back", "coast", "coast-back", "town", "town-back"]) assert.ok(createDrive(id).ride, id);
-  for (const { id } of ROADS) if (!["hill", "coast", "town"].includes(id)) assert.equal(createDrive(id).ride, null, id);
+test("the hill, the coast, the town and the forest have springs, both ways, and the other two drive as they did", () => {
+  for (const id of ["hill", "hill-back", "coast", "coast-back", "town", "town-back", "forest", "forest-back"]) assert.ok(createDrive(id).ride, id);
+  for (const { id } of ROADS) if (!["hill", "coast", "town", "forest"].includes(id)) assert.equal(createDrive(id).ride, null, id);
 });
 
 test("wet, grass and snow each take longer to stop on than a dry road", () => {
