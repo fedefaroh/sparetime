@@ -3,6 +3,7 @@ import * as T from "three";
 import { web } from "./blackout-breaks.js";
 import { BUILT, LAMPS, SWITCH, boxes, panes, posts } from "./blackout-street.js";
 import { BRICK, Batch, CLOTH, COBBLE, PLANK, PLASTER, SHOPS, SLAB, SLAT, SLATE, STONE, TIN, glowing, grey, painted, shade, surfaced } from "./blackout-make.js";
+import { fitOut } from "./blackout-shopfit.js";
 import { sky } from "./blackout-sky.js";
 import { lookingOut, nameOver, notice, shopWindow } from "./blackout-windows.js";
 export { lookingOut, sky };
@@ -19,7 +20,7 @@ export function buildTown(scene, uniforms) {
   const b = new Batch(true), shown = [], hung = [], top = (l) => max(...boxes.filter((q) => q.z1 <= l.z + 0.01 && q.z0 >= l.z - 8.01 && Math.sign(q.x0 + q.x1) === l.s && abs(q.x0 + q.x1) > 16 && q.y1 > 5).map((q) => q.y1));
   // Walls, exactly as they stop you.
   for (const q of boxes) {
-    if (["car", "van", "wood", "stone", "metal", "door", "sign", "post"].includes(q.kind)) continue;
+    if (["car", "van", "wood", "stone", "metal", "door", "sign", "post", "floor", "step", "rail"].includes(q.kind) || q.fitted) continue;
     const l = lotAt((q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2);
     b.box(q.x0, q.x1, q.y0, q.y1, q.z0, q.z1, q.tone * (l ? (l.built === PLASTER ? 1.45 : 1.15) : 1.05), q.kind === "ceiling" ? PLASTER : l ? l.built : BRICK);
   }
@@ -30,6 +31,7 @@ export function buildTown(scene, uniforms) {
   yard(b); things(b); overhead(b); lived(b, hung);
   const mesh = b.mesh(surfaced()); mesh.frustumCulled = false; scene.add(mesh);
   for (const one of hung) { one.m = one.h.mesh(surfaced({ inside: true })); one.m.position.set(0, one.y, one.z); scene.add(one.m); }
+  const woodOf = ({ s, z }) => { const l = lotAt(s * 9, z); return (0.2 + speck(l.z, s) * 0.42) * 0.75; }, fit = fitOut(scene, woodOf);
   // Names over the doors.
   const signs = LOTS.map((l) => {
     const map = nameOver(l.name, speck(l.z, l.s) > 0.45, l.z * l.s);
@@ -40,7 +42,7 @@ export function buildTown(scene, uniforms) {
   for (const [x, y, z, lines, tilt] of [[7.89, 1.62, -6.17, ["POWER CUT", "PLEASE STAY", "INDOORS"], 0.03], [-7.89, 1.6, -38.2, ["DANCE", "SATURDAY", "AT THE HALL"], -0.05], [7.89, 1.66, -46.18, ["LOST CAT", "ANSWERS TO", "BISCUIT"], 0.06]]) { const m = new T.Mesh(new T.PlaneGeometry(0.24, 0.33), new T.MeshLambertMaterial({ map: notice(lines) })); m.position.set(x, y, z); m.rotation.set(0, -Math.sign(x) * PI / 2, tilt); m.receiveShadow = true; scene.add(m); }
   // Windows: dark glass, and what's behind it once there's light.
   const kinds = lookingOut();
-  const windows = panes.map((p, i) => { const m = new T.Mesh(new T.PlaneGeometry(p.w, p.h), new T.MeshBasicMaterial({ map: kinds[Math.floor(speck(i, 5) * 5)], color: grey(0.05) })); m.position.set(p.x + p.side * 0.005, p.y, p.z); m.rotation.y = -p.side * PI / 2; scene.add(m); return m; });
+  const windows = panes.map((p, i) => { const m = new T.Mesh(new T.PlaneGeometry(p.w, p.h), new T.MeshBasicMaterial({ map: kinds[Math.floor(speck(i, 5) * 5)], color: grey(0.05) })); m.position.set(p.x + p.side * 0.005, p.y, p.z); m.rotation.y = -p.side * PI / 2; m.visible = !p.real; scene.add(m); return m; });
   // The road's own lamps.
   const lamp = new Batch().box(-0.13, 0.13, -0.17, 0.15, -0.13, 0.13, 1), heads = posts.map(({ x, z }) => { const m = lamp.mesh(new T.MeshBasicMaterial({ color: grey(0.07) }), { cast: false, take: false }); m.position.set(x, 4.28, z); scene.add(m); return m; });
   // Wet ground, with the street upside down in it.
@@ -64,7 +66,7 @@ export function buildTown(scene, uniforms) {
   const lever = new T.Group(); lever.position.set(0.22, 1.28, SWITCH.z + 0.03); const arm = new Batch().rod([0, 0, 0], [0, 0.34, 0.06], 0.022, 0.4).rod([0, 0.3, 0.05], [0, 0.44, 0.075], 0.04, 1.3); lever.add(arm.mesh(surfaced())); scene.add(lever);
   const heaven = sky(scene), cracks = { n: 0, m: null };
   return {
-    ...heaven, ground, lever,
+    ...heaven, ground, lever, nail: fit.nail, rattle: fit.rattle, tick: fit.tick,
     /** What's in a shop window, once the glass isn't; or with it back. `g` is the window, as the map has it. */
     smash(g, gone) { const i = shown.findIndex((o) => o.s === g.s && abs(o.z - (g.z0 + g.z1) / 2) < 0.1); if (i < 0) return; const { name, w, h } = shown[i], m = wares[i].material; m.map.dispose(); m.map = m.emissiveMap = shopWindow(name, w, h, i * 0.37, gone); },
     /** One of the road's own lamps, and whether it's been shot out. */
@@ -77,7 +79,7 @@ export function buildTown(scene, uniforms) {
     moon: { from: [26, 40, -8], at: [0, 0, -38], reach: 48, far: 120 }, fog: [0, 34, 125],
     /** The power coming back, a few windows at a time. `when` is what the clock says. */
     wake({ back, when, calm }) {
-      windows.forEach((m, i) => { const on = back - (0.6 + (77 + m.position.z) * 0.045 + (i % 5) * 0.16); m.material.color.setScalar(on > 0 ? (on < 0.07 || (on > 0.14 && on < 0.19 && !calm) ? 0.5 : 0.95) : 0.05); });
+      windows.forEach((m, i) => { if (panes[i].real) m.visible = back > 0; const on = back - (0.6 + (77 + m.position.z) * 0.045 + (i % 5) * 0.16); m.material.color.setScalar(on > 0 ? (on < 0.07 || (on > 0.14 && on < 0.19 && !calm) ? 0.5 : 0.95) : 0.05); });
       heads.forEach((m) => m.material.color.setScalar(back > 0.5 + (77 + m.position.z) * 0.045 ? 1 : 0.07)); pools.opacity = min(0.8, max(0, back - 1.6) * 0.4);
       signs.forEach((m) => { m.material.emissiveIntensity = back > 0.9 + (77 + m.position.z) * 0.045 ? 0.62 : 0.03; }); wares.forEach((m) => { m.material.emissiveIntensity = back > 0.7 + (77 + m.position.z) * 0.045 ? 0.9 : 0.05; });
       dial.material.color.setScalar(back > 0.35 ? 1 : 0.24); hands[0].rotation.z = -(when / 12) * PI * 2; hands[1].rotation.z = -(when % 1) * PI * 2;
@@ -123,7 +125,7 @@ function shopFront(b, l, h, shown) {
   if (!open) {
     const door = 3.1 + (s < 0 ? 1.4 : 0); if (door - 0.95 > 1) glass(0.42, door - 1.08, 0.62, 0.35 + speck(z) * 0.9); glass(door + 1.08, 7.58, 0.62, 0.2 + speck(z, 4));
     const inn = (u0, u1, y0, y1, d0, d1, t, p) => b.box(s * (8 + d0), s * (8 + d1), y0, y1, z - u0, z - u1, t, p);
-    inn(door - 0.55, door + 0.55, 0, 2.2, 1.27, 1.35, wood * 0.75); inn(door - 0.38, door + 0.38, 1.15, 2.02, 1.24, 1.27, 0.05); for (const u of [-0.2, 0.2]) inn(door + u - 0.15, door + u + 0.15, 0.2, 0.95, 1.245, 1.27, wood * 1.1); inn(door + 0.42, door + 0.48, 1, 1.06, 1.18, 1.27, 1.3); inn(door - 0.62, door + 0.62, 2.2, 2.27, 1.25, 1.35, wood * 1.4); inn(door - 0.9, door + 0.9, 0, 0.03, 0.1, 1.3, 0.5, STONE); inn(door - 0.2, door + 0.2, 1.42, 1.68, 1.225, 1.24, 0.9);
+    for (const e of [-1, 1]) inn(door + e * 0.6, door + e * 0.68, 0, 2.28, 1.17, 1.38, wood * 1.4); inn(door - 0.68, door + 0.68, 2.2, 2.28, 1.17, 1.38, wood * 1.4); inn(door - 0.9, door + 0.9, 0, 0.03, 0.1, 1.3, 0.5, STONE);
     for (const u of [-0.95, 0.95]) f(door + u - 0.05, door + u + 0.05, 0, 2.5, -0.05, 0.05, wood * 1.3);
   } else {
     // The glass is on the floor. What's left of it is still in the frame.

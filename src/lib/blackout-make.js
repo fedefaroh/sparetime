@@ -41,7 +41,7 @@ const SURFACE = `
     if (k < .5) return 1.;
     vec2 p = abs(n.y) > .55 ? w.xz : abs(n.x) > abs(n.z) ? vec2(w.z, w.y) : vec2(w.x, w.y);
     if ((k > .5 && k < 2.5) || (k > 6.5 && k < 7.5)) { // indoors, and in the doorways, the walls are panelled and papered
-      if (shops > .5 && abs(w.x) > 8.06 && abs(w.x) < 15.98 && w.y < 2.995 && w.z < -5.98 && w.z > -61.99) k = w.y < 1.02 ? 3. : 11.;
+      if (shops > .5 && abs(w.x) > 8.06 && abs(w.x) < 15.98 && w.y < 5.36 && w.z < -5.98 && w.z > -61.99) k = w.y < 1.02 || (w.y > 2.96 && w.y < 3.56) ? 3. : 11.;
     }
     float px = 26.; vec2 q = floor(p * px + .01), g = q / px; float keep = 1. - smoothstep(8., 24., far), v = 1.;
     if (k < 1.5) { vec2 b = vec2(12., 5.); float r = floor(q.y / b.y); float c = q.x + mod(r, 2.) * 6.; float line = min(1., step(mod(q.y, b.y), .5) + step(mod(c, b.x), .5)); v = mix(.9 + speck(vec2(floor(c / b.x), r)) * .26, .62, line * keep); if (line < .5 && speck(vec2(floor(c / b.x), r) + 7.) > .94) v *= .78; }
@@ -72,7 +72,7 @@ const CLOSE = `
   vec3 close(float k, vec3 w, vec3 n, float a){
     vec2 p = abs(n.y) > .55 ? w.xz : abs(n.x) > abs(n.z) ? vec2(w.z, w.y) : vec2(w.x, w.y);
     bool up = abs(n.y) < .5;
-    if (shops > .5 && ((k > .5 && k < 2.5) || (k > 6.5 && k < 7.5)) && abs(w.x) > 8.06 && abs(w.x) < 15.98 && w.y < 2.995 && w.z < -5.98 && w.z > -61.99) k = w.y < 1.02 ? 3. : 11.;
+    if (shops > .5 && ((k > .5 && k < 2.5) || (k > 6.5 && k < 7.5)) && abs(w.x) > 8.06 && abs(w.x) < 15.98 && w.y < 5.36 && w.z < -5.98 && w.z > -61.99) k = w.y < 1.02 || (w.y > 2.96 && w.y < 3.56) ? 3. : 11.;
     float v = 1., h = 0., g = 0., rough = worn(p * 9.);
     #define KEEP(s) (1. - smoothstep(.22, .7, a / (s)))
     if (k < .5) { v = .955 + .09 * soft(p * 34.); g = .5; }

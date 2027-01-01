@@ -80,8 +80,8 @@ test("bottles stand on something, and nothing's in the same place twice", () => 
 test("glass changes nothing about a fight: the same shots land the same with it or without it", () => {
   const luck = () => { let n = 41; return () => { n = (n * 48271) % 2147483647; return n / 2147483647; }; };
   const play = (place) => { const w = createNight({ random: luck() }); w.place = place; const seen = []; for (let i = 0; i < 900; i++) { w.hp = 100; w.guns[0].ammo = 20; step(w, { mx: 0, my: i % 200 < 100 ? 1 : 0, dyaw: 0, dpitch: 0, fire: i % 20 < 4 ? 1 : 0, aim: i % 90 > 40, run: 0, use: 0 }, 1 / 60); seen.push(w.events.filter((e) => e.type !== "break").map((e) => e.type).join()); w.events.length = 0; w.yaw = Math.sin(i / 70) * 1.2; } assert.ok(w.fired > 40, `it's a real fight: ${w.fired}`); return JSON.stringify([w.x, w.z, w.hp, w.fired, w.landed, w.downs, w.crew.map((e) => [e.x, e.z, e.hp, e.state]), seen]); };
-  const quiet = autos.map((one) => ({ ...one, alarm: false })); // a car's glass is meant to let shots by, so that's left whole
-  assert.equal(play({ ...STREET, autos: quiet, glass: glass.filter((g) => g.kind !== "sheet") }), play({ ...STREET, autos: quiet, glass: [], touch: undefined }));
+  const quiet = autos.map((one) => ({ ...one, alarm: false })); // a car's glass and a shop door's are meant to let shots by, so that's left whole
+  assert.equal(play({ ...STREET, autos: quiet, glass: glass.filter((g) => g.kind !== "sheet" && !g.door) }), play({ ...STREET, autos: quiet, glass: [], touch: undefined }));
 });
 
 test("every gun is thrown back by a shot and comes to rest again, and the big ones take longer", () => {

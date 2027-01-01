@@ -1,6 +1,6 @@
 // Last One Up. You and some others, loose on the same street, and nobody's with anybody. They see, hear and shoot at each
 // other just as they do at you. No drawing in here.
-import { BOTTLES, HARD, beside, cast, clear, covers, createNight, fitted, hide, hurt, hush, lightAt, look, open, path, person, push, reach, stand, tallOf, toss, visit, walk } from "./blackout-rules.js";
+import { BOTTLES, HARD, beside, boards, clear, covers, createNight, fitted, hide, hurt, hush, lightAt, look, open, path, person, pierce, reach, settle, stand, tallOf, toss, visit, walk } from "./blackout-rules.js";
 
 import { landed } from "./blackout-hits.js";
 const { abs, atan2, cos, hypot, max, min, PI, sin } = Math;
@@ -35,7 +35,9 @@ const shy = (e) => e.hp < 42 && e.way0 !== "bold" && !e.late;
 const about = (w, much) => (w.random() - 0.5) * 2 * much;
 
 /** You, as they see you. */
-const me = (w) => Object.assign(w.me, { x: w.x, z: w.z, top: w.eye, low: w.crouch, lit: w.lit, going: hypot(w.vx, w.vz), dead: w.state !== "play" });
+const me = (w) => Object.assign(w.me, { x: w.x, z: w.z, y: w.y, top: w.eye, low: w.crouch, lit: w.lit, going: hypot(w.vx, w.vz), dead: w.state !== "play" });
+/** Which floor somebody's on, as how high it is. */
+const up = (w, o) => ((o.y ?? 0) > 1.4 ? w.place.upper ?? 0 : 0);
 const everyone = (w, e) => [w.me, ...w.crew].filter((o) => o !== e && !o.dead);
 const topOf = (o) => (o.you ? o.top : tallOf(o) - 0.15);
 const news = (w, text) => { w.tells += 1; w.news.push({ at: w.time, text }); };
@@ -51,7 +53,7 @@ function heard(w, x, z, far, sure, who) {
   for (const e of w.crew) {
     if (e.dead || e === who) continue;
     const d = hypot(e.x - x, e.z - z); if (d > far * e.ears) continue;
-    if (!e.foe && (sure || d < 6 || !e.noise || w.time - e.noise.at > 3)) e.noise = { x: x + about(w, d * 0.09), z: z + about(w, d * 0.09), at: w.time, sure, new: true };
+    if (!e.foe && (sure || d < 6 || !e.noise || w.time - e.noise.at > 3)) e.noise = { y: who ? up(w, who) : 0, x: x + about(w, d * 0.09), z: z + about(w, d * 0.09), at: w.time, sure, new: true };
   }
 }
 const hear = (w, x, z, far, sure) => heard(w, x, z, far, sure, w.me);
@@ -63,9 +65,9 @@ function struck(w, e) {
 }
 /** Being shot at settles who you're fighting, unless there's somebody nearer. */
 function turnOn(w, e, by) {
-  if (e.foe === by) { e.know = 1; e.last = [by.x, by.z]; e.lost = 0; return; }
+  if (e.foe === by) { e.know = 1; e.last = [by.x, by.z, up(w, by)]; e.lost = 0; return; }
   if (e.foe && hypot(e.foe.x - e.x, e.foe.z - e.z) < hypot(by.x - e.x, by.z - e.z) * 0.6) return;
-  Object.assign(e, { foe: by, know: 0.8, last: [by.x + about(w, 1.5), by.z + about(w, 1.5)], lost: 0, spot: null, aim: 0, shots: 0, way: [], wait: 0.15 + w.random() * 0.25 });
+  Object.assign(e, { foe: by, know: 0.8, last: [by.x + about(w, 1.5), by.z + about(w, 1.5), up(w, by)], lost: 0, spot: null, aim: 0, shots: 0, way: [], wait: 0.15 + w.random() * 0.25 });
 }
 
 /** Looks round for somebody. Whoever's nearest and best lit, and whoever it was before if there's not much in it. */
@@ -91,7 +93,7 @@ function roam(w, e) {
     if (score > top) { top = score; best = [x, z]; }
   }
   if (!best) return;
-  e.goal = best; e.way = path(e.x, e.z, ...best, e.way0 === "dark" ? (x) => (abs(x) < 5 ? 1.5 : 0) : null);
+  e.goal = best; e.way = path(e.x, e.z, ...best, e.way0 === "dark" ? (x) => (abs(x) < 5 ? 1.5 : 0) : null, e.y);
   e.stay = { careful: 3.5, bold: 0.8, open: 1.6, dark: 3, far: 11, wait: 13 }[e.way0] * (0.7 + w.random() * 0.6) * (w.late ? 0.35 : 1);
 }
 
@@ -106,24 +108,24 @@ function one(w, e, dt) {
     if (e.sees !== e.foe) {
       e.know = e.mind === e.sees ? e.know + dt * (0.6 + e.clear * 2.2) : 0.1; e.mind = e.sees;
       if (e.know > 0.35 && !e.foe) look(e, e.sees.x - e.x, e.sees.z - e.z, dt, 4);
-      if (e.know >= 1) Object.assign(e, { foe: e.sees, last: [e.sees.x, e.sees.z], lost: 0, spot: null, aim: 0, shots: 0, way: [], wait: 0.2 + w.random() * 0.35, noise: null });
+      if (e.know >= 1) Object.assign(e, { foe: e.sees, last: [e.sees.x, e.sees.z, up(w, e.sees)], lost: 0, spot: null, aim: 0, shots: 0, way: [], wait: 0.2 + w.random() * 0.35, noise: null });
       else if (!e.foe && e.know > 0.35) { e.tall += (1 - e.tall) * dt * 6; return; }
-    } else { e.know = min(1, e.know + dt * 3); e.last = [e.foe.x, e.foe.z]; e.lost = 0; }
+    } else { e.know = min(1, e.know + dt * 3); e.last = [e.foe.x, e.foe.z, up(w, e.foe)]; e.lost = 0; }
   }
   e.state = e.foe ? "fight" : "calm";
   if (!e.foe) { quietly(w, e, dt); return; }
   const { foe } = e, could = e.sees === foe, [dx, dz] = [foe.x - e.x, foe.z - e.z], d = hypot(dx, dz);
   // Lost them: go and look where they were, or leave it if that's not how you do things.
-  if (e.lost > (shy(e) ? 3.5 : 5)) { const [x, z] = e.last; Object.assign(e, { foe: null, mind: null, know: 0, spot: null, aim: 0, shots: 0, way: [], wait: 0.3, noise: shy(e) ? null : { x, z, at: w.time, sure: true, new: true }, goal: null }); return; }
+  if (e.lost > (shy(e) ? 3.5 : 5)) { const [x, z, y] = e.last; Object.assign(e, { foe: null, mind: null, know: 0, spot: null, aim: 0, shots: 0, way: [], wait: 0.3, noise: shy(e) ? null : { x, z, y, at: w.time, sure: true, new: true }, goal: null }); return; }
   if (e.mag <= 0 && !e.way.length) { e.shots = 0; rest(w, e); }
   if (e.shots > 0) { fire(w, e, foe, d, could, dt); return; }
   if (e.wait > 0 && !e.way.length) { look(e, e.last[0] - e.x, e.last[1] - e.z, dt, 7); if (e.spot?.low) e.tall += (0 - e.tall) * dt * 9; return; }
   if (!e.spot) {
     e.spot = shy(e) ? away(w, e) : null; const here = { x: e.x, z: e.z, out: [e.x, e.z], low: false, open: true };
     const press = e.late && d > 5; // late on, nobody trades shots from behind things for ever
-    if (!e.spot && (press || e.way0 === "bold" || (e.way0 === "wait" && d < 9))) { const a = atan2(e.x - e.last[0], e.z - e.last[1]) + about(w, 0.8), r = press ? max(2.5, d * 0.45) : 3 + w.random() * 2.5, [x, z] = beside(e.last[0] + sin(a) * r, e.last[1] + cos(a) * r); e.spot = { x, z, out: [x, z], low: false, open: true }; e.way = path(e.x, e.z, x, z); }
-    else if (!e.spot && e.way0 === "dark" && !e.been && d > 7) { e.been = true; const s = e.last[0] > 0 ? -1 : 1, [x, z] = beside(clamp(e.last[0] + s * 5, -7, 7), clamp(e.last[1] + (w.random() < 0.5 ? 7 : -7), -76, -2)); e.spot = { x, z, out: [x, z], low: false, open: true }; e.way = path(e.x, e.z, x, z, open(e.last)); }
-    else { e.spot ??= hide(w, e) ?? here; e.way = path(e.x, e.z, e.spot.x, e.spot.z); }
+    if (!e.spot && (press || e.way0 === "bold" || (e.way0 === "wait" && d < 9))) { const a = atan2(e.x - e.last[0], e.z - e.last[1]) + about(w, 0.8), r = press ? max(2.5, d * 0.45) : 3 + w.random() * 2.5, [x, z, y] = beside(e.last[0] + sin(a) * r, e.last[1] + cos(a) * r, e.last[2]); e.spot = { x, z, out: [x, z], low: false, open: true }; e.way = path(e.x, e.z, x, z, null, e.y, y); }
+    else if (!e.spot && e.way0 === "dark" && !e.been && d > 7) { e.been = true; const s = e.last[0] > 0 ? -1 : 1, [x, z] = beside(clamp(e.last[0] + s * 5, -7, 7), clamp(e.last[1] + (w.random() < 0.5 ? 7 : -7), -76, -2)); e.spot = { x, z, out: [x, z], low: false, open: true }; e.way = path(e.x, e.z, x, z, open(e.last), e.y); }
+    else { e.spot ??= hide(w, e) ?? here; e.way = e.spot === here ? [] : path(e.x, e.z, e.spot.x, e.spot.z, null, e.y); }
     e.wait = 0;
   }
   if (e.way.length) {
@@ -137,7 +139,7 @@ function one(w, e, dt) {
   }
   const [ox, oz] = e.spot.out, off = hypot(ox - e.x, oz - e.z);
   e.stuck = off > 0.19 ? (e.stuck ?? 0) + dt : 0; if (e.stuck > 1.5) { e.stuck = 0; e.spot = { x: e.x, z: e.z, out: [e.x, e.z], low: false, open: true }; return; } // something's in the way of there
-  if (off > 0.12) { const s = min(off, 2.6 * dt); e.x += ((ox - e.x) / off) * s; e.z += ((oz - e.z) / off) * s; e.moving = 2; push(e, 0.28); }
+  if (off > 0.12) { const s = min(off, 2.6 * dt); e.x += ((ox - e.x) / off) * s; e.z += ((oz - e.z) / off) * s; e.moving = 2; settle(e, dt); }
   e.tall += (1 - e.tall) * dt * 8;
   if (look(e, e.last[0] - e.x, e.last[1] - e.z, dt, 6) < 0.2 && e.tall > 0.85 && off < 0.2) {
     e.aim += dt / (foe.you ? w.hard.aim : 1);
@@ -150,10 +152,10 @@ function one(w, e, dt) {
 function quietly(w, e, dt) {
   e.tall += ((e.crept && !e.way.length ? 0.15 : 1) - e.tall) * dt * 6;
   if (e.noise?.new && !(e.wait > 0)) {
-    e.noise.new = false; const { x, z, sure } = e.noise, d = hypot(x - e.x, z - e.z);
+    e.noise.new = false; const { x, z, sure, y = 0 } = e.noise, d = hypot(x - e.x, z - e.z);
     e.facing = [x, z]; e.wait = 0.35 + w.random() * 0.5; e.crept = false;
     const go = shy(e) ? 0 : { careful: sure ? 0.45 : 0.3, bold: 1, open: 0.75, dark: 0.85, far: d > 30 ? 0.3 : 0, wait: d < 14 ? 0.5 : 0 }[e.way0] + (w.late ? 0.4 : 0);
-    if (w.random() < go) { const a = atan2(e.x - x, e.z - z) + about(w, 0.7), r = w.late ? 1.4 : min(d * 0.6, e.way0 === "bold" ? 2 : e.k.near * 0.8), to = beside(x + sin(a) * r, z + cos(a) * r); e.goal = to; e.way = path(e.x, e.z, ...to, e.way0 === "dark" ? open([x, z]) : null); e.stay = 2 + w.random() * 2; e.after = true; }
+    if (w.random() < go) { const a = atan2(e.x - x, e.z - z) + about(w, 0.7), r = w.late ? 1.4 : min(d * 0.6, e.way0 === "bold" ? 2 : e.k.near * 0.8), to = beside(x + sin(a) * r, z + cos(a) * r, y); e.goal = to; e.way = path(e.x, e.z, to[0], to[1], e.way0 === "dark" ? open([x, z]) : null, e.y, to[2]); e.stay = 2 + w.random() * 2; e.after = true; }
     return;
   }
   if (e.wait > 0 && !e.way.length) { if (e.facing) look(e, e.facing[0] - e.x, e.facing[1] - e.z, dt, 5); return; }
@@ -190,9 +192,9 @@ function fire(w, e, foe, d, could, dt, less = 1) {
   const hit = could && !e.first && w.random() < odds; e.first = false;
   const wide = hit ? 0 : 0.35 + w.random() * 0.7, a = w.random() * PI * 2, [tx, ty, tz] = hit ? [foe.x, aim - 0.25, foe.z] : [e.last[0] + cos(a) * wide, aim - 0.1 + sin(a) * wide * 0.6, e.last[1] + sin(a) * wide];
   let [dx, dy, dz] = [tx - e.x, ty - y, tz - e.z]; const n = hypot(dx, dy, dz) || 1; dx /= n; dy /= n; dz /= n;
-  const wall = cast(e.x, y, e.z, dx, dy, dz, 90), floor = dy < 0 ? -y / dy : 1e9, long = hit ? n : min(wall?.t ?? 90, floor);
+  const wall = pierce(e.x, y, e.z, dx, dy, dz, 90), floor = dy < 0 ? -y / dy : 1e9, long = hit ? n : min(wall?.t ?? 90, floor);
   const at = [e.x + dx * long, y + dy * long, e.z + dz * long], normal = hit ? null : long === floor ? [0, 1, 0] : wall ? [wall.nx, wall.ny, wall.nz] : null;
-  w.events.push({ type: "theirs", e, hit: hit && foe.you, from: [e.x + dx * 0.6, y, e.z + dz * 0.6], at, normal, ...landed(w, [e.x, y, e.z], at, normal, long === floor ? null : wall?.box), past: could && !hit && Boolean(foe.you) });
+  const wood = boards(w, [e.x, y, e.z], [dx, dy, dz], long); w.events.push({ type: "theirs", e, through: wood, hit: hit && foe.you, from: [e.x + dx * 0.6, y, e.z + dz * 0.6], at, normal, ...landed(w, [e.x, y, e.z], at, normal, long === floor ? null : wall?.box), past: could && !hit && Boolean(foe.you) });
   const loud = fitted(e.gun, e.quiet ? "quiet" : "plain").loud; heard(w, e.x, e.z, loud * 1.25, true, e);
   if (hypot(e.x - w.x, e.z - w.z) < loud * 1.6) w.shots.push({ x: e.x, z: e.z, at: w.time });
   if (hit) {
@@ -215,7 +217,7 @@ function every(w, i, dt) {
   me(w);
   w.late ||= w.time > 100 || othersLeft(w) <= 2; // it's gone on long enough: they all start looking
   if (w.late && w.time > (w.nudge ?? 0)) { // whoever's got nothing to go on gets a rough idea of where somebody is
-    w.nudge = w.time + 9; for (const e of w.crew) { if (e.dead || e.foe || e.noise?.new) continue; const o = everyone(w, e).sort((a, b) => hypot(a.x - e.x, a.z - e.z) - hypot(b.x - e.x, b.z - e.z))[0]; if (o) { e.noise = { x: o.x + about(w, 5), z: o.z + about(w, 5), at: w.time, sure: true, new: true }; e.wait = 0; e.until = 0; } }
+    w.nudge = w.time + 9; for (const e of w.crew) { if (e.dead || e.foe || e.noise?.new) continue; const o = everyone(w, e).sort((a, b) => hypot(a.x - e.x, a.z - e.z) - hypot(b.x - e.x, b.z - e.z))[0]; if (o) { e.noise = { y: up(w, o), x: o.x + about(w, 5), z: o.z + about(w, 5), at: w.time, sure: true, new: true }; e.wait = 0; e.until = 0; } }
   }
   w.shots = w.shots.filter((s) => w.time - s.at < 1.6); w.news = w.news.filter((n) => w.time - n.at < 6.5);
   for (const e of w.crew) { e.late = w.late; one(w, e, dt); if (w.state !== "play") return; }
