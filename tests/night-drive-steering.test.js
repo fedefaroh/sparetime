@@ -165,7 +165,7 @@ test("the roads people make drive the same way as the valley's", () => {
 });
 
 test("it doesn't drive for you, and the brakes matter", () => {
-  for (const { id } of ROADS.filter((road) => road.id !== "airfield")) {
+  for (const { id } of ROADS.filter((road) => road.id !== "airfield" && !road.endless)) {
     const held = round(id, "wren", "clear", () => ({ steer: 0, gas: 1, brake: 0, hand: false }));
     assert.ok(held.time === Infinity || held.knocks > 4, `${id}, never steered: ${held.knocks}`);
     const [good, wild] = [1, 2.2].map((nerve) => ["wren", "magpie", "alderman"].map((car) => round(id, car, "clear", (drive) => driveLike(drive, nerve))));

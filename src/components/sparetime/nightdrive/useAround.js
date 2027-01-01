@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { isAround } from "@/lib/night-drive-seen";
 
+const NONE = Object.freeze({ of: null, world: null, failed: false });
 const SLICE = 8; // ms of making it at a time, so nothing else on the page is kept waiting
 const KEPT = 60_000; // ms it's kept once nobody's looking
 let place = null; // { id, making, world, failed, users, timer }: there's never more than one
@@ -39,7 +40,7 @@ function hold(id) {
 
 /** A road you can look all the way round on, made as soon as it's likely to be wanted: { world, failed }. Neither yet while it's being made. */
 export function useAround(id) {
-  const [state, setState] = useState({ world: null, failed: false });
+  const [state, setState] = useState(NONE); // `of` is the road it's about, which may be the one before
   const round = isAround(id) ? id.replace(/-back$/, "") : null;
   useEffect(() => {
     if (!round) return undefined;
@@ -50,20 +51,20 @@ export function useAround(id) {
       event.preventDefault();
       mine.failed = true;
       if (place === mine) place = null;
-      setState({ world: null, failed: true });
+      setState({ of: round, world: null, failed: true });
     };
     mine.making.then(() => {
       if (gone) return;
       canvas = mine.world?.canvas;
       canvas?.addEventListener("webglcontextlost", lost);
-      setState({ world: mine.world, failed: mine.failed });
+      setState({ of: round, world: mine.world, failed: mine.failed });
     });
     return () => {
       gone = true;
       canvas?.removeEventListener("webglcontextlost", lost);
       release();
-      setState({ world: null, failed: false });
+      setState(NONE);
     };
   }, [round]);
-  return state;
+  return state.of === round ? state : NONE; // never one that's being put away
 }

@@ -33,7 +33,7 @@ const stepText = (parts) => (parts.length > 2 ? "a few things" : parts.map((part
 const NOTHING = [];
 
 /** How many rows of parts the drawer has room for, and how tall that leaves each picture, in CSS pixels. */
-const rowsIn = ({ pane }) => (pane.h > 108 ? 2 : 1);
+const rowsIn = ({ sill, pane }) => (!sill && pane.h > 108 ? 2 : 1);
 const tileHigh = (plan) => {
   const [u, rows] = [plan.scale / 2, rowsIn(plan)];
   return Math.floor((plan.pane.h * plan.scale - 44 - (22 + (rows - 1) * 8) * u) / rows - 24 * u);
@@ -80,15 +80,15 @@ function Typed({ part, plan, onFit }) {
   );
 }
 
-/** The slate that hangs from the beam. An arrow is which way your last change took it. */
-function Slate({ now, was, style }) {
+/** What it does, in chalk: on a slate hung from the beam, or along one over the keys. An arrow is which way your last change took it. */
+function Slate({ now, was, along, style }) {
   const lines = [["To 60", "sixty", now.sixty === null ? "Never" : `${now.sixty.toFixed(1)} s`], ["Top", "top", `${now.top} mph`], ["Stops in", "stops", `${now.stops} m`], ["Weighs", "weight", `${now.weight} kg`]];
   const turned = (part) => {
     if (!was || was[part] === now[part]) return null;
     const more = (now[part] ?? Infinity) > (was[part] ?? Infinity);
     return <><i aria-hidden="true" data-up={more} /><span className="sr-only">{more ? "more, " : "less, "}</span></>;
   };
-  return <dl className="st-bench-slate" style={style}>{lines.map(([name, part, words]) => <div key={part}><dt>{name}</dt><dd>{turned(part)}{words}</dd></div>)}</dl>;
+  return <dl className="st-bench-slate" data-along={along || undefined} style={style}>{lines.map(([name, part, words]) => <div key={part}><dt>{name}</dt><dd>{turned(part)}{words}</dd></div>)}</dl>;
 }
 
 /** What stands in front of the workshop: the things on the bench, the slate, and the shade they throw. */
@@ -104,7 +104,7 @@ function InFront({ room, plan, style }) {
 }
 
 /**
- * The Garage in Just Drive: one car in the middle of it, and a bench along the front with everything you can do to it. `cars` is what's saved and `bench` what you're
+ * The Garage in Just Drive: a window on the car, a shelf under it with everything you can do to it, and the drawer beside them. `cars` is what's saved and `bench` what you're
  * working on, which waits for you but isn't in the Garage until it's saved. `prints` are the photographs you've kept. `back` is how you left it when you
  * took a car out, { turn, part, shot, scroll }, or null. `onSave` and `onPrints` say whether the browser kept it, and `unkept` is true while it won't.
  */
@@ -305,7 +305,7 @@ export default function Garage({ cars, bench, prints, unkept, back = null, time,
     }[mode] ?? { label: "Take it out", words: tiny ? "Drive" : null, onClick: takeOut },
   });
   return (
-    <Room programId="night-drive" title="Night Drive" heading={title} goesTo="Just Drive" hour="lamp" planOf={planOf} draw={draw} says={(plan) => (!mode && plan.wide ? resting : briefly(said, plan) || resting)} onStep={() => open && stepBack} onClose={onBack}>
+    <Room programId="night-drive" title="Night Drive" heading={title} goesTo="Just Drive" hour="lamp" planOf={planOf} draw={draw} says={(plan) => briefly(said, plan) || (!mode && plan.slate ? briefly(words, plan) : resting)} onStep={() => open && stepBack} onClose={onBack}>
       {({ plan, place, room }) => {
         const { view, wide, tight, tag, scale } = plan;
         const framed = { ...view, h: view.h - plan.deep }; // a photograph stands clear of what's on the bench
@@ -326,7 +326,7 @@ export default function Garage({ cars, bench, prints, unkept, back = null, time,
                 view={turned}
                 facing={facing}
                 prints={wall}
-                thingAt={(x, y) => thingAt(view, look, x, y)}
+                thingAt={(x, y) => thingAt(view, look, x * view.w, y * view.h)}
                 nameOf={(id) => THINGS.find(([each]) => each === id)[1]}
                 onThing={pick}
                 onPart={shooting ? null : choosePart}
@@ -335,8 +335,8 @@ export default function Garage({ cars, bench, prints, unkept, back = null, time,
                 canvasRef={canvasRef}
               />
             ) : <EmptyFloor time={time} weather={weather} plan={plan} look={look} style={place(view)} prints={wall} />}
-            {shooting || open === "photographs" || plan.beside ? null : <InFront room={room} plan={plan} style={place(view)} />}
-            {plan.slate && now ? <Slate now={now} was={was} style={place({ x: plan.slate.x + 9, y: plan.slate.y + 6, w: plan.slate.w - 18, h: plan.slate.h - 12 })} /> : null}
+            {shooting || open === "photographs" || plan.sill ? null : <InFront room={room} plan={plan} style={place(view)} />}
+            {plan.slate && now ? <Slate now={now} was={was} along={plan.sill} style={place(plan.sill ? plan.slate : { x: plan.slate.x + 9, y: plan.slate.y + 6, w: plan.slate.w - 18, h: plan.slate.h - 12 })} /> : null}
             {tag && work ? (
               <button type="button" aria-label={`${work.name}. Your cars`} onClick={() => goTo("cars")} className="st-hand st-room-back" style={place(tag)}>
                 {tag.w < 30 ? (
@@ -382,13 +382,13 @@ export default function Garage({ cars, bench, prints, unkept, back = null, time,
                 ) : null}
               </Boards>
             ) : (
-              <div ref={paneRef} id="night-panel" className="st-bench-pane" data-two={rowsIn(plan) > 1 ? "true" : undefined} style={{ ...place(plan.pane), "--tile": `${tileHigh(plan)}px` }}>
+              <div ref={paneRef} id="night-panel" className="st-bench-pane" data-sill={plan.sill || undefined} data-two={rowsIn(plan) > 1 ? "true" : undefined} style={{ ...place(plan.pane), "--tile": `${tileHigh(plan)}px` }}>
                 <div className="st-bench-which">
                   <div role="group" aria-label="Which part">
                     {partsOf(bench.tab).map((one) => <button key={one} type="button" aria-pressed={one === part} onClick={() => choosePart(one)} className="st-hand"><span className="st-cut">{partOf(one).label}</span></button>)}
                   </div>
                   <Typed part={part} plan={work.plan} onFit={fitPart} />
-                  {wide && said ? <p aria-hidden="true">{said}</p> : null}
+                  {wide && !plan.sill && said ? <p aria-hidden="true">{said}</p> : null}
                 </div>
                 <PartTiles part={part} label={label} options={options} plan={work.plan} onFit={fitPart} />
               </div>
@@ -397,7 +397,7 @@ export default function Garage({ cars, bench, prints, unkept, back = null, time,
               const { label: name, words: short, disabled, soft, onClick } = keysFor(tight, plan.w < 180)[id];
               return (
                 <div key={id} style={place(box)}>
-                  <button ref={id === "go" ? driveRef : undefined} type="button" aria-label={ICONS[id] || short ? name : undefined} disabled={disabled && !soft} aria-disabled={soft && disabled ? true : undefined} onClick={onClick} className={`st-hand st-button st-night-key ${id === "go" ? "st-night-go" : ""}`}>
+                  <button ref={id === "go" ? driveRef : undefined} type="button" data-pad-start={id === "go" && !mode ? "" : undefined} aria-label={ICONS[id] || short ? name : undefined} disabled={disabled && !soft} aria-disabled={soft && disabled ? true : undefined} onClick={onClick} className={`st-hand st-button st-night-key ${id === "go" ? "st-night-go" : ""}`}>
                     {ICONS[id] ? <svg viewBox="0 0 14 14" aria-hidden="true" className="st-bench-icon"><path d={ICONS[id]} fill="none" stroke="currentColor" strokeWidth="2.2" /></svg> : short ?? name}
                   </button>
                 </div>
@@ -420,7 +420,8 @@ function Standing({ shot, look, time, weather, place, view, ...rest }) {
 /** The workshop with nothing standing in it. */
 function EmptyFloor({ time, weather, plan, look, style, prints }) {
   const ref = useRef(null);
-  const { w, h } = plan.view;
+  const fine = plan.scale / 1.5;
+  const [w, h] = [Math.round(plan.view.w * fine), Math.round(plan.view.h * fine)];
   const { up, near, low, aside } = look;
   useLayoutEffect(() => {
     const picture = new Light(w, h);

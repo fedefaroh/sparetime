@@ -1,6 +1,7 @@
 // The land a road goes through, as one real place: where every metre of the road is on the map, and how high the
 // ground is anywhere round it. The road itself is as it always was; this only says where it lies. No React.
 import { banksOf, groundsOf } from "./night-drive-made.js";
+import { beyondOf, openCountry } from "./night-drive-endless.js";
 import { cragTop } from "./night-drive-mountain.js";
 import { hasPeak, peakOf } from "./night-drive-peak.js";
 import { HALF_ROAD, SEG, VERGE, WIDER } from "./night-drive-roads.js";
@@ -54,7 +55,8 @@ function survey(road) {
   const turf = peak ? peak.turf : road.turf;
   const [water, lake, halfRiver] = wood ? [STREAM.water, STREAM.lake, STREAM.half] : [WATER, LAKE, HALF_RIVER];
   /** Where it is, `across` metres from the middle: { x, y, z, h, sin, cos }, `h` being the way the road goes there. */
-  const placeAt = (metres, across = 0) => {
+  const endless = road.endless ? openCountry(road, { edgeOf, low: FLOOR + 1.6, heightAt(metres) { const along = (((metres % length) + length) % length) / SEG; return curve(road.height, Math.floor(along), along % 1)[0]; } }) : null;
+  const placeAt = endless ? endless.placeAt : (metres, across = 0) => {
     const along = (((metres % length) + length) % length) / SEG;
     const [i, t] = [Math.floor(along), along % 1];
     const [[x, dx], [z, dz], [y]] = [curve(map.x, i, t), curve(map.z, i, t), curve(road.height, i, t)];
@@ -64,7 +66,7 @@ function survey(road) {
     return { x: x + across * cos, y: paved ? y + paved * LIFT * clamp((Math.abs(across) - KERB) / 0.1) : y, z: z - across * sin, h, sin, cos }; // in town there's a pavement, up a kerb
   };
   /** How far from the middle whatever stops you is, on the left (0) or the right (1). */
-  const edgeOf = (which, i) => EDGE + (road.wide?.[which][round(i)] ?? 0);
+  function edgeOf(which, i) { return EDGE + (road.wide?.[which][round(i)] ?? 0); }
   // How high the bank stands at each reading, on each side.
   const banks = peak ? peak.banks : road.made ? banksOf(road) : road.land.map((side) => side.map((land, i) => {
     const bank = Math.max(0, land) * BANK;
@@ -122,7 +124,7 @@ function survey(road) {
   const made = road.made && !road.tangled ? groundsOf(road, map, { placeAt, edgeOf, rising, sins, coss, canal }) : null; // and if somebody made it, its land's made to suit
   const shore = made ? made.shore : shoreline;
   /** The ground at a place on the map: { y, out, i, which }, `out` metres beyond the edge of the nearest road, on its left (0) or right (1). */
-  const groundAt = made ? made.groundAt : peak ? peak.ground({ rising, edgeOf, sins, coss, water }) : shore ? (x, z) => {
+  const groundAt = endless ? endless.groundAt : made ? made.groundAt : peak ? peak.ground({ rising, edgeOf, sins, coss, water }) : shore ? (x, z) => {
     let [sum, all, least, nearest] = [0, 0, Infinity, 0];
     let far = null;
     for (let i = 0; i < count; i += 1) {
@@ -194,13 +196,14 @@ export function sheetOf(land) {
 /** The same, a few rows at a time. */
 export function* sheetSteps(land, spare = 540, wildAt = null) {
   const { map, groundAt } = land;
-  const [left, near] = [Math.min(...map.x) - spare, Math.min(...map.z) - spare];
-  const [wide, deep] = [Math.ceil((Math.max(...map.x) + spare - left) / COARSE), Math.ceil((Math.max(...map.z) + spare - near) / COARSE)];
+  const beyond = beyondOf(land.road) * SEG;
+  const [left, near] = [Math.min(...map.x) - spare, Math.min(...map.z) - spare - beyond];
+  const [wide, deep] = [Math.ceil((Math.max(...map.x) + spare - left) / COARSE), Math.ceil((Math.max(...map.z) + spare + beyond - near) / COARSE)];
   const close = new Uint8Array(wide * deep); // the squares that are cut up small
   for (let b = 0; b < deep; b += 1) for (let a = 0; a < wide; a += 1) {
     const [x, z] = [left + (a + 0.5) * COARSE, near + (b + 0.5) * COARSE];
     let least = Infinity;
-    if (land.made && land.made.offAt(x, z) > 90) least = land.made.offAt(x, z) ** 2; else for (let i = 0; i < land.road.count; i += 2) least = Math.min(least, (map.x[i] - x) ** 2 + (map.z[i] - z) ** 2);
+    if (beyond) least = x * x; else if (land.made && land.made.offAt(x, z) > 90) least = land.made.offAt(x, z) ** 2; else for (let i = 0; i < land.road.count; i += 2) least = Math.min(least, (map.x[i] - x) ** 2 + (map.z[i] - z) ** 2);
     if (least < (land.peak ? 84 : 38) ** 2 || (land.shore && least < 420 ** 2 && Math.abs(groundAt(x, z).y - SEA) < 6) || (land.made && least < 400 ** 2 && land.shoreAt(x, z) < 26)) close[b * wide + a] = 1; // and along the shore
   }
   yield;

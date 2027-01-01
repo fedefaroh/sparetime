@@ -5,8 +5,8 @@ import { HALF_ROAD, SEG, bowAt, isMade } from "./night-drive-roads.js";
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const toward = (value, goal, most) => value + clamp(goal - value, -most, most);
 
-/** Which roads are driven like this: all six, and any that somebody's made. */
-export const isRidden = (id) => /^(hill|coast|town|forest|airfield|mast)(-back)?$/.test(id) || isMade(id);
+/** Which roads are driven like this: all seven, and any that somebody's made. */
+export const isRidden = (id) => /^(hill|coast|town|forest|airfield|mast|straight)(-back)?$/.test(id) || isMade(id);
 /** How far the nose is in front of the middle of the car, in metres. */
 export const NOSE = 1.95;
 

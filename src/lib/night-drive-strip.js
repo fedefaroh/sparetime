@@ -67,8 +67,10 @@ export function drawStrip(p, drive, { speed, flag = null, reading, only = false,
   if (room < 30) return;
   well(left, room);
   const share = (metres) => (((metres % road.length) + road.length) % road.length) / road.length;
-  const now = share(drive.at) * (room - 1);
-  const rise = (k) => ((road.height[Math.min(road.count - 1, Math.floor((k / room) * road.count))] - road.low) / Math.max(20, road.high - road.low)) * (high - one * 6);
+  // On the road with no end it's the road that goes by, and you're always in the middle of it.
+  const by = road.endless ? share(drive.at) - 0.5 : 0;
+  const now = (road.endless ? 0.5 : share(drive.at)) * (room - 1);
+  const rise = (k) => ((road.height[(Math.min(road.count - 1, Math.floor((k / room) * road.count)) + Math.round(by * road.count) + road.count) % road.count] - road.low) / Math.max(20, road.high - road.low)) * (high - one * 6);
   for (let k = 0; k < room; k += 1) {
     const up = Math.round(rise(k));
     p.rect(left + k, y + high - one * 2 - up, 1, up + one * 2, k <= now ? 0.3 : 0.1);

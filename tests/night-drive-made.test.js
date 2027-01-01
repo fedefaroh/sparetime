@@ -16,7 +16,7 @@ const P = (long, turn = 0, more = {}) => ({ long, turn, ...more });
 const start = (...pieces) => joinUp(parsePlan({ pieces }));
 const PLANS = {
   ...Object.fromEntries(TEMPLATES.filter(({ id }) => id !== "blank").map(({ id, plan }) => [id, plan()])),
-  ...Object.fromEntries(ROADS.map(({ id }) => [`my ${id}`, copyOf(id)])),
+  ...Object.fromEntries(ROADS.filter(({ endless }) => !endless).map(({ id }) => [`my ${id}`, copyOf(id)])),
   eight: start(P(300, 0, { side: "wood", kind: "oaks" }), P(360, 250, { side: "houses" }), P(300, 0, { side: "street", kind: "market" }), P(360, -250, { side: "field", kind: "runway" })),
   knot: start(P(260), P(260, 270, { side: "moor" }), P(260, 30, { side: "wood" }), P(260, 270, { side: "wall" }), P(260, 30), P(260, 200, { left: "rock", right: "drop", climb: 20 })),
   hairpins: start(P(160, 0, { side: "wall" }), P(70, 180, { left: "rock", right: "drop", climb: 7 }), P(150, 0, { climb: 15, side: "houses" }), P(70, -180, { climb: 7 }), P(150, 0, { climb: 15, left: "rock", right: "drop" }), P(70, 180, { climb: 7 }), P(200, 0, { side: "moor", climb: 10 }), P(300, 0, { climb: -30 })),

@@ -2208,7 +2208,8 @@ button.st-post-name:hover { text-decoration-color: currentcolor; }
 .st-night-boards :is(b, .font-semibold) { font-weight: 700; }
 .st-night-boards :is(h2, h3), .st-night-boards .st-choice > p, .st-night-boards .st-settings-legend { margin-bottom: calc(var(--u) * 7px); font-family: var(--font-display); font-size: calc(var(--u) * 17px); font-weight: 750; line-height: 1.25; }
 .st-night-boards h2 { margin-bottom: 0; font-size: calc(var(--u) * 23px); line-height: 1.15; }
-.st-night-lines li + li, .st-night-jobs li + li { border-top: calc(var(--u) * 2px) solid #00000050; }
+.st-night-lines li + li { border-top: calc(var(--u) * 2px) solid #00000050; }
+.st-night-lines button:has(.st-night-onward) { grid-template-columns: calc(var(--u) * 82px) minmax(0, 1fr) auto; }
 .st-night-lines button { display: grid; width: 100%; min-height: max(44px, calc(var(--u) * 50px)); grid-template-columns: calc(var(--u) * 82px) minmax(0, 1fr); align-content: center; padding: calc(var(--u) * 7px) 0; text-align: left; }
 .st-night-lines span { grid-row: 1 / 3; }
 .st-night-lines b { font-size: calc(var(--u) * 17px); line-height: 1.25; }
@@ -2222,21 +2223,44 @@ button.st-post-name:hover { text-decoration-color: currentcolor; }
 .st-night-calls { counter-reset: call; }
 .st-night-calls li { position: relative; padding-left: calc(var(--u) * 24px); counter-increment: call; }
 .st-night-calls li::before { content: counter(call); position: absolute; left: 0; font-family: var(--font-display); font-weight: 750; }
-.st-night-jobs button { display: grid; width: 100%; min-height: max(44px, calc(var(--u) * 46px)); grid-template-columns: calc(var(--u) * 24px) minmax(0, 1fr) auto; align-items: center; align-content: center; column-gap: calc(var(--u) * 8px); padding: calc(var(--u) * 4px) calc(var(--u) * 6px) calc(var(--u) * 4px) 0; text-align: left; line-height: 1.25; }
-.st-night-boards .st-night-jobs i { grid-column: 2 / -1; font-size: calc(var(--u) * 15px); font-style: normal; }
+.st-night-jobs > li + li { margin-top: calc(var(--u) * 10px); }
+.st-night-boards .st-night-jobs h3 { margin-bottom: calc(var(--u) * 3px); font-size: calc(var(--u) * 15px); }
+.st-night-jobs ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 2px); background: #0d0d0d; padding: calc(var(--u) * 2px); box-shadow: 0 calc(var(--u) * 2px) 0 #ffffff70; }
+.st-night-jobs button { display: grid; width: 100%; height: 100%; min-height: max(44px, calc(var(--u) * 50px)); grid-template-columns: calc(var(--u) * 22px) minmax(0, 1fr); align-content: center; column-gap: calc(var(--u) * 6px); padding: calc(var(--u) * 4px) calc(var(--u) * 5px) calc(var(--u) * 4px) calc(var(--u) * 8px); background: var(--wood); background-size: var(--wood-size); text-align: left; line-height: 1.25; }
+.st-night-boards .st-night-jobs b { font-size: calc(var(--u) * 15px); }
+.st-night-boards .st-night-jobs i { grid-column: 2; font-size: calc(var(--u) * 15px); font-style: normal; }
 .st-night-tick { display: block; width: calc(var(--u) * 20px); height: calc(var(--u) * 20px); }
-:is(.st-night-jobs, .st-night-list) button[aria-pressed="true"] { background: #0a0a0ac8; color: #f7f7f7; box-shadow: inset 0 calc(var(--u) * 4px) 0 #000; }
-.st-night-jobs button[aria-pressed="true"] { padding-left: calc(var(--u) * 8px); }
+:is(.st-night-jobs, .st-night-list) button[aria-pressed="true"] { background: #1b1b1b; color: #f7f7f7; box-shadow: inset 0 calc(var(--u) * 4px) 0 #000; }
 /* A row of keys cut from the same wood, joined, where the chosen one stays down. */
 .st-own-room :is(.st-choice-keys, .st-night-switch) { display: flex; width: fit-content; max-width: 100%; flex-wrap: wrap; gap: calc(var(--u) * 2px); background: #0d0d0d; padding: calc(var(--u) * 2px); box-shadow: 0 calc(var(--u) * 2px) 0 #ffffff70; }
 .st-own-room :is(.st-choice-keys, .st-night-switch) .st-button { flex: 1 0 auto; max-width: 100%; margin: 0; border: 0; border-radius: 0; padding-inline: calc(var(--u) * 10px); font-size: calc(var(--u) * 15px); }
 .st-own-room .st-choice > * + * { margin-top: 0; }
+/* In a drawer every row of keys reaches both sides, and every key in a row is the same width: see even-rows.js. */
+.st-night-boards :is(.st-choice-keys, .st-night-switch) { display: grid; width: 100%; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.st-night-boards :is(.st-choice-keys, .st-night-switch) .st-button { grid-column: span var(--span, 4); min-width: 0; min-height: 44px; padding-inline: calc(var(--u) * 4px); font-stretch: 88%; }
+.st-night-boards .st-button:not(.st-choice-keys *, .st-night-switch *) { min-height: 44px; }
+.st-night-top { display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: calc(var(--u) * 12px); margin-top: calc(var(--u) * -6px); }
+.st-night-top .st-night-turned { margin-top: 0; }
+.st-night-top .st-button { display: flex; align-items: center; gap: calc(var(--u) * 8px); padding-inline: calc(var(--u) * 12px); font-size: calc(var(--u) * 15px); }
+.st-night-onward { width: calc(var(--u) * 9px); flex: none; }
+.st-night-lines .st-night-onward { grid-column: 3; grid-row: 1 / 3; align-self: center; margin-right: calc(var(--u) * 4px); }
 .st-night-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 6px); }
 .st-own-room .st-night-grid .st-button { padding: calc(var(--u) * 5px) calc(var(--u) * 6px) calc(var(--u) * 8px); font-size: calc(var(--u) * 15px); line-height: 1.15; }
 .st-own-room .st-night-about { gap: calc(var(--u) * 10px); }
+.st-night-boards .st-night-about { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.st-night-boards .st-night-yours > input { width: 100%; max-width: none; grid-column: 1 / -1; }
+.st-night-measured > * + * { margin-top: calc(var(--u) * 8px); }
+.st-night-measured dl { display: grid; gap: calc(var(--u) * 5px); }
+.st-night-measured dl > div { display: grid; grid-template-columns: calc(var(--u) * 92px) 1fr; }
+.st-night-measured dd { gap: calc(var(--u) * 3px); }
+.st-night-measured dd > span { width: auto; flex: 1; }
+.st-night-boards .st-night-about .st-button { padding-inline: calc(var(--u) * 4px); font-stretch: 88%; }
+.st-night-boards .st-night-about:not(.st-night-yours) :is(p, button:last-child:nth-child(even)) { grid-column: 1 / -1; }
 .st-night-about .st-inlay { min-width: 0; flex: 1 1 calc(var(--u) * 150px); }
 /* Pictures to choose from, set in the boards with their names cut under them. */
 .st-own-room :is(.st-night-row, .st-night-row-cars) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 8px) calc(var(--u) * 12px); }
+.st-home-room[data-kind="wide"] .st-night-row[aria-label="Road"] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(var(--u) * 6px) calc(var(--u) * 8px); }
+.st-home-room[data-kind="wide"] .st-night-row[aria-label="Road"] .st-night-card > canvas + span { padding-inline: 0; font-stretch: 84%; }
 .st-own-room .st-night-row .st-night-card { display: block; overflow: visible; border: 0; border-radius: 0; background: none; padding: calc(var(--u) * 2px); text-align: center; }
 .st-own-room .st-night-card canvas { outline: calc(var(--u) * 2px) solid #0d0d0d; border: 0; border-radius: 0; box-shadow: 0 calc(var(--u) * 4px) 0 #ffffff60; }
 .st-own-room .st-night-row .st-night-card > canvas + span { display: block; overflow: visible; margin: 0; padding: calc(var(--u) * 6px) calc(var(--u) * 2px) calc(var(--u) * 4px); color: #000; font-family: var(--font-display); font-size: calc(var(--u) * 15px); font-weight: 750; line-height: 1.2; white-space: normal; filter: url("#st-cut"); }
@@ -2318,7 +2342,7 @@ input.st-night-name { filter: url("#st-cut"); }
 .st-night-workshop canvas:focus-visible { outline: 3px solid #f7f7f7; outline-offset: -5px; box-shadow: none; }
 .st-night-workshop > .st-night-print { inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .st-night-turn { position: absolute; bottom: calc(var(--u) * 92px); display: grid; width: 48px; height: 48px; place-items: center; }
-.st-night-workshop:has(> .st-night-fine) .st-night-turn { bottom: 0; }
+.st-home-room:not([data-kind="wide"]) .st-night-workshop:has(> .st-night-fine) .st-night-turn { bottom: 0; }
 .st-night-turn-right { right: var(--clear, 0px); }
 .st-night-turn { filter: drop-shadow(2px 0 0 #0d0d0d) drop-shadow(-2px 0 0 #0d0d0d) drop-shadow(0 2px 0 #0d0d0d) drop-shadow(0 -2px 0 #0d0d0d); }
 .st-night-turn i { display: block; width: 12px; height: 22px; background: #f3f3f3; clip-path: polygon(100% 0, 100% 24%, 80% 24%, 80% 36%, 60% 36%, 60% 44%, 45% 44%, 45% 56%, 60% 56%, 60% 64%, 80% 64%, 80% 76%, 100% 76%, 100% 100%, 60% 100%, 60% 88%, 40% 88%, 40% 76%, 20% 76%, 20% 60%, 0 60%, 0 40%, 20% 40%, 20% 24%, 40% 24%, 40% 12%, 60% 12%, 60% 0); opacity: 0.75; }
@@ -2347,19 +2371,29 @@ input.st-night-name { filter: url("#st-cut"); }
 .st-bench-which [aria-pressed="true"] .st-cut { color: #f4f4f4; filter: none; }
 .st-bench-which > p[aria-hidden] { flex: 1; min-width: 0; font-weight: 600; line-height: 1.2; text-align: right; }
 .st-bench-which > :is(label, div) { flex: none; white-space: nowrap; }
+.st-bench-slate[data-along] { flex-direction: row; align-items: center; justify-content: stretch; }
+.st-bench-slate[data-along] div { flex: 1; flex-direction: column; align-items: center; }
+.st-bench-slate[data-along] div + div { border-left: calc(var(--u) * 2px) solid #4a4a4a; }
+.st-bench-pane[data-sill] { padding: calc(var(--u) * 10px) calc(var(--u) * 12px); gap: calc(var(--u) * 10px); }
+.st-bench-pane[data-sill] .st-bench-which { flex-wrap: wrap; gap: calc(var(--u) * 8px); }
+.st-bench-pane[data-sill] [aria-label="Which part"] { width: 100%; gap: calc(var(--u) * 2px); background: #0d0d0d; padding: calc(var(--u) * 2px); }
+.st-bench-pane[data-sill] [aria-label="Which part"] button { min-width: 0; flex: 1 1 auto; padding-inline: calc(var(--u) * 4px); font-size: calc(var(--u) * 15px); background: var(--wood); background-size: var(--wood-size); }
+.st-bench-pane[data-sill] [aria-label="Which part"] [aria-pressed="true"] { background: #1b1b1b; }
 .st-bench-note { flex: none; }
 .st-own-room .st-bench-number { width: calc(var(--u) * 56px); min-height: 44px; text-align: center; font-variant-numeric: tabular-nums; }
 .st-own-room .st-bench-plate { width: calc(var(--u) * 120px); min-height: 44px; text-align: center; font-family: var(--font-display); }
 .st-own-room .st-bench-which .st-button { min-width: 44px; min-height: 44px; padding-inline: 0; }
 .st-night-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 100px), 1fr)); gap: calc(var(--u) * 8px); padding: calc(var(--u) * 3px); }
 .st-bench-pane .st-night-tiles { flex: 1; min-height: 0; grid-auto-flow: column; grid-template: minmax(0, 1fr) / none; grid-auto-columns: max-content; justify-content: start; overflow: auto hidden; scrollbar-width: none; }
+.st-bench-pane[data-sill] .st-night-tiles { grid-auto-flow: row; grid-template: none / repeat(var(--across, 3), minmax(0, 1fr)); grid-auto-rows: max-content; align-content: start; justify-content: stretch; gap: calc(var(--u) * 10px); overflow: hidden auto; }
 .st-bench-pane[data-two] .st-night-tiles { grid-template-rows: repeat(2, minmax(0, 1fr)); }
 .st-night-tile { display: flex; min-width: 0; min-height: 0; flex-direction: column; align-items: center; font-family: var(--font-display); font-size: calc(var(--u) * 15px); font-weight: 750; line-height: calc(var(--u) * 21px); text-align: center; }
 .st-night-tile > canvas { display: block; width: 100%; height: auto; aspect-ratio: 118 / 66; outline: calc(var(--u) * 2px) solid #0d0d0d; outline-offset: calc(var(--u) * -2px); box-shadow: 0 calc(var(--u) * 2px) 0 #ffffff60; image-rendering: pixelated; }
-.st-bench-pane .st-night-tile > canvas { width: calc(var(--tile) * 1.788); height: var(--tile); }
+.st-bench-pane:not([data-sill]) .st-night-tile > canvas { width: calc(var(--tile) * 1.788); height: var(--tile); }
 .st-night-tile[aria-pressed="true"] > canvas { outline: calc(var(--u) * 4px) solid #f7f7f7; }
 .st-night-tile > span { max-width: 100%; padding-top: calc(var(--u) * 3px); color: #000; filter: url("#st-cut"); }
-.st-bench-pane .st-night-tile > span { white-space: nowrap; }
+.st-bench-pane:not([data-sill]) .st-night-tile > span { white-space: nowrap; }
+.st-bench-pane[data-sill] .st-night-tile > span { font-stretch: 84%; line-height: 1.2; }
 .st-night-boards .st-night-tile > span { font-stretch: 84%; }
 .st-night-tile:is(:hover, [aria-pressed="true"]) > span { text-decoration: underline; text-decoration-thickness: calc(var(--u) * 2.5px); text-underline-offset: 3px; }
 .st-night-tile > span i { display: block; font-family: var(--font-body, inherit); font-style: normal; font-weight: 500; }
@@ -2370,6 +2404,7 @@ input.st-night-name { filter: url("#st-cut"); }
 .st-night-steps { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 6px); }
 .st-night-boards .st-night-steps .st-button { flex: 1 0 auto; font-size: calc(var(--u) * 15px); padding-inline: calc(var(--u) * 10px); }
 .st-night-lights { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 190px), 1fr)); gap: calc(var(--u) * 6px); }
+.st-night-boards .st-night-lights { grid-template-columns: minmax(0, 1fr); }
 .st-bench-light { min-height: 44px; padding: calc(var(--u) * 7px) calc(var(--u) * 10px); border-bottom: calc(var(--u) * 2px) solid #00000050; text-align: left; line-height: 1.25; }
 .st-bench-light:hover > :first-child { text-decoration: underline; text-underline-offset: 3px; }
 .st-bench-light[aria-pressed="true"] { background: #0a0a0ac8; color: #f7f7f7; box-shadow: inset 0 calc(var(--u) * 4px) 0 #000; }

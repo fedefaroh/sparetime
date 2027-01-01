@@ -252,7 +252,7 @@ test("you can turn round on every road, and on one you've made", () => {
   }
 });
 
-test("places to pull off are level and clear of the bends' boards, and the town and the airfield have none", () => {
+test("places to pull off are level and clear of the bends' boards, and the town, the airfield and the straight road have none", () => {
   for (const road of EACH_WAY.filter(({ id }) => !id.startsWith("hill"))) {
     let widest = 0;
     for (const which of [0, 1]) for (let i = 0; i < road.count; i += 1) {
@@ -262,7 +262,7 @@ test("places to pull off are level and clear of the bends' boards, and the town 
       assert.ok(Math.abs(road.land[which][i]) < 0.2, `${road.id}: level at ${i * SEG}`);
       assert.ok(!["street", "field", "bridge", "houses"].includes(road.beside[i]), `${road.id}: room at ${i * SEG}`);
     }
-    assert.equal(widest > 3, !/^(town|airfield)/.test(road.id), road.id);
+    assert.equal(widest > 3, !/^(town|airfield|straight)/.test(road.id), road.id);
   }
 });
 

@@ -111,7 +111,7 @@ export const ROAD = {
 in vec3 place; in vec2 spotM; in vec4 kinds; in vec4 bays; out vec3 at; out vec2 on; flat out vec4 kind; out vec2 bay; flat out vec2 grassy;
 void main() { at = place; on = spotM; kind = kinds; bay = bays.xy; grassy = bays.zw; gl_Position = put(place); }`,
   fragment: `${OUT}
-in vec3 at; in vec2 on; flat in vec4 kind; in vec2 bay; flat in vec2 grassy; uniform vec4 pools[12]; uniform float longRoad;
+in vec3 at; in vec2 on; flat in vec4 kind; in vec2 bay; flat in vec2 grassy; uniform vec4 pools[12]; uniform float longRoad; uniform float endless;
 uniform float lit; uniform sampler2D mirror; uniform vec2 size; uniform float horizon; uniform vec2 mirrored; ${FIELD}
 /** What a wet street gives back of the houses over it, broken up by the grain of the tar. */
 vec4 streetWet(vec3 p, float pool, float px) {
@@ -153,7 +153,7 @@ void main() {
     tone = mix(tone, .84, max(middle, line)) * (1. - .1 * max(middle, line) * speck(m * 40., spot * 24.));
     if (snow > .05) tone = mix(tone, .34 + mix(grain(m, spot, 16., 7., some), speck(m * 60., spot * 50.), fine) * .12, snow * mix(.9, .15, painted));
     if (wet > .6) for (int i = 0; i < 12; i++) { if (pools[i].z <= 0.) continue; float a = (mod(spot - pools[i].x + longRoad * 1.5, longRoad) - longRoad * .5) / pools[i].z, b = (m - pools[i].y) / pools[i].w, deep = a * a + b * b; if (deep < 1.) { pooling = max(pooling, 1.4 * sat((1. - deep) * 5.)); tone = mix(tone, .22, sat((1. - deep) * 5.)); painted *= .3; } }
-    if (spot > 0. && spot < 2.) { tone = mod(floor(m + 20.) + floor(spot), 2.) > .5 ? .95 : .08; }
+    if (spot > 0. && spot < 2. && endless < .5) { tone = mod(floor(m + 20.) + floor(spot), 2.) > .5 ? .95 : .08; }
   } else {
     float verge = mix(kind.y > .5 ? .12 : .14, .14, 0.) + mix(grain(m, spot, 12., 6., some), mix(speck(m * 40., spot * 30.), speck(m * 130., spot * 110.), finest), fine) * .16 + speck(m * 1.6, spot * .8) * .07;
     if (paved > 0) { // the last of the tar, broken at its edge, and then whatever the airfield is here
@@ -177,7 +177,7 @@ void main() {
   }
   if (snow > .05 && side < ${f(HALF_ROAD)}) { float tongue = lumps(spot * 5. + m * 9. - tick * .5, m * 2.2 + 20.) - .5; if (tongue > 0.) tone = mix(tone, .82, min(.75, tongue * 4.) * snow * (1. - painted * .6)); }
   if (wet > .2 && side < ${f(HALF_ROAD)}) {
-    pooling = max(pooling, sat((lumps(spot * 2.1, m * 1.7 + 30.) - .42) * 5.)); float w = min(1., wet);
+    pooling = max(pooling, sat((lumps(spot * (endless > 0. ? 2.1333333 : 2.1), m * 1.7 + 30.) - .42) * 5.)); float w = min(1., wet);
     tone *= 1. - .2 * w * (1. - painted); sheen = min(1.2, wet) * (low * .4 + .02) * min(1., away / 16.) * (.3 + pooling * .9) * (.9 + .2 * speck(at.x * 3. + tick * .1, at.z * 3.));
     light *= 1. + pooling * .22; watery = (.35 + pooling * .65) * w;
   }
@@ -209,19 +209,21 @@ export const LAND = {
 in vec3 place; in float wild; in vec2 cover; out vec3 at; out float far; out vec3 lie; out vec2 over2;
 void main() { at = place; far = wild; lie = normal; over2 = mixed > .5 ? cover : vec2(0.); gl_Position = put(place); }`,
   fragment: `${OUT}
-in vec3 at; in float far; in vec3 lie; in vec2 over2; uniform float shine; uniform float shineAt; ${FIELDS} ${CRAG} ${FIELD}
+in vec3 at; in float far; in vec3 lie; in vec2 over2; uniform float shine; uniform float shineAt; uniform float endless; ${FIELDS} ${CRAG} ${FIELD}
 void main() {
   if (inHill > .5 && dot(lie.y < 0. ? -lie : lie, eye - at) < 0.) discard; // the underside of it
   float away = length(at - eye), px = max(length(dFdx(at.xz)), length(dFdy(at.xz))), some = sat(.12 / px), fine = sat(.03 / px);
   vec3 n = normalize(lie); if (n.y < 0.) n = -n;
-  float grass = .13 + mix(.5, mix(speck(at.x * 12., at.z * 6.), speck(at.x * 40., at.z * 34.), fine), some) * .16 + mix(.5, speck(at.x * 1.6, at.z * .8), sat(1. / px)) * .07 + (lumps(at.x * 3., at.z * .7) - .5) * .12;
+  float z = endless > 0. ? mod(at.z, endless) : at.z; // the same again in every stretch of a road with no end
+  float grass = .13 + mix(.5, mix(speck(at.x * 12., z * 6.), speck(at.x * 40., z * 34.), fine), some) * .16 + mix(.5, speck(at.x * 1.6, z * .8), sat(1. / px)) * .07 + (lumps(at.x * 3., z * .7) - .5) * .12;
   if (over2.y > .01) { float heath = lumps(at.x * 1.9 + 120., at.z * .61 + 9.) * .7 + lumps(at.x * .55, at.z * .17) * .3; grass = mix(grass, (.07 + lumps(at.x * 9. + 40., at.z * 2.9) * .12 + mix(.5, speck(at.x * 11., at.z * 11.), some) * .1), smoothstep(.34, .62, heath) * over2.y * .9); }
   if (snow > .05) grass = mix(grass, .74 + mix(.5, speck(at.x * 9., at.z * 9.), some) * .12, snow * .92 * smoothstep(.45, .8, n.y));
   float light = lampsAt(at) + theirs(at); light /= 1. + light * .32;
   float here = grass * (dark * 1.05 + light + standing(at));
   float slope = .82 + .3 * dot(n, normalize(vec3(moonWay.x, 1.1, moonWay.y))) + (n.y - 1.) * .3;
-  float bright = .15 + dark * .52 + moon * .26, open = fields(at.xz, px, bright) * slope;
-  open = mix(open, bright * 1.05 + .03, sat(sin(at.x / 150. + 1.) * sin(at.z / 190.) * 1.6 - .45) * .5 * (1. - exp(-away / 260.)) * step(at.y, 24.));
+  float bright = .15 + dark * .52 + moon * .26, open = fields(vec2(at.x, z), px, bright) * slope;
+  if (endless > 0.) open = mix(open, .22 * bright * slope, sat((1.5 - min(z, endless - z)) / max(px, .6) + .5)); // with a hedge between one and the next
+  open = mix(open, bright * 1.05 + .03, sat(sin(at.x / 150. + 1.) * sin(endless > 0. ? z * 31.4159265 / endless : at.z / 190.) * 1.6 - .45) * .5 * (1. - exp(-away / 260.)) * step(at.y, 24.));
   if (at.y < ${f(-2.6)}) open = mix(open, .34 * bright * (.8 + speck(at.x * 2., at.z * 2.) * .7), sat((${f(-2.6)} - at.y) * 2.)); // stones at the edge of the water
   float share = smoothstep(.05, 1., far), level = mix(here * slope, open + grass * light * .8, share);
   if (shaded > .5 && (mixed < .5 || over2.x > .002)) { float was = level, wasShare = share; // in the forest: last year's leaves and moss, all the way over the hills, and grass in the clearing
@@ -510,7 +512,7 @@ in float share; in float away; void main() { shown = vec4(.05 * share * (1. - fo
 export const SKY = {
   vertex: `in vec2 corner; out vec2 on; void main() { on = corner; gl_Position = vec4(corner * 2. - 1., .999999, 1.); }`,
   fragment: `${OUT}
-in vec2 on; uniform vec2 size; uniform float horizon; uniform float reach; uniform float facing; uniform float stars; uniform float sun; uniform float sunAt; uniform float sunUp; uniform float rain; uniform float moonAt; uniform float blink; uniform float wind; uniform sampler2D ridges;
+in vec2 on; uniform vec2 size; uniform float horizon; uniform float reach; uniform float facing; uniform float stars; uniform float sun; uniform float sunAt; uniform float sunUp; uniform float rain; uniform float moonAt; uniform float blink; uniform float wind; uniform float endless; uniform sampler2D ridges;
 const float ROUND = 6.283185307;
 float ridge(float turn, int which) { float at = turn / ROUND * 4096.; ivec2 a = ivec2(int(floor(at)) & 4095, which), b = ivec2((int(floor(at)) + 1) & 4095, which); return mix(texelFetch(ridges, a, 0).r, texelFetch(ridges, b, 0).r, fract(at)); }
 float gapTo(float turn, float to) { return mod(turn - to + ROUND * 1.5, ROUND) - ROUND * .5; }
@@ -545,8 +547,8 @@ void main() {
   }
   if (!thin) {
     // A railway bridge a long way off, and the mast with its red light.
-    float along = gapTo(turn, 3.05) * 215., stone = .2 + dark * .4; if (along > 0. && along < 46. && h < 7. && h > -1.) { float arch = mod(along, 7.2); if (h > 5.) level = stone * 1.2; else if (arch < 1.8 || (h > 4. && (arch < 3. || arch > 6.))) level = stone; }
-    float mast = gapTo(turn, 5.1) * 215., drop = 46. - h; if (peaked > .5) drop = -1.; if (drop > 0. && drop < 34. && abs(abs(mast) - drop * .11) < .3) level = topLight + .14; if (blink > .5 && peaked < .5) { float r = length(vec2(mast, h - 47.)); if (r < 6.) level += .5 * pow(1. - r / 6., 2.); if (r < .8) level = 1.; }
+    float along = gapTo(turn, 3.05) * 215., stone = .2 + dark * .4; if (endless < .5 && along > 0. && along < 46. && h < 7. && h > -1.) { float arch = mod(along, 7.2); if (h > 5.) level = stone * 1.2; else if (arch < 1.8 || (h > 4. && (arch < 3. || arch > 6.))) level = stone; }
+    float mast = gapTo(turn, 5.1) * 215., drop = 46. - h; if (peaked > .5) drop = -1.; if (drop > 0. && drop < (endless > 0. ? 48. : 34.) && abs(abs(mast) - drop * .11) < .3) level = topLight + .14; if (blink > .5 && peaked < .5) { float r = length(vec2(mast, h - 47.)); if (r < 6.) level += .5 * pow(1. - r / 6., 2.); if (r < .8) level = 1.; }
   }
   if (h < 0.) level = mix(level, haze * 1.03, smoothstep(0., -9., h));
   shown = vec4(level, 0., 0., 1.);

@@ -1,6 +1,7 @@
 // What grows along a road you can look all round. Beside the road it's the same trees and hedges as ever, in the same
 // places; behind them the woods go on up the hill, and there are hedges down in the valley. No React.
 import { fieldMap, hasField, solidsOn } from "./night-drive-field.js";
+import { growOn } from "./night-drive-endless.js";
 import { cragTop } from "./night-drive-mountain.js";
 import { BANK, DROP, landOf, speck, spreadOut } from "./night-drive-land.js";
 import { placedBy } from "./night-drive-furniture.js";
@@ -161,7 +162,7 @@ export function growingOn(road) {
     }
     const pines = land.shore && !road.made && kind === "wood";
     const wood = kind === "wood";
-    const thick = wood ? 0.96 : road.bare?.[i] ? 0.05 : down < DROP ? 0.16 : kind === "open" ? 0.4 : kind === "wall" ? 0.26 : 0;
+    const thick = wood ? 0.96 : road.endless ? (road.bare[i] ? 0.01 : 0.055) : road.bare?.[i] ? 0.05 : down < DROP ? 0.16 : kind === "open" ? 0.4 : kind === "wall" ? 0.26 : 0;
     for (let k = wood ? 2 : 0; k >= 0; k -= 1) {
       const pick = i * 3 + k * 7 + (side > 0 ? 1 : 0);
       if (speck(i * 2 + k, side + 9) > thick || standsBy(i, side)) continue;
@@ -189,6 +190,7 @@ export function growingOn(road) {
       put("bush", i, i, side * (edge + 0.7), null, 1 + chance * 0.9, 0.85);
       for (let k = 0; k < 2; k += 1) put(speck(i, k + 25) > 0.5 ? "fern" : "bush", i + k, i, side * (edge + 4 + k * 6 + speck(i + k, 26) * 6), null, 0.9 + speck(i + k, 27) * 0.9, 0.6, speck(i + k, 28));
     } else if (kind === "open" && down > DROP && chance > 0.45) put(chance > 0.9 ? "flowers" : "bush", i, i, side * (edge + 1.4 + chance * 3), null, 0.9 + chance, 0.85);
+    if (road.endless) for (const k of [0, 1, 2]) put(speck(i + k, side + 91) > 0.9 ? "flowers" : speck(i + k, side + 92) > 0.8 ? "fern" : "grass", i * 3 + k, i, side * (7.2 + speck(i * 3 + k, side + 93) * 13), 0, 0.22 + speck(i * 3 + k, 94) * 0.3, 0.95, speck(i + k, side + 95)); // and here and there in the grass beside it
     if (kind === "wall" && speck(i, side + 31) > 0.84) put("sheep", chance > 0.5 ? 1 : 0, i, side * (edge + 2.5 + chance * 9), null, 1.05, 1);
     if (held) {
       // What hangs over the stone, grows out of its joints and leans out from its foot.
@@ -210,7 +212,8 @@ export function growingOn(road) {
   // Out in the country: a tree in a hedge here and there, a copse, and more of them where the hill's too steep for fields.
   const random = seeded(83);
   const { map } = land;
-  const [left, right, near, far] = [Math.min(...map.x) - 420, Math.max(...map.x) + 420, Math.min(...map.z) - 420, Math.max(...map.z) + 420];
+  const ends = road.endless ? 0 : 420;
+  const [left, right, near, far] = [Math.min(...map.x) - 420, Math.max(...map.x) + 420, Math.min(...map.z) - ends, Math.max(...map.z) + ends];
   const field = (x, z) => {
     const h = Math.imul((x | 0) * 374761393 + (z | 0) * 668265263, 1274126177);
     return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
@@ -227,6 +230,7 @@ export function growingOn(road) {
     if (out < 26 || shore < 5 || (land.shore && (shore < 24 || (land.shore.light && Math.hypot(x - land.shore.light.x, z - land.shore.light.z) < 60) || land.homes.some((home) => Math.hypot(home.x - x, home.z - z) < 15))) || (hill && y < 14) || (road.bare?.[i] && out < 90)) continue;
     all.push({ kind: copse && field(m + 5, k) > 0.5 ? "conifer" : "broadleaf", which: pick, x, y: y - 0.2, z, tall: 6 + random() * 6, dim: 0.9, near: FULL, i });
   }
+  if (road.endless) return growOn(road, all);
   if (hasField(road)) return fieldGrowing(road, land, all);
   if (land.peak) return peakGrowing(road, land, all.filter(({ x, z, tall }) => tall < 1 || !taken.some(([tx, tz, r]) => Math.hypot(tx - x, tz - z) < r)));
   return all.filter(({ x, z, tall }) => tall < 1 || !taken.some(([tx, tz, r]) => Math.hypot(tx - x, tz - z) < r)).sort((p, q) => p.i - q.i);

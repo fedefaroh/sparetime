@@ -6,11 +6,12 @@ import { findRoad } from "@/lib/night-drive-roads";
 import { airOf } from "@/lib/night-drive-sky";
 
 const USUAL = [176, 99];
+const ACROSS = [376, 99]; // one that's two wide
 
-/** A small still picture of a place to drive: a road (its id, with "-back" for the other way) `at` so many metres, or at its best view. */
-export function View({ road, at = null, time, weather, car }) {
+/** A small still picture of a place to drive: a road (its id, with "-back" for the other way) `at` so many metres, or at its best view. `across` makes it twice as wide. */
+export function View({ road, at = null, time, weather, car, across = false }) {
   const ref = useRef(null);
-  const [width, height] = useDrawnSize(ref, USUAL);
+  const [width, height] = useDrawnSize(ref, across ? ACROSS : USUAL);
   useEffect(() => {
     const picture = new Light(width, height);
     const { drive, camera } = sceneOf(road, car, at ?? findRoad(road).view, airOf(time, weather));
@@ -22,12 +23,13 @@ export function View({ road, at = null, time, weather, car }) {
 
 /** One to choose, with its picture. `view` is what View takes; `lines` go under the name. */
 export default function ViewButton({ view, name, lines = [], pressed, onClick }) {
+  const { across } = view;
   return (
     <button
       type="button"
       aria-pressed={pressed}
       onClick={onClick}
-      className={`st-hand st-night-card flex min-w-0 flex-col overflow-hidden rounded-[var(--st-radius-lg)] border text-left ${pressed ? "st-on" : "border-[var(--st-border-strong)] bg-[var(--st-surface)] hover:bg-[var(--st-hover)]"}`}
+      className={`st-hand st-night-card flex min-w-0 flex-col overflow-hidden rounded-[var(--st-radius-lg)] border text-left ${across ? "col-span-2" : ""} ${pressed ? "st-on" : "border-[var(--st-border-strong)] bg-[var(--st-surface)] hover:bg-[var(--st-hover)]"}`}
     >
       <View {...view} />
       <span className="block px-2.5 py-1.5">

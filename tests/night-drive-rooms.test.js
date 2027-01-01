@@ -15,7 +15,7 @@ import { HEAD, PLINTH } from "../src/lib/joinery.js";
 
 const read = (path) => readFileSync(new URL(`../src/components/sparetime/${path}`, import.meta.url), "utf8");
 const SIZES = [[320, 568], [320, 640], [360, 640], [360, 720], [390, 664], [390, 700], [390, 844], [430, 932], [638, 866], [727, 1498], [768, 1024], [844, 390], [932, 430], [1024, 768], [1280, 700], [1280, 800], [1440, 789], [1599, 900], [1600, 1035], [1920, 970], [1920, 1080], [2560, 1300]];
-const FREE = ["car", "road", "sky", "traffic", "nights"];
+const FREE = ["car", "garage", "road", "sky", "traffic", "nights"];
 const JOB = ["job", "car", "times"];
 const TOOLS = TABLE.map(([id]) => id);
 const TONIGHT = { car: "wren", road: "hill", time: "night", weather: "rain", traffic: "busy" };

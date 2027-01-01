@@ -42,7 +42,7 @@ const readMatch = () => parseMatch(readStoredString(NIGHT_DRIVE_MATCH_KEY));
 /** A finished go with friends. The trip changes as it's driven, so ask only once it's over. */
 const goOf = ({ time, splits, recorder }) => ({ time, splits, notes: recorder.notes });
 
-/** Night Drive: Night Shift or Just Drive, on six roads, in six cars, under any sky. */
+/** Night Drive: Night Shift or Just Drive, on seven roads, in six cars, under any sky. */
 export default function NightDriveProgram() {
   const closeProgram = useCloseProgram();
   usePad();
@@ -262,6 +262,7 @@ export default function NightDriveProgram() {
     return (
       <JustDrive
         drives={drives}
+        onTheBench={(onBench(bench, garage).find(({ id }) => id === bench.on) ?? onBench(bench, garage)[0])?.name}
         nights={nights}
         left={left}
         garage={built}
@@ -303,7 +304,7 @@ export default function NightDriveProgram() {
     );
   }
 
-  if (screen === "front") return <Front car={mine ?? drives.car} left={left} unkept={unkept} arriving={Boolean(at.arriving)} onChoose={(chosen) => (chosen === "job" ? toJobs() : setUp(chosen))} onCarryOn={goOn} onClose={closeProgram} />;
+  if (screen === "front") return <Front road={wayId(drives)} car={mine ?? drives.car} left={left} unkept={unkept} arriving={Boolean(at.arriving)} onChoose={(chosen) => (chosen === "job" ? toJobs() : setUp(chosen))} onCarryOn={goOn} onClose={closeProgram} />;
   if (screen === "garage") {
     return (
       <Garage

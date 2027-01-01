@@ -49,9 +49,9 @@ function doJob(job, more = {}) {
 const put = (run, at, more = {}) => stepJob(run, { moved: true, at, across: 1.9, ahead: 10, side: 0, knock: 0, ...more });
 const rest = (run, at, across, steps = 31) => Array.from({ length: steps }, () => put(run, at, { across, ahead: 0 })).filter(Boolean);
 
-test("there are twelve jobs, two on every road, and no two are alike", () => {
+test("there are twelve jobs, two on every road that comes round, and no two are alike", () => {
   assert.equal(JOBS.length, 12);
-  for (const { id } of ROADS) assert.equal(JOBS.filter((job) => roadOf(job).id === id).length, 2, id);
+  for (const { id, endless } of ROADS) assert.equal(JOBS.filter((job) => roadOf(job).id === id).length, endless ? 0 : 2, id);
   for (const of of [({ id }) => id, ({ name }) => name, ({ brief }) => brief, ({ road, from, calls }) => `${road} ${from} ${calls.length}`]) assert.equal(new Set(JOBS.map(of)).size, 12);
   for (const job of JOBS) {
     assert.ok(isTime(job.time) && isWeather(job.weather), job.id);

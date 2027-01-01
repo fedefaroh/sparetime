@@ -77,6 +77,11 @@ const MAST = [
   [200, 0, -6, "open", "0-"], [160, -50, -12, "open", "+-"], [240, 20, -20, "open", "+-"], [90, 130, -6, "open", "+-"], [260, 0, -20, "open", "+-"], [100, -110, -7, "open", "+-"], [210, 40, -15, "wood", "0+"],
   [120, 80, -8, "wood", "0+"], [240, -30, -14, "wood", "00"], [150, 70, -6, "wall", "00"], [180, 0, -4, "wall", "00"], [110, 55, 0, "houses", "00"], [180, 0, 2, "houses", "00"],
 ];
+// And one that never bends: the same few miles of open country, laid end to end for as long as you drive (`endless`, in night-drive-endless.js).
+const STRAIGHT = [
+  [800, 0, 0, "open", "00"], [700, 0, 3, "open", "00"], [700, 0, -4, "open", "00"], [800, 0, 7, "open", "00"],
+  [700, 0, -2, "open", "00"], [700, 0, -6, "open", "00"], [700, 0, 4, "open", "00"], [660, 0, -2, "open", "00"],
+];
 const LAND = { "+": 1, 0: 0, "-": -1, "~": -1 };
 const SHARP = 1 / 60; // a bend tighter than this has arrow boards
 const LAMPS = 1 / 95; // and one tighter than this has a street lamp
@@ -96,14 +101,14 @@ const AMONG = 1.4; // and in a wood, as far as the first of the trunks
 // How much room the biggest things take, in metres from their middle. Anything else takes two.
 export const TAKES = { airliner: 12, bomber: 12, hangar: 11, tower: 7, huts: 8, observatory: 8, farmhouse: 8, barn: 8, biplane: 7, radar: 6, tail: 6, mast: 6, cabin: 5, tank: 5, caravan: 3.5, bowser: 4, engine: 3, cairn: 3 };
 /** How much open ground there is at each reading, on the left and the right. It narrows for anything that stands there, for street lamps, and next to a lay-by. */
-function openGround({ count, beside, land, sea, bend, lamps, wide, places, near: others = null }) {
+function openGround({ count, roomy, beside, land, sea, bend, lamps, wide, places, near: others = null }) {
   return [0, 1].map((which) => {
     const side = which ? 1 : -1;
     const room = Float32Array.from({ length: count }, (_, i) => {
       if (Math.abs(land[which][i]) > 0.12 || sea[which][i] || lamps[i] === which + 1) return 0;
       const inside = bend[i] * side > 0 ? 0.55 / Math.abs(bend[i]) - HALF_ROAD - VERGE : Infinity; // never as far as the middle of the bend
       const shared = others ? others[which][i] / 2 - HALF_ROAD - VERGE - 0.8 : Infinity; // nor past half way to another part of the road
-      return Math.max(0, Math.min(OPEN[beside[i]] ?? 0, inside, shared));
+      return Math.max(0, Math.min(roomy ?? OPEN[beside[i]] ?? 0, inside, shared));
     });
     const narrow = (at, by, most) => {
       for (let near = -by; near <= by; near += 1) room[(at + near + count) % count] = Math.min(room[(at + near + count) % count], Math.max(0, most));
@@ -232,7 +237,7 @@ export function build(id, name, about, stretches, names, places, checks, starts,
   const woods = more.trees ? Array.from({ length: count }, (_, i) => more.trees[names.findLast(([from]) => from <= i * SEG)[1]] ?? "mixed") : null;
   const grown = more.grown ?? { turf, bare, woods };
   const bays = more.bays ? openedOut(more.bays, count) : null;
-  const ground = openGround({ count, beside, land, sea, bend, lamps, wide: bays, places, near: levels?.near });
+  const ground = openGround({ count, roomy: more.roomy, beside, land, sea, bend, lamps, wide: bays, places, near: levels?.near });
   const wide = ground.map((list, which) => list.map((room, i) => Math.max(room, bays?.[which][i] ?? 0)));
   const grassy = ground.map((list) => Uint8Array.from(list, (room) => (room > 0 ? 1 : 0))); // where it's open ground and not a lay-by
   const give = land.map((list) => list.map((lie, i) => (beside[i] === "wood" && Math.abs(lie) < 0.12 ? AMONG : 0)));
@@ -273,7 +278,7 @@ const write = (id, name, about, stretches, names, places, ...rest) => {
   written[id] = { stretches, names, places, more: rest.at(-1) };
   return build(id, name, about, stretches, names, places, ...rest);
 };
-/** How one of the six was written down, for a copy to be made from: { stretches, names, places, more }. */
+/** How one of the valley's roads was written down, for a copy to be made from: { stretches, names, places, more }. */
 export const writtenAs = (id) => written[id];
 
 export const ROADS = Object.freeze([
@@ -318,6 +323,16 @@ export const ROADS = Object.freeze([
     stony: ["The first turn", "The second turn", "The third turn", "The fourth turn", "The elbow", "The hook"],
     open: ["The shoulder", "The top", "By the mast", "Over the edge"],
     trees: { "Under the trees": "pines", "The first turn": "firs", "Into the trees": "firs" },
+  }),
+  write("straight", "The straight road", "Dead straight and wide open. It never bends, and it never ends.", STRAIGHT, [
+    [0, "The white gate"], [800, "The open fields"], [1500, "The lone barn"], [2200, "The long rise"], [3000, "The big sky"], [3700, "The empty bus stop"], [4400, "The standing stones"], [5100, "The far farm"],
+  ], [
+    ["gate", 64, 24], ["signpost", 96, -7.9], ["bales", 620, 34], ["tractor", 980, -33], ["bales", 1180, 36], ["barn", 1560, 38], ["bales", 1604, 34], ["phone", 2130, 25], ["gate", 2290, -24],
+    ["lookout", 2940, 26], ["deer", 3240, -28], ["deer", 3252, -31], ["shelter", 3760, 25.5], ["gate", 4080, 24],
+    ["stone", 4470, -34], ["stone", 4484, -44], ["slab", 4490, -31], ["stone", 4504, -32], ["lintel", 4504, -43], ["cairn", 4560, 30], ["farmhouse", 5196, -40], ["barn", 5236, -42], ["tractor", 5262, -33], ["bales", 5420, 35],
+  ], [1500, 3000, 4400], [0, 1500, 3000, 4400], 83, {
+    endless: true, turns: 0, roomy: 14, parts: { at: [0, 1], names: ["The open fields", "The long rise", "The big sky"] }, kind: "Straight ahead, for as long as you like", view: 2330,
+    valley: [[1250, -390, 0], [3900, 400, 0]], open: ["The open fields", "The big sky", "The standing stones"],
   }),
 ]);
 // Roads from the Road Maker, by an id that belongs to one exact plan, so a drive you left is still on the road as it was.
@@ -400,6 +415,7 @@ export const homeOf = (road) => road.names[0][1].replace(/^The/, "the");
 
 /** The road seen from above, as [x, y] points that fit a box this big with the first at the start. */
 export function outlineOf(road, size) {
+  if (road.endless) return [[size / 2, size], [size / 2, 0]]; // right off the map at both ends
   let [x, y] = [0, 0];
   const points = [];
   for (let i = 0; i < road.count; i += 1) {
