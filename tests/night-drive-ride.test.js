@@ -4,7 +4,7 @@ import { CAR_LIST, createDrive, speedOf, step } from "../src/lib/night-drive.js"
 import { createCamera } from "../src/lib/night-drive-draw.js";
 import { goOn, noteOf } from "../src/lib/night-drive-onward.js";
 import { driveLike } from "../src/lib/night-drive-pace.js";
-import { ROADS } from "../src/lib/night-drive-roads.js";
+import { HALF_ROAD, ROADS, VERGE } from "../src/lib/night-drive-roads.js";
 import { followAround } from "../src/lib/night-drive-seen.js";
 import { airOf, worldOf } from "../src/lib/night-drive-sky.js";
 import { soundOf } from "../src/lib/night-drive-sound.js";
@@ -24,9 +24,9 @@ function stops(car, weather, across = 1.8) {
   return metres;
 }
 
-test("the hill and the coast have springs, both ways, and the other four drive as they did", () => {
-  for (const id of ["hill", "hill-back", "coast", "coast-back"]) assert.ok(createDrive(id).ride, id);
-  for (const { id } of ROADS) if (!["hill", "coast"].includes(id)) assert.equal(createDrive(id).ride, null, id);
+test("the hill, the coast and the town have springs, both ways, and the other three drive as they did", () => {
+  for (const id of ["hill", "hill-back", "coast", "coast-back", "town", "town-back"]) assert.ok(createDrive(id).ride, id);
+  for (const { id } of ROADS) if (!["hill", "coast", "town"].includes(id)) assert.equal(createDrive(id).ride, null, id);
 });
 
 test("wet, grass and snow each take longer to stop on than a dry road", () => {
@@ -139,4 +139,16 @@ test("between two steps it's drawn where it's about to be, and then put back exa
     putBack();
     assert.equal(all(), before);
   }
+});
+
+test("in town it's flagstones either side, as good to drive on as the road, and grass everywhere else", () => {
+  const beside = (road) => { const drive = Object.assign(createDrive(road, "wren", 600), { moved: true, ahead: 8, across: 7 }); step(drive, { gas: 0, brake: 0, steer: 0, hand: false }); return drive.surface; };
+  assert.deepEqual(["town", "town-back", "hill", "forest"].map(beside), ["pavement", "pavement", "grass", "grass"]);
+});
+
+test("the telephone box in town is solid, and so are the walls", () => {
+  const drive = Object.assign(createDrive("town", "wren", 50), { moved: true, ahead: 6, across: 7.5 });
+  let met = false;
+  for (let i = 0; i < 240; i += 1) { step(drive, { gas: 0.5, brake: 0, steer: 0, hand: false }); met ||= drive.hit === "thing"; assert.ok(Math.abs(drive.across) < HALF_ROAD + VERGE); }
+  assert.ok(met);
 });

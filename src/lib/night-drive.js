@@ -4,7 +4,7 @@
 import { onSlabs } from "./night-drive-airfield.js";
 import { worldOf } from "./night-drive-sky.js";
 import { holdOn, rollOn } from "./night-drive-laid.js";
-import { createRide, engineAt, holdsBack, isRidden, press, reachOf, sway } from "./night-drive-ride.js";
+import { hasPavement, createRide, engineAt, holdsBack, isRidden, press, reachOf, sway } from "./night-drive-ride.js";
 import { HALF_ROAD, LANE, SEG, VERGE, along, bowAt, edgeAt, findRoad, inBay, inPuddle, markerAt, postOf, slopeAt } from "./night-drive-roads.js";
 
 const STEP = 1 / 60;
@@ -242,8 +242,10 @@ function move(drive, car, road, input, dt) {
   const { weight, front, rear } = car;
   const speed = Math.abs(drive.ahead);
   const bay = inBay(road, drive.at, drive.across);
-  const rough = !bay && Math.abs(drive.across) > HALF_ROAD + 0.2 && !onSlabs(road, drive.at, drive.across);
-  drive.surface = rough ? "grass" : world.puddles && inPuddle(road, drive.at, drive.across) ? "puddle" : "road";
+  const beyond = !bay && Math.abs(drive.across) > HALF_ROAD + 0.2 && !onSlabs(road, drive.at, drive.across);
+  const flags = beyond && Boolean(ride) && hasPavement(road); // flagstones, up a kerb: as good to drive on as the road
+  const rough = beyond && !flags;
+  drive.surface = rough ? "grass" : flags ? "pavement" : world.puddles && inPuddle(road, drive.at, drive.across) ? "puddle" : "road";
   const laid = rough ? "tar" : bay ? "gravel" : laidAt(road, drive.at);
   if (laid !== "tar" && drive.surface === "road") drive.surface = laid;
   if (!ride) drive.weight = clamp(1 + (drive.ahead ** 2 * bowAt(road, drive.at)) / gravity, 0.4, 1.5);

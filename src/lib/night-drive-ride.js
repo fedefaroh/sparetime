@@ -1,22 +1,26 @@
 // The car on its springs: four tyres on the ground, and a body that dips, squats, leans and rises over them.
 // What the springs press down with is what the tyres have to hold with, so what you see is what you feel. No React.
-import { SEG, bowAt } from "./night-drive-roads.js";
+import { HALF_ROAD, SEG, bowAt } from "./night-drive-roads.js";
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const toward = (value, goal, most) => value + clamp(goal - value, -most, most);
 
 /** Which roads are driven like this. The others are still to come. */
-export const isRidden = (id) => /^(hill|coast)(-back)?$/.test(id);
+export const isRidden = (id) => /^(hill|coast|town)(-back)?$/.test(id);
 /** How far the nose is in front of the middle of the car, in metres. */
 export const NOSE = 1.95;
 
 // How uneven the ground is, in metres, and how long its waves are. Tar is nearly flat, and grass isn't.
-const ROUGH = { road: 0.0035, puddle: 0.0035, gravel: 0.011, cobbles: 0.009, dirt: 0.018, grass: 0.032 };
+const ROUGH = { road: 0.0035, puddle: 0.0035, gravel: 0.011, cobbles: 0.009, pavement: 0.006, dirt: 0.018, grass: 0.032 };
 const [STIFF, SETTLES] = [180, 11.5]; // the springs of the plainest car, and what stops them bouncing
 const [FRONT, SIDE] = [1.15, 0.7]; // metres from the middle to a wheel
 const JOINT = 0.028; // the step where a bridge meets the road
 
 export const createRide = () => ({ up: 0, rising: 0, pitch: 0, pitching: 0, roll: 0, rolling: 0, gas: 0, brake: 0, near: 0, spin: 0, leaning: false, before: null });
+
+/** Whether it's a town, with flagstones either side and not grass. Made roads keep to grass. */
+export const hasPavement = (road) => !road.made && road.beside[0] === "street";
+const STEP_UP = 0.05; // how much of a kerb gets past the tyres to the springs, in metres
 
 /** How high the ground is here, next to the road as it's drawn. It's always the same at the same place. */
 function bumpAt(road, at, across, much) {
@@ -25,7 +29,8 @@ function bumpAt(road, at, across, much) {
   const on = road.beside[i] === "bridge";
   const near = (((at % SEG) + SEG) % SEG) / SEG;
   const joins = on !== (road.beside[(i + 1) % road.count] === "bridge") ? Math.max(0, 1 - Math.abs(near - 0.88) * 8) : 0;
-  return wave * much + joins * JOINT;
+  const kerb = hasPavement(road) && Math.abs(across) > HALF_ROAD + 0.1 ? STEP_UP : 0;
+  return wave * much + joins * JOINT + kerb;
 }
 
 /** Your feet: a pedal takes a moment to go down, and less to come up. */

@@ -10,6 +10,7 @@ const mix = (from, to, share) => from + (to - from) * share;
 const UNDER = Object.freeze({
   road: { hiss: 0.06, pitch: 1700, grit: 0, thump: 0 },
   puddle: { hiss: 0.05, pitch: 1300, grit: 0, thump: 0 },
+  pavement: { hiss: 0.06, pitch: 1450, grit: 0, thump: 0.7 },
   grass: { hiss: 0.3, pitch: 560, grit: 0.36, thump: 0.3 },
   gravel: { hiss: 0.08, pitch: 900, grit: 0.6, thump: 0 },
   dirt: { hiss: 0.24, pitch: 560, grit: 0.4, thump: 0.3 },
@@ -25,7 +26,7 @@ export function soundOf(drive, { gas = 0, brake = 0, hand = false }, { rain = 0,
   const speed = clamp(pace / 42);
   const rolling = clamp(pace / 6);
   const under = UNDER[drive.surface] ?? UNDER.road;
-  const paved = drive.surface === "road" || drive.surface === "puddle";
+  const paved = drive.surface === "road" || drive.surface === "pavement" || drive.surface === "puddle";
   const buried = clamp(snow); // snow takes the hiss out of a road, and creaks
   const load = drive.shifting > 0 ? 0.1 : gas; // it lets go for a moment as it changes gear
   const seat = inside ? 0.7 : 1;

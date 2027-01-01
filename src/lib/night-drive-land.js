@@ -3,6 +3,7 @@
 import { cragTop } from "./night-drive-mountain.js";
 import { HALF_ROAD, SEG, VERGE, WIDER } from "./night-drive-roads.js";
 import { SEA, shoreOf } from "./night-drive-shore.js";
+import { KERB, LIFT, behindTown, canalOf, hasStreets } from "./night-drive-streets.js";
 import { valleyOf } from "./night-drive-valley.js";
 
 const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, value));
@@ -43,6 +44,7 @@ function survey(road) {
     const [a, b, c, d] = [list[round(i - 1)], list[round(i)], list[round(i + 1)], list[round(i + 2)]];
     return [b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a))), 0.5 * (c - a + 2 * t * (2 * a - 5 * b + 4 * c - d) + 3 * t * t * (3 * (b - c) + d - a))];
   };
+  const town = hasStreets(road);
   /** Where it is, `across` metres from the middle: { x, y, z, h, sin, cos }, `h` being the way the road goes there. */
   const placeAt = (metres, across = 0) => {
     const along = (((metres % length) + length) % length) / SEG;
@@ -50,7 +52,7 @@ function survey(road) {
     const [[x, dx], [z, dz], [y]] = [curve(map.x, i, t), curve(map.z, i, t), curve(road.height, i, t)];
     const h = Math.atan2(dx, dz);
     const [sin, cos] = [Math.sin(h), Math.cos(h)];
-    return { x: x + across * cos, y, z: z - across * sin, h, sin, cos };
+    return { x: x + across * cos, y: town ? y + LIFT * clamp((Math.abs(across) - KERB) / 0.1) : y, z: z - across * sin, h, sin, cos }; // in town there's a pavement, up a kerb
   };
   /** How far from the middle whatever stops you is, on the left (0) or the right (1). */
   const edgeOf = (which, i) => EDGE + (road.wide?.[which][round(i)] ?? 0);
@@ -60,6 +62,7 @@ function survey(road) {
     return bank < 0.4 ? bank : road.turf?.[i] ? bank : bank * cragTop(i * SEG) * STONEWORK;
   }));
   const shore = shoreOf(road, map, placeAt); // where there's a sea
+  const canal = town ? canalOf(road, placeAt) : null;
   const steep = (which, i) => (road.beside[i] === "bridge" ? -1 : road.land[which][i]);
   /** How much higher the ground is than the road, `out` metres beyond its edge. */
   const rising = (which, i, out) => {
@@ -74,7 +77,7 @@ function survey(road) {
   const middle = [map.x.reduce((sum, x) => sum + x, 0) / map.x.length, map.z.reduce((sum, z) => sum + z, 0) / map.z.length];
   const river = [];
   const { bridge } = map;
-  if (bridge) {
+  if (bridge && !town) {
     const [fx, fz] = [bridge.cos, -bridge.sin]; // across the road there
     const inward = Math.sign((middle[0] - bridge.x) * fx + (middle[1] - bridge.z) * fz) || 1;
     for (let n = 0; n <= 40; n += 1) {
@@ -87,6 +90,7 @@ function survey(road) {
   }
   /** Metres from the edge of the water: less than nothing is in it. */
   const shoreAt = (x, z) => {
+    if (canal) return canal.shoreAt(x, z);
     if (!river.length) return 999;
     const turn = Math.atan2(z - middle[1], x - middle[0]);
     let nearest = Math.hypot(x - middle[0], z - middle[1]) - LAKE * (1 + Math.sin(turn * 3 + 1) * 0.16 + Math.sin(turn * 7) * 0.05);
@@ -144,12 +148,18 @@ function survey(road) {
     const low = FLOOR + 1.6 + Math.sin(x / 71 + 1) * Math.sin(z / 93) * 1.5;
     let y = all ? mix(sum / all, low, share * share * (3 - 2 * share)) : low;
     y = Math.max(y, low - 0.5);
+    if (canal) {
+      // A canal has straight sides, with the quays level beside it.
+      const wet = canal.shoreAt(x, z);
+      if (wet < 0.3) y = canal.level - 2.2; else if (wet < 14) y = Math.min(y, canal.quay - 0.12);
+      return { y, out, i: nearest, which, shore: wet };
+    }
     // Down to the water, wherever there's some.
     const wet = y < 30 || road.beside[nearest] === "bridge" ? shoreAt(x, z) : 999;
     if (wet < 26) y = Math.min(y, mix(WATER - 1.6, Math.max(y, WATER), clamp((wet + 6) / 32) ** 0.8));
     return { y, out, i: nearest, which, shore: wet };
   };
-  return { road, map, placeAt, edgeOf, banks, rising, groundAt, shoreAt, middle, round, shore, homes: shore?.homes ?? map.homes };
+  return { road, map, placeAt, edgeOf, banks, rising, groundAt, shoreAt, middle, round, shore, canal, homes: shore?.homes ?? (town ? behindTown(road, map, canal) : map.homes) };
 }
 /** Metres from the middle for something measured the way the roads' own places are. */
 export const spreadOut = (m) => m + clamp(m / 4, -1, 1) * WIDER;

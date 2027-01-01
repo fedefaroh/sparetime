@@ -9,13 +9,15 @@ import { standingOn } from "../src/lib/night-drive-standing.js";
 import { createDrive } from "../src/lib/night-drive.js";
 import { cameRound } from "../src/lib/night-drive-turn.js";
 import { createCamera } from "../src/lib/night-drive-draw.js";
+import { dataOf, hasStreets, lineAt, streetsOf } from "../src/lib/night-drive-streets.js";
+import { planTown } from "../src/lib/night-drive-town.js";
 
-const PLACES = ["hill", "coast"].map((id) => ({ id, road: findRoad(id), land: landOf(findRoad(id)) }));
+const PLACES = ["hill", "coast", "town"].map((id) => ({ id, road: findRoad(id), land: landOf(findRoad(id)) }));
 const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 const about = (turn) => Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)));
 
-test("the hill road and the coast road are places you can look all round, both ways", () => {
-  assert.deepEqual(["hill", "hill-back", "coast", "coast-back", "town", "forest", "airfield", "mast"].map(isAround), [true, true, true, true, false, false, false, false]);
+test("the hill road, the coast road and the town are places you can look all round, both ways", () => {
+  assert.deepEqual(["hill", "hill-back", "coast", "coast-back", "town", "town-back", "forest", "airfield", "mast"].map(isAround), [true, true, true, true, true, true, false, false, false]);
 });
 
 for (const { id, road, land } of PLACES) test(`${id}: the road comes back to where it began, with no step in it`, () => {
@@ -112,4 +114,50 @@ test("the lighthouse stands on dry land, and its lamp is above the road", () => 
   const { beacon } = standingOn(road, 0.6);
   assert.ok(land.groundAt(beacon.x, beacon.z).y > SEA + 8);
   assert.ok(beacon.y > road.height[260]);
+});
+
+// ---- the town
+const town = PLACES[2];
+const lamps = standingOn(town.road, 0.6).lights;
+const streets = streetsOf(town.road, town.land, lamps);
+
+test("every building in the plan of the town is there, in its place, and none of it's on the road", () => {
+  const ids = new Set(streets.buildings.map(({ id }) => id));
+  for (const side of planTown(town.road)) for (const one of side) if (one) assert.ok(ids.has(one.id), `${one.kind} ${one.id}`);
+  const fine = (n) => Number.isFinite(n);
+  assert.ok(streets.buildings.every(({ out }) => (out ?? 0) < 1), "upstairs never leans out further than in the narrows");
+  for (const { ends, nx, nz, low } of streets.fronts) {
+    assert.ok(Math.abs(Math.hypot(nx, nz) - 1) < 1e-6);
+    for (const { x, z, at, high, lit } of ends) {
+      assert.ok([x, z, at, high, lit].every(fine) && high > low);
+      assert.ok(town.land.groundAt(x, z).out > -0.8, "nothing leans out further than upstairs in the narrows");
+    }
+  }
+  assert.ok(dataOf(streets.buildings).every(fine));
+});
+
+test("every front faces whoever's in the street", () => {
+  for (const { i, ends: [{ x, z }], nx, nz } of streets.fronts) {
+    if (town.road.beside[i] !== "street" || lineAt(town.road, 0, i) === null) continue;
+    const ground = town.land.groundAt(x, z);
+    if (ground.out > 1 || ground.out < -0.7) continue;
+    const { sin, cos } = town.land.placeAt(ground.i * SEG);
+    const side = ground.which ? 1 : -1;
+    if (Math.abs(nx * sin + nz * cos) > 0.5) continue; // one that looks across the square, or the water
+    assert.ok((nx * cos - nz * sin) * side < 0, `at ${ground.i}`);
+  }
+});
+
+test("there's water in the canal and nowhere on the road, with a wall down to it", () => {
+  const { canal, groundAt, placeAt } = town.land;
+  for (let i = canal.first + 2; i < canal.last - 2; i += 1) {
+    assert.ok(town.road.height[i] > canal.level + 1.5);
+    for (const side of [-1, 1]) { const { x, z } = placeAt(i * SEG, side * 15); assert.ok(groundAt(x, z).y < canal.level - 1, `water beside ${i}`); }
+  }
+  for (let i = 0; i < town.road.count; i += 1) if (i < canal.first - 1 || i > canal.last + 1) assert.ok(canal.shoreAt(placeAt(i * SEG).x, placeAt(i * SEG).z) > 4, `dry at ${i}`);
+});
+
+test("only the town itself is made like this: streets on a made road are as they were", () => {
+  assert.deepEqual(["hill", "coast", "town", "forest"].map((id) => hasStreets(findRoad(id))), [false, false, true, false]);
+  assert.equal(hasStreets({ made: true, beside: ["street"] }), false);
 });

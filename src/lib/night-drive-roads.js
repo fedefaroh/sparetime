@@ -120,9 +120,11 @@ function openGround({ count, beside, land, sea, bend, lamps, wide, places }) {
     return room;
   });
 }
+export const BOOTH = 8; // metres from the middle to a telephone box that stands against a wall in town
 /** What you can drive into: [{ at, out, round }]. */
-export const solidIn = (landmarks, wide) => Object.entries(landmarks).flatMap(([i, all]) => all.flatMap(({ kind, out }) => {
+export const solidIn = (landmarks, wide, beside) => Object.entries(landmarks).flatMap(([i, all]) => all.flatMap(({ kind, out }) => {
   const [room, round] = [wide[out > 0 ? 1 : 0][i], STOUT[kind]];
+  if (kind === "phone" && beside[i] === "street") return [{ at: i * SEG, out: Math.sign(out) * BOOTH, round: 0.5 }];
   return round && room > 0.3 && Math.abs(outBy(out)) - round < HALF_ROAD + VERGE + room ? [{ at: i * SEG, out: outBy(out), round }] : [];
 }));
 
@@ -216,7 +218,7 @@ export function build(id, name, about, stretches, names, places, checks, starts,
   const puddles = Array.from({ length: Math.round(count * SEG / 260) }, (_, index) => ({
     at: 90 + index * 260 + random() * 120, across: (random() - 0.5) * 7.4, long: 5 + random() * 6, wide: 1.1 + random() * 0.9,
   }));
-  return Object.freeze({ ...more, ...grown, wide, grassy, give, solid: solidIn(landmarks, wide), id, name, about, count, sea, length: count * SEG, bend, height, heading, beside, boards, lamps, lamplit, land, landmarks, names, checks, starts, puddles, low: Math.min(...height), high: Math.max(...height) });
+  return Object.freeze({ ...more, ...grown, wide, grassy, give, solid: solidIn(landmarks, wide, beside), id, name, about, count, sea, length: count * SEG, bend, height, heading, beside, boards, lamps, lamplit, land, landmarks, names, checks, starts, puddles, low: Math.min(...height), high: Math.max(...height) });
 }
 
 const written = {};

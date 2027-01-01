@@ -1,10 +1,12 @@
 // What stands along a road you can look all round, made solid: houses with four walls, a barn you can see the back of,
 // gates, lamps and standing stones. Everything's measured in metres. No React.
 import { HOUSE } from "./night-drive-house.js";
+import { furnish, lampPost } from "./night-drive-furniture.js";
 import { EDGE, landOf, speck, spreadOut } from "./night-drive-land.js";
 import { stretchAs } from "./night-drive-back.js";
 import { SEA } from "./night-drive-shore.js";
-import { SEG, markerAt, postOf } from "./night-drive-roads.js";
+import { BOOTH, SEG, markerAt, postOf } from "./night-drive-roads.js";
+import { canalOn, hasStreets, roofsOn, streetsOf } from "./night-drive-streets.js";
 
 const [PLAIN, STONEWORK, TILES, PLANKS, LIT, UNLIT, WEATHERED, LOGS, ENDS, LAMP, BOARD, ROCK] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 const LANTERN = 77; // marks the glass of the lighthouse, which can be dark
@@ -465,14 +467,23 @@ export function standingOn(road, lit) {
     const ground = Math.abs(across) > land.edgeOf(across > 0 ? 1 : 0, Math.floor(metres / SEG)) ? land.groundAt(x, z).y : y;
     return p.stand(x, up === null ? ground : y + up, z, h + (Math.sign(across) * Math.PI) / 2);
   };
+  const town = hasStreets(road);
   for (const [i, all] of Object.entries(road.landmarks)) for (const { kind, out } of all) {
     if (!BUILT[kind]) continue;
-    by(i * SEG, spreadOut(out));
+    by(i * SEG, town && kind === "phone" ? Math.sign(out) * (BOOTH - 0.45) : spreadOut(out), town ? 0 : null);
     BUILT[kind](p, Number(i));
     if (kind === "watermill") wheels.push({ x: p.at([-4.3, 2.1, 4])[0], y: p.y + 1.3, z: p.at([-4.3, 2.1, 4])[2], h: Math.atan2(p.sin, p.cos) });
     if (kind === "cabin") smoke.push(p.at([2.6, 6.8, 2.6]));
     if (kind === "lantern" || kind === "lookout" || kind === "phone" || kind === "shelter") lights.push([...p.at([kind === "lookout" ? -2.2 : 0, 2.8, 0]), 0.75]);
     if (["chapel", "farmhouse", "cabin", "barn"].includes(kind)) lights.push([...p.at([kind === "chapel" ? -1.9 : 0, 2.6, -1]), 0.5]);
+  }
+  let streets = null;
+  if (town) {
+    const made = { PLAIN, STONEWORK, TILES, PLANKS, LAMP };
+    furnish(p, road, land, lights, wires);
+    canalOn(p, land.canal, made, lights, lampPost, AFLOAT);
+    streets = streetsOf(road, land, lights);
+    roofsOn(p, streets, made, lit);
   }
   const { shore } = land;
   const beacon = shore?.light ? { x: shore.light.x, z: shore.light.z, y: 0 } : null;
@@ -503,7 +514,7 @@ export function standingOn(road, lit) {
     }
     for (const side of [-1, 1]) {
       const which = side > 0 ? 1 : 0;
-      if (road.lamps[i] === which + 1) {
+      if (road.lamps[i] === which + 1 && !town) {
         by(i * SEG, side * (7.3 + (road.wide?.[which][i] ?? 0)), 0);
         p.box([-0.12, 0.12], [0, 0.9], [-0.12, 0.12], PLAIN, 0.3);
         p.rod([0, 0.9, 0], [0, 5.6, 0], 0.07, PLAIN, 0.36, { sides: 7, tip: 0.05 });
@@ -531,7 +542,7 @@ export function standingOn(road, lit) {
     }
     if (i % 10 !== 3) continue;
     // Telegraph poles, on the left, with the wire hanging between them.
-    if (road.land[0][i] <= -0.35 || kind === "bridge" || kind === "wood") { pole = null; continue; }
+    if (town || road.land[0][i] <= -0.35 || kind === "bridge" || kind === "wood") { pole = null; continue; }
     by(i * SEG, -(land.edgeOf(0, i) + 1.2 + land.banks[0][i] * 0.4));
     p.rod([0, 0, 0], [0, 6.6, 0], 0.11, PLAIN, 0.26, { sides: 7, tip: 0.08 });
     p.box([-0.05, 0.05], [6.1, 6.2], [-0.7, 0.7], PLAIN, 0.28);
@@ -565,7 +576,7 @@ export function standingOn(road, lit) {
     p.box([18, 30], [0, 6], [0, 9], PLANKS, 0.4);
     p.roof([18, 30], [0, 9], 6, 4, { tone: 0.2, ends: PLANKS, endTone: 0.38 });
   }
-  return { land, pile: p, lights, studs, wires, posts, wheels, smoke, beacon };
+  return { land, pile: p, lights, studs, wires, posts, wheels, smoke, beacon, streets };
 }
 /** The posts along the edge: the ones that have been knocked down lie where they fell. */
 export function postsOn(land, posts, fallen) {

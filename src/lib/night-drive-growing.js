@@ -3,6 +3,7 @@
 import { cragTop } from "./night-drive-mountain.js";
 import { BANK, DROP, landOf, speck, spreadOut } from "./night-drive-land.js";
 import { SEG } from "./night-drive-roads.js";
+import { hasStreets, lineAt } from "./night-drive-streets.js";
 import { seeded } from "./pixel-buffer.js";
 
 const [FULL, CLOSE] = [2.4, 0.7]; // metres: nearer than this, a tree or a tuft would only be in the way
@@ -41,6 +42,14 @@ export function growingOn(road) {
       continue;
     }
     if (kind === "bridge") continue;
+    if (hasStreets(road)) {
+      // Only the trees in the square, and in the yard at the station.
+      const line = lineAt(road, which, i);
+      const clear = [-2, -1, 0, 1, 2].some((near) => road.landmarks[i + near]?.some((one) => one.kind === "fountain"));
+      if (line > 20 && !clear) { if (i % 5 === 1) put("broadleaf", i, i, side * 20, 0, 6.5, 0.95); else if (i % 5 === 3) put("broadleaf", i, i, side * 10.6, 0, 5.6, 0.95); }
+      else if (line > 12 && line < 20 && i % 6 === 2) put("broadleaf", i, i, side * 10.4, 0, 5.4, 0.95);
+      continue;
+    }
     if (road.sea[which][i]) {
       // Over the edge there's only what can stand the wind, and never so tall that it hides the sea.
       if (land.shore.wall[i] > 0.5) continue;

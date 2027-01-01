@@ -12,7 +12,7 @@ const speck = (x, y = 0) => {
 
 const BAY = 4; // metres
 const LINE = 7.5; // where the fronts stand, from the middle of the road
-const [BANK, WATER, QUAY] = [26, -2.7, 0.9]; // across the canal: how far off, how low, and how high the quay is
+export const [BANK, WATER, QUAY] = [26, -2.7, 0.9]; // across the canal: how far off, how low, and how high the quay is
 
 // What each part is built of. [bays in a building, floors above the street, height of the lowest, of the rest]
 const KINDS = {
@@ -32,7 +32,7 @@ const APART = [[-1, 32, 152, "grand", 25], [1, 540, 628, "station", 17], [-1, 10
 export const SHOPS = Object.freeze([["BAKERY", "loaves"], ["BOOKS", "books"], ["CLOCKS", "clocks"], ["POST OFFICE", "parcels"], ["CAFE", "tables"], ["BARBER", "bottles"], ["RADIOS", "radios"], ["TAILOR", "coats"], ["GROCER", "jars"], ["RECORDS", "books"], ["CHEMIST", "bottles"], ["TOYS", "radios"], ["TEA ROOMS", "tables"], ["HATS", "loaves"]]);
 
 const pick = (list, chance) => list[Math.min(list.length - 1, Math.floor(chance * list.length))];
-function building(kind, id, bays, line) {
+export function building(kind, id, bays, line) {
   const { floors: [few, many], low, storey, top, wall, below } = KINDS[kind];
   const floors = few + Math.floor(speck(id, 2) * (many - few + 1));
   const shape = pick(top, speck(id, 3));
@@ -47,6 +47,17 @@ function building(kind, id, bays, line) {
   };
 }
 
+/** The houses in the side of a gap `open` metres deep, beside the building that stands at the end of it. */
+export function acrossOf(one, open) {
+  const list = [];
+  for (let out = 0; out < open - 2; ) {
+    const wide = Math.min(open - out, 7 + Math.floor(speck(one.id, out) * 4));
+    const house = building(one.kind === "station" ? "brick" : "market", one.id * 13 + out + 5, wide / BAY, one.line);
+    list.push({ ...house, long: wide, out });
+    out += wide;
+  }
+  return list;
+}
 /** What shows of each building at the end you come up to, once it's settled who stands before it. */
 function facing(list) {
   list.forEach((one, i) => {
@@ -54,15 +65,7 @@ function facing(list) {
     const before = list[i - 1];
     // What shows at the end you come up to: the houses facing you over the square or the canal, or just a wall.
     const open = !before ? BANK - one.line : before.line > one.line + 1 ? before.line - one.line : 0;
-    if (open) {
-      one.across = [];
-      for (let out = 0; out < open - 2; ) {
-        const wide = Math.min(open - out, 7 + Math.floor(speck(one.id, out) * 4));
-        const house = building(one.kind === "station" ? "brick" : "market", one.id * 13 + out + 5, wide / BAY, one.line);
-        one.across.push({ ...house, long: wide, out });
-        out += wide;
-      }
-    } else if (before && one.eaves + one.rise > before.eaves + 0.2) one.gable = true;
+    if (open) one.across = acrossOf(one, open); else if (before && one.eaves + one.rise > before.eaves + 0.2) one.gable = true;
   });
   return list;
 }
@@ -118,7 +121,7 @@ export function planTown(road) {
 }
 
 /** How high the front goes, `at` metres along it. */
-function topOf({ shape, eaves, rise, long }, at) {
+export function topOf({ shape, eaves, rise, long }, at) {
   const share = 1 - Math.abs(at / long - 0.5) * 2; // 0 at the ends, 1 in the middle
   if (shape === "gable") return eaves + rise * share;
   if (shape === "step") return eaves + rise * Math.min(1, Math.floor(share * 5 + 0.6) / 5);
