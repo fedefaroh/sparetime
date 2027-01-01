@@ -41,19 +41,30 @@ export function growingOn(road) {
       continue;
     }
     if (kind === "bridge") continue;
+    if (road.sea[which][i]) {
+      // Over the edge there's only what can stand the wind, and never so tall that it hides the sea.
+      if (land.shore.wall[i] > 0.5) continue;
+      for (const k of [0, 1, 2]) if (speck(i * 3 + k, side + 61) > 0.3) put(speck(i + k, side + 62) > 0.3 ? "grass" : "fern", i * 3 + k, i, side * (edge + 0.5 + k * 0.9 + chance * 0.6), null, 0.4 + speck(i, k + 63) * 0.45, 0.85, speck(i + k, 24));
+      if (speck(i, side + 51) > 0.5) put(speck(i, 52) > 0.82 ? "flowers" : "bush", i + 9, i, side * (edge + 1.5 + chance * 1.6), null, 0.65 + speck(i, 53) * 0.6, 0.75);
+      for (const k of [0, 1, 2]) put("grass", i * 3 + k, i, side * (edge - 0.1 - speck(i, k + 82) * 1.1), 0, 0.3 + speck(i * 3 + k, 83) * 0.4, 1, speck(i + k, 85 + side));
+      continue;
+    }
+    const pines = land.shore && kind === "wood";
     const wood = kind === "wood";
     const thick = wood ? 0.96 : road.bare?.[i] ? 0.05 : down < DROP ? 0.16 : kind === "open" ? 0.4 : kind === "wall" ? 0.26 : 0;
     for (let k = wood ? 2 : 0; k >= 0; k -= 1) {
       const pick = i * 3 + k * 7 + (side > 0 ? 1 : 0);
       if (speck(i * 2 + k, side + 9) > thick || standsBy(i, side)) continue;
       const out = edge + (road.turf?.[i] ? 3.4 : 1.9) + bank * 0.3 + k * 4.5 + speck(i, side + k + 12) * (wood ? 2.5 : 9);
-      const leafy = speck(i >> 2, side + 40) > (wood ? 0.45 : 0.3) && down >= DROP;
+      const leafy = !pines && speck(i >> 2, side + 40) > (wood ? 0.45 : 0.3) && down >= DROP;
+      if (pines && speck(pick, 14) > 0.2) { put("pine", pick, i, side * out, null, 12 + speck(pick, 2) * 6, k ? 0.66 : 0.85, speck(pick, 14)); continue; }
       put(leafy ? "broadleaf" : "conifer", pick, i, side * out, null, leafy ? 6.5 + speck(pick, 2) * 4 : 7 + speck(pick, 2) * 7, k ? 0.62 : 0.85, speck(pick, 14));
     }
     // The wood goes on, as far back as you can see into it.
     if (wood) for (let k = 0; k < 9; k += 1) {
       const pick = i * 11 + k * 5 + which;
       const leafy = speck(i >> 2, side + 40) > 0.45 !== speck(pick, 15) > 0.8;
+      if (pines) { put(speck(pick, 15) > 0.16 ? "pine" : "conifer", pick, i, side * (edge + 13 + k * 8 + speck(pick, 16) * 8), null, 12 + speck(pick, 17) * 7, 0.6, speck(pick, 18)); continue; }
       put(leafy ? "broadleaf" : "conifer", pick, i, side * (edge + 15 + k * 7 + speck(pick, 16) * 7), null, 8 + speck(pick, 17) * 8, 0.56, speck(pick, 18));
     } else if (down > 0.5 && !road.bare?.[i] && speck(i, side + 19) > 0.35) {
       const pick = i * 13 + which;
@@ -100,7 +111,7 @@ export function growingOn(road) {
     const hill = !copse && !hedge && random() < 0.16;
     if (!copse && !(hedge && random() < 0.8) && !hill) continue;
     const { y, out, shore, i } = land.groundAt(x, z);
-    if (out < 26 || shore < 5 || (hill && y < 14) || (road.bare?.[i] && out < 90)) continue;
+    if (out < 26 || shore < 5 || (land.shore && (shore < 24 || (land.shore.light && Math.hypot(x - land.shore.light.x, z - land.shore.light.z) < 60) || land.homes.some((home) => Math.hypot(home.x - x, home.z - z) < 15))) || (hill && y < 14) || (road.bare?.[i] && out < 90)) continue;
     all.push({ kind: copse && field(m + 5, k) > 0.5 ? "conifer" : "broadleaf", which: pick, x, y: y - 0.2, z, tall: 6 + random() * 6, dim: 0.9, near: FULL, i });
   }
   return all.filter(({ x, z, tall }) => tall < 1 || !taken.some(([tx, tz, r]) => Math.hypot(tx - x, tz - z) < r)).sort((p, q) => p.i - q.i);

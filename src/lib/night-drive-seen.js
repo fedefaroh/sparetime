@@ -11,7 +11,7 @@ const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, value))
 export const about = (turn) => turn - Math.round(turn / (Math.PI * 2)) * Math.PI * 2;
 
 /** Which roads can be looked at like this. */
-export const isAround = (id) => /^hill(-back)?$/.test(id);
+export const isAround = (id) => /^(hill|coast)(-back)?$/.test(id);
 
 // ---- the view
 /** Moves the camera a sixtieth of a second after the car. It goes wherever the car's nose does, all the way round. */

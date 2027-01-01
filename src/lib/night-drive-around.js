@@ -13,8 +13,9 @@ import { plant, stoneSheets } from "./night-drive-scenery.js";
 import { lightningAt, roadAir } from "./night-drive-sky.js";
 import { postsOn, standingOn, wheelPile } from "./night-drive-standing.js";
 import { MARKS, about, facingOf } from "./night-drive-seen.js";
+import { SEA, SEAWARD, depthsOf } from "./night-drive-shore.js";
 import { drawStrip, stripTall } from "./night-drive-strip.js";
-import { BANKS, FALLING, GLOW, LAND, LAST, LEAF, MADE, MARK, PAINTED, RAIL, ROAD, SKY, STAR, STONE, STUD, TURF, VERTEX_HEAD, WATER_SURFACE } from "./night-drive-surfaces.js";
+import { BANKS, BEAM, FALLING, GLOW, LAND, LAST, LEAF, MADE, MARK, PAINTED, RAIL, ROAD, SEA_SURFACE, SKY, SPRAY, STAR, STONE, STUD, TURF, VERTEX_HEAD, WATER_SURFACE } from "./night-drive-surfaces.js";
 import { flashAt, lightened, windAt } from "./night-drive-weather.js";
 import { carOf, milesAnHour, speedOf } from "./night-drive.js";
 
@@ -47,6 +48,12 @@ function manyOf(corners, own) {
 const SQUARE = [0, 0, 1, 0, 1, 1, 0, 1];
 const STANDING = [-0.5, 0, 0.5, 0, 0.5, 1, -0.5, 1];
 const MIDDLE = [-1, -1, 1, -1, 1, 1, -1, 1];
+/** How much of the way out to sea this bearing is, from 0 to 1. There are no hills there. */
+function seaward(turn) {
+  const [from, to] = SEAWARD;
+  const at = turn > Math.PI ? turn - Math.PI * 2 : turn;
+  return clamp(Math.min(at - from, to - at) / 0.3 + 0.5);
+}
 /** Where a piece of the place is, so it's left out when it's out of sight. */
 function bounded(made, places, spare = 0) {
   const box = new T.Box3();
@@ -57,11 +64,14 @@ function bounded(made, places, spare = 0) {
 }
 
 const SHAPES = ["trail", "broadleaf", "conifer", "bush", "flowers", "grass", "fern"];
-const SHEET = 144;
+const PLATE = 144; // dots across a sheet, and with pines on one
+const PINES = 262;
 const EYES = { sheep: { side: 0.6, up: 0.82, out: [-0.07, 0.08] }, deer: { side: 0.72, up: 1.77, out: [-0.06, 0.11] } };
 /** Every plant and animal on a sheet each: how bright each dot is and whether there's one. */
-function platesOf() {
-  const list = SHAPES.flatMap((kind) => [0, 1, 2, 3].map((n) => ({ kind, n, ...plant(kind, n, true)[0] })));
+function platesOf(pines) {
+  const SHEET = pines ? PINES : PLATE;
+  const kinds = pines ? [...SHAPES, "pine"] : SHAPES;
+  const list = kinds.flatMap((kind) => [0, 1, 2, 3].map((n) => ({ kind, n, ...plant(kind, n, true)[0] })));
   for (const [kind, tall] of [["sheep", 1.05], ["deer", 2.7]]) for (const turn of [-1, 1]) {
     // Painted by hand at two brightnesses, to tell its own coat from the light on it.
     const size = kind === "deer" ? 46 : 80;
@@ -83,7 +93,7 @@ function platesOf() {
   });
   const texture = new T.DataArrayTexture(data, SHEET, SHEET, list.length);
   Object.assign(texture, { format: T.RGFormat, type: T.UnsignedByteType, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, generateMipmaps: true, unpackAlignment: 1, needsUpdate: true });
-  return { texture, shapes: Array.from({ length: 64 }, (_, i) => new T.Vector2(list[i]?.width ?? 1, list[i]?.height ?? 1)), layerOf: (kind, which) => (kind === "deer" ? SHAPES.length * 4 + 3 : kind === "sheep" ? SHAPES.length * 4 + which : SHAPES.indexOf(kind) * 4 + (Math.abs(which) % 4)) };
+  return { texture, shapes: Array.from({ length: 64 }, (_, i) => new T.Vector2(list[i]?.width ?? 1, list[i]?.height ?? 1)), layerOf: (kind, which) => (kind === "deer" ? kinds.length * 4 + 3 : kind === "sheep" ? kinds.length * 4 + which : kinds.indexOf(kind) * 4 + (Math.abs(which) % 4)) };
 }
 function sheetsOf() {
   const { cut, wall } = stoneSheets();
@@ -143,6 +153,13 @@ function* stripsOf(road, land) {
           const { x, y, z } = land.placeAt(on * SEG, side * (edge + beyond));
           const rise = road.turf?.[i] && bank > 0.4 ? bank * clamp(((beyond - (road.beside[i] === "open" ? 0 : 0.55)) / 0.45 - 1.1) / 6.2) - 0.3 * clamp(5 - beyond) : bank;
           const fall = steep > 0 ? steep * 0.26 * beyond : steep * 0.75 * beyond;
+          if (land.shore && (road.sea[which][i] || road.sea[which][next])) {
+            // Down to the sea, or straight down where it's the side of the causeway.
+            const bridged = road.beside[i] === "bridge" || road.beside[next] === "bridge";
+            shoulder.place.push(x, bridged ? y - 16 : k === 4 ? land.groundAt(x, z).y - 1.1 : k === 0 && !land.shore.wall[i] ? y - 0.07 : mix(land.shore.fallsTo(i, beyond), land.shore.fallsTo(next, beyond), t), z);
+            shoulder.wild.push(0);
+            continue;
+          }
           shoulder.place.push(x, k === 4 ? land.groundAt(x, z).y - 1.1 : y + rise + fall - 0.05 - (k === 0 && bank < 0.4 ? 0.02 : 0), z);
           shoulder.wild.push(0);
         }
@@ -187,14 +204,25 @@ function* stripsOf(road, land) {
             face(turf, point(a, foot(a), out), point(b, foot(b), out), point(b, top(b), out), point(a, top(a), out), [[a.metres, foot(a), a.bank, 1], [b.metres, foot(b), b.bank, 1], [b.metres, top(b), b.bank, 1], [a.metres, top(a), a.bank, 1]], [row, 1]);
           }
         } else if (banked) face(stone, point(a, -0.2), point(b, -0.2), point(b, b.bank), point(a, a.bank), [[a.metres, -0.2, a.bank, 1], [b.metres, -0.2, b.bank, 1], [b.metres, b.bank, b.bank, 1], [a.metres, a.bank, a.bank, 1]], [0, 1]);
-        if (walled) {
+        // (Beside the sea a bank that's taller than the wall is all there is: they'd stand on the same line.)
+        if (walled && !(land.shore && banked && !road.turf?.[i] && Math.min(a.bank, b.bank) >= walled[0])) {
           const [tall, tone] = walled;
           const lay = (low, high) => [[a.metres, low, tall, 1], [b.metres, low, tall, 1], [b.metres, high, tall, 1], [a.metres, high, tall, 1]];
           face(stone, point(a, -0.3), point(b, -0.3), point(b, tall), point(a, tall), lay(-0.3, tall), [1, tone]);
           face(stone, point(a, tall), point(b, tall), point(b, tall, 0.45), point(a, tall, 0.45), [[a.metres, 0, 9, 1.5], [b.metres, 0, 9, 1.5], [b.metres, 0.45, 9, 1.5], [a.metres, 0.45, 9, 1.5]], [1, tone]);
-          const deep = kind === "bridge" ? 11 : 1.6;
-          face(stone, point(a, tall, 0.45), point(b, tall, 0.45), point(b, -deep, 0.45), point(a, -deep, 0.45), [[a.metres, tall, 9, 0.8], [b.metres, tall, 9, 0.8], [b.metres, -deep, 9, 0.8], [a.metres, -deep, 9, 0.8]], [1, tone]);
-        } else if (kind === "open" && Math.max(a.bank, b.bank) < 1) face(rail, point(a, 0), point(b, 0), point(b, 0.9), point(a, 0.9), [[a.metres, 0, 1, 1], [b.metres, 0, 1, 1], [b.metres, 0.9, 1, 1], [a.metres, 0.9, 1, 1]], [0, 1]);
+          const washed = land.shore && road.sea[which][i]; // the sea comes up to the foot of it
+          const arched = washed && kind === "bridge";
+          const deep = arched ? 14 : kind === "bridge" ? 11 : washed ? Math.max(1.6, land.shore.wall[i] * (road.height[i] - SEA + 2)) : 1.6;
+          const how = arched ? 20 : 9;
+          face(stone, point(a, tall, 0.45), point(b, tall, 0.45), point(b, -deep, 0.45), point(a, -deep, 0.45), [[a.metres, tall, how, 0.8], [b.metres, tall, how, 0.8], [b.metres, -deep, how, 0.8], [a.metres, -deep, how, 0.8]], [1, tone]);
+          if (arched && which) { // what it's built of, under the road
+            const under = (metres, side2) => { const { x, y, z } = land.placeAt(metres, side2 * (EDGE + 0.45)); return [x, y - 1.35, z]; };
+            face(stone, under(a.metres, -1), under(b.metres, -1), under(b.metres, 1), under(a.metres, 1), [[a.metres, 0, 9, 0.35], [b.metres, 0, 9, 0.35], [b.metres, 12, 9, 0.35], [a.metres, 12, 9, 0.35]], [1, tone]);
+          }
+        } else if (kind === "open" && Math.max(a.bank, b.bank) < 1) {
+          const tall = road.fenced ? 1.17 : 0.9;
+          face(rail, point(a, 0), point(b, 0), point(b, tall), point(a, tall), [[a.metres, 0, 1, 1], [b.metres, 0, 1, 1], [b.metres, tall, 1, 1], [a.metres, tall, 1, 1]], [road.fenced ? 1 : 0, 1]);
+        }
       }
     }
     yield { way, shoulder, stone, turf, rail };
@@ -221,10 +249,14 @@ export async function createAround(id, breathe = async () => {}) {
   const kept = [];
   const keep = (one) => { kept.push(one); return one; };
 
+  const { shore } = land;
+  const growing = growingOn(road);
+  await breathe();
+  const growingKinds = new Set(growing.map(({ kind }) => kind));
   const lump = new Uint8Array(1024 * 64);
   for (let y = 0; y < 64; y += 1) for (let x = 0; x < 1024; x += 1) lump[y * 1024 + x] = Math.round(lumpsAt(x, y) * 255);
   await breathe();
-  const plates = platesOf();
+  const plates = platesOf(growingKinds.has("pine"));
   await breathe();
   const sheets = keep(sheetsOf());
   keep(plates.texture);
@@ -237,7 +269,9 @@ export async function createAround(id, breathe = async () => {}) {
     sheets: { value: sheets }, plates: { value: plates.texture }, shapes: { value: plates.shapes }, litBy: { value: 1 }, inHill: { value: 0 }, cut: { value: 0 },
     size: { value: new T.Vector2(2, 2) }, reach: { value: 100 }, horizon: { value: 50 }, facing: { value: 0 },
     stars: { value: 0 }, sun: { value: 0 }, sunAt: { value: 0 }, sunUp: { value: 0 }, rain: { value: 0 }, moonAt: { value: MOON }, blink: { value: 1 }, wind: { value: 0 }, calm: { value: 0 },
-    ridges: { value: keep(plain(Float32Array.from(WOODED.flatMap(([line]) => [...line])), 4096, 3)) }, shine: { value: 0 }, shineAt: { value: 0 }, moving: { value: new T.Vector3() }, many: { value: 1 }, inside: { value: 0 },
+    ridges: { value: keep(plain(Float32Array.from(WOODED.flatMap(([line]) => [...line].map((high, at) => (shore ? mix(high, -9, seaward((at / 4096) * Math.PI * 2)) : high)))), 4096, 3)) },
+    tide: { value: shore ? SEA : -99 }, swell: { value: 0 }, lantern: { value: new T.Vector4(0, 0, 0, 0) }, sweep: { value: new T.Vector2(1, 0) },
+    depths: { value: null }, depthsAt: { value: new T.Vector4(0, 0, 1, 1) }, harbour: { value: Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0)) }, shine: { value: 0 }, shineAt: { value: 0 }, moving: { value: new T.Vector3() }, many: { value: 1 }, inside: { value: 0 },
   };
   const add = (made, look, order = 0, culled = false) => {
     const mesh = new T.Mesh(made, look);
@@ -248,7 +282,7 @@ export async function createAround(id, breathe = async () => {}) {
     return mesh;
   };
   const dress = (surface, more) => keep(material(surface, { uniforms: u, ...more }));
-  const looks = { road: dress(ROAD), land: dress(LAND), water: dress(WATER_SURFACE), stone: dress(STONE), turf: dress(TURF), rail: dress(RAIL), leaf: dress(LEAF), made: dress(MADE), glow: dress(GLOW, { ...LAID_OVER }), stud: dress(STUD), sky: dress(SKY, { depthWrite: false }), star: dress(STAR, { ...LAID_OVER }), mark: dress(MARK, { ...LAID_OVER, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), falling: dress(FALLING, { ...LAID_OVER }), banks: dress(BANKS, { ...LAID_OVER }) };
+  const looks = { sea: dress(SEA_SURFACE), beam: dress(BEAM, { ...LAID_OVER }), spray: dress(SPRAY, { ...LAID_OVER }), road: dress(ROAD), land: dress(LAND), water: dress(WATER_SURFACE), stone: dress(STONE), turf: dress(TURF), rail: dress(RAIL), leaf: dress(LEAF), made: dress(MADE), glow: dress(GLOW, { ...LAID_OVER }), stud: dress(STUD), sky: dress(SKY, { depthWrite: false }), star: dress(STAR, { ...LAID_OVER }), mark: dress(MARK, { ...LAID_OVER, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), falling: dress(FALLING, { ...LAID_OVER }), banks: dress(BANKS, { ...LAID_OVER }) };
 
   // The ground, near and far, and the water lying in it.
   const laying = sheetSteps(land);
@@ -258,13 +292,24 @@ export async function createAround(id, breathe = async () => {}) {
   const ground = shapeOf({ place: [sheet.place, 3], wild: [sheet.wild, 1] }, sheet.index);
   ground.computeVertexNormals();
   add(ground, looks.land, 1);
-  const spare = 2600;
+  const spare = shore ? 5400 : 2600;
+  const level = shore ? SEA : WATER;
+  if (shore) {
+    const { data, wide, deep, left, near, step } = depthsOf(sheet);
+    u.depths.value = keep(plain(data, wide, deep, { minFilter: T.LinearFilter, magFilter: T.LinearFilter }));
+    u.depthsAt.value.set(left - step / 2, near - step / 2, wide * step, deep * step);
+  }
   const [mx, mz] = land.middle;
-  add(shapeOf({ place: [[mx - spare, WATER, mz - spare, mx + spare, WATER, mz - spare, mx + spare, WATER, mz + spare, mx - spare, WATER, mz + spare], 3], wild: [[1, 1, 1, 1], 1], normal: [[0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3] }, [0, 1, 2, 0, 2, 3]), looks.water, 2);
+  add(shapeOf({ place: [[mx - spare, level, mz - spare, mx + spare, level, mz - spare, mx + spare, level, mz + spare, mx - spare, level, mz + spare], 3], wild: [[1, 1, 1, 1], 1], normal: [[0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3] }, [0, 1, 2, 0, 2, 3]), shore ? looks.sea : looks.water, 2);
   // Beyond the land that's been made, more of the same fields, flat, as far as the hills.
   const rim = [];
   const box = [0, 2].map((axis) => sheet.place.reduce(([low, high], value, n) => (n % 3 === axis ? [Math.min(low, value), Math.max(high, value)] : [low, high]), [Infinity, -Infinity]));
-  for (const [x0, x1, z0, z1] of [[mx - spare, box[0][0], mz - spare, mz + spare], [box[0][1], mx + spare, mz - spare, mz + spare], [box[0][0], box[0][1], mz - spare, box[1][0]], [box[0][0], box[0][1], box[1][1], mz + spare]]) rim.push(x0, -0.5, z0, x1, -0.5, z0, x1, -0.5, z1, x0, -0.5, z0, x1, -0.5, z1, x0, -0.5, z1);
+  for (const [x0, x1, z0, z1] of [[mx - spare, box[0][0], mz - spare, mz + spare], [box[0][1], mx + spare, mz - spare, mz + spare], [box[0][0], box[0][1], mz - spare, box[1][0]], [box[0][0], box[0][1], box[1][1], mz + spare]]) {
+    // By the sea it isn't flat: some of it's the bottom of the water.
+    const [across, down] = shore ? [Math.ceil((x1 - x0) / 130), Math.ceil((z1 - z0) / 130)] : [1, 1];
+    const corner = (a, b) => { const [x, z] = [mix(x0, x1, a / across), mix(z0, z1, b / down)]; return [x, shore ? shore.farAt(x, z) - 0.1 : -0.5, z]; };
+    for (let a = 0; a < across; a += 1) for (let b = 0; b < down; b += 1) for (const [p, q] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) rim.push(...corner(a + p, b + q));
+  }
   add(shapeOf({ place: [rim, 3], wild: [Array(rim.length / 3).fill(1), 1], normal: [rim.map((_, n) => (n % 3 === 1 ? 1 : 0)), 3] }), looks.land, 1);
 
   await breathe();
@@ -297,8 +342,6 @@ export async function createAround(id, breathe = async () => {}) {
 
   // What grows, in pieces.
   await breathe();
-  const growing = growingOn(road);
-  await breathe();
   // The studs in the road, and the eyes of whatever's standing by it, which send your lamps back.
   const eyes = growing.flatMap(({ kind, which, x, y, z }) => (EYES[kind] ? EYES[kind].out.map((out) => [x, y + EYES[kind].up, z, 10 + (which || kind === "deer" ? EYES[kind].side : -EYES[kind].side) + out]) : []));
   const studs = new T.Points(shapeOf({ root: [[...standing.studs, ...eyes].flat(), 4] }), looks.stud);
@@ -319,6 +362,33 @@ export async function createAround(id, breathe = async () => {}) {
   const glowList = standing.pile.glows;
   add(manyOf(MIDDLE, { root: [glowList.flatMap(([x, y, z, size]) => [x, y, z, size]), 4], sort: [glowList.flatMap(([, , , , much, most]) => [much, most]), 2] }), looks.glow, 6);
   add(manyOf(STANDING, { root: [Array.from({ length: road.count / 2 }, (_, n) => { const { x, y, z } = land.placeAt(n * 2 * SEG); return [x, y, z, (n * 0.61803) % 1]; }).flat(), 4] }), looks.banks, 5).name = "banks";
+  // The lighthouse's beams, the light in the top of it, and the sea breaking on whatever's in its way.
+  const { beacon } = standing;
+  const flare = beacon ? add(manyOf(MIDDLE, { root: [[beacon.x, beacon.y, beacon.z, 8], 4], sort: [[0.5, 300], 2] }), looks.glow, 6) : null;
+  if (beacon) {
+    u.lantern.value.set(beacon.x, beacon.y, beacon.z, 1);
+    const beams = [1, -1].map((side) => [[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([x, y]) => [x, y, side])).flat();
+    add(shapeOf({ corner: [beams.flatMap(([x, y]) => [x, y]), 2], side: [beams.map(([, , side]) => side), 1] }, [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]), looks.beam, 6);
+  }
+  let spray = null;
+  if (shore) {
+    const throws = [];
+    shore.feet.forEach(({ x, z, round, n }) => { for (let k = 0; k < 6; k += 1) { const turn = NOISE[(n * 7 + k) & 4095] * 6.3; throws.push([x + Math.cos(turn) * round * 0.8, SEA, z + Math.sin(turn) * round * 0.8, NOISE[(n + k * 31) & 4095]]); } });
+    for (let i = 0; i < road.count; i += 2) for (const which of [0, 1]) {
+      if (!road.sea[which][i] || shore.beach[i] > 0.5 || road.beside[i] === "bridge") continue;
+      // Out from the road until there's water.
+      for (let out = 0; out < 60; out += 1.5) {
+        const { x, z } = land.placeAt(i * SEG, (which ? 1 : -1) * (EDGE + 0.8 + out));
+        if (land.groundAt(x, z).y > SEA - 0.4) continue;
+        throws.push([x, SEA, z, NOISE[(i * 17) & 4095]]);
+        break;
+      }
+    }
+    spray = add(manyOf(MIDDLE, { root: [throws.flat(), 4] }), looks.spray, 5);
+    const shown = [...standing.lights].filter((light) => land.groundAt(light[0], light[2]).i * SEG < 230 || land.groundAt(light[0], light[2]).i * SEG > road.length - 240);
+    // The ones nearest the water are what it gives back.
+    shown.map((light) => [Math.min(...shore.homes.length ? [land.groundAt(light[0], light[2]).shore] : [0]), light]).sort((a, b) => a[0] - b[0]).slice(0, 12).forEach(([, [x, y, z, much]], n) => u.harbour.value[n].set(x, y + 0.6, z, much * 1.5));
+  }
   // Smoke from the cabin, going straight up, and what the tyres leave in the wet.
   const puffs = standing.smoke.flatMap(([x, y, z]) => Array.from({ length: 9 }, (_, k) => [x, y + k * 0.75, z, k]));
   const smoke = add(manyOf(MIDDLE, { root: [puffs.flatMap(([x, y, z, k]) => [x, y, z, 0.5 + k * 0.13]), 4], sort: [puffs.flatMap(([, , , k]) => [0.12 * (1 - k / 9), 200]), 2] }), looks.glow, 6);
@@ -329,7 +399,7 @@ export async function createAround(id, breathe = async () => {}) {
   const falling = add(manyOf([-1, 0, 1, 0, 1, 1, -1, 1], { seed: [Array.from({ length: 2600 * 4 }, (_, n) => some(n + 1)), 4] }), looks.falling, 8);
   add(shapeOf({ corner: [SQUARE, 2] }, [0, 1, 2, 0, 2, 3]), looks.sky, 3);
   // The stars, and the windows of the town across the valley.
-  const stars = new T.Points(shapeOf({ root: [[...STARS.flatMap(([turn, up, bright]) => [turn, 0.335 * (1 - (0.01 + up * 0.84)), bright]), ...LIGHTS.flatMap(([turn, up, big]) => [turn, up / 215, -big])], 3] }), looks.star);
+  const stars = new T.Points(shapeOf({ root: [[...STARS.flatMap(([turn, up, bright]) => [turn, 0.335 * (1 - (0.01 + up * 0.84)), bright]), ...LIGHTS.filter(([turn]) => !shore || seaward(turn) < 0.05).flatMap(([turn, up, big]) => [turn, up / 215, -big])], 3] }), looks.star);
   Object.assign(stars, { frustumCulled: false, renderOrder: 4 });
   scene.add(stars);
 
@@ -366,7 +436,7 @@ export async function createAround(id, breathe = async () => {}) {
   const post = { a: (FAR + NEAR) / (FAR - NEAR), b: (-2 * FAR * NEAR) / (FAR - NEAR) };
 
   function draw({ width, height, drive, camera, look }) {
-    const { view = "behind", still = false, radio = null, others = [], shown = "all", call = null, reading = null, part = 0 } = look; // `part` is how much of the next step has gone by
+    const { view = "behind", still = false, radio = null, others = [], shown = "all", call = null, reading = null, part = 0, unlit = false } = look; // `part` is how much of the next step has gone by, and `unlit` when the lighthouse is dark
     const own = findRoad(drive.road);
     const [inside, bonnet] = [view === "inside", view === "bonnet"];
     const riding = inside || bonnet;
@@ -467,6 +537,23 @@ export async function createAround(id, breathe = async () => {}) {
         to.array[n + 2] = -a * hs + d * hc + z * moved;
       }
       place.needsUpdate = normal.needsUpdate = true;
+    }
+    if (shore) {
+      u.swell.value = (air.clear < 90 ? 0.4 : 0.62) + Math.min(1.1, air.rain * 0.42) + air.snow * 0.15;
+      spray.visible = !still && u.swell.value > 0.8;
+    }
+    if (beacon) {
+      u.lantern.value.w = unlit ? 0 : 1;
+      flare.visible = !unlit;
+      const round = tick * 0.02;
+      u.sweep.value.set(Math.cos(round), Math.sin(round));
+      // For a moment it's looking straight at you.
+      const [dx, dz] = [ex - beacon.x, ez - beacon.z];
+      const met = Math.abs(dx * Math.cos(round) + dz * Math.sin(round)) / (Math.hypot(dx, dz) || 1);
+      const sort = flare.geometry.getAttribute("sort");
+      sort.array[0] = 0.42 + 0.5 * met ** 60;
+      flare.geometry.getAttribute("root").array[3] = 6 + 9 * met ** 60;
+      sort.needsUpdate = flare.geometry.getAttribute("root").needsUpdate = true;
     }
     const drift = smoke.geometry.getAttribute("root");
     puffs.forEach(([x, , , k], n) => { drift.array[n * 4] = x + Math.sin(k * 0.9 + tick * 0.012) * k * 0.12; });

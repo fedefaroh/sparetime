@@ -2,6 +2,7 @@
 // ground is anywhere round it. The road itself is as it always was; this only says where it lies. No React.
 import { cragTop } from "./night-drive-mountain.js";
 import { HALF_ROAD, SEG, VERGE, WIDER } from "./night-drive-roads.js";
+import { SEA, shoreOf } from "./night-drive-shore.js";
 import { valleyOf } from "./night-drive-valley.js";
 
 const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, value));
@@ -58,6 +59,7 @@ function survey(road) {
     const bank = Math.max(0, land) * BANK;
     return bank < 0.4 ? bank : road.turf?.[i] ? bank : bank * cragTop(i * SEG) * STONEWORK;
   }));
+  const shore = shoreOf(road, map, placeAt); // where there's a sea
   const steep = (which, i) => (road.beside[i] === "bridge" ? -1 : road.land[which][i]);
   /** How much higher the ground is than the road, `out` metres beyond its edge. */
   const rising = (which, i, out) => {
@@ -100,7 +102,31 @@ function survey(road) {
   for (let i = 0; i < count; i += 1) ({ sin: sins[i], cos: coss[i] } = placeAt(i * SEG));
 
   /** The ground at a place on the map: { y, out, i, which }, `out` metres beyond the edge of the nearest road, on its left (0) or right (1). */
-  const groundAt = (x, z) => {
+  const groundAt = shore ? (x, z) => {
+    let [sum, all, least, nearest] = [0, 0, Infinity, 0];
+    let far = null;
+    for (let i = 0; i < count; i += 1) {
+      const [dx, dz] = [x - map.x[i], z - map.z[i]];
+      const away = dx * dx + dz * dz;
+      if (away < least) [least, nearest] = [away, i];
+      if (away > 90_000) continue;
+      const which = dx * coss[i] - dz * sins[i] > 0 ? 1 : 0;
+      const weight = 1 / (away + 1) ** 3;
+      const out = Math.sqrt(away) - edgeOf(which, i);
+      let y;
+      if (road.sea[which][i] || road.beside[i] === "bridge") y = shore.fallsTo(i, out);
+      else {
+        const share = clamp((out - shore.lies[which][0][i]) / shore.lies[which][1][i]);
+        y = road.height[i] + rising(which, i, out);
+        if (share > 0) y = mix(y, (far ??= shore.farAt(x, z)), share * share * (3 - 2 * share));
+      }
+      sum += weight * y;
+      all += weight;
+    }
+    const which = (x - map.x[nearest]) * coss[nearest] - (z - map.z[nearest]) * sins[nearest] > 0 ? 1 : 0;
+    const y = shore.raised(x, z, all ? sum / all : shore.farAt(x, z), road.sea[which][nearest] && !(shore.beach[nearest] > 0.5) && least < 6400 ? road.height[nearest] : null);
+    return { y, out: Math.sqrt(least) - edgeOf(which, nearest), i: nearest, which, shore: (y - SEA) * 6 };
+  } : (x, z) => {
     let [sum, all, least, nearest] = [0, 0, Infinity, 0];
     for (let i = 0; i < count; i += 1) {
       const [dx, dz] = [x - map.x[i], z - map.z[i]];
@@ -119,11 +145,11 @@ function survey(road) {
     let y = all ? mix(sum / all, low, share * share * (3 - 2 * share)) : low;
     y = Math.max(y, low - 0.5);
     // Down to the water, wherever there's some.
-    const shore = y < 30 || road.beside[nearest] === "bridge" ? shoreAt(x, z) : 999;
-    if (shore < 26) y = Math.min(y, mix(WATER - 1.6, Math.max(y, WATER), clamp((shore + 6) / 32) ** 0.8));
-    return { y, out, i: nearest, which, shore };
+    const wet = y < 30 || road.beside[nearest] === "bridge" ? shoreAt(x, z) : 999;
+    if (wet < 26) y = Math.min(y, mix(WATER - 1.6, Math.max(y, WATER), clamp((wet + 6) / 32) ** 0.8));
+    return { y, out, i: nearest, which, shore: wet };
   };
-  return { road, map, placeAt, edgeOf, banks, rising, groundAt, shoreAt, middle, round };
+  return { road, map, placeAt, edgeOf, banks, rising, groundAt, shoreAt, middle, round, shore, homes: shore?.homes ?? map.homes };
 }
 /** Metres from the middle for something measured the way the roads' own places are. */
 export const spreadOut = (m) => m + clamp(m / 4, -1, 1) * WIDER;
@@ -149,7 +175,7 @@ export function* sheetSteps(land, spare = 540) {
     const [x, z] = [left + (a + 0.5) * COARSE, near + (b + 0.5) * COARSE];
     let least = Infinity;
     for (let i = 0; i < land.road.count; i += 2) least = Math.min(least, (map.x[i] - x) ** 2 + (map.z[i] - z) ** 2);
-    if (least < 38 ** 2) close[b * wide + a] = 1;
+    if (least < 38 ** 2 || (land.shore && least < 420 ** 2 && Math.abs(groundAt(x, z).y - SEA) < 6)) close[b * wide + a] = 1; // and along the shore
   }
   yield;
   const [place, wild, index, seen] = [[], [], [], new Map()];
@@ -191,5 +217,5 @@ export function* sheetSteps(land, spare = 540) {
       }
     }
   }
-  return { place: Float32Array.from(place), wild: Float32Array.from(wild), index: Uint32Array.from(index) };
+  return { place: Float32Array.from(place), wild: Float32Array.from(wild), index: Uint32Array.from(index), grid: { left, near, step: FINE, parts, wide: wide * parts + 1, deep: deep * parts + 1 } };
 }
