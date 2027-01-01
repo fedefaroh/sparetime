@@ -52,7 +52,7 @@ function whereabouts(w, o) {
 
 /** Where to go when there's nobody to fight: beside you for two of them, and on towards the other side for everybody else. */
 function roam(w, e) {
-  const go = (x, z, y, stay) => { const to = beside(x, z, y), way = path(e.x, e.z, to[0], to[1], null, e.y, to[2]); if (!way.length) return false; Object.assign(e, { goal: to, way, stay }); return true; };
+  const go = (x, z, y, stay) => { const to = beside(x, z, y), way = path(e.x, e.z, to[0], to[1], e.by ? null : w.place.match.dear ?? null, e.y, to[2]); if (!way.length) return false; Object.assign(e, { goal: to, way, stay }); return true; };
   if (e.by && w.state === "play") {
     const room = roomAt(w.place, w.x, w.z), other = w.crew.find((o) => o.by && o !== e && !o.dead), first = !other || e.n < other.n;
     if (room) { // one comes in with you, and one keeps the door
