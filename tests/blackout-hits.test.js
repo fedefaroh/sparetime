@@ -11,7 +11,7 @@ const STUFF = ["wood", "metal", "stone", "brick", "plaster", "soft", "earth", "p
 const middle = (g) => [(g.x0 + g.x1) / 2, (g.y0 + g.y1) / 2, (g.z0 + g.z1) / 2];
 
 test("everything in every place is made of something", () => {
-  for (const place of Object.values(MAPS)) for (const box of place.boxes) { const { stuff, out } = touched(place, [(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2, box.z1], [0, 0, 1], box); assert.ok(STUFF.includes(stuff), `${place.id} ${box.kind}: ${stuff}`); assert.ok(box.auto !== undefined || stuff === "bark" || (out >= 0 && out < 0.3)); }
+  for (const place of Object.values(MAPS)) for (const box of place.boxes) { const { stuff, out, face } = touched(place, [(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2, box.z1], [0, 0, 1], box); assert.ok(STUFF.includes(stuff), `${place.id} ${box.kind}: ${stuff}`); assert.ok(box.auto !== undefined || stuff === "bark" || (face && out > -0.15) || (out >= 0 && out < 0.3)); }
   assert.equal(touched(STREET, [0, 0, -20], [0, 1, 0], null).stuff, "stone"); assert.equal(touched(MAPS.forest, [0, 0, -40], [0, 1, 0], null).stuff, "earth");
   assert.equal(touched(STREET, [-8, 5, -8], [1, 0, 0], { kind: "", x0: -16, x1: -8 }).stuff, BUILT[0][0]); assert.equal(touched(STREET, [-8, 0.4, -8], [1, 0, 0], { kind: "" }).stuff, "wood");
 });

@@ -141,6 +141,15 @@ export function createView(canvas, w0) {
     else if (e.kind === "lantern") { glass(26, { speed: 1, big: 0.022 }); bits.smoke(mid, [0, 0.3, 0], { size: 0.05, grow: 0.4, tone: 0.4, much: 0.25, life: 1.4 }); }
     else if (e.kind === "mirror") { glass(8, { speed: 2, big: 0.016 }); bits.splinter(mid, e.way, 5, 0.25, 3); }
     else if (e.kind === "hanging") { town.knock?.(g, (e.way[2] < 0 ? 1 : -1) * 3.6); bits.spark(e.at, back, 6, 4); }
+    else if (e.kind === "vase") { glass(26, { speed: 2, big: 0.03 }); bits.puff(mid, back, 8, 0.2 * lit, 1.5); bits.splinter([mid[0], g.y1 + 0.1, mid[2]], back, 7, 0.35 * lit, 1.6); }
+    else if (e.kind === "wine") bits.glass([g.x, mid[1], g.z], e.way, 10, 1.1 * lit, { wide: [0.05, 0.15, 0.05], speed: 2, big: 0.014 });
+    else if (e.kind === "plates") { glass(28, { speed: 2.4, big: 0.032 }); bits.puff(mid, back, 4, 0.9 * lit, 1.3); }
+    else if (e.kind === "bedlamp") { bits.puff(mid, back, 9, 0.8 * lit, 1.6); glass(8, { speed: 1.5, big: 0.014 }); if (w.power) bits.spark(mid, [0, 0.2, 0], 7, 3); }
+    else if (e.kind === "panel") { bits.splinter(e.at, back, e.down ? 16 : 6, 0.85 * lit, 2.6); if (e.down) { bits.splinter(mid, e.way.map((v) => v * 0.8), 22, 0.7 * lit, 3.4); bits.puff(mid, e.way, 7, 0.7 * lit, 1.6); } }
+    else if (e.kind === "port") { glass(18, { big: 0.026 }); bits.glass(mid, e.way.map((v) => v * 0.8), 18, lit, { wide, big: 0.026 }); }
+    else if (e.kind === "picture") { bits.splinter(e.at, back, e.down ? 14 : 7, 0.7 * lit, 2.4); bits.glass(e.at, back, e.down ? 20 : 8, 1.1 * lit, { speed: 1.5, big: 0.02 }); }
+    else if (e.kind === "chandelier") { glass(e.down ? 80 : 20, { speed: e.down ? 1.4 : 2, big: 0.02 }); if (w.power) bits.spark(mid, [0, -0.3, 0], e.down ? 22 : 8, 4); }
+    else if (e.kind === "piano") { bits.splinter(e.at, back, 9, 0.3 * lit, 2.4); bits.puff(e.at, back, 3, 0.5 * lit, 1.2); }
     else if (e.kind === "clock") bits.glass(e.at, [0, 0, 1], 12, 1, { big: 0.06 });
     else if (e.kind === "sack") { bits.puff(e.at, back, 16, 1.1 * lit, 1.8); for (let i = 0; i < (e.down ? 7 : 3); i++) bits.smoke(e.at, [(Math.random() - 0.5) * 0.6, 0.25 + Math.random() * 0.4, (Math.random() - 0.5) * 0.6], { size: 0.1, grow: 0.7, tone: 0.95 * lit, much: 0.4, life: 1.6 }); }
     else if (e.kind === "flowers") { bits.splinter(e.at, back, 12, 0.5 * lit, 2.6); bits.puff(mid, [-g.s, 0, 0], 14, 0.2, 1.6); bits.glass(mid, [-g.s, 0, 0], 16, 0.45 * lit, { wide, big: 0.03, speed: 1 }); }
@@ -148,7 +157,7 @@ export function createView(canvas, w0) {
     else if (!e.down) bits.glass(e.at, back, 9, 1.1 * lit);
     else if (e.kind === "sheet") bits.glass(mid, g.way.map((v) => v * 0.7), 44, 1.1 * lit, { wide, big: 0.026 });
     else if (g.zs) bits.glass([mid[0], mid[1], g.at + g.zs * 0.06], [back[0] * 0.5, 0, g.clear ? e.way[2] * 0.7 : g.zs * 0.5], 48, 1.1 * lit, { wide: [wide[0], wide[1], 0.05], big: 0.04 });
-    else bits.glass([e.at[0] - g.s * 0.06, mid[1], mid[2]], [-g.s * 0.5, 0, 0], g.door ? 30 : e.kind === "pane" ? 48 : 90, 1.1 * lit, { wide: [0.05, wide[1], wide[2]], big: 0.04 });
+    else bits.glass([e.at[0] - g.s * 0.06, mid[1], mid[2]], [-g.s * 0.5, 0, 0], g.door ? 30 : e.kind === "pane" || e.kind === "looking" ? 48 : 90, 1.1 * lit, { wide: [0.05, wide[1], wide[2]], big: 0.04 });
   };
   const streak = (from, to, v) => { const a = new T.Vector3(...from), b = new T.Vector3(...to), d = a.distanceTo(b); if (d < 1.5) return; const m = lineOf(v), long = min(2.6, d * 0.4); lines.push({ m, a, b, d, long, t: 0 }); m.scale.set(0.008, 0.008, long); m.lookAt(b); m.visible = false; };
   // What the air and the corners do to it, worked out at half the size: how shut in each spot is, and how much light hangs in the damp on the way there.
@@ -275,7 +284,7 @@ export function createView(canvas, w0) {
       crates.forEach(({ lid, full, mark }, i) => { const on = w.hours.boxes[i].full; full.visible = on; mark.visible = !w.back; mark.rotation.y = calm ? 0 : w.time * 1.5; lid.rotation.x = on ? -1.9 : 0; });
       for (const [e, p] of people) if (!w.crew.includes(e)) { lose(p); people.delete(e); }
       if (tonight !== w) { tonight = w; bits.clear(); for (const m of holes.splice(0)) m.removeFromParent(); hot = spent = 0; } // a new night starts clean
-      if (told !== w || changed) { told = w; changed = false; breaks.sync(w); cars.sync(w); town.shake?.(w); for (const g of w.place.glass ?? []) if (g.kind === "lantern" || g.kind === "bulb") town.lantern(g.n, Boolean(w.broken?.[g.i])); else if (g.kind === "clock") town.face(w.broken?.[g.i]?.at ?? []); }
+      if (told !== w || changed) { told = w; changed = false; breaks.sync(w); cars.sync(w); town.shake?.(w); for (const g of w.place.glass ?? []) if (g.kind === "lantern" || g.kind === "bulb" || g.kind === "chandelier") town.lantern(g.n, Boolean(w.broken?.[g.i])); else if (g.kind === "clock") town.face(w.broken?.[g.i]?.at ?? []); }
       breaks.doors?.(w); cars.move(w, dt, calm); town.swing?.(dt, calm);
       // Spent cases, out of the right side, and smoke off the end of the barrel.
       if (spent > 0 && (spent -= dt) <= 0 && gun.visible) { const right = [c, 0, -s], big = held(w).kind === "shotgun", hipNow = 1 - w.aim; bits.shell([ex + f[0] * 0.42 + right[0] * (0.05 + 0.17 * hipNow), ey + f[1] * 0.42 - 0.07 - 0.1 * hipNow, ez + f[2] * 0.42 + right[2] * (0.05 + 0.17 * hipNow)], [right[0] * 1.7 + w.vx, big ? 1.1 : 1.6, right[2] * 1.7 + w.vz], (big ? 0.35 : 0.85) * (0.35 + 0.65 * min(1, w.shine ?? 0.3)), big ? 0.022 : 0.012); }

@@ -19,7 +19,7 @@ const far = (a, b) => hypot(a.x - b.x, a.z - b.z);
 /** Somewhere at that side's end (each place says where its `ends` are) to start from, where nobody on the other side can see them. If that end's been overrun, it's wherever's safest. */
 export function freshSpot(w, side) {
   const foes = [w.me, ...w.crew].filter((o) => !o.dead && o.side !== side), all = [w.me, ...w.crew].filter((o) => !o.dead);
-  const m = w.place.match, spots = covers().filter(([x, z]) => (!m.within || m.within(x, z)) && all.every((o) => hypot(o.x - x, o.z - z) > 2)).map(([x, z]) => {
+  const m = w.place.match, spots = covers().filter(([x, z]) => (!m.within || m.within(x, z)) && (!m.fresh || m.fresh(x, z)) && all.every((o) => hypot(o.x - x, o.z - z) > 2)).map(([x, z]) => {
     const near = min(99, ...foes.map((o) => hypot(o.x - x, o.z - z)));
     return { at: [x, z], near, worth: min(near, 30) + max(0, 1 - abs(z - m.ends[side]) / m.deep) * 34 + w.random() * 7 };
   }).sort((a, b) => b.worth - a.worth);

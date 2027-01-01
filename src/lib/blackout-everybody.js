@@ -151,7 +151,7 @@ function one(w, e, dt) {
   if (e.wait > 0 && !e.way.length) { look(e, e.last[0] - e.x, e.last[1] - e.z, dt, 7); if (e.spot?.low) e.tall += (0 - e.tall) * dt * 9; return; }
   if (!e.spot) {
     e.spot = shy(e) ? away(w, e) : null; const here = { x: e.x, z: e.z, out: [e.x, e.z], low: false, open: true };
-    const press = e.late && d > 5, round = !press && !e.spot && w.place.trees ? treed(w, e, d) : null; if (round) e.spot = round; // late on, nobody trades shots from behind things for ever
+    const press = e.late && d > 5, round = !press && !e.spot && (w.place.trees || w.place.match.round) ? treed(w, e, d) : null; if (round) e.spot = round; // late on, nobody trades shots from behind things for ever
     if (!e.spot && (press || e.way0 === "bold" || (e.way0 === "wait" && d < 9))) { const a = atan2(e.x - e.last[0], e.z - e.last[1]) + about(w, 0.8), r = press ? max(2.5, d * 0.45) : 3 + w.random() * 2.5, [x, z, y] = beside(e.last[0] + sin(a) * r, e.last[1] + cos(a) * r, e.last[2]); e.spot = { x, z, out: [x, z], low: false, open: true }; e.way = path(e.x, e.z, x, z, null, e.y, y); }
     else if (!e.spot && e.way0 === "dark" && !e.been && d > 7) { e.been = true; const s = e.last[0] > 0 ? -1 : 1, [x, z] = beside(clamp(e.last[0] + s * 5, -w.place.match.side, w.place.match.side), clamp(e.last[1] + (w.random() < 0.5 ? 7 : -7), ...w.place.match.long)); e.spot = { x, z, out: [x, z], low: false, open: true }; e.way = path(e.x, e.z, x, z, open(e.last), e.y); }
     else { e.spot ??= hide(w, e) ?? here; e.way = e.spot === here ? [] : e.spot.round ? path(e.x, e.z, e.spot.x, e.spot.z, open(e.last), e.y) : path(e.x, e.z, e.spot.x, e.spot.z, null, e.y); }
@@ -177,6 +177,12 @@ function one(w, e, dt) {
     else if (e.aim > k.aim + (e.way0 === "far" ? 3 : 1.3)) { e.aim = 0; rest(w, e); e.spot = null; }
   }
 }
+/** If one of their own is on the way into a room with more than one way in, they take another. Gives back how much worse the door is, for `path`, or null. */
+function otherWay(w, e, [x, z]) {
+  const room = w.sides && w.place.match.rooms?.find((r) => r.ways > 1 && x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1); if (!room) return null;
+  const pal = w.crew.find((o) => o !== e && !o.dead && o.side === e.side && o.way.length && o.goal && o.goal[0] > room.x0 && o.goal[0] < room.x1 && o.goal[1] > room.z0 && o.goal[1] < room.z1); if (!pal) return null;
+  w.game.going?.(w, e, pal); return (a, b) => (hypot(a - room.door[0], b - room.door[1]) < 1.4 ? 14 : 0);
+}
 /** Nobody to fight: listening, going somewhere, or waiting there. */
 function quietly(w, e, dt) {
   e.tall += ((e.crept && !e.way.length ? 0.15 : 1) - e.tall) * dt * 6;
@@ -184,7 +190,7 @@ function quietly(w, e, dt) {
     e.noise.new = false; const { x, z, sure, y = 0 } = e.noise, d = hypot(x - e.x, z - e.z);
     e.facing = [x, z]; e.wait = 0.35 + w.random() * 0.5; e.crept = false;
     const go = shy(e) ? 0 : { careful: sure ? 0.45 : 0.3, bold: 1, open: 0.75, dark: 0.85, far: d > 30 ? 0.3 : 0, wait: d < 14 ? 0.5 : 0, doors: 0.6 }[e.way0] + (w.late || w.sides ? 0.4 : 0);
-    if (w.random() < go) { const a = atan2(e.x - x, e.z - z) + about(w, 0.7), r = w.late ? 1.4 : min(d * 0.6, e.way0 === "bold" ? 2 : e.k.near * 0.8), to = beside(x + sin(a) * r, z + cos(a) * r, y); e.goal = to; e.way = path(e.x, e.z, to[0], to[1], e.way0 === "dark" ? open([x, z]) : null, e.y, to[2]); e.stay = 2 + w.random() * 2; e.after = true; }
+    if (w.random() < go) { const a = atan2(e.x - x, e.z - z) + about(w, 0.7), r = w.late ? 1.4 : min(d * 0.6, e.way0 === "bold" ? 2 : e.k.near * 0.8), to = beside(x + sin(a) * r, z + cos(a) * r, y); e.goal = to; e.way = path(e.x, e.z, to[0], to[1], e.way0 === "dark" ? open([x, z]) : otherWay(w, e, to), e.y, to[2]); e.stay = 2 + w.random() * 2; e.after = true; }
     return;
   }
   if (e.wait > 0 && !e.way.length) { if (e.facing) look(e, e.facing[0] - e.x, e.facing[1] - e.z, dt, 5); return; }
@@ -211,7 +217,7 @@ function treed(w, e, d) {
   const { lanes } = w.place.match, [px, pz, high = 0] = e.last, from = atan2(e.x - px, e.z - pz); let best = null, top = -1e9;
   for (const [x, z] of covers()) {
     const far = hypot(x - e.x, z - e.z), to = hypot(x - px, z - pz); if (far > 15 || far < 2.5 || to < max(4, e.k.near * 0.7) || to > d + 3 || w.random() < 0.5) continue;
-    const off = abs(turn(atan2(x - px, z - pz) - from)); if (off < 0.4 || off > 1.7) continue;
+    const off = abs(turn(atan2(x - px, z - pz) - from)); if (off < 0.4 || off > (w.place.match.round ? 3 : 1.7)) continue;
     const score = off * 4 - far * 0.35 - abs(to - (e.k.near + e.k.far) / 2) * 0.2 - (w.power ? lightAt(w, x, 1.2, z) * 5 : 0) + w.random() * 2 + (lanes ? (abs(x - e.x) < 1.5 ? 1.6 : 0) + (lanes.some((at) => abs(at - x) < 0.8) ? 0.8 : 0) : 0); if (score <= top) continue; // down a row, there's a trunk between you and them every few steps
     if (w.crew.some((o) => o !== e && !o.dead && hypot((o.spot?.x ?? o.x) - x, (o.spot?.z ?? o.z) - z) < 1.8) || clear(x, 0.85, z, px, 1.5 + high, pz)) continue;
     const out = [[0, 0], [0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]].map(([i, j]) => [x + i, z + j]).find(([a, b]) => clear(a, 1.6, b, px, 1.5 + high, pz) && beside(a, b).every((v, k) => k > 1 || abs(v - [a, b][k]) < 0.6)); if (!out) continue;
