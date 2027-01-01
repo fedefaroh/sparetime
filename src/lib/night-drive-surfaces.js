@@ -11,6 +11,7 @@ uniform vec3 eye; uniform vec3 car; uniform vec2 way; uniform float incline; uni
 uniform float dark; uniform float haze; uniform float clear; uniform float snow; uniform float wet; uniform float low; uniform float topLight; uniform float moon; uniform float tick; uniform float g;
 uniform vec4 lights[10]; uniform vec2 moonWay; uniform vec4 others[6]; uniform vec4 otherWays[6];
 uniform sampler2D noise; uniform sampler2D lump; uniform float inHill; uniform float cut; // whether you're looking from inside a bank, and how far off things have to be not to be in the way of the car
+uniform float tide; uniform float swell; uniform vec4 lantern; uniform vec2 sweep; // how high the sea is, how rough it is, and the lighthouse: where its lamp is and which way it's looking
 float sat(float v) { return clamp(v, 0., 1.); }
 float speckle(float x, float y) { int h = (int(floor(x)) * 374761393 ^ int(floor(y)) * 668265263) * 1274126177; return float(uint(h ^ int(uint(h) >> 15))) / 4294967296.; }
 float speck(float a, float b) { int k = (int(floor(a)) * 157 + int(floor(b)) * 2713) & 4095; return texelFetch(noise, ivec2(k & 63, k >> 6), 0).r; }
@@ -37,7 +38,12 @@ float theirs(vec3 p) {
 }
 /** The lamps by the road. */
 float standing(vec3 p) { float sum = 0.; for (int i = 0; i < 10; i++) { vec3 to = p - lights[i].xyz; sum += lights[i].w * exp(-dot(to.xz, to.xz) / 46.) * smoothstep(3., -1., to.y); } return min(1., sum); }
-float glowing(vec3 p) { return dark * 1.05 + .05 + min(1.1, lampsAt(p) * 1.35 + theirs(p)) + standing(p) * .5 + snow * .3; }
+/** The lighthouse, coming round. */
+float swept(vec3 p) {
+  if (lantern.w <= 0.) return 0.; vec2 to = p.xz - lantern.xz; float away = abs(dot(to, sweep)), side = to.x * sweep.y - to.y * sweep.x;
+  return lantern.w * bell(side / (2. + away * .045)) * bell((p.y - lantern.y) / (3. + away * .075)) * exp(-away / min(520., clear * 2.6)) * smoothstep(3., 9., away);
+}
+float glowing(vec3 p) { return swept(p) * .5 + dark * 1.05 + .05 + min(1.1, lampsAt(p) * 1.35 + theirs(p)) + standing(p) * .5 + snow * .3; }
 float fogAt(float away) { return 1. - exp(-away / clear); }
 float softly(float light) { return light > .75 ? .75 + (light - .75) * .3 : light; }
 `;
@@ -45,6 +51,19 @@ export const VERTEX_HEAD = `${HEAD}
 uniform mat4 seen;
 vec4 put(vec3 p) { return seen * vec4(p, 1.); }
 `;
+/** Bare rock, broken along beds that dip a little and lit from above, dark where the sea's been at it. */
+const CRAG = `
+float rocky(vec2 q, float some, float near) { return lumps(q.x * 2.1, q.y * .55) * .42 + lumps(q.x * 6.3 + 200., q.y * 1.7 + 11.) * .3 + mix(.5, lumps(q.x * 19. + 70., q.y * 5.1 + 23.), some) * .2 + mix(.5, lumps(q.x * 55., q.y * 15. + 40.), near) * .08; }
+float crag(vec3 p, vec3 n, float px) {
+  float run = abs(n.x) > abs(n.z) ? p.z : p.x, near = sat(.12 / px - .2), some = sat(.5 / px - .25);
+  vec2 q = vec2(run * .93 + p.y * .37, p.y * .93 - run * .37); float high = rocky(q, some, near), over = rocky(q + vec2(-.1, .42 + px), some, near);
+  float bent = lumps(q.x * 6.3 + 200., q.y * 1.7 + 11.), split = lumps(q.x * 19. + 70., q.y * 5.1 + 23.);
+  float tone = .3 + (high - .5) * .5 + (high - over) * 1.9; tone *= 1. - .55 * smoothstep(.02, .004, abs(bent - .47)) * some - .4 * smoothstep(.03, .006, abs(split - .53)) * near;
+  tone += (mix(.5, speck(run * 14., p.y * 14.), near) - .5) * .09;
+  tone = clamp(tone, .04, .8) * mix(.4, 1., smoothstep(tide + .3, tide + 3.4, p.y + (bent - .5) * 3.)); // wet, and black with weed
+  if (snow > .05) tone = mix(tone, .86, snow * smoothstep(.45, .8, n.y));
+  return tone;
+}`;
 const OUT = `${HEAD}
 layout(location = 0) out vec4 shown;
 /** Whether the face this is part of stands between you and the car. */
@@ -117,7 +136,7 @@ export const LAND = {
 in vec3 place; in float wild; out vec3 at; out float far; out vec3 lie;
 void main() { at = place; far = wild; lie = normal; gl_Position = put(place); }`,
   fragment: `${OUT}
-in vec3 at; in float far; in vec3 lie; ${FIELDS}
+in vec3 at; in float far; in vec3 lie; ${FIELDS} ${CRAG}
 void main() {
   if (inHill > .5 && dot(lie.y < 0. ? -lie : lie, eye - at) < 0.) discard; // the underside of it
   float away = length(at - eye), px = max(length(dFdx(at.xz)), length(dFdy(at.xz))), some = sat(.12 / px), fine = sat(.03 / px);
@@ -131,6 +150,13 @@ void main() {
   open = mix(open, bright * 1.05 + .03, sat(sin(at.x / 150. + 1.) * sin(at.z / 190.) * 1.6 - .45) * .5 * (1. - exp(-away / 260.)) * step(at.y, 24.));
   if (at.y < ${f(-2.6)}) open = mix(open, .34 * bright * (.8 + speck(at.x * 2., at.z * 2.) * .7), sat((${f(-2.6)} - at.y) * 2.)); // stones at the edge of the water
   float share = smoothstep(.05, 1., far), level = mix(here * slope, open + grass * light * .8, share);
+  if (tide > -50.) { // beside the sea: shingle at the edge of it, and bare rock wherever it's too steep for grass
+    float glim = dark * 1.05 + .04 + moon * .3 * sat(.25 + dot(n, normalize(vec3(moonWay.x, .5, moonWay.y)))) + light + standing(at) + swept(at) * .6;
+    float high = at.y - tide + (lumps(at.x * 4., at.z * 1.3) - .5) * 1.6, stones = .17 + mix(.5, speck(at.x * 9., at.z * 9.), sat(.2 / px)) * .22 + (speck(at.x * 1.3, at.z * 1.3) - .5) * .1 * sat(1.4 / px);
+    stones *= mix(.5, 1., smoothstep(.3, 1.1, high)) * (1. - .3 * bell((high - 1.7) / .16)); if (snow > .05) stones = mix(stones, .85, snow * smoothstep(1.3, 2., high));
+    level = mix(level, stones * glim, smoothstep(2.9, 2.2, high)); level = mix(level, crag(at, n, px) * (glim > .4 ? .4 + (glim - .4) * .25 : glim), smoothstep(.8, .66, n.y));
+    level += swept(at) * .06;
+  }
   level = mix(level, haze * mix(1., 1.05, share), 1. - exp(-away / (clear * mix(1., 3.2, share))));
   shown = vec4(level, 0., 0., 1.);
 }`,
@@ -149,6 +175,45 @@ void main() {
 }`,
 };
 
+/** The sea: waves from out in the open, and a chop on top of them that goes with the wind. It takes its light from the sky, and gives back whatever's shining. */
+export const SEA_SURFACE = {
+  vertex: LAND.vertex,
+  fragment: `${OUT}
+in vec3 at; in float far; in vec3 lie; uniform float shine; uniform float shineAt; uniform float sunUp; uniform sampler2D depths; uniform vec4 depthsAt; uniform vec4 harbour[12];
+vec2 slope; float left; // how the water leans here, and how much of the leaning is too small to see
+void wave(vec2 way, float len, float steep, vec2 p, float t, float px) { float k = 6.2832 / len, seen = sat(1.6 - px * 3.4 / len); float turn = dot(p, way) * k - sqrt(9.8 * k) * t; slope += way * cos(turn + sin(turn) * .5) * steep * seen; left += steep * steep * .5 * (1. - seen * seen); }
+/** How brightly a light in this direction comes back off it. */
+float glint(vec3 v, vec3 l, float tight) { vec3 h = v + l; vec2 want = -h.xz / max(h.y, .002) - slope; float s = tight + left; return exp(-dot(want, want) / (2. * s)) * min(1., .009 / s + .35); }
+void main() {
+  vec3 to = eye - at; float away = length(to), px = max(length(dFdx(at.xz)), length(dFdy(at.xz))), t = tick / 60.; vec3 v = to / away; vec2 p = at.xz;
+  float under = texture(depths, (p - depthsAt.xy) / depthsAt.zw).r * 14. - 3.;
+  float gust = lumps(p.x * .9 + t * 3., p.y * .16 + t * .2), rough = swell * (.55 + gust * .9) * mix(.45, 1., smoothstep(.5, 6., under)); // sheltered in the shallows
+  vec2 q = p + (vec2(lumps(p.x * 1.7, p.y * .5), lumps(p.y * 1.6 + 300., p.x * .4)) - .5) * 9.;
+  slope = vec2(0.); left = .0009 + .0022 * rough;
+  wave(vec2(-.29, -.957), 31., .055 * rough, q, t, px); wave(vec2(.12, -.993), 19., .06 * rough, q, t, px); wave(vec2(-.68, -.733), 11.3, .07 * rough, q, t, px);
+  wave(vec2(.8, -.6), 6.1, .075 * rough, q, t, px); wave(vec2(-.95, .31), 3.7, .07 * rough, q, t, px); wave(vec2(.45, .893), 2.1, .075 * rough, p, t, px); wave(vec2(.97, -.24), 1.15, .07 * rough, p, t, px);
+  vec3 n = normalize(vec3(-slope.x, 1., -slope.y)); float face = max(dot(n, v), 0.), back = .02 + .98 * pow(1. - face, 5.) / (1. + 2.6 * sqrt(left));
+  float lift = sat((2. * dot(n, v) * n.y - v.y + sqrt(left) * .55) / .5), sky = mix(low, topLight, pow(lift, .85));
+  float deep = .02 + dark * .26 + topLight * .2, level = mix(deep, sky * (snow > .05 ? .8 : .94), sat(back));
+  level += (slope.x * .5 - slope.y) * (.42 + low * 1.1) * exp(-away / 260.); // the side of each that faces the light
+  // The path the moon lays on it, or the last of the sun.
+  if (shine > .01) { float high = sunUp > .5 ? .05 : .255; level += shine * glint(v, normalize(vec3(sin(shineAt), high, cos(shineAt))), .0055) * mix(.42, 1.05, mix(.5, smoothstep(.42, .6, lumps(q.x * 7. + t * 3., q.y * 2.6 - t)), sat(1.4 - px * .7))); }
+  // And the lamps along the harbour, drawn out into long streaks.
+  if (clear > 60.) for (int i = 0; i < 12; i++) { if (harbour[i].w <= 0.) continue; vec3 l = harbour[i].xyz - at; float gone = length(l); if (gone > 900.) continue; level += harbour[i].w * glint(v, l / gone, .0011) * min(1., 26. / gone + .12) * exp(-(gone + away) / (clear * 3.)); }
+  level += swept(vec3(at.x, lantern.y - min(lantern.y - at.y, 6.), at.z)) * (.05 + .3 * sat(slope.y * 6. + .3));
+  // Where it breaks: rollers coming in over the shallows, and the wash running up and back.
+  float broken = lumps(p.x * 5. + t * 1.5, p.y * 1.4), lace = mix(.5, speck(p.x * 6. + floor(t * 3.) * .37, p.y * 6.), sat(.3 / px)), wash = sin(t * .75 + lumps(p.x * .8, p.y * .2) * 12.) * .22 * (.6 + swell * .5);
+  float shallow = under + wash, foam = smoothstep(.55 + swell * .35, .05, shallow + (broken - .5) * .5) * (.55 + lace * .6);
+  float roll = fract(under / 1.7 + t * .14 + broken * .5), crest = smoothstep(.6, .95, roll) * (1. - smoothstep(.95, 1., roll)); foam = max(foam, crest * smoothstep(2.6 + swell * 2.4, .9, under) * smoothstep(.36, .6, broken + swell * .12) * (.4 + lace * .7));
+  // White horses, once it's blowing.
+  if (swell > .9) { float cap = lumps(p.x * 5.3 - t * 7., p.y * 5.9 + t * 1.6) * .55 + lumps(p.x * 17. + t * 6., p.y * 14.) * .45; foam = max(foam, smoothstep(.6 - (swell - .9) * .04, .68, cap) * (.35 + lace * .6)); }
+  if (level > .7) level = .7 + (level - .7) * .35;
+  float lit = dark * 1.5 + .1 + moon * .26 + low * .22 + min(.5, lampsAt(at) * .5) + standing(at) * .6 + swept(vec3(at.x, lantern.y, at.z)) * .4;
+  level = mix(level, min(.8, lit), sat(foam) * .9);
+  shown = vec4(mix(level, haze * 1.03 + (low - haze) * .25 * smoothstep(300., 2500., away), 1. - exp(-away / (clear * 3.1))), 0., 0., 1.);
+}`,
+};
+
 // ---- stone: banks held back with it, and walls. Three sheets of it, one above another
 export const STONE = {
   vertex: `${VERTEX_HEAD}
@@ -159,10 +224,12 @@ in vec3 at; in vec4 on; flat in vec2 what; uniform sampler2DArray sheets;
 void main() {
   if (inHill > .5 && what.x < .5 && between(at)) discard;
   float along = on.x, up = on.y, high = on.z, scale = what.x < .5 ? 44. : 74., away = length(at - eye);
-  float tone = texture(sheets, vec3(along * scale / 256., up * scale / 128., what.x)).r; if (what.x > .5 && high - up < .09) tone = .85;
+  bool ring = false; if (high > 15.) { // the side of the causeway, on its arches
+    float bay = mod(along, 10.) - 5., spring = -5.2, over = up > spring ? length(vec2(bay, (up - spring) * 1.05)) : abs(bay); if (over < 3.7) discard; ring = over < 4.25 && up > spring; }
+  float tone = texture(sheets, vec3(along * scale / 256., up * scale / 128., what.x)).r; if (what.x > .5 && high - up < .09) tone = .85; if (ring) tone = tone * .6 + .36;
   if (snow > .05 && (high - up < .3 || tone < .24)) tone += (.86 - tone) * snow * (high - up < .3 ? 1. : .6);
-  float light = glowing(at) * what.y; if (what.y >= 1.) light = min(light, 1.05);
-  shown = vec4(mix(tone * light * (.72 + .3 * min(1., up)) * on.w, haze, fogAt(away)), 0., 0., 1.);
+  if (high > 8.5 && tide > -50.) tone *= mix(.45, 1., smoothstep(tide + .4, tide + 2.2, at.y)); float light = glowing(at) * what.y; if (what.y >= 1.) light = min(light, 1.05);
+  shown = vec4(mix(tone * light * (.72 + .3 * min(1., tide > -50. ? max(-.5, up) : up)) * on.w, haze, fogAt(away)), 0., 0., 1.);
 }`,
 };
 // ---- a grass bank: rows of blades, each further back and higher
@@ -188,6 +255,9 @@ export const RAIL = {
 in vec3 at; in vec4 on; flat in vec2 what;
 void main() {
   float up = on.y, post = min(mod(on.x, 2.), 2. - mod(on.x, 2.)), away = length(at - eye), shade = min(.95, .66 * glowing(at)), tone = -1., px = max(length(vec2(dFdx(on.x), dFdy(on.x))), 1e-4);
+  if (what.x > .5) { // a white fence: two rails, and posts with a cap on
+    if ((up > .42 && up < .6) || (up > .8 && up < .98)) tone = up > .8 ? (up > .93 ? 1.15 : .74) : up > .55 ? 1.15 : .72;
+    if (post < .095 && px < .3) tone = up > 1.08 ? 1.35 : mod(on.x + .095, 2.) < .07 ? 1.25 : .95; if (tone < 0.) discard; if (snow > .05 && (up > .93 || (up > .55 && up < .6))) tone = mix(tone, 1.5, snow); shown = vec4(mix(shade * tone, haze, fogAt(away)), 0., 0., 1.); return; }
   if (up > .4 && up < .84) tone = .5; if (up > .43 && up < .56) tone = .8; if (up > .52 && up < .57) tone = 1.05; if (up > .66 && up < .8) tone = .86; if (up > .77 && up < .86) tone = 1.3;
   if (tone < 0. && post < .1 && px < .3) tone = mod(on.x + .1, 2.) < .06 ? .95 : .6;
   if (tone < 0.) discard; if (snow > .05 && up > .8) tone = mix(tone, 1.5, snow);
@@ -203,6 +273,8 @@ in vec2 corner; in vec4 root; in vec4 sort; out vec3 at; out vec2 dotAt; flat ou
 bool inTheWay(vec2 p) { vec2 run = car.xz - eye.xz; float share = sat(dot(p - eye.xz, run) / max(dot(run, run), .01)); return distance(p, eye.xz + run * share) < 2.5; }
 void main() {
   vec2 shape = shapes[int(sort.x)]; float tall = root.w, wide = tall * shape.x / shape.y; vec2 to = root.xz - eye.xz; float away = length(to); vec2 across = vec2(to.y, -to.x) / max(away, .001);
+  // Right beside you it turns square to the picture, or its near side would be stretched.
+  float beside = smoothstep(1.5, .7, put(root.xyz).w / wide); if (beside > 0.) across = normalize(mix(across, normalize(vec2(seen[2][3], -seen[0][3])), beside));
   at = root.xyz + vec3(across.x * corner.x * wide, corner.y * tall, across.y * corner.x * wide);
   dotAt = vec2((corner.x + .5) * shape.x, (1. - corner.y) * shape.y); if (sort.y > .5) dotAt.x = shape.x - dotAt.x; kind = sort;
   lit = glowing(root.xyz + vec3(0., min(1.2, tall * .3), 0.)); lost = fogAt(away);
@@ -210,7 +282,7 @@ void main() {
 }`,
   fragment: `${OUT} precision highp sampler2DArray;
 in vec3 at; in vec2 dotAt; flat in vec4 kind; flat in float lit; flat in float lost; uniform sampler2DArray plates; uniform vec2 shapes[64];
-vec2 look(vec2 p) { return texture(plates, vec3(p / 144., kind.x)).rg; }
+vec2 look(vec2 p) { return texture(plates, vec3(p / float(textureSize(plates, 0).x), kind.x)).rg; }
 void main() {
   vec2 p = dotAt; float px = length(fwidth(dotAt)) * .7;
   if (px < .8) { float share = min(.75, (1. / max(px, .05) - 1.25) * .9), k = floor(p.x * 3.), j = floor(p.y * 3.); p += (vec2(speck(k, j), speck(k + 40., j + 7.)) - .5) * 2. * share; p = clamp(p, vec2(.5), shapes[int(kind.x)] - .5); p = floor(p) + .5; }
@@ -226,8 +298,8 @@ void main() {
 export const MADE = {
   vertex: `${VERTEX_HEAD}
 in vec3 place; in vec2 lay; in vec3 sort; out vec3 at; out vec3 face; out vec2 on; flat out vec3 what;
-void main() { at = place; face = normal; on = lay; what = sort; gl_Position = put(place); }`,
-  fragment: `${OUT}
+void main() { at = place; face = normal; on = lay; what = sort; if (fract(sort.x) > .2) { float t = tick / 60. + sort.z * 1.7, up = at.y - tide; at += vec3(sin(t * .9) * .045 * up, sin(t * 1.3) * .13, cos(t * .8 + 1.) * .03 * up) * (.5 + swell * .6); what.x = floor(sort.x); } gl_Position = put(at); }`, // whatever's afloat goes with the water
+  fragment: `${OUT} ${CRAG}
 in vec3 at; in vec3 face; in vec2 on; flat in vec3 what; uniform float litBy;
 void main() {
   if (1. / gl_FragCoord.w < cut) discard;
@@ -241,10 +313,11 @@ void main() {
   else if (kind == 6) { float crack = abs(fract(u * .7) - .5 - sin(v * 2.3 + seed) * .16) < .02 ? .5 : 1.; tone *= mix(1., crack * (.86 + hash(floor(u * 18.), floor(v * 18.)) * .28), near) * (1. + .22 * sin(u * 5. + seed + sin(v * 3.) * 2.) * sin(v * 4.1)); }
   else if (kind == 7) tone *= .65 + .7 * sin(fract(v / .42) * 3.14159) * mix(.9, 1.1, hash(floor(u * 1.6), floor(v / .42)));
   else if (kind == 8) tone *= mod(floor(length(on) * 5.5), 2.) > .5 ? 1.4 : .8; // the ends of bales and logs
-  else if (kind == 9) { own = tone; tone = 0.; }
+  else if (kind == 9) { own = seed > 76.5 && seed < 77.5 ? mix(.05, tone, lantern.w) : tone; tone = 0.; } // 77 is the lighthouse's own
   else if (kind == 10) { float tip = (1. - abs(v * 2. - 1.)) * .34, x = (u - .5) * seed; if (x > tip - .29 && x < tip - .03) tone = .04; own = tone * .3; tone *= 1.2; }
+  else if (kind == 11) tone *= crag(at + seed, n, px) * 3.;
   float sky = .84 + .2 * n.y + .1 * dot(n.xz, moonWay), facing = .55 + .45 * max(0., dot(n.xz, -way));
-  float light = (dark + .1) * sky * 1.1 + min(1.1, lampsAt(at) * 1.35 + theirs(at)) * facing + standing(at) * .55;
+  float light = (dark + .1) * sky * 1.1 + min(1.1, lampsAt(at) * 1.35 + theirs(at)) * facing + standing(at) * .55 + swept(at) * .5 + (kind == 11 ? moon * .3 * sat(.2 + dot(n, normalize(vec3(moonWay.x, .5, moonWay.y)))) : 0.);
   if (snow > .05 && n.y > .3) tone = mix(tone, .85, snow * smoothstep(.3, .6, n.y));
   float level = tone * light; level = level > .62 ? .62 + (level - .62) * .3 : level;
   level = mix(level, haze, fogAt(away)); if (own > 0.) level = mix(level + own, haze, fogAt(away * (clear < 90. ? .8 : .35)));
@@ -259,6 +332,23 @@ in vec2 corner; in vec4 root; in vec2 sort; out vec2 on; flat out float much; un
 void main() { vec4 p = put(root.xyz); float away = p.w; on = corner; much = sort.x * exp(-max(away, 0.) / min(150., clear * 1.5)); vec2 r = max(vec2(root.w * reach / max(away, .1)), vec2(3. * g)); r = min(r, vec2(sort.y * g)); p.xy += corner * r * 2. / size * p.w; p.z -= .6 * p.w / max(away, 1.); gl_Position = away < .6 ? vec4(2., 2., 2., 1.) : p; }`,
   fragment: `${OUT}
 in vec2 on; flat in float much; void main() { float away = length(on); if (away >= 1.) discard; shown = vec4(much * (1. - away) * (1. - away), 0., 0., 0.); }`,
+};
+/** The lighthouse's two beams, as far as the air shows them, and what the sea throws up when it's rough: `sort.x` is how far through the air it is. */
+export const BEAM = {
+  vertex: `${VERTEX_HEAD}
+in vec2 corner; in float side; out vec2 on; out float gone;
+void main() { vec3 way3 = vec3(sweep.x, 0., sweep.y) * side; float runs = min(430., clear * 2.4), k = corner.y; vec3 p = lantern.xyz + way3 * (1.1 + k * runs); vec3 out3 = normalize(cross(way3, eye - p) + vec3(0., 1e-4, 0.)); p += out3 * corner.x * (.8 + k * runs * .034); on = corner; gone = length(eye - p); gl_Position = put(p); }`,
+  fragment: `${OUT}
+in vec2 on; in float gone; void main() { if (lantern.w <= 0.) discard; float k = on.y, side = 1. - abs(on.x); shown = vec4(lantern.w * (clear < 90. ? .3 : .15) * side * side * pow(1. - k, 1.7) * smoothstep(1., 9., gone) * exp(-gone / (clear * 2.2)), 0., 0., 0.); }`,
+};
+export const SPRAY = {
+  vertex: `${VERTEX_HEAD}
+in vec2 corner; in vec4 root; out vec2 on; flat out float much; flat out float nth;
+void main() { float beat = tick / 60. / (3.2 + root.w * 2.6) + root.w * 7.3, k = fract(beat), lap = floor(beat), big = (.35 + .65 * speck(lap, root.w * 400.)) * sat(swell - .75) * 1.5; float tall = big * (2.6 + root.w * 3.4), up = tall * 4. * k * (1. - k) * step(k, .999), wide = big * (1.2 + k * 3.2);
+  vec2 to = root.xz - eye.xz; float away = max(length(to), .1); vec2 across = vec2(to.y, -to.x) / away; vec3 p = root.xyz + vec3(across.x * corner.x * wide, up * (corner.y * .5 + .5) + corner.y * wide * .22, across.y * corner.x * wide); on = corner; nth = root.w * 900. + lap; much = sat(big * 1.4) * (1. - k) * smoothstep(0., .08, k) * (1. - fogAt(away)) * smoothstep(3., 9., away);
+  gl_Position = much < .01 ? vec4(2., 2., 2., 1.) : put(p); }`,
+  fragment: `${OUT}
+in vec2 on; flat in float much; flat in float nth; void main() { float r = length(on * vec2(1., .9)); if (r > 1.) discard; float torn = lumps(on.x * 34. + nth * 13., on.y * 9. + nth * 3.), share = sat((torn - .34 - r * .2) * 4.) * (1. - r * r) * much; if (share < .01) discard; float own = min(.85, .16 + dark * 1.3 + low * .4); shown = vec4(own * share, 0., 0., share); }`,
 };
 export const STUD = {
   vertex: `${VERTEX_HEAD}
@@ -315,7 +405,7 @@ void main() {
     if (clear > 60. && tall > 0.) {
       float over = 1. - tall / .335, lumpy = lumps(turn / ROUND * 2048. + drift, sign(over) * pow(abs(over), 1.4) * 120.) - thick;
       if (lumpy > 0.) { float bright = mix(topLight, low, .42 + up * .5) + moon * .3 * bell(toMoon / .44) + sun * .9 * bell(toSun / .56) * up; level = mix(level, bright * (1.18 - min(.42, lumpy * 2.6)), min(1., below * 5.) * clamp(.5 + over, 0., 1.) * min(1., lumpy * 14.)); }
-      if (rain > .1) { float place = turn / ROUND * 3072. + tick * .05, line = 60. * pow(below, .7), low2 = lumps(place, line) * .7 + lumps(place * 2. + 300., line * 2. + 9.) * .3 - .4; if (low2 > 0.) level = mix(level, (topLight * .35 + low * .45) * (1.55 - min(1.15, low2 * 9.)), min(.85, .36 + rain * .2) * min(1., below * 4.) * min(1., low2 * 9.));
+      if (rain > .1) { float place = turn / ROUND * 3072. + tick * .05, line = 60. * pow(max(0., tall / .335), .7), low2 = lumps(place, line) * .7 + lumps(place * 2. + 300., line * 2. + 9.) * .3 - .4; if (low2 > 0.) level = mix(level, (topLight * .35 + low * .45) * (1.55 - min(1.15, low2 * 9.)), min(.85, .36 + rain * .2) * min(1., below * 4.) * min(1., low2 * 9.));
         float place2 = turn * 163. + up * 30. * wind * .05 + tick * .018 * wind, curtain = sat((lumps(place2, 21.) - .47) * 4.5) * min(.5, .17 * rain) * smoothstep(.12, .7, up); level = mix(level, haze * 1.08 + low * .26 + (lumps(place2 * 9., 40. + up * 3.) - .5) * .12, curtain); }
     }
   }

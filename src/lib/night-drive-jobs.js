@@ -18,7 +18,7 @@ export const JOBS = Object.freeze([
     calls: [{ name: "The arcade", at: 1150 }, { name: "The square", at: 1630 }, { name: "Station Road", kerb: [2150, 2200], side: 1 }] },
   { id: "papers", road: "town", from: 0, start: "The square", time: "dawn", weather: "fog", cars: ["wren", "parcel"], allow: 100, name: "Morning papers", brief: "Four bundles for four streets. Stop at the kerb by the lamps.",
     calls: [{ name: "Market Street", kerb: [260, 310], side: 1 }, { name: "Station Road", kerb: [560, 610], side: 1 }, { name: "Mill Lane", kerb: [1060, 1110], side: 1 }, { name: "Long Row", kerb: [1380, 1430], side: 1 }] },
-  { id: "bulb", road: "coast", from: 0, start: "The harbour", time: "night", weather: "storm", cars: SIX, allow: 50, gentle: true, name: "A new bulb", brief: "The lighthouse is dark, and the bulb is glass. One hard knock and it’s broken.",
+  { id: "bulb", road: "coast", from: 0, start: "The harbour", time: "night", weather: "storm", cars: SIX, allow: 50, gentle: true, unlit: true, name: "A new bulb", brief: "The lighthouse is dark, and the bulb is glass. One hard knock and it’s broken.",
     calls: [{ name: "The cliff road", at: 400 }, { name: "Lighthouse point", bay: [976, 1040], side: -1 }] },
   { id: "catch", road: "coast-back", from: 0, start: "The harbour", time: "late", weather: "clear", cars: SIX, allow: 150, name: "The early catch", brief: "Fish on ice, all the way round to the far side of the harbour. The ice is melting.",
     calls: [{ name: "The pines", at: 1092 }, { name: "The causeway", at: 1732 }, { name: "Lighthouse point", at: 2592 }, { name: "The harbour", at: 3500 }] },

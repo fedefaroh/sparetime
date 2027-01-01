@@ -105,7 +105,7 @@ function Outside({ box: { width: W, height: H, stage, dots }, trip, camera, goal
     const canvas = canvasRef.current;
     if (!canvas) return;
     const lookNow = () => (pulled ? { tick: tick.current, still: reduceMotion, call: run?.lamps }
-      : { view, shown, still: reduceMotion, radio, others: othersOf(trip), call: run?.lamps, reading: run ? leftText(leftOf(run)).split(" ") : timed ? [clockText(drive.time * 1000), "time"] : null });
+      : { view, shown, still: reduceMotion, radio, others: othersOf(trip), call: run?.lamps, unlit: Boolean(run?.job.unlit), reading: run ? leftText(leftOf(run)).split(" ") : timed ? [clockText(drive.time * 1000), "time"] : null });
     if (round) {
       const context = sizedTo(canvas, { width, height });
       if (!around.world) { // for a moment, if you set off before it was ready

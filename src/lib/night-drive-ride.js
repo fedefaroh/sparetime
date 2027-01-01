@@ -5,8 +5,8 @@ import { SEG, bowAt } from "./night-drive-roads.js";
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const toward = (value, goal, most) => value + clamp(goal - value, -most, most);
 
-/** Which roads are driven like this. For now it's the hill, for the user to try before the others. */
-export const isRidden = (id) => /^hill(-back)?$/.test(id);
+/** Which roads are driven like this. The others are still to come. */
+export const isRidden = (id) => /^(hill|coast)(-back)?$/.test(id);
 /** How far the nose is in front of the middle of the car, in metres. */
 export const NOSE = 1.95;
 

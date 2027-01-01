@@ -1,11 +1,14 @@
 // What stands along a road you can look all round, made solid: houses with four walls, a barn you can see the back of,
 // gates, lamps and standing stones. Everything's measured in metres. No React.
 import { HOUSE } from "./night-drive-house.js";
-import { landOf, speck, spreadOut } from "./night-drive-land.js";
+import { EDGE, landOf, speck, spreadOut } from "./night-drive-land.js";
 import { stretchAs } from "./night-drive-back.js";
+import { SEA } from "./night-drive-shore.js";
 import { SEG, markerAt, postOf } from "./night-drive-roads.js";
 
-const [PLAIN, STONEWORK, TILES, PLANKS, LIT, UNLIT, WEATHERED, LOGS, ENDS, LAMP, BOARD] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const [PLAIN, STONEWORK, TILES, PLANKS, LIT, UNLIT, WEATHERED, LOGS, ENDS, LAMP, BOARD, ROCK] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+const LANTERN = 77; // marks the glass of the lighthouse, which can be dark
+const AFLOAT = 0.25; // added to what something's made of, when it goes up and down with the water
 
 /** A pile of flat shapes, put together into one. Each is laid out from where `stand` was last told: right, up and away from the road. */
 export class Pile {
@@ -77,7 +80,7 @@ export class Pile {
   }
 
   /** Something round, from one place to another. `ends` is what shows on them. */
-  rod(from, to, r, kind, tone, { sides = 10, ends = null, endTone = tone, tip = r } = {}) {
+  rod(from, to, r, kind, tone, { sides = 10, ends = null, endTone = tone, tip = r, seed = 0 } = {}) {
     const run = to.map((part, i) => part - from[i]);
     const long = Math.hypot(...run) || 1;
     const way = run.map((part) => part / long);
@@ -89,7 +92,7 @@ export class Pile {
     const two = cross(way, one);
     const ring = (at, radius, i) => at.map((part, axis) => part + (one[axis] * Math.cos((i / sides) * Math.PI * 2) + two[axis] * Math.sin((i / sides) * Math.PI * 2)) * radius);
     for (let i = 0; i < sides; i += 1) {
-      this.flat([ring(from, r, i), ring(from, r, i + 1), ring(to, tip, i + 1), ring(to, tip, i)], kind, tone);
+      this.flat([ring(from, r, i), ring(from, r, i + 1), ring(to, tip, i + 1), ring(to, tip, i)], kind, tone, null, seed);
       if (ends === null) continue;
       const turn = [0, 1].map((n) => ((i + n) / sides) * Math.PI * 2);
       for (const [at, radius] of [[from, r], [to, tip]]) this.flat([at, ring(at, radius, i), ring(at, radius, i + 1), at], ends, endTone, [[0, 0], [Math.cos(turn[0]), Math.sin(turn[0])], [Math.cos(turn[1]), Math.sin(turn[1])], [0, 0]]);
@@ -117,6 +120,44 @@ function stone(p, wide, deep, tall, seed, tone = 0.42) {
   }
   const top = [0, tall * 0.96, 0];
   for (let i = 0; i < sides; i += 1) p.flat([rings[2][i], rings[2][(i + 1) % sides], top, top], WEATHERED, tone * 1.2, null, seed);
+}
+/** Rock the sea has left standing: a lump of it, narrower higher up and broken into faces. */
+function crag(p, [x, z], round, tall, seed, { deep = 3, lean = 0, top = 0.45, sides = 11, rows = 7 } = {}) {
+  const at = (row, k) => {
+    const up = row / rows;
+    const turn = ((k + (row % 2) * 0.5) / sides) * Math.PI * 2;
+    const rough = 0.72 + speck((k % sides) + seed * 13, row + 3) * 0.5;
+    const r = round * (1.25 - (1.25 - top) * up ** 0.8) * rough;
+    return [x + Math.cos(turn) * r + lean * up * tall, -deep + (tall + deep) * up - (row === rows ? speck(k % sides, seed) * tall * 0.14 : 0), z + Math.sin(turn) * r * 0.85];
+  };
+  const tone = 0.95 + speck(seed, 4) * 0.25;
+  for (let row = 0; row < rows; row += 1) for (let k = 0; k < sides; k += 1) {
+    const [a, b, c, d] = [at(row, k), at(row, k + 1), at(row + 1, k + 1), at(row + 1, k)];
+    if (row % 2) { p.flat([a, b, d, d], ROCK, tone, null, seed); p.flat([b, c, d, d], ROCK, tone, null, seed); } else { p.flat([a, b, c, c], ROCK, tone, null, seed); p.flat([a, c, d, d], ROCK, tone, null, seed); }
+  }
+  const cap = [x + lean * tall, tall * 1.02, z];
+  for (let k = 0; k < sides; k += 1) p.flat([at(rows, k), at(rows, k + 1), cap, cap], ROCK, tone * 1.1, null, seed);
+}
+/** A fishing boat lying along the road, its bow to the right. `sort` is more than nothing when it's afloat. */
+function boat(p, [x, y, z], s, seed, afloat = 0, lit = true) {
+  const hull = [[-3, 0.55], [-2.6, 1], [-1, 1.22], [0.8, 1.16], [2.1, 0.8], [3.3, 0.04]];
+  const rim = (at) => 1.25 + Math.max(0, at - 0.6) ** 2 * 0.1 + Math.max(0, -at - 2) * 0.1;
+  const to = ([a, b, c]) => [x + a * s, y + b * s, z + c * s];
+  const flat = (corners, kind, tone) => p.flat(corners.map(to), kind + afloat, tone, null, seed);
+  for (let k = 0; k < hull.length - 1; k += 1) for (const side of [-1, 1]) {
+    const [[a, w], [b, v]] = [hull[k], hull[k + 1]];
+    flat([[a, 0, side * w * 0.45], [b, 0.05, side * v * 0.4], [b, rim(b) - 0.32, side * v * 0.95], [a, rim(a) - 0.32, side * w * 0.95]], PLANKS, 0.4 + (seed % 3) * 0.12);
+    flat([[a, rim(a) - 0.32, side * w * 0.95], [b, rim(b) - 0.32, side * v * 0.95], [b, rim(b), side * v], [a, rim(a), side * w]], PLAIN, 0.86);
+    if (side > 0) flat([[a, 0.78, -w * 0.9], [b, 0.78, -v * 0.9], [b, 0.78, v * 0.9], [a, 0.78, w * 0.9]], PLANKS, 0.36);
+  }
+  flat([[-3, 0, -0.25], [-3, 0, 0.25], [-3, rim(-3), 0.55], [-3, rim(-3), -0.55]], PLANKS, 0.42);
+  const box = ([l, r], [low, high], [near, far], kind, tone) => p.box([x + l * s, x + r * s], [y + low * s, y + high * s], [z + near * s, z + far * s], kind + afloat, tone, seed);
+  box([-1.7, 0.1], [0.78, 2.35], [-0.62, 0.62], PLAIN, 0.66);
+  box([-1.85, 0.25], [2.35, 2.47], [-0.75, 0.75], PLAIN, 0.42);
+  for (const side of [-1, 1]) for (const at of [-1.3, -0.45]) flat([[at - 0.26, 1.55, side * 0.64], [at + 0.26, 1.55, side * 0.64], [at + 0.26, 2.1, side * 0.64], [at - 0.26, 2.1, side * 0.64]], lit ? LAMP : PLAIN, lit ? 0.72 : 0.08);
+  box([0.86, 0.96], [0.78, 5.3], [-0.05, 0.05], PLAIN, 0.5);
+  p.rod(to([0.9, 1.5, 0]), to([-1.9, 3.9, 0]), 0.035 * s, PLAIN + afloat, 0.4, { sides: 5 });
+  if (lit) { box([0.83, 0.99], [5.3, 5.5], [-0.08, 0.08], LAMP, 1); p.glow(to([0.9, 5.4, 0]), 1.8, 0.4, 40); }
 }
 const door = (p, across, on, wide, tall, tone = 0.2) => {
   p.pane(across, 0, wide + 0.3, tall + 0.15, on + 0.01, false, { kind: PLAIN, tone: 0.62 });
@@ -301,6 +342,94 @@ const BUILT = {
     for (const [x, tall, z] of [[-7.4, 0.9, 1], [-5, 1.1, -1], [2.6, 0.8, -2], [5.2, 1.05, -1.6], [7.6, 0.85, -2.2], [11.6, 1, 1]]) p.box([x, x + 0.6], [-0.2, tall], [z, z + 0.14], WEATHERED, 0.56, x + 9);
   },
 };
+/** What only a road by the sea has, stood at the height of the water. */
+const AT_SEA = {
+  rocks(p, n) {
+    for (let k = 0; k < 5; k += 1) crag(p, [(speck(n + k, 5) - 0.5) * 11, (speck(n + k, 6) - 0.5) * 9], 1.5 + speck(n + k, 7) * 2, 0.7 + speck(n + k, 8) * 3.2, n + k, { sides: 8, rows: 4, top: 0.4 });
+  },
+  stack(p, n) {
+    const tall = 15 + speck(n, 5) * 7;
+    crag(p, [0, 0], 5, tall, n, { lean: (speck(n, 6) - 0.5) * 0.12, top: 0.62, sides: 13, rows: 9 });
+    crag(p, [6.5, 2.5], 2.7, tall * 0.4, n + 3, { sides: 9, rows: 5 });
+    crag(p, [-6, -3], 2, 2.2, n + 5, { sides: 8, rows: 3 });
+  },
+};
+/** The lighthouse, with the keeper's cottage beside it. How high its lamp is. */
+function lighthouse(p) {
+  const sides = 20;
+  const ring = (up, r) => Array.from({ length: sides + 1 }, (_, k) => [Math.cos((k / sides) * Math.PI * 2) * r, up, Math.sin((k / sides) * Math.PI * 2) * r]);
+  const wide = (up) => 3.05 - up * 0.062 + Math.max(0, 1.6 - up) ** 2 * 0.16;
+  const levels = [-1.5, 0, 0.8, 1.6, 6, 10.5, 15, 19.6];
+  for (let n = 0; n < levels.length - 1; n += 1) {
+    const [low, high] = [ring(levels[n], wide(Math.max(0, levels[n]))), ring(levels[n + 1], wide(levels[n + 1]))];
+    for (let k = 0; k < sides; k += 1) p.flat([low[k], low[k + 1], high[k + 1], high[k]], n < 3 ? STONEWORK : PLAIN, n < 3 ? 0.5 : n === 4 ? 0.34 : 0.92);
+  }
+  const drum = (from, to, r, tip, kind, tone, seed = 0) => p.rod([0, from, 0], [0, to, 0], r, kind, tone, { sides, tip, ends: PLAIN, endTone: tone * 0.8, seed });
+  drum(19.4, 19.8, 2.1, 2.75, PLAIN, 0.7);
+  drum(19.8, 20.05, 2.75, 2.75, PLAIN, 0.85);
+  for (let k = 0; k < sides; k += 1) {
+    const [a, b] = [k, k + 1].map((n) => (n / sides) * Math.PI * 2);
+    const [c, d] = [[Math.cos(a) * 2.65, Math.sin(a) * 2.65], [Math.cos(b) * 2.65, Math.sin(b) * 2.65]];
+    p.box([c[0] - 0.04, c[0] + 0.04], [20.05, 21.1], [c[1] - 0.04, c[1] + 0.04], PLAIN, 0.6);
+    for (const up of [20.55, 21.06]) p.flat([[c[0], up, c[1]], [d[0], up, d[1]], [d[0], up + 0.07, d[1]], [c[0], up + 0.07, c[1]]], PLAIN, 0.75);
+  }
+  drum(20.05, 20.9, 1.4, 1.4, PLAIN, 0.8);
+  drum(20.9, 23, 1.32, 1.32, LAMP, 0.74, LANTERN);
+  for (let k = 0; k < 10; k += 1) { const turn = (k / 10) * Math.PI * 2; const [x, z] = [Math.cos(turn) * 1.36, Math.sin(turn) * 1.36]; p.box([x - 0.05, x + 0.05], [20.9, 23], [z - 0.05, z + 0.05], PLAIN, 0.2); }
+  drum(23, 24.3, 1.7, 0.25, PLAIN, 0.3);
+  drum(24.3, 25.4, 0.06, 0.03, PLAIN, 0.5);
+  for (const [up, turn] of [[4, 0], [8.4, 1], [12.6, -1], [16.6, 0], [6, -1], [14.4, 1]]) p.pane(0, up, 0.7, 1.15, turn * (wide(up) + 0.02) || -wide(up) - 0.02, up === 8.4 || up === 6, { turn });
+  p.pane(0, 0, 1.3, 2.4, -wide(0) - 0.05, false, { kind: PLANKS, tone: 0.2, whole: false });
+  // The cottage.
+  p.box([4, 12], [-2, 3], [-0.5, 5], PLAIN, 0.84);
+  p.roof([4, 12], [-0.5, 5], 3, 2.2, { tone: 0.2, ends: PLAIN, endTone: 0.8 });
+  for (const x of [4.7, 11.3]) chimney(p, x, 2.2, 4.4, 6);
+  for (const [turn, on] of [[0, -0.5], [2, 5]]) for (const [x, lit] of [[5.6, 1], [10.3, turn === 2 ? 1 : 0]]) p.pane(x, 1, 1.2, 1.2, on, Boolean(lit), { turn });
+  door(p, 8, -0.5, 1, 2.1);
+  p.box([12, 14.6], [-2, 2], [1, 4.4], PLAIN, 0.7);
+  p.roof([12, 14.6], [1, 4.4], 2, 1.2, { tone: 0.2, ends: PLAIN, endTone: 0.7 });
+  return 22;
+}
+/** The harbour: its wall, the pier, the boats tied up at it and what's been left lying about. `by` stands something on the road's own map. */
+function harbour(p, road, land, lights) {
+  const { shore } = land;
+  const out = EDGE + shore.quay;
+  const spots = [];
+  for (let i = 0; i < road.count; i += 1) if (shore.isHarbour(i) && shore.isHarbour((i + 1) % road.count)) spots.push(i);
+  for (const i of spots) {
+    const [a, b] = [land.placeAt(i * SEG, out), land.placeAt((i + 1) * SEG, out)];
+    p.stand(a.x, a.y, a.z, Math.atan2(b.x - a.x, b.z - a.z) - Math.PI / 2);
+    const long = Math.hypot(b.x - a.x, b.z - a.z);
+    const [low, high] = [SEA - a.y - 4, 0.14];
+    // Seen from the water, and along the top of it.
+    for (const on of [-0.6, 1.1]) p.flat([[-0.05, low, on], [long + 0.05, low, on], [long + 0.05, high + b.y - a.y, on], [-0.05, high, on]], STONEWORK, 0.5, null, i);
+    p.flat([[-0.05, high, -0.6], [long + 0.05, high + b.y - a.y, -0.6], [long + 0.05, high + b.y - a.y, 1.1], [-0.05, high, 1.1]], STONEWORK, 0.64, null, i);
+    if (i % 4 === 0) { p.rod([1, high, 0.4], [1, high + 0.5, 0.4], 0.17, PLAIN, 0.3, { sides: 8, ends: PLAIN }); p.rod([1, high + 0.5, 0.4], [1, high + 0.62, 0.4], 0.26, PLAIN, 0.36, { sides: 8, ends: PLAIN }); }
+    if (i % 12 === 5) { p.stand(...p.at([0, high, -1.6]), Math.atan2(p.sin, p.cos)); lantern(p, 0, 0); lights.push([...p.at([0, 3.4, 0]), 0.7]); }
+  }
+  /** Stands whatever's next at a place along the quay, looking out over the water. */
+  const quay = (metres, on, up = null) => { const { x, y, z, h } = land.placeAt(metres, out + on); return p.stand(x, up ?? y + 0.14, z, h + Math.PI / 2); };
+  // The pier goes out from the middle of it.
+  const deck = quay(96, 1).y;
+  const long = 58;
+  p.box([-1.7, 1.7], [-0.28, 0], [0, long], PLANKS, 0.5);
+  p.box([-3.4, 3.4], [-0.28, 0.02], [long - 5, long], PLANKS, 0.52);
+  for (let on = 4; on <= long; on += 6) for (const x of on > long - 5 ? [-3.1, 3.1] : [-1.5, 1.5]) p.rod([x, SEA - deck - 7, on], [x, 0.75, on], 0.17, PLAIN, 0.27, { sides: 7, ends: PLAIN, endTone: 0.4 });
+  for (const x of [-1.6, 1.6]) for (const up of [0.62]) p.box([x - 0.03, x + 0.03], [up, up + 0.07], [2, long - 5], PLAIN, 0.4);
+  for (const [x, on] of [[1.3, 20], [-1.3, 38], [0, long - 1]]) { lantern(p, x, on); lights.push([...p.at([x, 3.4, on]), 0.7]); }
+  for (const [x, on, s] of [[-2.6, long - 3.8, 0.9], [2.4, long - 2.4, 1], [2.5, long - 3.9, 0.7]]) p.box([x - s / 2, x + s / 2], [0.02, 0.02 + s * 0.7], [on - s / 2, on + s / 2], PLANKS, 0.4);
+  // Boats at their moorings.
+  for (const [metres, on, s, n, turned] of [[88, 20, 1.15, 1, 1], [104, 33, 1, 2, 0], [87, 46, 1.25, 3, 1], [60, 5, 1.05, 4, 0.5], [142, 4.6, 1.1, 5, 0.5], [30, 30, 1, 6, 0.8], [150, 44, 1.2, 7, 0.2], [174, 20, 0.95, 8, 1.1], [3540, 26, 1.1, 9, 0.9], [3480, 9, 1, 10, 0.5]]) {
+    quay(metres, on, SEA - 0.4);
+    p.stand(p.x, p.y, p.z, Math.atan2(p.sin, p.cos) + (turned * Math.PI));
+    boat(p, [0, 0, 0], s, n, AFLOAT, n % 3 !== 0);
+  }
+  // Pots, crates and a net hung up to dry.
+  for (const [metres, n] of [[46, 1], [118, 2], [128, 3], [158, 4], [3510, 5], [3568, 6]]) {
+    quay(metres, -2.6);
+    for (let k = 0; k < 5; k += 1) { const [x, up] = [(k % 3) * 0.85, k > 2 ? 0.5 : 0]; p.box([x + (up ? 0.4 : 0), x + 0.74 + (up ? 0.4 : 0)], [up, up + 0.46], [0, 0.6], n % 2 ? PLANKS : PLAIN, 0.3 + speck(n, k) * 0.2); }
+  }
+}
 export const SOLID_KINDS = Object.freeze(Object.keys(BUILT));
 
 /** One of the last houses: twelve metres of it along the road, with its door in the middle. */
@@ -344,6 +473,24 @@ export function standingOn(road, lit) {
     if (kind === "cabin") smoke.push(p.at([2.6, 6.8, 2.6]));
     if (kind === "lantern" || kind === "lookout" || kind === "phone" || kind === "shelter") lights.push([...p.at([kind === "lookout" ? -2.2 : 0, 2.8, 0]), 0.75]);
     if (["chapel", "farmhouse", "cabin", "barn"].includes(kind)) lights.push([...p.at([kind === "chapel" ? -1.9 : 0, 2.6, -1]), 0.5]);
+  }
+  const { shore } = land;
+  const beacon = shore?.light ? { x: shore.light.x, z: shore.light.z, y: 0 } : null;
+  if (shore) {
+    for (const { x, z, kind, n } of shore.feet) AT_SEA[kind](p.stand(x, SEA, z, speck(n, 12) * 6), n);
+    if (beacon) {
+      const ground = land.groundAt(beacon.x, beacon.z).y;
+      const [ax, az] = shore.light.from;
+      beacon.y = ground + lighthouse(p.stand(beacon.x, ground - 0.2, beacon.z, Math.atan2(beacon.x - ax, beacon.z - az)));
+      lights.push([...p.at([8, 2.4, -1.2]), 0.5]);
+    }
+    harbour(p, road, land, lights);
+    for (const [i, all] of Object.entries(road.landmarks)) for (const { kind, out } of all) if (kind === "boat") {
+      // Two pulled up out of the water, on trestles.
+      by(i * SEG, spreadOut(out) + Math.sign(out) * 1.5);
+      boat(p, [0, 0.7, 0], 1.05, Number(i), 0, false);
+      for (const x of [-1.8, 1.4]) { p.box([x - 0.1, x + 0.1], [0, 0.72], [-0.9, 0.9], PLAIN, 0.3); for (const z of [-0.8, 0.72]) p.box([x - 0.08, x + 0.08], [0, 1.3], [z, z + 0.1], PLAIN, 0.34); }
+    }
   }
   let pole = null;
   for (let i = 0; i < road.count; i += 1) {
@@ -396,7 +543,7 @@ export function standingOn(road, lit) {
     pole = top;
   }
   // Farms, houses and the church, down in the valley.
-  for (const { x, z, kind, n } of land.map.homes) {
+  for (const { x, z, kind, n } of land.homes) {
     const ground = land.groundAt(x, z);
     if (ground.shore < 14 || ground.out < 24) continue;
     p.stand(x, ground.y - 0.3, z, speck(n, 77) * Math.PI * 2);
@@ -418,7 +565,7 @@ export function standingOn(road, lit) {
     p.box([18, 30], [0, 6], [0, 9], PLANKS, 0.4);
     p.roof([18, 30], [0, 9], 6, 4, { tone: 0.2, ends: PLANKS, endTone: 0.38 });
   }
-  return { land, pile: p, lights, studs, wires, posts, wheels, smoke };
+  return { land, pile: p, lights, studs, wires, posts, wheels, smoke, beacon };
 }
 /** The posts along the edge: the ones that have been knocked down lie where they fell. */
 export function postsOn(land, posts, fallen) {
