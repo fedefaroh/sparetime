@@ -1,47 +1,151 @@
 // What Blackout sounds like. Each sound goes with something that has just happened, and comes from
-// where it happened. Settings says whether it's heard, and how loud. No React.
-import { outFor, wakeSound } from "./system-sounds.js";
+// where it happened, round whatever's in the way and back off whatever's near. What a shot and a room
+// are made of is in blackout-shots.js, where you hear things from in blackout-heard.js, and what each
+// place does by itself in blackout-air.js. Settings says whether it's heard, and how loud. No React.
+import { airOf, runningIn, stirring } from "./blackout-air.js";
+import { heardFrom, spaceAt, wayOf } from "./blackout-heard.js";
+import { held } from "./blackout-rules.js";
+import { ECHOES, SHOTS, TAKES, echoOf, shotOf } from "./blackout-shots.js";
+import { isHeard, outFor, wakeSound } from "./system-sounds.js";
 
 const LOUD = 0.34;
 const CASES = { rifle: 0.52, smg: 0.5, pistol: 0.52, long: 0.75, shotgun: 0.9 }; // how long before each one's case is on the ground
-let made = null; // { audio, out, hiss }
+const WEIGHT = { rifle: 1, smg: 1.12, pistol: 1.3, revolver: 1.18, long: 0.84, shotgun: 0.8, stub: 0.76 }; // how high each one's own workings sound
+const MOST = 20; // as many as are placed exactly at once. Past that they're only to one side or the other
+let made = null; // { audio, hiss, shots, echoes, out, ... }, and everything after `out` only while it's going
 
-function tools() {
+function bufferOf(audio, ears) {
+  const buffer = audio.createBuffer(ears.length, ears[0].length, audio.sampleRate);
+  ears.forEach((ear, i) => buffer.getChannelData(i).set(ear));
+  return buffer;
+}
+function basics() {
   const audio = wakeSound("games");
   if (!audio) return null;
   if (made?.audio !== audio) {
-    const hiss = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
-    const data = hiss.getChannelData(0);
-    for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1;
-    made = { audio, hiss, out: null };
-  }
-  if (!made.out) {
-    const out = audio.createGain();
-    const hold = audio.createDynamicsCompressor(); // so a whole street shooting is never louder than one of them
-    out.gain.value = LOUD;
-    out.connect(hold).connect(outFor(audio, "games"));
-    made.out = out;
+    const all = new Float32Array(audio.sampleRate * 2);
+    for (let i = 0; i < all.length; i += 1) all[i] = Math.random() * 2 - 1;
+    made = { audio, hiss: bufferOf(audio, [all]), shots: new Map(), echoes: new Map(), out: null };
   }
   return made;
+}
+const shotBuffer = (kit, gun, take, quiet) => {
+  const key = `${gun} ${take} ${quiet}`;
+  if (!kit.shots.has(key)) kit.shots.set(key, bufferOf(kit.audio, [shotOf(gun, take, kit.audio.sampleRate, quiet)]));
+  return kit.shots.get(key);
+};
+const echoBuffer = (kit, kind) => {
+  if (!kit.echoes.has(kind)) kit.echoes.set(kind, bufferOf(kit.audio, echoOf(kind, kit.audio.sampleRate)));
+  return kit.echoes.get(kind);
+};
+
+/** Works out every shot, and what comes back of it in this place, a little at a time while the picture's being got ready. */
+export async function readyBlackout(w) {
+  const kit = basics();
+  if (!kit) return;
+  const kinds = new Set();
+  for (let x = -30; x <= 30; x += 3) for (let z = -126; z <= 3; z += 3) kinds.add(spaceAt(w.place, x, z).kind);
+  const jobs = [...[...kinds].map((kind) => () => echoBuffer(kit, kind)), ...Object.keys(SHOTS).flatMap((gun) => Array.from({ length: TAKES }, (_, take) => () => shotBuffer(kit, gun, take, false)))];
+  for (const job of jobs) {
+    job();
+    await new Promise((next) => { setTimeout(next, 0); });
+  }
+}
+
+function tools() {
+  const kit = basics();
+  if (!kit || kit.out) return kit;
+  const { audio } = kit;
+  const out = audio.createGain();
+  const ears = audio.createBiquadFilter(); // yours, for a moment after you're hit
+  const hold = audio.createDynamicsCompressor(); // so a whole street shooting is never louder than one of them
+  out.gain.value = LOUD;
+  ears.type = "lowpass";
+  ears.frequency.value = 20_000;
+  ears.Q.value = 0.3;
+  out.connect(ears).connect(hold).connect(outFor(audio, "games"));
+  return Object.assign(kit, { out, ears, rooms: new Map(), spots: [], beds: null, running: new Map(), due: null, foot: 1, take: 0 });
 }
 
 /** Stops whatever is still going, as when the night is stopped. */
 export function quietBlackout() {
   if (!made?.out) return;
-  made.out.gain.setTargetAtTime(0, made.audio.currentTime, 0.03);
-  made.out = null;
+  const { audio, out, ears, rooms, beds, running } = made;
+  out.gain.setTargetAtTime(0, audio.currentTime, 0.03);
+  const loops = [...(beds?.sources ?? []), ...[...running.values()].flatMap((one) => one.sources)];
+  for (const one of loops) one.stop(audio.currentTime + 0.25);
+  setTimeout(() => { ears.disconnect(); for (const room of rooms.values()) room.echo.disconnect(); }, 300);
+  Object.assign(made, { out: null, beds: null });
 }
 
-export function blackoutSound(e, w) {
-  const kit = tools();
-  if (!kit) return;
+/** The way into what comes back off a place. */
+function roomOf(kit, kind) {
+  if (!kit.rooms.has(kind)) {
+    const echo = kit.audio.createConvolver(), into = kit.audio.createGain();
+    echo.normalize = false;
+    echo.buffer = echoBuffer(kit, kind);
+    into.gain.value = ECHOES[kind].much;
+    into.connect(echo).connect(kit.out);
+    kit.rooms.set(kind, { echo, into });
+  }
+  return kit.rooms.get(kind).into;
+}
+const turned = (spot, w, now) => {
+  const [right, up, back] = wayOf(w, spot.x, spot.y, spot.z);
+  if (spot.pan.positionX) [right, up, back].forEach((v, i) => spot.pan[["positionX", "positionY", "positionZ"][i]].setTargetAtTime(v, now, 0.012));
+  else if (spot.pan.pan) spot.pan.pan.setTargetAtTime(Math.max(-0.85, Math.min(0.85, right)), now, 0.012);
+};
+/**
+ * Somewhere a sound comes from, to put it into. It stays where it is while you turn. `fine` is for what you'd turn round for, as shots and feet:
+ * it's placed in front, behind, above and below as well as to the side.
+ */
+function spotAt(kit, w, x, z, y, { fine = false, long = 2.6, wet = 1 } = {}) {
+  const { audio } = kit, now = audio.currentTime, from = heardFrom(w, x, y, z), into = audio.createGain(), filter = audio.createBiquadFilter(), send = audio.createGain();
+  into.gain.value = from.level;
+  filter.type = "lowpass";
+  filter.Q.value = 0.2;
+  filter.frequency.value = Math.min(audio.sampleRate * 0.45, from.high);
+  const exact = fine && kit.spots.filter((one) => one.pan.positionX).length < MOST, pan = exact ? audio.createPanner() : audio.createStereoPanner();
+  if (exact) { Object.assign(pan, { panningModel: "HRTF", distanceModel: "linear", rolloffFactor: 0 }); from.way.forEach((v, i) => { pan[["positionX", "positionY", "positionZ"][i]].value = v; }); } else pan.pan.value = Math.max(-0.85, Math.min(0.85, from.way[0]));
+  send.gain.value = from.echo * wet;
+  into.connect(filter).connect(pan).connect(kit.out);
+  filter.connect(send).connect(roomOf(kit, from.kind));
+  const spot = { x, y, z, into, filter, pan, until: now + long };
+  kit.spots.push(spot);
+  return spot;
+}
+
+/** The noises a place makes by itself, each with what it's made of. */
+const STIRRED = {
+  drip: ({ tone }, at, pan) => { tone(at, 0.05, 1500, 2300, 0.07, pan); tone(at + 0.07, 0.04, 1900, 2700, 0.03, pan); },
+  sign: ({ tone }, at, pan) => { tone(at, 0.5, 620, 700, 0.012, pan, "triangle"); tone(at + 0.62, 0.45, 690, 590, 0.01, pan, "triangle"); },
+  cricket: ({ tone }, at, pan) => { for (let i = 0; i < 9; i += 1) tone(at + Math.floor(i / 3) * 0.34 + (i % 3) * 0.045, 0.03, 4300, 4250, 0.02, pan); },
+  owl: ({ tone }, at, pan) => { for (const [when, long] of [[0, 0.42], [0.9, 0.16], [1.12, 0.7]]) tone(at + when, long, 392, 350, 0.07, pan); },
+  pipe: ({ tone, noise }, at, pan) => { for (const [when, much] of [[0, 1], [0.21, 0.6], [0.36, 0.35]]) { tone(at + when, 0.2, 236, 228, 0.07 * much, pan, "triangle"); noise(at + when, 0.03, 900, 0.07 * much, pan, "bandpass"); } },
+  timber: ({ tone, noise }, at, pan) => { for (let i = 0; i < 7; i += 1) { tone(at + i * 0.05 + i * i * 0.006, 0.045, 190 + i * 9, 160, 0.045, pan, "triangle"); noise(at + i * 0.05 + i * i * 0.006, 0.02, 700, 0.03, pan, "bandpass"); } },
+  slump: ({ noise }, at, pan) => { noise(at, 0.5, 900, 0.06, pan); noise(at + 0.4, 0.2, 320, 0.13, pan); },
+  sheet: ({ tone, noise }, at, pan) => { tone(at, 0.5, 92, 78, 0.13, pan, "triangle"); noise(at, 0.4, 520, 0.05, pan, "bandpass"); tone(at + 0.3, 0.4, 84, 74, 0.08, pan, "triangle"); },
+  rope: ({ tone }, at, pan) => { for (const when of [0, 0.38, 0.55, 1.1]) { tone(at + when, 0.22, 1480, 1470, 0.022, pan); tone(at + when, 0.1, 3350, 3340, 0.01, pan); } },
+  cable: ({ tone }, at, pan) => { tone(at, 2.1, 118, 104, 0.1, pan, "triangle"); tone(at + 0.2, 1.7, 237, 212, 0.03, pan); },
+};
+
+function makers(kit, w) {
   const { audio, out, hiss } = kit;
-  const now = audio.currentTime;
-  const side = (x, z) => -Math.sin(Math.atan2(-(x - w.x), -(z - w.z)) - w.yaw);
+  let own = null; // what you do yourself is heard where you are
+  const mine = () => {
+    if (own) return own;
+    own = audio.createGain();
+    const send = audio.createGain();
+    send.gain.value = 0.85;
+    own.connect(out);
+    own.connect(send).connect(roomOf(kit, spaceAt(w.place, w.x, w.z, w.y).kind));
+    return own;
+  };
   const to = (pan) => {
+    if (pan.into) return pan.into;
     const place = audio.createStereoPanner();
     place.pan.value = Math.max(-0.85, Math.min(0.85, pan));
-    place.connect(out);
+    place.connect(mine());
     return place;
   };
   const noise = (at, long, pitch, level, pan = 0, type = "lowpass") => {
@@ -55,7 +159,8 @@ export function blackoutSound(e, w) {
     volume.gain.setValueAtTime(level, at);
     volume.gain.exponentialRampToValueAtTime(0.0008, at + long);
     source.connect(filter).connect(volume).connect(to(pan));
-    source.start(at, Math.random() * 0.4, long + 0.02);
+    source.loop = true;
+    source.start(at, Math.random() * 1.9, long + 0.02);
   };
   const tone = (at, long, from, down, level, pan = 0, type = "sine") => {
     const wave = audio.createOscillator();
@@ -73,11 +178,92 @@ export function blackoutSound(e, w) {
     noise(at, 0.035, pitch, level, pan, "bandpass");
     tone(at, 0.03, pitch * 0.4, pitch * 0.2, level * 0.4, pan, "square");
   };
+  /** A shot, whoever's it is. */
+  const bang = (gun, level, pan = 0, quiet = false) => {
+    const source = audio.createBufferSource(), volume = audio.createGain();
+    kit.take = (kit.take + 1 + Math.floor(Math.random() * (TAKES - 1))) % TAKES; // never the same one twice running
+    source.buffer = shotBuffer(kit, gun, kit.take, quiet);
+    source.playbackRate.value = 0.97 + Math.random() * 0.06;
+    volume.gain.value = level * SHOTS[gun].level * (quiet ? 0.42 : 1);
+    source.connect(volume).connect(to(pan));
+    source.start();
+  };
+  /** One foot, on whatever's under it: the heel, and then the rest of it. `much` is how hard, and `quick` is running. */
+  const foot = (on, much, pan, quick) => {
+    const now = audio.currentTime, each = 0.85 + Math.random() * 0.3, next = quick ? 0.045 : 0.085, level = much * each;
+    if (on === "metal") { noise(now, 0.04, 1300, 0.5 * level, pan, "bandpass"); for (const [pitch, loud] of [[386, 0.17], [911, 0.08], [1570, 0.04]]) tone(now, 0.24, pitch * (0.97 + each * 0.03), pitch * 0.985, loud * level, pan, "triangle"); noise(now + next, 0.05, 2100, 0.24 * level, pan, "bandpass"); }
+    else if (on === "grass") { noise(now, 0.09, 420, 0.5 * level, pan); noise(now + 0.01, 0.13, 2600 * each, 0.3 * level, pan, "bandpass"); noise(now + next, 0.1, 3600 * each, 0.16 * level, pan, "bandpass"); }
+    else if (on === "snow") { noise(now, 0.1, 1050 * each, 1.15 * level, pan, "bandpass"); for (let i = 0; i < 4; i += 1) noise(now + 0.025 + i * 0.018 + Math.random() * 0.008, 0.022, 1700 + Math.random() * 1400, 0.56 * level, pan, "bandpass"); noise(now + next + 0.03, 0.08, 640, 0.85 * level, pan, "bandpass"); } // it gives, and then it packs down
+    else if (on === "carpet") { noise(now, 0.075, 620, 1.5 * level, pan); noise(now + next, 0.07, 760, 0.5 * level, pan, "bandpass"); }
+    else if (on === "wood") { tone(now, 0.09, 128 * each, 74, 0.62 * level, pan, "triangle"); noise(now, 0.04, 1000, 0.5 * level, pan, "bandpass"); noise(now + next, 0.045, 1500, 0.26 * level, pan, "bandpass"); }
+    else { tone(now, 0.045, 118, 66, 0.36 * level, pan); noise(now, 0.045, 1700 * each, 0.62 * level, pan, "bandpass"); noise(now + next, 0.06, 2700 * each, 0.3 * level, pan, "bandpass"); noise(now + next, 0.07, 480, 0.3 * level, pan); }
+  };
+  return { audio, now: audio.currentTime, noise, tone, click, bang, foot };
+}
+
+/** Everything that goes on all the time. Asked with every picture, it starts what should be going and moves it all to where it is from you now. */
+export function blackoutAir(w) {
+  if (!isHeard("games")) { quietBlackout(); return; }
+  const kit = tools();
+  if (!kit || kit.audio.state !== "running") return;
+  const { audio, hiss, out } = kit, now = audio.currentTime;
+  kit.spots = kit.spots.filter((one) => one.until > now);
+  for (const one of kit.spots) turned(one, w, now);
+  if (!kit.beds) {
+    const sources = [], layer = (type, sharp, pan, from) => {
+      const source = audio.createBufferSource(), filter = audio.createBiquadFilter(), volume = audio.createGain(), side = audio.createStereoPanner();
+      Object.assign(source, { buffer: hiss, loop: true });
+      filter.type = type; filter.Q.value = sharp; volume.gain.value = 0; side.pan.value = pan;
+      source.connect(filter).connect(volume).connect(side).connect(out);
+      source.start(now, from); sources.push(source);
+      return { filter, volume };
+    };
+    kit.beds = { sources, wind: [layer("lowpass", 0.5, -0.6, 0), layer("lowpass", 0.5, 0.6, 1)], leaves: [layer("bandpass", 0.5, -0.5, 0.4), layer("bandpass", 0.5, 0.5, 1.4)], whistle: [layer("bandpass", 22, 0.25, 0.7)] };
+  }
+  const air = airOf(w);
+  if (!(now - (kit.airAt ?? -1) < 0.08)) { // a few times a second's enough for the wind
+    kit.airAt = now;
+    for (const name of ["wind", "leaves", "whistle"]) for (const { filter, volume } of kit.beds[name]) { filter.frequency.setTargetAtTime(air[name].pitch, now, 0.25); volume.gain.setTargetAtTime(air[name].level, now, 0.25); }
+    const going = runningIn(w);
+    for (const [id, one] of kit.running) if (!going.some((g) => g.id === id)) { one.volume.gain.setTargetAtTime(0, now, 0.3); one.sources.forEach((source) => source.stop(now + 1.5)); one.spot.until = now + 1.6; kit.running.delete(id); }
+    for (const g of going) {
+      if (!kit.running.has(g.id)) {
+        const spot = spotAt(kit, w, g.x, g.z, g.y, { fine: true, long: 1e9, wet: 0.3 }), volume = audio.createGain(), sources = [1, 2.01, 3].map((k, i) => { const wave = audio.createOscillator(), share = audio.createGain(); wave.type = "triangle"; wave.frequency.value = g.pitch * k; share.gain.value = [0.5, 0.3, 0.16][i]; wave.connect(share).connect(volume); return wave; });
+        volume.gain.value = 0;
+        let last = volume;
+        if (g.chug) { // it's the beat of it you hear first
+          const beat = audio.createOscillator(), deep = audio.createGain(), chug = audio.createGain(), puff = audio.createBufferSource(), low = audio.createBiquadFilter(), some = audio.createGain();
+          beat.type = "sawtooth"; beat.frequency.value = g.chug; deep.gain.value = 0.45; chug.gain.value = 0.55; beat.connect(deep).connect(chug.gain);
+          Object.assign(puff, { buffer: hiss, loop: true }); low.type = "lowpass"; low.frequency.value = 620; some.gain.value = 0.5; puff.connect(low).connect(some).connect(volume);
+          volume.connect(chug); last = chug; sources.push(beat, puff);
+        }
+        last.connect(spot.into); sources.forEach((source) => source.start(now)); kit.running.set(g.id, { spot, volume, sources });
+      }
+      const one = kit.running.get(g.id), from = heardFrom(w, g.x, g.y, g.z), far = Math.hypot(g.x - w.x, g.z - w.z);
+      one.volume.gain.setTargetAtTime((g.level * from.level) / (1 + (far / 5) ** 1.6), now, 0.15); one.spot.filter.frequency.setTargetAtTime(Math.min(audio.sampleRate * 0.45, from.high), now, 0.2);
+    }
+  }
+  if (kit.due === null) kit.due = w.time + 2;
+  const stir = stirring(w, kit.due);
+  if (stir) {
+    const { what, at: [x, y, z], next } = stir, far = Math.hypot(x - w.x, y - w.eye, z - w.z), spot = spotAt(kit, w, x, z, y, { fine: true, long: 3.4, wet: 0.7 });
+    spot.into.gain.value *= 1.5 / (1 + far * 0.05);
+    STIRRED[what](makers(kit, w), now + 0.02, spot);
+    kit.due = next;
+  }
+}
+
+export function blackoutSound(e, w) {
+  const kit = tools();
+  if (!kit) return;
+  const { now, noise, tone, click, bang, foot } = makers(kit, w);
+  const spots = new Map(); // all of one thing comes from one place
+  const side = (x, z, y = 1.1, fine = false) => { const key = `${x} ${y} ${z}`; if (!spots.has(key)) spots.set(key, spotAt(kit, w, x, z, y, { fine })); return spots.get(key); };
 
   // What it landed on, a little after.
   const struck = (m, much) => {
     if (!m.normal || m.glass) return;
-    const d = Math.hypot(m.at[0] - w.x, m.at[2] - w.z), level = much / (1 + d * 0.09), pan = side(m.at[0], m.at[2]), at = now + 0.03 + d * 0.0029;
+    const d = Math.hypot(m.at[0] - w.x, m.at[2] - w.z), level = much / (1 + d * 0.09), pan = side(m.at[0], m.at[2], m.at[1]), at = now + 0.03 + d * 0.0029;
     if (m.stuff === "metal") { tone(at, 0.26, 1900 + Math.random() * 900, 1500, 0.09 * level, pan, "triangle"); noise(at, 0.04, 4200, 0.3 * level, pan, "bandpass"); if (Math.random() < 0.3) tone(at + 0.03, 0.3, 3100, 900, 0.045 * level, pan); }
     else if (m.stuff === "wood" || m.stuff === "bark") { tone(at, 0.07, 340, 150, 0.4 * level, pan, "triangle"); noise(at, 0.06, 1700, 0.34 * level, pan, "bandpass"); }
     else if (m.stuff === "soft" || m.stuff === "earth") noise(at, 0.09, 420, 0.4 * level, pan);
@@ -87,42 +273,29 @@ export function blackoutSound(e, w) {
   if (e.type === "shot") {
     e.marks.slice(0, 3).forEach((m) => struck(m, e.marks.length > 1 ? 0.6 : 1));
     if (e.gun in CASES) { const at = now + CASES[e.gun] + Math.random() * 0.06; [0, 0.09, 0.15].forEach((more, i) => tone(at + more, 0.05, (e.gun === "shotgun" ? 900 : 3300) + i * 240, e.gun === "shotgun" ? 700 : 3000, 0.03 / (i + 1), 0.35, "triangle")); } // the case, on the ground
-    const [long, bright, low, level] = { rifle: [0.2, 5200, 170, 0.85], pistol: [0.13, 6200, 210, 0.62], shotgun: [0.34, 3300, 120, 1.1], smg: [0.1, 5600, 190, 0.55], long: [0.32, 4600, 140, 1.05], revolver: [0.19, 5400, 170, 0.8], stub: [0.3, 3600, 125, 1.1] }[e.gun].map((one, i) => (e.quiet ? one * [0.7, 0.3, 0.8, 0.4][i] : one));
-    noise(now, long, bright, level);
-    noise(now + 0.012, long * 2.4, 1100, level * 0.3); // and back off the shopfronts
-    tone(now, long * 0.55, low, 44, level * 0.95);
-    if (e.gun === "shotgun") {
-      click(now + 0.36, 0.34, 1200);
-      click(now + 0.55, 0.38, 1700);
-    } else click(now + 0.045, 0.09, 3200);
+    const heavy = WEIGHT[e.gun] ?? 1;
+    bang(e.gun, 1.05, 0, e.quiet);
+    if (e.gun === "shotgun") { click(now + 0.36, 0.34, 1200); click(now + 0.55, 0.38, 1700); } else if (e.gun === "long") { click(now + 0.3, 0.16, 1500); click(now + 0.46, 0.2, 2100); } else click(now + 0.045, e.quiet ? 0.2 : 0.09, 3000 * heavy);
   } else if (e.type === "theirs") {
-    const level = 0.62 / (1 + Math.hypot(e.e.x - w.x, e.e.z - w.z) * 0.055);
-    const pan = side(e.e.x, e.e.z);
-    noise(now, 0.24, 2600, level, pan);
-    tone(now, 0.12, 130, 42, level * 0.7, pan);
+    const { x, z, y = 0, gun, quiet } = e.e, kind = gun in SHOTS ? gun : "rifle", far = Math.hypot(x - w.x, z - w.z), pan = side(x, z, y + 1.3, true);
+    bang(kind, 0.86 / (1 + far * 0.06), pan, Boolean(quiet));
     struck(e, 0.7);
-    if (e.past) noise(now + 0.02, 0.09, 3600, 0.16, -pan * 0.6, "bandpass");
+    if (e.past) { const [right] = wayOf(w, x, y + 1.3, z), by = Math.random() < 0.5 ? -0.5 : 0.5; noise(now + 0.008, 0.028, 6400, 0.5, right * 0.5 + by, "bandpass"); noise(now + 0.02, 0.13, 2300, 0.2, -right * 0.6 + by, "bandpass"); } // it goes by your ear before you've heard where from
   } else if (e.type === "swap" || e.type === "take") {
     click(now + 0.02, 0.16, 1500);
     click(now + 0.22, 0.26, 2100);
   } else if (e.type === "shell") click(now, 0.32, 1500);
-  else if (e.type === "reload") [[0.15, 0.32, 1700], [0.6, 0.42, 1300], [0.83, 0.3, 2600], [0.89, 0.34, 2100]].forEach(([when, level, pitch]) => click(now + e.long * when, level, pitch)); // out, in, and pulled back
+  else if (e.type === "reload") [[0.15, 0.32, 1700], [0.6, 0.42, 1300], [0.83, 0.3, 2600], [0.89, 0.34, 2100]].forEach(([when, level, pitch]) => click(now + e.long * when, level, pitch * (WEIGHT[held(w)?.kind] ?? 1))); // out, in, and pulled back
   else if (e.type === "jump") noise(now, 0.08, 700, 0.12);
   else if (e.type === "land") {
     noise(now, 0.1, 620, 0.12 + e.hard * 0.25);
     tone(now, 0.09, 90, 48, 0.12 + e.hard * 0.3);
   } else if (e.type === "step") {
-    const on = w.place.floor?.(w.x, w.z, w.y) ?? "stone";
-    if (e.loud && on === "metal") {
-      noise(now, 0.05, 900, e.loud > 8 ? 0.16 : 0.09);
-      tone(now, 0.16, 410 + (Math.floor(w.stride) % 2) * 36, 390, e.loud > 8 ? 0.05 : 0.028, 0, "triangle"); // it rings a little
-    } else if (e.loud && on === "grass") noise(now, 0.11, e.loud > 8 ? 2100 : 1700, e.loud > 8 ? 0.1 : 0.055, 0, "bandpass");
-    else if (e.loud && on === "snow") {
-      noise(now, 0.09, 1150, e.loud > 8 ? 0.13 : 0.075, 0, "bandpass"); // it gives, and then it packs down
-      noise(now + 0.06, 0.07, 700, e.loud > 8 ? 0.11 : 0.06, 0, "bandpass");
-    } else if (e.loud) noise(now, on === "carpet" ? 0.05 : 0.07, (e.loud > 8 ? 900 : 620) * (on === "carpet" ? 0.55 : 1), e.loud > 8 ? 0.2 : 0.11);
+    if (!e.loud) return;
+    kit.foot = -kit.foot;
+    foot(spaceAt(w.place, w.x, w.z, w.y).floor, e.loud > 8 ? 0.34 : 0.18, kit.foot * 0.13, e.loud > 8);
   } else if (e.type === "door") {
-    const pan = side(e.x, e.z);
+    const pan = side(e.x, e.z, 1.1, true);
     const level = 1 / (1 + Math.hypot(e.x - w.x, e.z - w.z) * 0.12);
     if (e.kick) { tone(now, 0.18, 95, 42, 0.95 * level, pan); noise(now, 0.07, 1500, 0.6 * level, pan, "bandpass"); noise(now + 0.03, 0.18, 620, 0.5 * level, pan); tone(now + 0.17, 0.09, 180, 90, 0.5 * level, pan, "triangle"); return; } // the frame going, and then the wall
     click(now, 0.2 * level, 900, pan);
@@ -135,12 +308,12 @@ export function blackoutSound(e, w) {
     const level = 0.11 / (1 + Math.hypot(e.x - w.x, e.z - w.z) * 0.045), pan = side(e.x, e.z);
     for (const pitch of [392, 494]) tone(now, 0.3, pitch, pitch, level, pan, "square");
   } else if (e.type === "branch") {
-    const pan = side(e.at[0], e.at[2]), level = 1 / (1 + Math.hypot(e.at[0] - w.x, e.at[2] - w.z) * 0.08);
+    const pan = side(e.at[0], e.at[2], e.at[1]), level = 1 / (1 + Math.hypot(e.at[0] - w.x, e.at[2] - w.z) * 0.08);
     if (w.place.id === "orchard") for (let i = 0; i < 2; i += 1) tone(now + 0.55 + i * 0.13, 0.05, 150 - i * 20, 90, 0.2 * level, pan, "triangle"); // an apple or two, on the grass
     else { noise(now + 0.05, 0.5, 900, 0.1 * level, pan); noise(now + 0.45, 0.16, 300, 0.16 * level, pan); } // snow, coming off and landing
     if (e.down) { noise(now, 0.035, 2600, 0.5 * level, pan, "bandpass"); tone(now, 0.06, 520, 190, 0.28 * level, pan, "triangle"); noise(now + 0.07, 0.03, 1900, 0.3 * level, pan, "bandpass"); noise(now + 0.8, 0.22, 520, 0.3 * level, pan); }
   } else if (e.type === "break") {
-    const pan = side(e.at[0], e.at[2]), level = 1 / (1 + Math.hypot(e.at[0] - w.x, e.at[2] - w.z) * 0.06), big = e.kind === "window", what = e.kind === "goods" ? w.place.glass[e.i].what : e.kind;
+    const pan = side(e.at[0], e.at[2], e.at[1]), level = 1 / (1 + Math.hypot(e.at[0] - w.x, e.at[2] - w.z) * 0.06), big = e.kind === "window", what = e.kind === "goods" ? w.place.glass[e.i].what : e.kind;
     if (what === "tire") { noise(now, 0.07, 500, 0.9 * level, pan); noise(now + 0.04, 1.5, 3800, 0.22 * level, pan, "bandpass"); noise(now + 0.3, 1.5, 2300, 0.1 * level, pan, "bandpass"); return; }
     if (what === "crate") { noise(now, 0.05, 1500, 0.55 * level, pan, "bandpass"); tone(now, 0.08, 300, 140, 0.35 * level, pan, "triangle"); if (e.down) { noise(now + 0.05, 0.12, 900, 0.45 * level, pan, "bandpass"); for (let i = 0; i < 6; i += 1) tone(now + 0.16 + i * 0.07, 0.05, 190 - i * 9, 100, 0.16 * level, pan, "triangle"); } return; }
     if (what === "drum") { tone(now, 0.5, 148, 92, 0.55 * level, pan, "triangle"); tone(now, 0.22, 402, 380, 0.16 * level, pan, "sine"); noise(now + 0.05, 1.3, 1500, 0.12 * level, pan, "bandpass"); return; }
@@ -164,7 +337,7 @@ export function blackoutSound(e, w) {
       for (let i = 0; i < (big ? 11 : 6); i += 1) tone(now + 0.05 + i * 0.05 + Math.random() * 0.06, 0.12, 1900 + Math.random() * 2600, 1700 + Math.random() * 1400, 0.055 * level, pan); // and on the pavement
     }
   } else if (e.type === "smash") {
-    const pan = side(e.at[0], e.at[2]);
+    const pan = side(e.at[0], e.at[2], e.at[1]);
     const level = 1 / (1 + Math.hypot(e.at[0] - w.x, e.at[2] - w.z) * 0.06);
     noise(now, 0.14, 5200, 0.3 * level, pan, "bandpass");
     for (let i = 0; i < 4; i += 1) tone(now + i * 0.035, 0.13, 2300 + i * 640, 1900 + i * 500, 0.07 * level, pan);
@@ -185,16 +358,22 @@ export function blackoutSound(e, w) {
   } else if (e.type === "hurt") {
     tone(now, 0.2, 110, 40, 0.9);
     noise(now, 0.12, 700, 0.5);
-  } else if (e.type === "tread") noise(now, 0.07, 420, 0.1 + e.near * 0.26, side(e.x, e.z)); // somebody else's feet
+    kit.ears.frequency.cancelScheduledValues(now); // and everything goes dull for a moment
+    kit.ears.frequency.setValueAtTime(1100, now);
+    kit.ears.frequency.exponentialRampToValueAtTime(20_000, now + 0.9);
+  } else if (e.type === "tread") { // somebody else's feet
+    const who = w.crew.find((one) => one.x === e.x && one.z === e.z), y = who?.y ?? 0;
+    foot(spaceAt(w.place, e.x, e.z, y).floor, 0.2 + e.near * 0.6, side(e.x, e.z, y + 0.1, true), (who?.moving ?? 0) > 3.6);
+  }
   else if (e.type === "fell") tone(now + 0.1, 0.16, 90, 46, 0.5 / (1 + Math.hypot(e.x - w.x, e.z - w.z) / 9), side(e.x, e.z));
   else if (e.type === "torch") click(now, 0.24, 2900);
   else if (e.type === "groan") { // one breath, from wherever they are
     const [pitch, long] = { walker: [84, 0.95], crawler: [104, 0.6], runner: [168, 0.42], big: [50, 1.3] }[e.kind];
     const near = 1 / (1 + Math.hypot(e.x - w.x, e.z - w.z) / 5);
     const at = pitch * (0.92 + Math.random() * 0.16);
-    tone(now, long, at, at * 0.7, 0.34 * near, side(e.x, e.z), "sawtooth");
-    tone(now + 0.03, long, at * 1.02, at * 0.66, 0.22 * near, side(e.x, e.z), "sawtooth");
-    noise(now, long, at * 7, 0.2 * near, side(e.x, e.z), "bandpass");
+    tone(now, long, at, at * 0.7, 0.34 * near, side(e.x, e.z, 1.3, true), "sawtooth");
+    tone(now + 0.03, long, at * 1.02, at * 0.66, 0.22 * near, side(e.x, e.z, 1.3, true), "sawtooth");
+    noise(now, long, at * 7, 0.2 * near, side(e.x, e.z, 1.3, true), "bandpass");
   } else if (e.type === "swipe") noise(now, 0.16, 900, 0.3, side(e.x, e.z), "bandpass");
   else if (e.type === "shove") {
     noise(now, 0.1, 600, 0.5);

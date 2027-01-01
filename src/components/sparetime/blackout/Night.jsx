@@ -14,7 +14,7 @@ import { createDead } from "@/lib/blackout-dead";
 import { OTHERS, createEverybody } from "@/lib/blackout-everybody";
 import { DARK, again, arm, clamp, clear, createMorning, createNight, step, tallOf } from "@/lib/blackout-rules";
 import { keepNight } from "@/lib/blackout-saved";
-import { blackoutSound, quietBlackout } from "@/lib/blackout-sound";
+import { blackoutAir, blackoutSound, quietBlackout, readyBlackout } from "@/lib/blackout-sound";
 import { createTeams } from "@/lib/blackout-teams";
 import { LESSONS, YARD_LESSONS, aboutOf, freshOf, goalsOf, gunSays, gunsOf, hereOf, lessonsOf, lightOf, nearOf, risingOf, saidOf, stoppedWords, taskOf, wantsTorch, warnOf } from "@/lib/blackout-words";
 
@@ -157,7 +157,7 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
     import("@/lib/blackout-view").then(async ({ createView }) => {
       if (gone) return;
       made = createView(canvas, night.current);
-      await made.prepare();
+      await Promise.all([made.prepare(), readyBlackout(night.current)]);
       if (gone) return;
       view.current = made;
       setReady("yes");
@@ -245,6 +245,7 @@ export default function Night({ first, mode, all, stopped, onSet, onDone, onFron
         blackoutSound(event, w);
         if (event.type === "hit" || event.type === "down") marked = { at: w.time, long: event.type === "down" ? 0.32 : 0.14 };
       }
+      blackoutAir(w);
       const wall = w.events.some((event) => event.type === "rack");
       w.events.length = 0;
       // One after another: each is done with once you've done it, has nothing to say on a phone, or has had its few seconds.
