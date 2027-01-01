@@ -1,4 +1,5 @@
 // Everything Blackout writes over the picture, read off the night as it goes. No React.
+import { BOARDS } from "./blackout-ways.js";
 import { HOURS, close, leftOf } from "./blackout-dead.js";
 import { countOf, othersLeft } from "./blackout-everybody.js";
 import { BACK } from "./blackout-teams.js";
@@ -28,7 +29,7 @@ export function taskOf(w) {
     const { phase, n } = w.hours;
     const left = leftOf(w);
     if (w.power) return "They can’t face the light. It won’t last.";
-    if (phase === "quiet") return n ? `Quiet until ${HOURS[n].toLowerCase()}. Fill your pockets.` : "They come out at midnight. Stay up until six.";
+    if (phase === "quiet") return n ? `Quiet until ${HOURS[n].toLowerCase()}. Fill your pockets, and board up.` : "They come out at midnight. Board up, and last until six.";
     return left > 3 ? `${HOURS[n]}. Here they come.` : "Only a few left. The strip shows where.";
   }
   if (w.pump) {
@@ -94,6 +95,7 @@ export function listOf(w) {
 export function spotOf(w) {
   const { SWITCH } = w.place;
   if (w.back || w.state !== "play" || (w.hours && close(w).length)) return null;
+  if (boards(w)) { const { x, z, way } = w.boarding; return { x, y: way.y0 ? 1.5 : 1.25, z }; }
   if (w.box) return { x: w.box.x, y: w.box.y + 0.3, z: w.box.z };
   if (w.hours && w.atSwitch && !w.power) return { x: SWITCH.x, y: SWITCH.y, z: SWITCH.z };
   if (w.behind) return { x: w.behind.x, y: (w.behind.y ?? 0) + 1.2, z: w.behind.z };
@@ -143,11 +145,14 @@ export function risingOf(w) {
   return null;
 }
 
+/** What there is to do about the way in that's in front of you: "nail", "run" if it's boarded right up, or nothing. */
+const boards = (w) => (!w.boarding ? "" : w.boarding.on.up < BOARDS ? "nail" : w.near || w.box ? "" : "run");
 /** What you could do right here. `use` and `load` are what to press. */
 export function nearOf(w, touching) {
   if (w.back || w.state === "down") return "";
   const use = touching ? "Hold Use" : "Hold E", gun = gunSays(w, touching);
   if (w.hours && close(w).length) return `${touching ? "Use" : "E"} to push them off`;
+  if (boards(w) && !(gun && boards(w) === "run")) return boards(w) === "nail" ? w.nailing ? "Nailing it up…" : `${use} to ${w.boarding.on.up ? "put up another board" : "board it up"}` : "Run at it to get through";
   if (w.box) return `${touching ? "Use" : "E"} to fill your pockets`;
   if (w.hours && w.atSwitch && !w.power) return w.hours.ready ? w.use > 0 ? "Every light there is…" : `${use} to put every light on` : "Too hot to throw again until it strikes";
   if (w.pulling) return warnOf(w);
@@ -287,8 +292,9 @@ export const WORTH = [
 /** What's worth knowing in Dead Hours instead. */
 export const DEAD_WORTH = [
   "They come out of the doorways each time the clock strikes, and more of them every hour. Get to six.",
+  "Board up doorways and windows while it’s quiet. They pull boards off one at a time, and you’ll hear which way in is going. You can shoot between them, and run at them to get out.",
   "You only have the rounds you find. The strip points to the boxes, and an open one fills your pockets.",
-  "A shot to the head is worth two or three anywhere else. The biggest take a lot of both.",
+  "Where you aim counts. The head’s quickest. A leg gone leaves one crawling, and an arm gone leaves it less to grab with. The biggest just slow down.",
   "Use pushes off whoever’s in front of you, even with nothing left to shoot. A bottle sends them to the noise.",
   "The switch in the yard puts every light on for a few seconds, and they can’t face it. It works once an hour.",
   "Short ticks under the strip are the ones close by. If they get you, you start again from just before it last struck.",

@@ -201,28 +201,30 @@ export function path(x0, z0, x1, z1, dear, y0 = 0, y1 = 0) {
   for (let i = 0; i < all.length; i++) if (i === all.length - 1 || !straight(at, all[i + 1]) || !worth(at, all[i + 1])) { out.push(all[i].slice(0, 3)); at = all[i]; }
   return out;
 }
-/** How far everywhere is from one spot, on foot. A whole crowd can go by the same one. */
-export function field(x, z, y = 0) {
-  const far = new Int32Array(free.length).fill(1e9), rings = Array.from({ length: 8 }, () => []), from = near(x, z, y); // a ring for each distance; no step's longer than 7
+/** How far everywhere is from one spot, on foot. A whole crowd can go by the same one. `gates` is squares that cost more, and ways over between two that aren't joined: { cost, links }. */
+export function field(x, z, y = 0, gates) {
+  const size = gates ? 512 : 8, last = size - 1, far = new Int32Array(free.length).fill(1e9), rings = Array.from({ length: size }, () => []), from = near(x, z, y); // a ring for each distance; no step's longer than 7, unless something's nailed up
   far[from] = 0; rings[0].push(from);
-  for (let at = 0, empty = 0; empty < 8; at++) {
-    const ring = rings[at & 7]; if (!ring.length) { empty++; continue; } empty = 0;
+  for (let at = 0, empty = 0; empty < size; at++) {
+    const ring = rings[at & last]; if (!ring.length) { empty++; continue; } empty = 0;
     for (const c of ring) if (far[c] === at) for (const [i, j] of ROUND) {
-      const n = c + j * wide + i, d = at + (i && j ? 7 : 5);
+      const n = c + j * wide + i, d = at + (i && j ? 7 : 5) + (gates && !gates.cost.has(c) ? gates.cost.get(n) ?? 0 : 0);
       if (!free[n] || far[n] <= d || (i && j && (!free[c + i] || !free[c + j * wide]))) continue;
-      far[n] = d; rings[d & 7].push(n);
+      far[n] = d; rings[d & last].push(n);
     }
-    for (const c of ring) if (far[c] === at && joins.has(c)) { const n = joins.get(c); if (far[n] > at + 1) { far[n] = at + 1; rings[(at + 1) & 7].push(n); } }
+    if (gates) for (const c of ring) if (far[c] === at && gates.links.has(c)) { const [n, more] = gates.links.get(c); if (far[n] > at + more) { far[n] = at + more; rings[(at + more) & last].push(n); } }
+    for (const c of ring) if (far[c] === at && joins.has(c)) { const n = joins.get(c); if (far[n] > at + 1) { far[n] = at + 1; rings[(at + 1) & last].push(n); } }
     ring.length = 0;
   }
   return far;
 }
 const ROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 /** Where to head for next to get nearer by that, as [x, z], or null if you're there or can't be. */
-export function nextBy(far, x, z, y = 0) {
+export function nextBy(far, x, z, y = 0, gates) {
   let c = near(x, z, y); if (joins.has(c) && far[joins.get(c)] < far[c]) c = joins.get(c); // on up, or down
   const level = cy(c);
   if (!far[c] || far[c] >= 1e9) return null;
+  const over = gates?.links.get(c); if (over && far[over[0]] + over[1] <= far[c]) return [cx(over[0]), cz(over[0])];
   for (let ahead = 0; ahead < 3; ahead++) { // a few squares on, so they don't walk in little corners
     let best = c;
     for (const [i, j] of ROUND) { const n = c + j * wide + i; if (free[n] && far[n] < far[best] && (!i || !j || (free[c + i] && free[c + j * wide]))) best = n; }
@@ -237,6 +239,8 @@ function straight([x0, z0, y0 = 0, , on], [x1, z1, y1 = 0, , to]) {
   for (let t = 0; t <= d; t += 0.25) if (!free[level + cell(x0 + ((x1 - x0) * t) / d, z0 + ((z1 - z0) * t) / d)]) return false;
   return true;
 }
+/** Which square that is, or -1 if there's no standing on it. */
+export const squareOf = (x, z) => { const c = cell(x, z); return free[c] ? c : -1; };
 /** Somewhere you could stand, as near as can be to there. */
 export const beside = (x, z, y = 0) => { const c = near(x, z, y); return [cx(c), cz(c), cy(c)]; };
 /** Every spot with something to get behind. */
@@ -254,6 +258,7 @@ function hang(w) {
   if (w.place.match?.rooms) for (const d of w.place.doors) d.box.holes = undefined;
   if (w.broken && w.place.match?.rooms) for (const i in w.broken) { const g = w.place.glass[i]; if (w.broken[i].down && (g.kind === "panel" || g.kind === "port")) { const d = w.place.doors[g.leaf]; (d.box.holes ??= []).push(g); d.box.flat = d.along; } }
   w.place.autos?.forEach((one) => { one.hollow.gaps = w.gaps?.[one.n]; });
+  w.game?.hang?.(w);
 }
 const PANES = new WeakMap();
 /** Which piece of glass is in a door, by its place in the list. */
@@ -263,7 +268,7 @@ function shove(w, who, near, loud) {
   if ((who.y ?? 0) > 1) return;
   w.place.doors?.forEach((d, i) => {
     const one = w.doors[i], [across, along] = d.along === "x" ? [who.z - d.z, who.x - d.x] : [who.x - d.x, who.z - d.z];
-    if (one.open || (w.search && !w.search.open && d.x === w.job.lock.x && d.z === w.job.lock.z) || abs(across) > near || abs(along) > d.wide / 2 + 0.05) return;
+    if (one.open || one.barred || (w.search && !w.search.open && d.x === w.job.lock.x && d.z === w.job.lock.z) || abs(across) > near || abs(along) > d.wide / 2 + 0.05) return;
     if (d.lock && who === w && !loud) { if (w.time - (w.stuck ?? -9) > 1.6) { w.stuck = w.time; w.stuckOn = i; w.events.push({ type: "rattle", x: d.x, z: d.z, i }); hear(w, d.x, d.z, 5, false); } return; }
     swing(w, i, across > 0 ? 1 : -1, loud, d.thin || d.box.thin ? loud && who === w : false); if (who === w) hear(w, d.x, d.z, d.box.thin && loud ? 20 : loud ? 14 : 4, false);
   });
@@ -277,7 +282,7 @@ function swing(w, i, way, loud, kick) {
 export function lean(w, e, dt) {
   if ((e.y ?? 0) > 1) return;
   w.place.doors?.forEach((d, i) => {
-    const one = w.doors[i], [across, along] = d.along === "x" ? [e.z - d.z, e.x - d.x] : [e.x - d.x, e.z - d.z]; if (one.open || !d.box.thin || abs(across) > 0.55 || abs(along) > 0.65) return;
+    const one = w.doors[i], [across, along] = d.along === "x" ? [e.z - d.z, e.x - d.x] : [e.x - d.x, e.z - d.z]; if (one.open || one.barred || !d.box.thin || abs(across) > 0.55 || abs(along) > 0.65) return;
     const was = one.lean ?? 0; one.lean = was + dt; if (Math.floor(was / 0.8) !== Math.floor(one.lean / 0.8)) w.events.push({ type: "rattle", x: d.x, z: d.z, i, thump: true });
     if (one.lean > 3.2) swing(w, i, across > 0 ? 1 : -1, true, true);
   });
@@ -293,7 +298,7 @@ function boards(w, from, way, far) {
     const h = d.box.hole; if (h && at[1] > h.y0 && at[1] < h.y1 && at[2] > h.z0 && at[2] < h.z1) return;
     if (d.box.holes?.some((g) => at[1] > g.y0 && at[1] < g.y1 && at[o] > (k ? g.x0 : g.z0) && at[o] < (k ? g.x1 : g.z1))) return;
     const normal = k ? [0, 0, s] : [s, 0, 0]; out.push({ at, normal, stuff: "wood", out: 0.02, door: i, glass: Boolean(w.place.glass.some((g) => g.leaf === i && g.kind === "port" && at[1] > g.y0 && at[1] < g.y1 && at[o] > (k ? g.x0 : g.z0) && at[o] < (k ? g.x1 : g.z1)) || (d.shop && at[1] > 1.15 && at[1] < 2.02 && abs(off) < 0.38)) });
-    if (abs(off - lockOf(d)) < 0.2 && abs(at[1] - 1.03) < 0.24) swing(w, i, s, true, true);
+    if (!w.doors[i].barred && abs(off - lockOf(d)) < 0.2 && abs(at[1] - 1.03) < 0.24) swing(w, i, s, true, true);
   });
   return out;
 }
@@ -683,7 +688,7 @@ function trace(w, x, y, z, dx, dy, dz) {
     const tall = tallOf(e), up = e.y ?? 0, sill = e.post && !w.place.upper;
     if (sill && e.tall < 0.4) continue; // back from the window
     const low = e.tall < -0.5; // along the ground, so there's more of them behind than under
-    for (const [cy, r, top, back = 0] of low ? [[up + 0.42, 0.2, true], [up + 0.28, 0.24, false, 0.4], [up + 0.2, 0.22, false, 0.8]] : [[tall - 0.17, 0.19, true], [tall - 0.55, 0.3, false], [up + (tall - up) * 0.38, 0.25, false]]) {
+    for (const [cy, r, top, back = 0] of low ? [[up + 0.42, 0.2, true], [up + 0.28, 0.24, false, 0.4], [up + 0.2, 0.22, false, 0.8]] : [[tall - 0.17, 0.19, true], [tall - 0.55, 0.3, false], [up + (tall - up) * 0.38, 0.25, false], ...(w.hours ? [[up + 0.24, 0.2, false]] : [])]) {
       if (sill && cy < up + 0.8) continue;
       const [mx, my, mz] = [e.x + sin(e.yaw) * back - x, cy - y, e.z + cos(e.yaw) * back - z], t = mx * dx + my * dy + mz * dz;
       if (t <= 0 || t > far) continue;
@@ -704,12 +709,12 @@ function shoot(w) {
     const a = w.random() * PI * 2, k = Math.sqrt(w.random()) * loose;
     let dx = d[0] + right[0] * cos(a) * k, dy = d[1] + sin(a) * k, dz = d[2] + right[2] * cos(a) * k;
     const long = hypot(dx, dy, dz); dx /= long; dy /= long; dz /= long;
-    const t = trace(w, x, y, z, dx, dy, dz), wood = boards(w, [x, y, z], [dx, dy, dz], t.far);
+    const t = trace(w, x, y, z, dx, dy, dz), wood = boards(w, [x, y, z], [dx, dy, dz], t.far); wood.push(...(w.game?.nicks?.(w, [x, y, z], [dx, dy, dz], t.far) ?? []));
     marks.push(Object.assign(t, landed(w, [x, y, z], t.at, t.normal, t.box)));
     through.push(...wood);
     if (t.lamp?.on && t.lamp === w.sweep) { w.events.push({ type: "lamp", at: t.at }); blind(w); }
     else if (t.lamp?.on) { t.lamp.on = false; w.events.push({ type: "lamp", at: t.at }); const e = w.crew.find((one) => !one.dead && hypot(one.x - t.lamp.x, one.z - t.lamp.z) < 16); if (e) say(w, e, "out", 0); }
-    if (t.who) { const was = struck.get(t.who) ?? { much: 0, head: false, dx, dz }; was.much += g.damage * (t.head ? g.head : 1) * clamp(1.35 - t.far / (g.far * 2.6), 0.3, 1) * (wood.length ? 0.65 : 1); was.head ||= t.head; struck.set(t.who, was); }
+    if (t.who) { const was = struck.get(t.who) ?? { much: 0, head: false, dx, dz }; const much = g.damage * (t.head ? g.head : 1) * clamp(1.35 - t.far / (g.far * 2.6), 0.3, 1) * (wood.length ? 0.65 : 1); was.much += much * (t.head ? 1 : w.game?.limb?.(w, t.who, t.at, much, [dx, dz]) ?? 1); was.head ||= t.head; struck.set(t.who, was); }
   }
   w.events.push({ type: "shot", gun: held(w).kind, quiet: held(w).fit === "quiet", marks, through });
   if (struck.size) w.landed++;

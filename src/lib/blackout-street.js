@@ -156,6 +156,9 @@ const DEAD = {
   start: { x: -0.8, z: -35.5, yaw: 0 },
   doors: [[-8.6, -10.5], [-8.6, -34.5], [-8.6, -42.5], [-8.6, -58.5], [8.6, -9.1], [8.6, -17.1], [8.6, -25.1], [8.6, -49.1], [8.6, -57.1], [-14.6, -49], [14.6, -41], [-13, -76.9], [13, -76.9], [-13, -63.4], [13, -63.4], [-5, -1.6], [5, -1.6]],
   rise: { cut: 1.2, x: 0, y: 3.4, z: -7, yaw: 0 }, // where the morning's seen from
+  // The open shops have no glass and no doors, so there are two ways into each: [the doorway, and the window you can climb in by].
+  gaps: OPEN.flatMap(([s, i, name]) => { const z = -6 - i * 8; return [{ name, x: s * 8.15, z: z - 1.7, along: "z", wide: 2, y0: 0, y1: 2.5 }, { name, x: s * 8.15, z: z - 5.225, along: "z", wide: 4.35, y0: 0.85, y1: 2.5, climb: true }]; }),
+  begun: [1, 9], // somebody had made a start on these
   boxes: [[-11.3, 1.05, -18.8], [-11.3, 1.05, -50.8], [11.3, 1.05, -34.8], [0, 1.15, -70.7], [0.95, 1.15, -38.7]],
 };
 /** For Last One Up: places to begin, well away from each other. */

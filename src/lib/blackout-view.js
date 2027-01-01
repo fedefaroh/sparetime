@@ -8,6 +8,7 @@ import { buildHill } from "./blackout-hill.js";
 import { buildTown } from "./blackout-town.js";
 import { board, buildYard } from "./blackout-boards.js";
 import { deadFolk } from "./blackout-dead-folk.js";
+import { createLoose, createPlanks } from "./blackout-planks.js";
 import { createBits } from "./blackout-bits.js";
 import { createBreaks, web } from "./blackout-breaks.js";
 import { createCars } from "./blackout-cars.js";
@@ -81,6 +82,7 @@ export function createView(canvas, w0) {
   // The ones lying about, each with a small light over it so it can be found.
   const lying = w0.loose.map((l) => { const g = new T.Group(); g.position.set(l.x, l.y, l.z); g.scale.setScalar(1.35); g.rotation.set(0, 0.5, PI / 2); scene.add(g); const kinds = Object.fromEntries(Object.entries(MADE).map(([kind, make]) => { const one = new T.Group(); make(one, false); g.add(one); return [kind, one]; })); const mark = new T.Mesh(cube, new T.MeshBasicMaterial({ color: grey(1) })); mark.scale.setScalar(0.06); scene.add(mark); return { kinds, mark, l }; });
   // Boxes of rounds, open while there's something in them.
+  const loose = createLoose(scene), planks = createPlanks(scene, w0.place, loose);
   const crates = (w0.hours?.boxes ?? []).map((at) => {
     const g = new T.Group(), lid = new T.Group(), b = new Batch(), l = new Batch(), full = new T.Group(), r = new Batch(); g.position.set(at.x, at.y, at.z); g.rotation.y = 0.3 + at.z;
     b.box(-0.27, 0.27, 0, 0.03, -0.17, 0.17, 0.45, PLANK); for (const s of [-1, 1]) { b.box(-0.27, 0.27, 0, 0.22, s * 0.17 - 0.012, s * 0.17 + 0.012, 0.62, PLANK); b.box(s * 0.27 - 0.012, s * 0.27 + 0.012, 0, 0.22, -0.17, 0.17, 0.5, PLANK); b.box(s * 0.2 - 0.02, s * 0.2 + 0.02, 0, 0.225, -0.186, 0.186, 0.2); }
@@ -239,6 +241,8 @@ export function createView(canvas, w0) {
       if (event.type === "break") { changed = true; shatter(w, event); }
       if (event.type === "power") changed = true; if (event.type === "branch") { changed = true; town.dust(bits, event, 0.3 + 0.7 * litAt(w, event.at)); }
       if (event.type === "horn") cars.horn(event.n);
+      planks?.took(event, w, bits, (at) => litAt(w, at), calm);
+      if (event.type === "limb") { const p = people.get(event.e), lit = 0.3 + 0.7 * litAt(w, event.at), [x, z] = event.way; if (p?.shed) { loose.add(p.shed(event.part), [x * 2.2, event.part > 1 ? 1.4 : 2.1, z * 2.2], { long: 9, thick: 0.06, floor: event.e.y ?? 0 }); bits.puff(event.at, [x, 0.3, z], 14, 0.5 * lit, 1.7); bits.smoke(event.at, [x * 0.5, 0.2, z * 0.5], { size: 0.07, grow: 0.5, tone: 0.45 * lit, much: 0.35, life: 1.1 }); } }
       if (event.type === "reload" && held(w).kind === "revolver") drop(w, 6 - held(w).ammo);
       if (event.type === "smash") bits.puff(event.at, event.n, 26, 0.95, 2.8);
       if (event.type === "spark") bits.spark(event.at, [0, 0.3, 0.5], 14);
@@ -284,9 +288,10 @@ export function createView(canvas, w0) {
         air.forEach((m, i) => { const t = mineUp[i]; m.visible = Boolean(t); if (t) { m.position.set(t.x, t.y, t.z); m.rotation.set(w.time * 11, 0.4, w.time * 5); } });
         glows.forEach((m, i) => { const t = hot[i]; m.visible = Boolean(t); if (t) { m.position.set(t.x, t.y + 0.05, t.z); m.scale.setScalar(0.1 + (calm ? 0 : sin(w.time * 31 + i) * 0.025)); } });
         const t = hot[0]; burn.intensity = t && !w.back ? (calm ? 9 : 9 + sin(w.time * 23) * 1.2) * (t.until ? min(1, (t.until - w.time) * 1.2) : 0.5) : 0; if (t) burn.position.set(t.x, t.y + 0.55, t.z); }
+      planks?.draw(w, dt, calm); loose.move(dt);
       crates.forEach(({ lid, full, mark }, i) => { const on = w.hours.boxes[i].full; full.visible = on; mark.visible = !w.back; mark.rotation.y = calm ? 0 : w.time * 1.5; lid.rotation.x = on ? -1.9 : 0; });
       for (const [e, p] of people) if (!w.crew.includes(e)) { lose(p); people.delete(e); }
-      if (tonight !== w) { tonight = w; bits.clear(); for (const m of holes.splice(0)) m.removeFromParent(); hot = spent = 0; } // a new night starts clean
+      if (tonight !== w) { tonight = w; bits.clear(); loose.clear(); for (const m of holes.splice(0)) m.removeFromParent(); hot = spent = 0; } // a new night starts clean
       if (told !== w || changed) { told = w; changed = false; breaks.sync(w); cars.sync(w); town.shake?.(w); for (const g of w.place.glass ?? []) if (g.kind === "lantern" || g.kind === "bulb" || g.kind === "chandelier") town.lantern(g.n, Boolean(w.broken?.[g.i])); else if (g.kind === "clock") town.face(w.broken?.[g.i]?.at ?? []); }
       breaks.doors?.(w); cars.move(w, dt, calm); town.swing?.(dt, calm);
       // Spent cases, out of the right side, and smoke off the end of the barrel.

@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BLAZE, HOURS, ROUNDS, createDead, leftOf } from "../src/lib/blackout-dead.js";
-import { again, arm, clear, field, nextBy, step } from "../src/lib/blackout-rules.js";
+import { partAt } from "../src/lib/blackout-limbs.js";
+import { BOARDS, NAIL } from "../src/lib/blackout-ways.js";
+import { again, arm, clear, field, nextBy, squareOf, step } from "../src/lib/blackout-rules.js";
 import { blackoutText, parseBlackout, withDead } from "../src/lib/blackout-saved.js";
-import { aboutOf, goalsOf, gunsOf, nearOf, stoppedWords, taskOf } from "../src/lib/blackout-words.js";
+import { aboutOf, actionOf, goalsOf, gunsOf, nearOf, spotOf, stoppedWords, taskOf } from "../src/lib/blackout-words.js";
 
 const seeded = (n) => () => {
   n = (n + 0x6d2b79f5) | 0;
@@ -158,4 +160,107 @@ test("Dead Hours: the mornings are kept, and there's as much to learn as there i
   const { start, boxes } = night().place.dead;
   assert.ok(boxes.every(([x, y, z]) => y > 0.9 && clear(x, y + 0.3, z, x, y + 0.6, z)));
   assert.equal(start.z, -35.5);
+});
+
+/** Turns to look at a point and fires once. */
+function shootAt(w, [x, y, z]) {
+  Object.assign(w, { aim: 1, gap: 0, kick: 0, twist: 0, bloom: 0, vx: 0, vz: 0 });
+  w.yaw = Math.atan2(-(x - w.x), -(z - w.z));
+  w.pitch = Math.atan2(y - w.eye, Math.hypot(x - w.x, z - w.z));
+  return run(w, 1 / 30, { aim: true }, { tap: true });
+}
+const hold = (w, kind = "walker", own = {}) => {
+  out(w, 1);
+  return Object.assign(w.crew[0], { kind, x: -2, z: -40, yaw: Math.PI, up: 1, rest: 99, at: 99, vx: 0, vz: 0, hp: 900, moving: 0, ...own });
+};
+
+test("Dead Hours: a leg shot puts one on the ground, and an arm leaves it less to grab with", () => {
+  const w = night();
+  Object.assign(w, { x: -2, z: -36.5 });
+  const e = hold(w);
+  assert.equal(partAt(e, [-2, 1.1, -39.8]), -1, "the middle of them is just the middle");
+  const seen = [...shootAt(w, [-2.12, 0.5, -40]), ...shootAt(w, [-2.12, 0.5, -40])];
+  assert.equal(seen.filter(({ type }) => type === "limb").length, 1);
+  assert.ok(e.low && !e.dead && (e.off[2] || e.off[3]));
+  run(w, 0.8);
+  assert.ok(e.tall < -0.5, "down along the ground");
+
+  const two = night();
+  Object.assign(two, { x: -2, z: -36.5 });
+  const f = hold(two);
+  for (const x of [-2.26, -2.26, -1.74, -1.74]) shootAt(two, [x, 1.15, -40]);
+  assert.ok(f.off[0] && f.off[1] && !f.low);
+  const grabbed = (one) => { Object.assign(two, { hp: 100, hurtAt: -9 }); before(two, one); let t = 0; while (two.hp === 100 && t < 4) { run(two, 0.05); t += 0.05; } return [t, 100 - two.hp]; };
+  const [slow, less] = grabbed(f);
+  f.off = undefined;
+  const [quick, more] = grabbed(f);
+  assert.ok(slow > quick && less < more);
+
+  const big = night();
+  Object.assign(big, { x: -2, z: -36.5 });
+  const g = hold(big, "big", { tall: 1.5, wide: 1.4 });
+  for (let k = 0; k < 6; k += 1) shootAt(big, [-2.1, 0.6, -40]);
+  assert.ok(!g.off && !g.low && g.limp === 1);
+});
+
+test("Dead Hours: boards go up while you hold it, stop everybody, and come off one at a time", () => {
+  const w = night();
+  w.hours.until = 999;
+  const n = w.place.ways.findIndex((one) => one.name === "TEA" && one.climb), way = w.place.ways[n];
+  Object.assign(w, { x: way.x + 0.9, z: way.z, yaw: Math.PI / 2 });
+  run(w, 0.05);
+  assert.deepEqual(actionOf(nearOf(w, false)), { hold: true, keys: "E", words: "Board it up" });
+  assert.ok(Math.abs(spotOf(w).x - way.x) < 0.01);
+  const seen = run(w, NAIL * BOARDS + 0.2, { use: true });
+  assert.equal(seen.filter(({ type }) => type === "nailed").length, BOARDS);
+  assert.equal(w.ways[n].up, BOARDS);
+  assert.match(nearOf(w, false), /Run at it/);
+  assert.ok(clear(way.x + 1, 1.5, way.z, way.x - 1, 1.5, way.z), "you can see between them");
+
+  // Somebody outside has to get through all four before they can climb in.
+  w.place.ways.forEach((one, k) => { if (k !== n) w.ways[k].up = BOARDS; });
+  w.hours.phase = "out";
+  w.hours.due = ["walker"];
+  w.hours.all = 1;
+  w.hours.next = 0;
+  run(w, 0.5);
+  Object.assign(w, { x: way.x + 4.2, z: way.z - 0.5 });
+  Object.assign(w.crew[0], { x: way.x - 1.3, z: way.z, up: 1, roused: 99 });
+  const got = [];
+  for (let k = 0; k < 40 && !got.some(({ type }) => type === "climb"); k += 1) got.push(...run(w, 0.5));
+  assert.equal(got.filter(({ type }) => type === "snap").length, BOARDS);
+  assert.ok(got.some(({ type }) => type === "tear"));
+  run(w, 2);
+  assert.ok(w.crew[0].x > way.x + 0.3, "in by the window");
+  assert.equal(w.crew[0].y, 0);
+});
+
+test("Dead Hours: you can run out through your own boards, and what's up is as it was when you get up", () => {
+  const w = night();
+  w.hours.until = 999;
+  const n = w.place.ways.findIndex((one) => one.name === "CLOCKS" && !one.climb), way = w.place.ways[n];
+  w.ways[n].up = 2;
+  Object.assign(w, { x: way.x + 1.2, z: way.z, yaw: Math.PI / 2 });
+  run(w, 0.8, { my: 1 });
+  assert.ok(w.x > way.x, "walking doesn't do it");
+  assert.equal(run(w, 1.6, { my: 1, run: true }).filter(({ type }) => type === "kicked").length, 2);
+  assert.ok(w.x < way.x);
+  const other = night();
+  assert.equal(other.place, w.place);
+  const begun = other.ways.map((one) => one.up);
+  other.ways.forEach((one) => { one.up = 0; });
+  again(other);
+  assert.deepEqual(other.ways.map((one) => one.up), begun);
+});
+
+test("Dead Hours: there's nowhere on Bell Row to stand that they can't make out a way to", () => {
+  const w = night();
+  w.hours.until = 1e9;
+  for (const [x, z] of [[-15.4, -6.45], [-15.4, -34.86], [13, -41.5], [-11.3, -18], [0, -76]]) {
+    Object.assign(w, { x, z, y: 0, vx: 0, vz: 0 });
+    w.hours.found = -9;
+    run(w, 1 / 60);
+    for (const [a, b] of w.place.dead.doors) assert.ok(nextBy(w.hours.by, a, b, 0, w.hours.gates), `from ${a}, ${b} to ${x}, ${z}`);
+    assert.ok(w.hours.by[squareOf(-0.75, -35.25)] < 1e9);
+  }
 });
