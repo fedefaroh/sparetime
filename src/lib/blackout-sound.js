@@ -3,6 +3,7 @@
 import { outFor, wakeSound } from "./system-sounds.js";
 
 const LOUD = 0.34;
+const CASES = { rifle: 0.52, smg: 0.5, pistol: 0.52, long: 0.75, shotgun: 0.9 }; // how long before each one's case is on the ground
 let made = null; // { audio, out, hiss }
 
 function tools() {
@@ -73,7 +74,19 @@ export function blackoutSound(e, w) {
     tone(at, 0.03, pitch * 0.4, pitch * 0.2, level * 0.4, pan, "square");
   };
 
+  // What it landed on, a little after.
+  const struck = (m, much) => {
+    if (!m.normal || m.glass) return;
+    const d = Math.hypot(m.at[0] - w.x, m.at[2] - w.z), level = much / (1 + d * 0.09), pan = side(m.at[0], m.at[2]), at = now + 0.03 + d * 0.0029;
+    if (m.stuff === "metal") { tone(at, 0.26, 1900 + Math.random() * 900, 1500, 0.09 * level, pan, "triangle"); noise(at, 0.04, 4200, 0.3 * level, pan, "bandpass"); if (Math.random() < 0.3) tone(at + 0.03, 0.3, 3100, 900, 0.045 * level, pan); }
+    else if (m.stuff === "wood") { tone(at, 0.07, 340, 150, 0.4 * level, pan, "triangle"); noise(at, 0.06, 1700, 0.34 * level, pan, "bandpass"); }
+    else if (m.stuff === "soft" || m.stuff === "earth") noise(at, 0.09, 420, 0.4 * level, pan);
+    else if (m.stuff === "pane") { noise(at, 0.07, 5600, 0.26 * level, pan, "bandpass"); tone(at, 0.09, 2900, 2500, 0.05 * level, pan); }
+    else { noise(at, 0.08, 2300, 0.34 * level, pan, "bandpass"); noise(at + 0.07, 0.16, 1200, 0.1 * level, pan, "bandpass"); }
+  };
   if (e.type === "shot") {
+    e.marks.slice(0, 3).forEach((m) => struck(m, e.marks.length > 1 ? 0.6 : 1));
+    if (e.gun in CASES) { const at = now + CASES[e.gun] + Math.random() * 0.06; [0, 0.09, 0.15].forEach((more, i) => tone(at + more, 0.05, (e.gun === "shotgun" ? 900 : 3300) + i * 240, e.gun === "shotgun" ? 700 : 3000, 0.03 / (i + 1), 0.35, "triangle")); } // the case, on the ground
     const [long, bright, low, level] = { rifle: [0.2, 5200, 170, 0.85], pistol: [0.13, 6200, 210, 0.62], shotgun: [0.34, 3300, 120, 1.1], smg: [0.1, 5600, 190, 0.55], long: [0.32, 4600, 140, 1.05], revolver: [0.19, 5400, 170, 0.8], stub: [0.3, 3600, 125, 1.1] }[e.gun].map((one, i) => (e.quiet ? one * [0.7, 0.3, 0.8, 0.4][i] : one));
     noise(now, long, bright, level);
     noise(now + 0.012, long * 2.4, 1100, level * 0.3); // and back off the shopfronts
@@ -87,6 +100,7 @@ export function blackoutSound(e, w) {
     const pan = side(e.e.x, e.e.z);
     noise(now, 0.24, 2600, level, pan);
     tone(now, 0.12, 130, 42, level * 0.7, pan);
+    struck(e, 0.7);
     if (e.past) noise(now + 0.02, 0.09, 3600, 0.16, -pan * 0.6, "bandpass");
   } else if (e.type === "swap" || e.type === "take") {
     click(now + 0.02, 0.16, 1500);
@@ -114,7 +128,24 @@ export function blackoutSound(e, w) {
     if (e.loud) tone(now, 0.12, 120, 60, 0.6 * level, pan);
     else tone(now + 0.03, 0.22, 310, 240, 0.035 * level, pan, "triangle");
   } else if (e.type === "throw") noise(now, 0.16, 900, 0.09, e.x === undefined ? 0 : side(e.x, e.z), "bandpass");
-  else if (e.type === "smash") {
+  else if (e.type === "horn") {
+    const level = 0.11 / (1 + Math.hypot(e.x - w.x, e.z - w.z) * 0.045), pan = side(e.x, e.z);
+    for (const pitch of [392, 494]) tone(now, 0.3, pitch, pitch, level, pan, "square");
+  } else if (e.type === "break") {
+    const pan = side(e.at[0], e.at[2]), level = 1 / (1 + Math.hypot(e.at[0] - w.x, e.at[2] - w.z) * 0.06), big = e.kind === "window", what = e.kind === "goods" ? w.place.glass[e.i].what : e.kind;
+    if (what === "tire") { noise(now, 0.07, 500, 0.9 * level, pan); noise(now + 0.04, 1.5, 3800, 0.22 * level, pan, "bandpass"); noise(now + 0.3, 1.5, 2300, 0.1 * level, pan, "bandpass"); return; }
+    if (what === "sack" || what === "cheese" || what === "loaf") { noise(now, 0.13, 380, 0.55 * level, pan); return; }
+    if (what === "hanging" || what === "tea") { tone(now, what === "tea" ? 0.25 : 0.9, 920, 900, 0.1 * level, pan, "triangle"); tone(now, 0.5, 2340, 2300, 0.045 * level, pan); noise(now, 0.03, 4200, 0.3 * level, pan, "bandpass"); return; }
+    if (what === "flowers") { tone(now, 0.08, 260, 130, 0.4 * level, pan, "triangle"); noise(now + 0.02, 0.2, 900, 0.3 * level, pan); noise(now + 0.62, 0.16, 420, 0.5 * level, pan); return; }
+    if (what === "clock" && e.kind === "goods") tone(now + 0.02, 0.7, 2050, 2040, 0.06 * level, pan, "triangle");
+    noise(now + 0.01, 0.09, 5600, 0.3 * level, pan, "bandpass");
+    if (!e.down) tone(now + 0.01, 0.1, 3100, 2600, 0.06 * level, pan);
+    else if (e.kind === "bottle") for (let i = 0; i < 3; i += 1) tone(now + 0.01 + i * 0.03, 0.12, 2500 + i * 620, 2100 + i * 500, 0.06 * level, pan);
+    else {
+      noise(now + 0.03, big ? 0.5 : 0.3, 4300, 0.3 * level, pan, "bandpass");
+      for (let i = 0; i < (big ? 11 : 6); i += 1) tone(now + 0.05 + i * 0.05 + Math.random() * 0.06, 0.12, 1900 + Math.random() * 2600, 1700 + Math.random() * 1400, 0.055 * level, pan); // and on the pavement
+    }
+  } else if (e.type === "smash") {
     const pan = side(e.at[0], e.at[2]);
     const level = 1 / (1 + Math.hypot(e.at[0] - w.x, e.at[2] - w.z) * 0.06);
     noise(now, 0.14, 5200, 0.3 * level, pan, "bandpass");

@@ -9,10 +9,13 @@ import { buildTown } from "./blackout-town.js";
 import { board, buildYard } from "./blackout-boards.js";
 import { deadFolk } from "./blackout-dead-folk.js";
 import { createBits } from "./blackout-bits.js";
+import { createBreaks, web } from "./blackout-breaks.js";
+import { createCars } from "./blackout-cars.js";
 import { flare, folk } from "./blackout-folk.js";
 import { MADE, fittings } from "./blackout-guns.js";
 import { Batch, FINE, PLANK, glowing, painted, shade, surfaced } from "./blackout-make.js";
 import { GUNS, HOUR, PULL, eyes, fovOf, held, lightAt, spread, tallOf } from "./blackout-rules.js";
+import { HEFT, createWeight, fired, settle } from "./blackout-weight.js";
 import { scaleFor } from "./night-drive-dashboard.js";
 import { nextStep } from "./night-drive-share.js";
 const PIXELS = [1_300_000, 900_000, 520_000, 330_000, 180_000, 110_000]; // about how many it's drawn with, whatever its size on screen
@@ -89,8 +92,52 @@ export function createView(canvas, w0) {
   // What shots leave behind.
   const bits = createBits(scene), spare = [], holes = [], lines = [];
   const lineOf = (v) => { const m = spare.pop() ?? new T.Mesh(cube, new T.MeshBasicMaterial()); m.material.color.copy(grey(v)); scene.add(m); return m; };
-  const holeMat = new T.MeshLambertMaterial({ alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2, map: painted(64, 64, (p) => { p.clearRect(0, 0, 64, 64); const ragged = (rad, v, n) => { p.fillStyle = shade(v); p.beginPath(); for (let i = 0; i < 15; i++) { const a = (i / 15) * PI * 2, k = rad * (0.78 + 0.34 * Math.abs(sin(i * n))); p.lineTo(32 + sin(a) * k, 32 + cos(a) * k); } p.fill(); }; ragged(29, 0.85, 2.3); ragged(21, 0.35, 1.7); ragged(13, 0.01, 3.1); }) }), holeShape = new T.PlaneGeometry(0.1, 0.1);
-  const hole = (at, n) => { const m = new T.Mesh(holeShape, holeMat); m.position.set(at[0] + n[0] * 0.006, at[1] + n[1] * 0.006, at[2] + n[2] * 0.006); m.lookAt(at[0] + n[0], at[1] + n[1], at[2] + n[2]); m.rotateZ(Math.random() * 6); m.scale.setScalar(0.75 + Math.random() * 0.5); m.receiveShadow = true; scene.add(m); holes.push(m); if (holes.length > 90) scene.remove(holes.shift()); };
+  // A hole's different in everything: [how wide, how tall, what it looks like]. Wood splits up and down, metal's pushed in, plaster comes away, and glass stars.
+  const holeOf = ([wide, tall, draw]) => ({ shape: new T.PlaneGeometry(wide, tall), mat: new T.MeshLambertMaterial({ alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2, map: painted(128, 128, (p) => { p.clearRect(0, 0, 128, 128); draw(p, (rad, v, n, [x, y] = [1, 1], k0 = 0.78, k1 = 0.34) => { p.fillStyle = shade(v); p.beginPath(); for (let i = 0; i < 27; i++) { const a = (i / 27) * PI * 2, k = rad * (k0 + k1 * Math.abs(sin(i * n))); p.lineTo(64 + sin(a) * k * x, 64 + cos(a) * k * y); } p.fill(); }); }) }) });
+  const HOLES = Object.fromEntries(Object.entries({
+    stone: [0.11, 0.11, (p, ring) => { ring(58, 0.8, 2.3); ring(42, 0.4, 1.7); ring(24, 0.01, 3.1); }],
+    brick: [0.13, 0.11, (p, ring) => { ring(60, 0.92, 2.3); ring(48, 0.5, 1.7); ring(26, 0.01, 3.1); }],
+    plaster: [0.17, 0.17, (p, ring) => { ring(60, 1, 1.9, [1, 0.94], 0.66, 0.4); ring(46, 0.34, 2.7); ring(24, 0.01, 3.1); }],
+    wood: [0.1, 0.19, (p, ring) => { ring(60, 0.95, 2.9, [0.44, 1], 0.5, 0.56); ring(42, 0.3, 2.1, [0.46, 1], 0.5, 0.5); ring(24, 0.01, 3.1, [0.8, 1]); }],
+    metal: [0.07, 0.07, (p, ring) => { ring(60, 0.3, 0.4, [1, 1], 0.9, 0.1); ring(46, 1.0, 0.4, [1, 1], 0.9, 0.1); ring(30, 0.01, 0.7, [1, 1], 0.86, 0.14); }],
+    soft: [0.055, 0.055, (p, ring) => { ring(58, 0.22, 2.3); ring(30, 0.01, 1.7); }],
+    earth: [0.13, 0.13, (p, ring) => { ring(60, 0.34, 2.3, [1, 1], 0.5, 0.5); ring(36, 0.06, 1.7); }],
+    pane: [0.34, 0.34, (p) => web(p, 64, 64, 60, 4, 2.6)],
+  }).map(([stuff, one]) => [stuff, holeOf(one)]));
+  Object.assign(HOLES.pane.mat, { alphaTest: 0, transparent: true, depthWrite: false }); // cracks are too fine to cut out
+  { const all = new T.Group(); all.visible = false; for (const { shape, mat } of Object.values(HOLES)) { const m = new T.Mesh(shape, mat); m.receiveShadow = true; all.add(m); } scene.add(all); } // made ready with everything else
+  const hole = (at, n, { stuff, out = 0, car }) => { const { shape, mat } = HOLES[stuff] ?? HOLES.stone, m = new T.Mesh(shape, mat), off = out + (stuff === "pane" ? 0.024 : 0.006); m.position.set(at[0] + n[0] * off, at[1] + n[1] * off, at[2] + n[2] * off); m.lookAt(at[0] + n[0] * 2, at[1] + n[1] * 2, at[2] + n[2] * 2); m.rotateZ(stuff === "wood" && !n[1] ? (Math.random() - 0.5) * 0.25 + (Math.random() < 0.5 ? PI : 0) : Math.random() * 6); m.scale.setScalar(0.75 + Math.random() * 0.5); m.receiveShadow = true; scene.add(m); if (car !== undefined) cars.attach(car, m); holes.push(m); if (holes.length > 90) holes.shift().removeFromParent(); };
+  // And so is what comes off it. `much` is less for each of a lot of them at once.
+  const litAt = (w, at) => min(1, lightAt(w, ...at) + (w.torch ? 0.45 : 0) + 0.15);
+  const strike = (w, at, n, m, much = 1) => {
+    const many = (k) => Math.max(1, Math.round(k * much)), p = at.map((v, k) => v + n[k] * ((m.out ?? 0) + 0.01)), lit = 0.3 + 0.7 * litAt(w, p);
+    if (m.stuff === "wood") { bits.splinter(p, n, many(9), 0.75 * lit); bits.puff(p, n, many(2), 0.6 * lit, 1.5); }
+    else if (m.stuff === "metal") { bits.spark(p, n, many(11), 6); bits.spark(p, [0, 0.5, 0], many(4), 3); }
+    else if (m.stuff === "pane") bits.glass(p, n, many(8), 1.1 * lit, { speed: 2 });
+    else if (m.stuff === "plaster") { bits.puff(p, n, many(8), 0.95 * lit, 1.7); for (let i = 0; i < many(2); i++) bits.smoke(p, [n[0] * 0.5, n[1] * 0.5 - 0.15, n[2] * 0.5], { size: 0.06, grow: 0.5, tone: 0.6 * lit, much: 0.3, life: 1.5 }); }
+    else if (m.stuff === "soft") bits.puff(p, n, many(3), 0.5 * lit, 0.9);
+    else if (m.stuff === "earth") bits.puff([p[0], p[1] + 0.02, p[2]], [n[0], n[1] * 1.3, n[2]], many(13), 0.45 * lit, 2.9);
+    else { bits.puff(p, n, many(10), 0.75 * lit); if (Math.random() < 0.4 * much) bits.spark(p, n, 3, 3); }
+  };
+  const cars = createCars(scene, w0.place), breaks = createBreaks(scene, w0.place, town.smash), weight = createWeight(); let spent = 0, hot = 0, tonight = null, told = null, changed = false;
+  const m0 = (w) => mine[held(w).kind], drop = (w, n) => { const [x, y, z] = eyes(w), c = cos(w.yaw), s = sin(w.yaw); for (let i = 0; i < n; i++) bits.shell([x + c * 0.12 - s * 0.35 + (Math.random() - 0.5) * 0.05, y - 0.3, z - s * 0.12 - c * 0.35 + (Math.random() - 0.5) * 0.05], [(Math.random() - 0.5) * 0.4, -0.3, (Math.random() - 0.5) * 0.4], 0.6, 0.013); };
+  const shatter = (w, e) => {
+    const lit = 0.35 + 0.65 * litAt(w, e.at), back = e.way.map((v) => -v * 0.5), g = w0.place.glass[e.i];
+    const mid = [(g.x0 + g.x1) / 2, (g.y0 + g.y1) / 2, (g.z0 + g.z1) / 2], wide = [g.x1 - g.x0, g.y1 - g.y0, g.z1 - g.z0], glass = (many, more) => bits.glass(mid, back, many, lit, { wide, ...more });
+    if (e.kind === "bottle") bits.glass([g.x, mid[1], g.z], e.way, 18, 0.9 * lit, { wide: [0.06, g.tall, 0.06], speed: 2.4, big: 0.018 });
+    else if (e.kind === "tire") { bits.puff(e.at, back, 5, 0.1, 2); for (let i = 0; i < 9; i++) bits.smoke(e.at, [back[0] * (1 + i * 0.5) + (Math.random() - 0.5) * 0.4, 0.1 + Math.random() * 0.3, back[2] * (1 + i * 0.5) + (Math.random() - 0.5) * 0.4], { size: 0.03, grow: 0.45, tone: 0.45 * lit, much: 0.3, life: 0.7 }); }
+    else if (e.kind === "light") glass(16, { speed: 2, big: 0.016 });
+    else if (e.kind === "lantern") { glass(26, { speed: 1, big: 0.022 }); bits.smoke(mid, [0, 0.3, 0], { size: 0.05, grow: 0.4, tone: 0.4, much: 0.25, life: 1.4 }); }
+    else if (e.kind === "mirror") { glass(8, { speed: 2, big: 0.016 }); bits.splinter(mid, e.way, 5, 0.25, 3); }
+    else if (e.kind === "hanging") { town.knock?.(g, (e.way[2] < 0 ? 1 : -1) * 3.6); bits.spark(e.at, back, 6, 4); }
+    else if (e.kind === "clock") bits.glass(e.at, [0, 0, 1], 12, 1, { big: 0.06 });
+    else if (e.kind === "sack") { bits.puff(e.at, back, 16, 1.1 * lit, 1.8); for (let i = 0; i < (e.down ? 7 : 3); i++) bits.smoke(e.at, [(Math.random() - 0.5) * 0.6, 0.25 + Math.random() * 0.4, (Math.random() - 0.5) * 0.6], { size: 0.1, grow: 0.7, tone: 0.95 * lit, much: 0.4, life: 1.6 }); }
+    else if (e.kind === "flowers") { bits.splinter(e.at, back, 12, 0.5 * lit, 2.6); bits.puff(mid, [-g.s, 0, 0], 14, 0.2, 1.6); bits.glass(mid, [-g.s, 0, 0], 16, 0.45 * lit, { wide, big: 0.03, speed: 1 }); }
+    else if (e.kind === "goods") { if (g.what === "radio" || g.what === "clock") { glass(9, { big: 0.015 }); bits.splinter(mid, back, 9, 0.5 * lit); if (g.what === "radio") bits.spark(mid, back, 7, 3); } else if (g.what === "tea") { bits.spark(mid, back, 5, 4); bits.puff(mid, back, 12, 0.12, 1.8); } else bits.puff(mid, back, 14, 0.85 * lit, 2.2); }
+    else if (!e.down) bits.glass(e.at, back, 9, 1.1 * lit);
+    else if (e.kind === "sheet") bits.glass(mid, g.way.map((v) => v * 0.7), 44, 1.1 * lit, { wide, big: 0.026 });
+    else bits.glass([e.at[0] - g.s * 0.06, mid[1], mid[2]], [-g.s * 0.5, 0, 0], g.door ? 30 : e.kind === "pane" ? 48 : 90, 1.1 * lit, { wide: [0.05, wide[1], wide[2]], big: 0.04 });
+  };
   const streak = (from, to, v) => { const a = new T.Vector3(...from), b = new T.Vector3(...to), d = a.distanceTo(b); if (d < 1.5) return; const m = lineOf(v), long = min(2.6, d * 0.4); lines.push({ m, a, b, d, long, t: 0 }); m.scale.set(0.008, 0.008, long); m.lookAt(b); m.visible = false; };
   // What the air and the corners do to it, worked out at half the size: how shut in each spot is, and how much light hangs in the damp on the way there.
   const target = new T.WebGLRenderTarget(16, 9, { type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthTexture: new T.DepthTexture(16, 9) }), hands = new T.WebGLRenderTarget(16, 9, { type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, samples: 4 }), air0 = new T.WebGLRenderTarget(16, 9, { type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: false });
@@ -156,14 +203,18 @@ export function createView(canvas, w0) {
     took(event, w, calm) {
       if (event.type === "shot") {
         const [x, y, z] = eyes(w), c = cos(w.yaw), s = sin(w.yaw), from = [x + c * 0.12 * (1 - w.aim) - s * 0.7, y - 0.1, z - s * 0.12 * (1 - w.aim) - c * 0.7];
-        event.marks.forEach((m, k) => { if (k < 4) streak(from, m.at, 0.9); if (m.normal) { bits.puff(m.at, m.normal, event.marks.length > 1 ? 4 : 10, 0.7); hole(m.at, m.normal); } else if (m.who) bits.puff(m.at, w.yard ? [0, 0.2, 1] : [0, 0.3, 0], 3, w.yard ? 0.95 : 0.5, w.yard ? 1.6 : 0.7); });
+        event.marks.forEach((m, k) => { if (k < 4) streak(from, m.at, 0.9); if (m.normal) { if (!m.glass) { strike(w, m.at, m.normal, m, event.marks.length > 1 ? 0.4 : 1); hole(m.at, m.normal, m); } } else if (m.who) bits.puff(m.at, w.yard ? [0, 0.2, 1] : [0, 0.3, 0], 3, w.yard ? 0.95 : 0.5, w.yard ? 1.6 : 0.7); });
+        fired(weight, event.gun, w.fired % 3 ? 1 : -0.6); spent = { rifle: 0.02, smg: 0.01, pistol: 0.02, long: 0.24, shotgun: 0.36 }[event.gun] ?? 0; hot = min(1.6, hot + (event.marks.length > 1 ? 0.9 : 0.3));
         boltT = 1; if (!calm) shake = min(1, shake + (event.marks.length > 1 ? 0.8 : 0.3)); glow = 1;
       }
       if (event.type === "land" && !calm) dipT = max(dipT, event.hard);
-      if (event.type === "theirs") { streak(event.from, event.at, 1); if (event.normal) { bits.puff(event.at, event.normal, 8, 0.65); hole(event.at, event.normal); } theirs.position.set(...event.from); theirGlow = 1; }
+      if (event.type === "theirs") { streak(event.from, event.at, 1); if (event.normal && !event.glass) { strike(w, event.at, event.normal, event, 0.8); hole(event.at, event.normal, event); } theirs.position.set(...event.from); theirGlow = 1; }
+      if (event.type === "break") { changed = true; shatter(w, event); }
+      if (event.type === "horn") cars.horn(event.n);
+      if (event.type === "reload" && held(w).kind === "revolver") drop(w, 6 - held(w).ammo);
       if (event.type === "smash") bits.puff(event.at, event.n, 26, 0.95, 2.8);
       if (event.type === "spark") bits.spark(event.at, [0, 0.3, 0.5], 14);
-      if (event.type === "lamp") { bits.puff(event.at, [0, 0.4, 0], 20, 1, 3.4); bits.spark(event.at, [0, 0.4, 0], 18, 5); };
+      if (event.type === "lamp") { bits.glass(event.at, [0, 0.2, 0], 30, 1.3, { wide: [0.3, 0.2, 0.3], speed: 1, big: 0.026 }); bits.smoke(event.at, [0, 0.35, 0], { size: 0.06, grow: 0.5, tone: 0.5, much: 0.3, life: 1.8 }); bits.spark(event.at, [0, 0.4, 0], 18, 5); };
       if (event.type === "hurt" && !calm) shake = 1;
     },
     draw(w, dt, calm) {
@@ -184,7 +235,7 @@ export function createView(canvas, w0) {
       // Lamps. One of them has its shadows done again each time, so people cross the light.
       turnOf = (turnOf + 1) % max(2, lamps.length); moon.shadow.needsUpdate = (beat = !beat); // the moon's shadows every other time: nobody moves that fast
       const close = lamps.map((_, i) => i).sort((a, b) => hypot(LAMPS[a].x - ex, LAMPS[a].z - ez) - hypot(LAMPS[b].x - ex, LAMPS[b].z - ez));
-      lamps.forEach(({ light, bulb, halo }, i) => { const on = w.lamps[i].on; light.intensity = on ? 30 * (LAMPS[i].much ?? 1) : 0; bulb.material.color.copy(grey(on ? 1 : 0.03)); halo.visible = on; });
+      lamps.forEach((one, i) => { const { light, bulb, halo } = one; let on = w.lamps[i].on; if (on) one.out = 0; else if (one.was) one.out = 0.34; one.was = on; one.out = max(0, (one.out ?? 0) - dt); if (one.out && !calm && !w.back) on = sin(one.out * 95) > 0.35; light.intensity = on ? 30 * (LAMPS[i].much ?? 1) : 0; bulb.material.color.copy(grey(on ? 1 : 0.03)); halo.visible = on; });
       if (lamps.length) lamps[close[turnOf % 2]].light.shadow.needsUpdate = true;
       const f = [-sin(cam.rotation.y) * cos(cam.rotation.x), sin(cam.rotation.x), -cos(cam.rotation.y) * cos(cam.rotation.x)], c = cos(w.yaw), s = sin(w.yaw);
       torch.intensity = w.torch ? torch.power0 : 0; torch.position.set(ex - c * 0.22, ey - 0.16, ez + s * 0.22); torch.target.position.set(ex + f[0] * 12, ey + f[1] * 12, ez + f[2] * 12);
@@ -206,6 +257,12 @@ export function createView(canvas, w0) {
         const t = hot[0]; burn.intensity = t && !w.back ? (calm ? 9 : 9 + sin(w.time * 23) * 1.2) * (t.until ? min(1, (t.until - w.time) * 1.2) : 0.5) : 0; if (t) burn.position.set(t.x, t.y + 0.55, t.z); }
       crates.forEach(({ lid, full, mark }, i) => { const on = w.hours.boxes[i].full; full.visible = on; mark.visible = !w.back; mark.rotation.y = calm ? 0 : w.time * 1.5; lid.rotation.x = on ? -1.9 : 0; });
       for (const [e, p] of people) if (!w.crew.includes(e)) { lose(p); people.delete(e); }
+      if (tonight !== w) { tonight = w; bits.clear(); for (const m of holes.splice(0)) m.removeFromParent(); hot = spent = 0; } // a new night starts clean
+      if (told !== w || changed) { told = w; changed = false; breaks.sync(w); cars.sync(w); for (const g of w.place.glass ?? []) if (g.kind === "lantern") town.lantern(g.n, Boolean(w.broken?.[g.i])); else if (g.kind === "clock") town.face(w.broken?.[g.i]?.at ?? []); }
+      cars.move(w, dt, calm); town.swing?.(dt, calm);
+      // Spent cases, out of the right side, and smoke off the end of the barrel.
+      if (spent > 0 && (spent -= dt) <= 0 && gun.visible) { const right = [c, 0, -s], big = held(w).kind === "shotgun", hipNow = 1 - w.aim; bits.shell([ex + f[0] * 0.42 + right[0] * (0.05 + 0.17 * hipNow), ey + f[1] * 0.42 - 0.07 - 0.1 * hipNow, ez + f[2] * 0.42 + right[2] * (0.05 + 0.17 * hipNow)], [right[0] * 1.7 + w.vx, big ? 1.1 : 1.6, right[2] * 1.7 + w.vz], (big ? 0.35 : 0.85) * (0.35 + 0.65 * min(1, w.shine ?? 0.3)), big ? 0.022 : 0.012); }
+      hot = max(0, hot - dt * 0.5); if (hot > 0.25 && !w.run && w.aim < 0.5 && !calm && Math.random() < dt * 16 * hot) { const far = 0.55 - m0(w).tip[2] * 0.75; bits.smoke([ex + f[0] * far + c * 0.17, ey + f[1] * far - 0.13, ez + f[2] * far - s * 0.17], [(Math.random() - 0.5) * 0.1, 0.3, (Math.random() - 0.5) * 0.1], { size: 0.012, grow: 0.07, tone: 0.3, much: 0.12 * min(1, hot), life: 0.8 }); }
       bits.move(dt);
       for (let i = lines.length - 1; i >= 0; i--) { const l = lines[i]; l.t += dt * 160; l.m.visible = true; if (l.t > l.d) { scene.remove(l.m); spare.push(l.m); l.m.rotation.set(0, 0, 0); lines.splice(i, 1); } else l.m.position.lerpVectors(l.a, l.b, min(1, (l.t + l.long / 2) / l.d)); }
       const hours = w.hours?.shown ?? w.time / HOUR, long = w.morning || w.hours, since = long || w.fuse ? w.power : w.back, back = since ? w.time - since + (w.hours && !w.back ? 2.4 : 0) : 0, dawn = long ? min(1, max(0, (hours - 4.5) / 1.6)) ** 1.5 : 0; // the big switch, thrown for a moment, brings it all on at once
@@ -213,14 +270,14 @@ export function createView(canvas, w0) {
       { const p = w.pulling && !w.pump ? w.pulling.pull / PULL : 0; town.lever.rotation.x = 0.35 - (since ? 1 - p * p : w.atPump || w.mend?.at || w.raise?.at ? 0 : w.use * w.use) * 2.5; }
       home.intensity = min(long ? 0.5 : 0.9, max(0, back - 0.6) * 0.28) * (town.home ?? 1) + dawn * 0.9; home.position.set(-6, 20 - dawn * 9, 14 + dawn * 22); night.intensity = (town.dim ?? 0.12) + min(long ? 0.2 : 0.3, max(0, back - 0.6) * 0.1) * (town.home ?? 1) + dawn * 0.45;
       // The gun: out to one side, up to your eye, down when you run, and off to the side to load.
-      const quick = 1 - exp(-dt * 12);
+      const holding1 = HEFT[held(w).kind], quick = 1 - exp(-dt * (holding1.lag + (12 - holding1.lag) * w.aim)), push = settle(weight, dt);
       handX += (max(-1, min(1, (lastYaw - w.yaw) * 14)) - handX) * quick; handY += (max(-1, min(1, (w.pitch - lastPitch) * 14)) - handY) * quick; lastYaw = w.yaw; lastPitch = w.pitch;
       const a = w.aim * w.aim * (3 - 2 * w.aim), hip = 1 - a, load = w.reload ? 1 - w.reload / w.long : 0, dip = w.reload ? (GUNS[held(w).kind].shell ? 0.6 : min(1, load * 6, (1 - load) * 6)) : 0, k = calm ? 0.4 : 1;
       gun.visible = w.state !== "down" && !w.back;
-      const kind = held(w).kind, m = mine[kind], swap = w.swap ? (w.swap > 0.24 ? (0.42 - w.swap) / 0.18 : w.swap / 0.24) : 0, shells = Boolean(GUNS[kind].shell) && w.reload > 0, kicked = { shotgun: 2.4, stub: 2.8, long: 2, revolver: 1.8, pistol: 1.3 }[kind] ?? 1; m.fit(held(w).fit);
+      const kind = held(w).kind, m = mine[kind], swap = w.swap ? (w.swap > 0.24 ? (0.42 - w.swap) / 0.18 : w.swap / 0.24) : 0, shells = Boolean(GUNS[kind].shell) && w.reload > 0, eased = calm ? 0.5 : 1; m.fit(held(w).fit);
       for (const [name, one] of Object.entries(mine)) one.g.visible = name === kind;
-      gun.position.set(0.2 * hip + handX * 0.02 * k * (hip + 0.15) + sin(step) * 0.009 * sway, -0.2 * hip - m.sight * a - w.run * 0.07 - dip * 0.02 - swap * 0.3 + (w.ground ? 0 : 0.012) - dipT * 0.03 + handY * 0.014 * k * hip + Math.abs(cos(step)) * 0.008 * sway, -0.5 * hip - m.near * a + w.flash * 0.032 * kicked * (1 - a * 0.35) + dip * 0.05 - sin(min(1, w.hush) * PI) * 0.16);
-      gun.rotation.set(w.flash * 0.05 * kicked * hip + dip * 0.24 - w.run * 0.3 - swap * 0.5, w.run * 0.75 + handX * 0.05 * hip * k + dip * 0.28, -dip * 0.55 - w.lean * 0.05);
+      gun.position.set(0.2 * hip + handX * 0.02 * k * (hip + 0.15) + sin(step) * 0.009 * sway, -0.2 * hip - m.sight * a - w.run * 0.07 - dip * 0.02 - swap * 0.3 + (w.ground ? 0 : 0.012) - dipT * 0.03 + handY * 0.014 * k * hip + Math.abs(cos(step)) * 0.008 * sway, -0.5 * hip - m.near * a + push.back * eased * (1 - a * 0.35) + dip * 0.05 - sin(min(1, w.hush) * PI) * 0.16);
+      gun.rotation.set(push.up * eased * hip + dip * 0.24 - w.run * 0.3 - swap * 0.5, w.run * 0.75 + handX * 0.05 * hip * k + dip * 0.28, -dip * 0.55 - w.lean * 0.05 + push.roll * eased * hip);
       const outT = w.reload && !shells ? min(1, max(0, (load - 0.14) * 6)) - min(1, max(0, (load - 0.5) * 5)) : 0;
       m.clip.position.copy(m.clip0); m.clip.position.y -= outT * 0.36; m.clip.visible = outT < 0.97; m.left.position.copy(m.left0);
       if (shells) { const t = sin(load * PI); m.left.position.y -= 0.16 * (1 - t); m.left.position.z += 0.24; } else { m.left.position.y -= outT * 0.36; m.left.position.z += outT ? 0.2 * min(1, outT * 3) : 0; }

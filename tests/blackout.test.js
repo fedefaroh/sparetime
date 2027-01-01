@@ -69,7 +69,7 @@ test("a lamp makes you easy to see, until it's shot out", () => {
   assert.ok(lightAt(w, ...at) < lit * 0.5);
 });
 
-test("The High Street: the switch wants its fuse, and once it's on you have to get back down", () => {
+test("Bell Row: the switch wants its fuse, and once it's on you have to get back down", () => {
   const w = atSwitch(alone(createNight({ random: seeded(4) })));
   run(w, 2, { use: 1 });
   assert.equal(nearOf(w, false), "There’s no fuse in it");
@@ -97,7 +97,7 @@ test("The High Street: the switch wants its fuse, and once it's on you have to g
   assert.deepEqual([down.state, down.hp, down.crew[0].dead], ["play", 100, true]);
 });
 
-test("The High Street: down low and from behind nobody hears you, and a bottle sends them to look", () => {
+test("Bell Row: down low and from behind nobody hears you, and a bottle sends them to look", () => {
   const w = createNight({ random: seeded(8), hard: "hard" });
   const guard = w.crew.find((e) => e.face !== undefined && e.x < -8);
   w.crew = [guard];

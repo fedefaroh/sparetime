@@ -2,6 +2,7 @@
 // other just as they do at you. No drawing in here.
 import { BOTTLES, HARD, beside, cast, clear, covers, createNight, fitted, hide, hurt, hush, lightAt, look, open, path, person, push, reach, stand, tallOf, toss, visit, walk } from "./blackout-rules.js";
 
+import { landed } from "./blackout-hits.js";
 const { abs, atan2, cos, hypot, max, min, PI, sin } = Math;
 const clamp = (v, a = 0, b = 1) => max(a, min(b, v));
 const turn = (a) => atan2(sin(a), cos(a));
@@ -190,7 +191,8 @@ function fire(w, e, foe, d, could, dt, less = 1) {
   const wide = hit ? 0 : 0.35 + w.random() * 0.7, a = w.random() * PI * 2, [tx, ty, tz] = hit ? [foe.x, aim - 0.25, foe.z] : [e.last[0] + cos(a) * wide, aim - 0.1 + sin(a) * wide * 0.6, e.last[1] + sin(a) * wide];
   let [dx, dy, dz] = [tx - e.x, ty - y, tz - e.z]; const n = hypot(dx, dy, dz) || 1; dx /= n; dy /= n; dz /= n;
   const wall = cast(e.x, y, e.z, dx, dy, dz, 90), floor = dy < 0 ? -y / dy : 1e9, long = hit ? n : min(wall?.t ?? 90, floor);
-  w.events.push({ type: "theirs", e, hit: hit && foe.you, from: [e.x + dx * 0.6, y, e.z + dz * 0.6], at: [e.x + dx * long, y + dy * long, e.z + dz * long], normal: hit ? null : long === floor ? [0, 1, 0] : wall ? [wall.nx, wall.ny, wall.nz] : null, past: could && !hit && Boolean(foe.you) });
+  const at = [e.x + dx * long, y + dy * long, e.z + dz * long], normal = hit ? null : long === floor ? [0, 1, 0] : wall ? [wall.nx, wall.ny, wall.nz] : null;
+  w.events.push({ type: "theirs", e, hit: hit && foe.you, from: [e.x + dx * 0.6, y, e.z + dz * 0.6], at, normal, ...landed(w, [e.x, y, e.z], at, normal, long === floor ? null : wall?.box), past: could && !hit && Boolean(foe.you) });
   const loud = fitted(e.gun, e.quiet ? "quiet" : "plain").loud; heard(w, e.x, e.z, loud * 1.25, true, e);
   if (hypot(e.x - w.x, e.z - w.z) < loud * 1.6) w.shots.push({ x: e.x, z: e.z, at: w.time });
   if (hit) {

@@ -9,14 +9,14 @@ const soft = (x, y = 0) => { const [i, j] = [floor(x), floor(y)], [u, v] = [x - 
 
 /** The night in order. */
 export const PLACES = [
-  { id: "street", name: "The High Street", what: "Find the fuse, take it to the yard at the top, and get out again with the lights on.", ready: true },
+  { id: "street", name: "Bell Row", what: "Find the fuse, take it to the yard at the top, and get out again with the lights on.", ready: true },
   { id: "orchard", name: "The orchard", what: "Start the pump, keep them off it while the pressure builds, and throw the switch.", ready: true },
   { id: "hotel", name: "The hotel", what: "Find out from the front desk which rooms to search, find the key, and get into the boiler room.", ready: true },
   { id: "airfield", name: "The airfield", what: "Over the runway with a searchlight going back and forth, and up the control tower.", ready: true },
   { id: "forest", name: "The forest", what: "No lamps at all, and the line’s cut in three places. Mend each one before the torches get to you.", ready: true },
   { id: "mast", name: "The mast", what: "Bring it up a landing at a time, and keep them off the cables.", ready: true },
 ];
-/** The other thing to do from here: keep the lights on until six. It's the clock, at the end of the High Street. */
+/** The other thing to do from here: keep the lights on until six. It's the clock, at the end of Bell Row. */
 export const MORNING = "morning";
 /** And the churchyard: Dead Hours. */
 export const DEAD = "dead";
@@ -154,14 +154,14 @@ export function createValley(W, H) {
     const n = w > 13 * u ? 3 : 2; for (let k = 0; k < n; k += 1) { const a = x + ((k + 0.5) / n) * w - 1.6 * u; pane(id, a, y - h + 3 * u, 3 * u, 4.2 * u, speck(i, k + 30) > 0.3 ? 1 : 0.2); p.rect(round(a - 0.5 * u), round(y - h + 7.6 * u), max(2, round(4 * u)), 1, 0.45); }
     if (shop) { p.rect(round(x), round(y - 9.6 * u), round(w - 1), max(1, round(2.4 * u)), 0.42); for (let a = 0; a < w - 1; a += 1) p.rect(round(x + a), round(y - 7.2 * u), 1, max(1, round(1.8 * u)), floor(a / max(1, 1.6 * u)) % 2 ? 0.62 : 0.12); pane(id, x + 1.4 * u, y - 5.2 * u, w * 0.54, 4 * u, 0.9); p.rect(round(x + w * 0.72), round(y - 5.6 * u), max(1, round(2.6 * u)), round(5.6 * u), 0.05); }
   };
-  { // The High Street, both sides of it, with the square at the front and its lamps.
+  { // Bell Row, both sides of it, with the square at the front and its lamps.
     const [x, y, u] = at("street"), l = x - 70 * u; let a = l + 6 * u;
     for (let i = 0; i < 9; i += 1) { const w = (13 + speck(i, 4) * 4) * u; house("street", a, y - 15 * u + abs(i - 4) * 0.5 * u, w, (14 + speck(i, 5) * 6) * u, i, false, u); a += w; }
     p.shape([[l - 4 * u, y - 13 * u], [x + 66 * u, y - 13 * u], [x + 78 * u, y + 1], [l - 12 * u, y + 1]], (c, d) => 0.2 + ((c + (d % 2) * 2) % 4 === 0 ? -0.05 : 0) + speck(c, d) * 0.03);
     for (let i = 0; i < 6; i += 1) { const b = l + (4 + i * 25) * u; p.rect(round(b), round(y - 18 * u), 1, round(8 * u), 0.42); p.rect(round(b - u), round(y - 19 * u), max(2, round(3 * u)), 1, 0.5); lamps.push(["street", b, y - 18 * u, 11 * u]); }
     a = l - 4 * u; for (let i = 0; i < 9; i += 1) { const w = (14.6 + speck(i, 14) * 4) * u; if (i === 4) { a += 7 * u; continue; } house("street", a, y + 5 * u, w, (13 + speck(i, 15) * 4) * u, i + 20, true, u); a += w; }
     p.rect(round(l - 6 * u), round(y + 5 * u), round(156 * u), max(1, round(2 * u)), (c, d) => 0.3 + speck(c, d) * 0.04);
-    const s = sign("street", x - 2 * u, y - 40 * u - up, "HIGH STREET", y - 30 * u); keep("street", s, [l - 6 * u, y - 36 * u, x + 78 * u, y + 7 * u]);
+    const s = sign("street", x - 2 * u, y - 40 * u - up, "BELL ROW", y - 30 * u); keep("street", s, [l - 6 * u, y - 36 * u, x + 78 * u, y + 7 * u]);
   }
   { // The clock at the end of it.
     const [x, y, u] = at(MORNING), w = 15 * u, h = 46 * u, l = x - (tall ? 26 : 34) * u;
