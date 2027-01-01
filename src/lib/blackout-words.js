@@ -92,7 +92,7 @@ export function gunSays(w, touching) {
   if (ammo <= gunOf(w).mag * 0.25 && spare !== 0) return touching ? "Press Reload" : "R to reload";
   return "";
 }
-const noTorch = (w) => Boolean(w.place.unlit && !w.torched && !w.near && (w.place.unlit === true ? w.shine < 0.06 : w.shine < w.place.unlit && w.time < 25));
+const noTorch = (w) => Boolean((w.place.rooms && !w.torched && !w.near && !w.hours && Math.abs(w.x) > 9.6 && w.z < -6 && w.z > -62 && w.shine < 0.05) || w.place.unlit && !w.torched && !w.near && (w.place.unlit === true ? w.shine < 0.06 : w.shine < w.place.unlit && w.time < 25));
 /** Whether it's dark enough that you'd want your torch, and you haven't found it yet. */
 export const wantsTorch = (w) => !w.back && w.state !== "down" && noTorch(w);
 /** One of these lines as something to press: "Hold E to mend the wire" is { hold, keys: "E", words: "Mend the wire" }. Any other is only words. */
@@ -125,6 +125,7 @@ export function nearOf(w, touching) {
   if (w.hours && w.atSwitch && !w.power) return w.hours.ready ? w.use > 0 ? "Every light there is…" : `${use} to put every light on` : "Too hot to throw again until it strikes";
   if (w.pulling) return warnOf(w);
   if (w.behind) return `${touching ? "Use" : "E"} to take them down quietly`;
+  if (w.time - (w.stuck ?? -9) < 1.6) return touching ? "Locked. Run at it, or shoot the lock" : "Locked. Run at it, or shoot the lock off";
   if (w.byFuse) return `${touching ? "Use" : "E"} to take the fuse`;
   if (w.search) {
     const { byBook, byRoom, byKey, byLock, got, open, bare, bareAt } = w.search;
@@ -247,6 +248,7 @@ export const WORTH = [
   "Aim beside a corner and you lean out. Get down behind something, aim, and you come up just far enough to see over.",
   "Get down and nobody hears you. Come up behind somebody, press Use, and they go quietly. A bottle sends them to the noise, and breaks a lamp.",
   "In the dark they lose you. Your torch and your shots tell them where you are.",
+  "On Bell Row, walk into a door to open it quietly, or run at it to kick it in. Shots go through wood, theirs as well.",
   "If you’re hit, get behind something for a few seconds and you’ll be all right.",
 ];
 

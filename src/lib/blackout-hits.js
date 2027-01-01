@@ -38,7 +38,7 @@ export function breaking(w, from, at, side, box) {
   const glass = w.place.glass ?? []; if (!glass.length) return false;
   const d = [at[0] - from[0], at[1] - from[1], at[2] - from[2]], long = Math.hypot(...d) || 1e-6, way = d.map((v) => v / long), car = box?.auto; let pane = false;
   glass.forEach((g, i) => {
-    let t;
+    let t; if (g.leaf !== undefined && w.doors?.[g.leaf]?.open) return; // it's round against the wall by now
     if (g.poly) { const hit = through(g, from, way); if (!hit || hit.t > long + (g.auto === undefined ? 0.06 : g.auto === car && !hit.out ? 1.4 : 0.1)) return; t = hit.t; } // a car's glass leans back from the box that stopped it
     else { t = into(g, from, way, long + (g.kind === "goods" ? 0.02 : g.kind === "tire" ? 0.14 : 0.06)); if (t === null) return; if (g.kind === "tire") { const mid = from.map((v, k) => v + way[k] * t - g.hub[k]), flat = w.place.autos[g.auto].along ? mid[2] : mid[0]; if (Math.hypot(flat, mid[1]) > g.r + 0.03) return; } }
     const was = (w.broken ??= {})[i], on = from.map((v, k) => v + way[k] * t); if (COVERS.has(g.kind) && !(was?.down && g.kind === "light")) pane = true;

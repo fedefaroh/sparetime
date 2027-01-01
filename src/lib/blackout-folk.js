@@ -104,23 +104,23 @@ export function folk(e) {
     if (torch) put(torch, arms[0].hand, [0, 1, 0], right);
   };
   const begin = (one, w) => { // from standing to falling, from wherever everything was
-    const p = mind.shown, S = sin(one.yaw), C = cos(one.yaw), to = ([x, y, z]) => [one.x + x * C + z * S, y, one.z - x * S + z * C], crown = add(p.neck, p.head.up, 0.15), at = [];
+    const p = mind.shown, S = sin(one.yaw), C = cos(one.yaw), to = ([x, y, z]) => [one.x + x * C + z * S, y + (one.y ?? 0), one.z - x * S + z * C], crown = add(p.neck, p.head.up, 0.15), at = [];
     Object.assign(at, { [HL]: to(p.legs[0].hip), [HR]: to(p.legs[1].hip), [SL]: to(p.arms[0].shoulder), [SR]: to(p.arms[1].shoulder), [HEAD]: to(crown), [EL]: to(p.arms[0].elbow), [ER]: to(p.arms[1].elbow), [AL]: to(p.arms[0].hand), [AR]: to(p.arms[1].hand), [KL]: to(p.legs[0].knee), [KR]: to(p.legs[1].knee), [FL]: to(p.legs[0].foot), [FR]: to(p.legs[1].foot), [GRIP]: to(p.gun.at), [MUZZLE]: to(add(p.gun.at, p.gun.way, 0.5)) });
-    return createFall(at, { way: unit([one.fall[0], 0, one.fall[1]]).filter((_, i) => i !== 1), moving: [mind.vx * C + mind.vz * S, -mind.vx * S + mind.vz * C], boxes: w.place.boxes, seed });
+    return createFall(at, { way: unit([one.fall[0], 0, one.fall[1]]).filter((_, i) => i !== 1), moving: [mind.vx * C + mind.vz * S, -mind.vx * S + mind.vz * C], boxes: w.place.boxes, seed, floor: w.place.upper && one.y > 1.5 ? w.place.upper : 0 });
   };
   return {
     g, seen: 0, shared: true,
     pose(one, w, dt, i, still) {
       g.visible = one.state !== "gone" && !w.back; fire.visible = one.flash > 0.55 && !one.dead; if (fire.visible) { fire.rotateZ(w.time * 40); fire.scale.setScalar(0.8 + sin(w.time * 90) * 0.25); }
       if (lens) { lens.material.color.setScalar(one.dead ? 0.05 : 1); glare.visible = !one.dead; }
-      if (one.dead && !one.y) {
+      if (one.dead && !(one.post && !w.place.upper)) {
         if (!mind.fall) { if (!mind.shown) mind.shown = stand(mind, { ...one, dead: 0 }, w, 0, { wide, hold }); mind.fall = begin(one, w); if (one.dead >= 1) while (stepFall(mind.fall, 0.1)); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); mind.laid = false; }
         if (!mind.laid) { mind.laid = !stepFall(mind.fall, dt); wearAll(laid(mind.fall.at), true); }
         return;
       }
       mind.fall = null;
-      const inside = one.y ? Math.sign(one.x) * ((1 - one.tall) + min(1, one.dead) * 1.1) : 0; g.position.set(one.x + inside, (one.y ?? 0) - (one.y ? min(1, one.dead) * 0.7 : 0), one.z); g.rotation.set(0, one.yaw, 0);
-      mind.shown = stand(mind, one, w, dt, { wide, hold, calm: still }); wearAll(mind.shown); for (const m of [...thighs, ...shins, ...shoes, ...tails]) m.visible = !one.y; // behind the sill
+      const sill = one.post && !w.place.upper, inside = sill ? Math.sign(one.x) * ((1 - one.tall) + min(1, one.dead) * 1.1) : 0; g.position.set(one.x + inside, (one.y ?? 0) - (sill ? min(1, one.dead) * 0.7 : 0), one.z); g.rotation.set(0, one.yaw, 0);
+      mind.shown = stand(mind, one, w, dt, { wide, hold, calm: still }); wearAll(mind.shown); for (const m of [...thighs, ...shins, ...shoes, ...tails]) m.visible = !sill; // behind the sill
     },
     mouth: (one) => [one.x - sin(one.yaw) * 0.18, tallOf(one) - 0.24, one.z - cos(one.yaw) * 0.18],
   };

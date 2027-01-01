@@ -1,6 +1,6 @@
 // Dead Hours. The clock strikes, and they come out of the doorways, more of them every hour until six. You've only the
 // rounds you can find. No drawing in here.
-import { BOTTLES, HARD, clear, createNight, eyes, field, fitted, hurt, lightAt, nextBy, push, stand, tallOf, toss, visit } from "./blackout-rules.js";
+import { BOTTLES, HARD, clear, createNight, eyes, field, fitted, hurt, lean, lightAt, nextBy, settle, stand, tallOf, toss, visit } from "./blackout-rules.js";
 
 const { abs, atan2, cos, exp, hypot, max, min, PI, round, sin } = Math;
 const turn = (a) => atan2(sin(a), cos(a));
@@ -66,7 +66,7 @@ function lure(w, x, z, far) {
   for (const e of w.crew) if (!e.dead && hypot(e.x - x, e.z - z) < far && hypot(e.x - w.x, e.z - w.z) > 2.2) e.lure = { x, z, by, until: w.time + 6 + w.random() * 2 };
 }
 /** Whoever's near enough in front of you to push off. */
-export const close = (w) => w.crew.filter((e) => !e.dead && hypot(e.x - w.x, e.z - w.z) < 1.95 + (e.wide - 1) && abs(turn(atan2(-(e.x - w.x), -(e.z - w.z)) - w.yaw)) < 0.95 && w.y < 1.6);
+export const close = (w) => w.crew.filter((e) => !e.dead && hypot(e.x - w.x, e.z - w.z) < 1.95 + (e.wide - 1) && abs(turn(atan2(-(e.x - w.x), -(e.z - w.z)) - w.yaw)) < 0.95 && abs(w.y - (e.y ?? 0)) < 1.6);
 function heave(w) {
   const all = close(w).sort((a, b) => hypot(a.x - w.x, a.z - w.z) - hypot(b.x - w.x, b.z - w.z)).slice(0, 3);
   if (!all.length || w.time < (w.heaved ?? 0)) return all.length > 0;
@@ -82,7 +82,7 @@ function heave(w) {
 
 function one(w, e, dt) {
   if (e.dead) { e.dead = min(1, e.dead + dt / 0.55); e.gone = (e.gone ?? 0) + dt; return; }
-  const k = DEAD[e.kind], [dx, dz] = [w.x - e.x, w.z - e.z], d = hypot(dx, dz);
+  const k = DEAD[e.kind], [dx, dz] = [w.x - e.x, w.z - e.z], high = w.y - (e.y ?? 0), d = hypot(dx, dz, abs(high) > 1.5 ? high : 0);
   e.up = min(1, e.up + dt / 0.9); e.hurt = max(0, e.hurt - dt * 2.6); e.roused = max(0, e.roused - dt); e.rest -= dt; e.moving = 0;
   // Every so often: whether they can see you, and how much light they're standing in.
   if ((e.at -= dt) <= 0) {
@@ -90,32 +90,32 @@ function one(w, e, dt) {
     e.sees = d < 26 && clear(e.x, max(0.5, tallOf(e) - 0.2), e.z, w.x, w.eye - 0.3, w.z);
     if (e.sees && d < 9) e.roused = max(e.roused, 2.5);
     e.blind = w.power && out ? 1 : 0;
-    e.slow = w.power ? 1 : 1 - 0.42 * min(1, lightAt(w, e.x, 1.2, e.z) * 1.5); // they don't like the lamps either
+    e.slow = w.power ? 1 : 1 - 0.42 * min(1, lightAt(w, e.x, (e.y ?? 0) + 1.2, e.z) * 1.5); // they don't like the lamps either
   }
   e.cover = (e.cover ?? 0) + (e.blind - (e.cover ?? 0)) * min(1, dt * 6);
   // Pushed off, and getting their feet back.
-  if (abs(e.vx) + abs(e.vz) > 0.2) { e.x += e.vx * dt; e.z += e.vz * dt; const ease = exp(-dt * 5.5); e.vx *= ease; e.vz *= ease; push(e, 0.28); }
+  if (abs(e.vx) + abs(e.vz) > 0.2) { e.x += e.vx * dt; e.z += e.vz * dt; const ease = exp(-dt * 5.5); e.vx *= ease; e.vz *= ease; settle(e, dt); lean(w, e, dt); }
   if (e.lure && (w.time > e.lure.until || d < 2)) e.lure = null;
-  const low = e.kind === "crawler", within = d < 1.3 + (e.wide - 1) * 0.6 + (w.y > 0.8 ? 0.45 : 0) && w.y < (low ? 1 : 2.6), blind = e.blind && e.kind !== "big";
+  const low = e.kind === "crawler", within = d < 1.3 + (e.wide - 1) * 0.6 + (high > 0.8 ? 0.45 : 0) && high < (low ? 1 : 2.6), blind = e.blind && e.kind !== "big";
   if (blind) { e.grab = max(0, e.grab - dt * 3); return; }
   if (e.grab > 0 || (within && e.rest <= 0 && e.sees && !e.lure)) { // arms up, and then they have you, unless you've gone
     e.grab += dt; face(e, dx, dz, dt, 5);
     if (e.grab < k.grab) return;
     e.grab = 0; e.rest = 0.75; w.events.push({ type: "swipe", x: e.x, z: e.z });
-    if (d < 1.75 + (e.wide - 1) * 0.7 + (w.y > 0.8 ? 0.45 : 0) && w.y < (low ? 1 : 2.6) && e.sees) hurt(w, e, k.hurt * w.hard.hit);
+    if (d < 1.75 + (e.wide - 1) * 0.7 + (high > 0.8 ? 0.45 : 0) && high < (low ? 1 : 2.6) && e.sees) hurt(w, e, k.hurt * w.hard.hit);
     return;
   }
   if (e.rest > 0.25 || (within && e.sees && !e.lure)) { face(e, dx, dz, dt, 4); return; }
   // Coming.
   const goal = e.lure ?? w, near = e.lure ? hypot(goal.x - e.x, goal.z - e.z) : d;
   if (e.lure && near < 1.1) { e.yaw += sin(w.time * 1.7 + e.way) * dt; return; } // looking for whoever it was
-  let to = !e.lure && d < 4 && e.sees ? [w.x, w.z] : nextBy(e.lure ? e.lure.by : w.hours.by, e.x, e.z); to ??= [goal.x, goal.z];
+  let to = !e.lure && d < 4 && e.sees ? [w.x, w.z] : nextBy(e.lure ? e.lure.by : w.hours.by, e.x, e.z, e.y); to ??= [goal.x, goal.z];
   const pace = (e.roused || e.lure ? k.pace : k.slow) * w.quick * e.slow * (e.hurt > 0.15 && e.kind !== "big" ? 0.3 : 1) * (e.blind ? 0.3 : 1) * (e.kind === "runner" ? 1 : 1 + 0.4 * sin(e.stride * PI * 2)) * e.up;
   face(e, to[0] - e.x, to[1] - e.z, dt, e.kind === "runner" ? 8 : 4.5);
   const off = abs(turn(atan2(-(to[0] - e.x), -(to[1] - e.z)) - e.yaw)), s = min(near, pace * dt * max(0.15, cos(min(1.5, off)))), [fx, fz] = [to[0] - e.x, to[1] - e.z], long = hypot(fx, fz) || 1;
   e.x += (fx / long) * s; e.z += (fz / long) * s; e.stride += s / 1.25; e.moving = pace;
-  for (const o of w.crew) if (o !== e && !o.dead) { const [ox, oz] = [e.x - o.x, e.z - o.z], q = hypot(ox, oz), room = 0.32 * (e.wide + o.wide); if (q < room && q > 0.01) { e.x += (ox / q) * (room - q) * 0.35; e.z += (oz / q) * (room - q) * 0.35; } }
-  push(e, 0.28);
+  for (const o of w.crew) if (o !== e && !o.dead && abs((o.y ?? 0) - (e.y ?? 0)) < 1.2) { const [ox, oz] = [e.x - o.x, e.z - o.z], q = hypot(ox, oz), room = 0.32 * (e.wide + o.wide); if (q < room && q > 0.01) { e.x += (ox / q) * (room - q) * 0.35; e.z += (oz / q) * (room - q) * 0.35; } }
+  settle(e, dt); lean(w, e, dt);
 }
 const face = (e, dx, dz, dt, quick) => { const off = turn(atan2(-dx, -dz) - e.yaw); e.yaw += max(-quick * dt, min(quick * dt, off)); };
 
@@ -135,7 +135,7 @@ function step(w, i, dt) {
   if (w.atSwitch && hours.ready && !w.power && i.use) { w.use += dt / WARM; if (w.use >= 1) { w.use = 0; hours.ready = false; w.power = w.time; for (const e of w.crew) e.at = 0; w.events.push({ type: "power" }); } } else w.use = max(0, w.use - dt * 2);
   if (w.power && w.time - w.power > BLAZE) { w.power = 0; for (const e of w.crew) e.at = 0; w.events.push({ type: "cut" }); }
   // Which way you are from everywhere.
-  if (!hours.by || w.time > hours.found) { hours.found = w.time + 0.3; hours.by = field(w.x, w.z); }
+  if (!hours.by || w.time > hours.found) { hours.found = w.time + 0.3; hours.by = field(w.x, w.z, w.y); }
   if (hours.phase === "quiet" && w.time >= hours.until) strike(w);
   const about = w.crew.filter((e) => !e.dead).length;
   if (hours.phase === "out") {

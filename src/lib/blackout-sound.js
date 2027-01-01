@@ -124,9 +124,12 @@ export function blackoutSound(e, w) {
   } else if (e.type === "door") {
     const pan = side(e.x, e.z);
     const level = 1 / (1 + Math.hypot(e.x - w.x, e.z - w.z) * 0.12);
+    if (e.kick) { tone(now, 0.18, 95, 42, 0.95 * level, pan); noise(now, 0.07, 1500, 0.6 * level, pan, "bandpass"); noise(now + 0.03, 0.18, 620, 0.5 * level, pan); tone(now + 0.17, 0.09, 180, 90, 0.5 * level, pan, "triangle"); return; } // the frame going, and then the wall
     click(now, 0.2 * level, 900, pan);
     if (e.loud) tone(now, 0.12, 120, 60, 0.6 * level, pan);
     else tone(now + 0.03, 0.22, 310, 240, 0.035 * level, pan, "triangle");
+  } else if (e.type === "rattle") { const pan = side(e.x, e.z); if (e.thump) { const level = 1 / (1 + Math.hypot(e.x - w.x, e.z - w.z) * 0.1); tone(now, 0.13, 88, 48, 0.7 * level, pan); noise(now, 0.06, 700, 0.35 * level, pan); return; } for (const more of [0, 0.09, 0.2]) { click(now + more, 0.2, 1100, pan); tone(now + more, 0.05, 150, 110, 0.14, pan, "triangle"); }
+  } else if (e.type === "stack") { const pan = side(e.x, e.z), level = 0.3 / (1 + Math.hypot(e.x - w.x, e.z - w.z) * 0.1); for (const more of [0, 0.13, 0.27]) tone(now + more, 0.06, 95, 50, level, pan);
   } else if (e.type === "throw") noise(now, 0.16, 900, 0.09, e.x === undefined ? 0 : side(e.x, e.z), "bandpass");
   else if (e.type === "horn") {
     const level = 0.11 / (1 + Math.hypot(e.x - w.x, e.z - w.z) * 0.045), pan = side(e.x, e.z);

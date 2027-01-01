@@ -70,7 +70,7 @@ export function createView(canvas, w0) {
   const cell = new T.Group(); if (w0.fuse) { const b = new Batch(); b.rod([-0.16, 0.07, 0], [0.16, 0.07, 0], 0.055, 0.9, { seg: 9 }); for (const s of [-1, 1]) b.rod([s * 0.16, 0.07, 0], [s * 0.23, 0.07, 0], 0.07, 0.4, { seg: 9 }); const mark = new T.Mesh(cube, new T.MeshBasicMaterial({ color: grey(1) })); mark.scale.setScalar(0.07); mark.position.y = 0.5; cell.add(b.mesh(surfaced()), mark); cell.position.set(w0.fuse.x, w0.fuse.y, w0.fuse.z); cell.rotation.y = 1.1; }
   scene.add(burn, cell);
   // A low light behind anybody at a window, so they can be made out.
-  const lookouts = (w0.job?.more ?? []).filter((e) => e.y).map((at) => { const m = new T.Mesh(new T.PlaneGeometry(1.06, 1.26), new T.MeshBasicMaterial({ color: grey(0.2) })); m.position.set(Math.sign(at.x) * 7.955, 4.2, at.z); m.rotation.y = at.x > 0 ? -PI / 2 : PI / 2; scene.add(m); return { m, at }; });
+  const lookouts = (w0.place.rooms ? [] : w0.job?.more ?? []).filter((e) => e.y).map((at) => { const m = new T.Mesh(new T.PlaneGeometry(1.06, 1.26), new T.MeshBasicMaterial({ color: grey(0.2) })); m.position.set(Math.sign(at.x) * 7.955, 4.2, at.z); m.rotation.y = at.x > 0 ? -PI / 2 : PI / 2; scene.add(m); return { m, at }; });
   const dead = w0.hours ? deadFolk() : null, person = (e) => { const p = dead ? dead.make(e) : w0.yard ? board(e) : folk(e); scene.add(p.g); return p; };
   let people = new Map(); const folkOf = (e) => { if (!people.has(e)) people.set(e, person(e)); return people.get(e); }; w0.crew.forEach(folkOf);
   // Your guns. They're drawn afterwards, so they never go into a wall. Each is: { g, clip, slide, left, tip, sight, near }.
@@ -106,7 +106,7 @@ export function createView(canvas, w0) {
   }).map(([stuff, one]) => [stuff, holeOf(one)]));
   Object.assign(HOLES.pane.mat, { alphaTest: 0, transparent: true, depthWrite: false }); // cracks are too fine to cut out
   { const all = new T.Group(); all.visible = false; for (const { shape, mat } of Object.values(HOLES)) { const m = new T.Mesh(shape, mat); m.receiveShadow = true; all.add(m); } scene.add(all); } // made ready with everything else
-  const hole = (at, n, { stuff, out = 0, car }) => { const { shape, mat } = HOLES[stuff] ?? HOLES.stone, m = new T.Mesh(shape, mat), off = out + (stuff === "pane" ? 0.024 : 0.006); m.position.set(at[0] + n[0] * off, at[1] + n[1] * off, at[2] + n[2] * off); m.lookAt(at[0] + n[0] * 2, at[1] + n[1] * 2, at[2] + n[2] * 2); m.rotateZ(stuff === "wood" && !n[1] ? (Math.random() - 0.5) * 0.25 + (Math.random() < 0.5 ? PI : 0) : Math.random() * 6); m.scale.setScalar(0.75 + Math.random() * 0.5); m.receiveShadow = true; scene.add(m); if (car !== undefined) cars.attach(car, m); holes.push(m); if (holes.length > 90) holes.shift().removeFromParent(); };
+  const hole = (at, n, { stuff, out = 0, car, door }) => { const { shape, mat } = HOLES[stuff] ?? HOLES.stone, m = new T.Mesh(shape, mat), off = out + (stuff === "pane" ? 0.024 : 0.006); m.position.set(at[0] + n[0] * off, at[1] + n[1] * off, at[2] + n[2] * off); m.lookAt(at[0] + n[0] * 2, at[1] + n[1] * 2, at[2] + n[2] * 2); m.rotateZ(stuff === "wood" && !n[1] ? (Math.random() - 0.5) * 0.25 + (Math.random() < 0.5 ? PI : 0) : Math.random() * 6); m.scale.setScalar(0.75 + Math.random() * 0.5); m.receiveShadow = true; scene.add(m); if (car !== undefined) cars.attach(car, m); if (door !== undefined) town.nail?.(door, m); holes.push(m); if (holes.length > 90) holes.shift().removeFromParent(); };
   // And so is what comes off it. `much` is less for each of a lot of them at once.
   const litAt = (w, at) => min(1, lightAt(w, ...at) + (w.torch ? 0.45 : 0) + 0.15);
   const strike = (w, at, n, m, much = 1) => {
@@ -201,6 +201,8 @@ export function createView(canvas, w0) {
     },
     reset(w) { for (const p of people.values()) lose(p); people = new Map(); w.crew.forEach(folkOf); lying.forEach((one, i) => { one.l = w.loose[i]; }); },
     took(event, w, calm) {
+      for (const m of event.through ?? []) { strike(w, m.at, m.normal, m, 0.7); if (!m.glass) hole(m.at, m.normal, m); }
+      if (event.type === "rattle") town.rattle?.(event.i); if (event.type === "door") { changed = true; if (event.kick) { const d = w.place.doors[event.i]; bits.puff([d.x, 1, d.z], [0, 0.3, 0], 10, 0.6, 1.6); if (!calm) shake = min(1, shake + 0.25); } }
       if (event.type === "shot") {
         const [x, y, z] = eyes(w), c = cos(w.yaw), s = sin(w.yaw), from = [x + c * 0.12 * (1 - w.aim) - s * 0.7, y - 0.1, z - s * 0.12 * (1 - w.aim) - c * 0.7];
         event.marks.forEach((m, k) => { if (k < 4) streak(from, m.at, 0.9); if (m.normal) { if (!m.glass) { strike(w, m.at, m.normal, m, event.marks.length > 1 ? 0.4 : 1); hole(m.at, m.normal, m); } } else if (m.who) bits.puff(m.at, w.yard ? [0, 0.2, 1] : [0, 0.3, 0], 3, w.yard ? 0.95 : 0.5, w.yard ? 1.6 : 0.7); });
@@ -259,7 +261,7 @@ export function createView(canvas, w0) {
       for (const [e, p] of people) if (!w.crew.includes(e)) { lose(p); people.delete(e); }
       if (tonight !== w) { tonight = w; bits.clear(); for (const m of holes.splice(0)) m.removeFromParent(); hot = spent = 0; } // a new night starts clean
       if (told !== w || changed) { told = w; changed = false; breaks.sync(w); cars.sync(w); for (const g of w.place.glass ?? []) if (g.kind === "lantern") town.lantern(g.n, Boolean(w.broken?.[g.i])); else if (g.kind === "clock") town.face(w.broken?.[g.i]?.at ?? []); }
-      cars.move(w, dt, calm); town.swing?.(dt, calm);
+      breaks.doors?.(w); cars.move(w, dt, calm); town.swing?.(dt, calm);
       // Spent cases, out of the right side, and smoke off the end of the barrel.
       if (spent > 0 && (spent -= dt) <= 0 && gun.visible) { const right = [c, 0, -s], big = held(w).kind === "shotgun", hipNow = 1 - w.aim; bits.shell([ex + f[0] * 0.42 + right[0] * (0.05 + 0.17 * hipNow), ey + f[1] * 0.42 - 0.07 - 0.1 * hipNow, ez + f[2] * 0.42 + right[2] * (0.05 + 0.17 * hipNow)], [right[0] * 1.7 + w.vx, big ? 1.1 : 1.6, right[2] * 1.7 + w.vz], (big ? 0.35 : 0.85) * (0.35 + 0.65 * min(1, w.shine ?? 0.3)), big ? 0.022 : 0.012); }
       hot = max(0, hot - dt * 0.5); if (hot > 0.25 && !w.run && w.aim < 0.5 && !calm && Math.random() < dt * 16 * hot) { const far = 0.55 - m0(w).tip[2] * 0.75; bits.smoke([ex + f[0] * far + c * 0.17, ey + f[1] * far - 0.13, ez + f[2] * far - s * 0.17], [(Math.random() - 0.5) * 0.1, 0.3, (Math.random() - 0.5) * 0.1], { size: 0.012, grow: 0.07, tone: 0.3, much: 0.12 * min(1, hot), life: 0.8 }); }
