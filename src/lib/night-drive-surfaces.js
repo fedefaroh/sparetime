@@ -15,6 +15,7 @@ uniform sampler2D noise; uniform sampler2D lump; uniform float inHill; uniform f
 uniform vec4 backed; // the wall you've got your back to, if there is one
 uniform float tide; uniform float swell; uniform vec4 lantern; uniform vec2 sweep; // how high the sea is, how rough it is, and the lighthouse: where its lamp is and which way it's looking
 uniform float casting; uniform float baking; uniform float shaded; uniform highp sampler2D lampShade; uniform highp sampler2D moonShade; uniform mat4 lampSees; uniform mat4 moonSees; uniform vec4 glade; // in the forest, what's in the way of your lamps and of the moon, and where there are no trees
+uniform float peaked; uniform vec4 tarn; // on the mountain, and where the water is in the hollow of it: its middle, how wide and how high
 float sat(float v) { return clamp(v, 0., 1.); }
 /** Whether your headlamps get as far as a place, from 0 to 1, or there's a tree in the way. */
 float lampThrough(vec3 p) {
@@ -86,7 +87,7 @@ uniform mat4 seen;
 vec4 put(vec3 p) { return seen * vec4(p, 1.); }
 `;
 /** Bare rock, broken along beds that dip a little and lit from above, dark where the sea's been at it. */
-const CRAG = `
+export const CRAG = `
 float rocky(vec2 q, float some, float near) { return lumps(q.x * 2.1, q.y * .55) * .42 + lumps(q.x * 6.3 + 200., q.y * 1.7 + 11.) * .3 + mix(.5, lumps(q.x * 19. + 70., q.y * 5.1 + 23.), some) * .2 + mix(.5, lumps(q.x * 55., q.y * 15. + 40.), near) * .08; }
 float crag(vec3 p, vec3 n, float px) {
   float run = abs(n.x) > abs(n.z) ? p.z : p.x, near = sat(.12 / px - .2), some = sat(.5 / px - .25);
@@ -141,7 +142,7 @@ void main() {
     float room = which == 1 ? bay.y : bay.x, rough = which == 1 ? grassy.y : grassy.x;
     if (shaded > .5) verge = mix(verge, litter(at.xz, px), sat((side - 6.1 + (lumps(spot * 12., m * 5.) - .5) * 1.6) * 1.2) * step(.5, kind.y));
     tone = verge;
-    if (kind.z < .5 && room > .3 && rough < .5) { float edge = side + (lumps(spot * 9., m * 3.) - .5) * 1.1; tone = mix(verge, .46 + ((shaded > .5 ? mix(grain(m, spot, 13., 8., some), speck(m * 47., spot * 43.) * .6 + speck(m * 90., spot * 80.) * .4, fine) : grain(m, spot, 13., 8., some)) - .5) * .24, sat((${f(HALF_ROAD)} + 2.6 + room - edge) * 2.) * sat(room)); }
+    if (kind.z < .5 && room > .3 && rough < .5) { float edge = side + (lumps(spot * 9., m * 3.) - .5) * 1.1; tone = mix(verge, .46 + ((shaded > .5 || peaked > .5 ? mix(grain(m, spot, 13., 8., some), speck(m * 47., spot * 43.) * .6 + speck(m * 90., spot * 80.) * .4, fine) : grain(m, spot, 13., 8., some)) - .5) * .24, sat((${f(HALF_ROAD)} + 2.6 + room - edge) * 2.) * sat(room)); }
     if (kind.z > .5) { // in town it's paved right up to the houses
       float step2 = .62, row = floor((side - 6.2) / step2), flag = spot / .92 + mod(row, 2.) * .5, sharp = sat(.05 / max(px, .001) - .3);
       vec2 j = vec2(min(fract(flag), 1. - fract(flag)) * .92, min(fract((side - 6.2) / step2), 1. - fract((side - 6.2) / step2)) * step2);
@@ -187,7 +188,7 @@ export const LAND = {
 in vec3 place; in float wild; out vec3 at; out float far; out vec3 lie;
 void main() { at = place; far = wild; lie = normal; gl_Position = put(place); }`,
   fragment: `${OUT}
-in vec3 at; in float far; in vec3 lie; ${FIELDS} ${CRAG} ${FIELD}
+in vec3 at; in float far; in vec3 lie; uniform float shine; uniform float shineAt; ${FIELDS} ${CRAG} ${FIELD}
 void main() {
   if (inHill > .5 && dot(lie.y < 0. ? -lie : lie, eye - at) < 0.) discard; // the underside of it
   float away = length(at - eye), px = max(length(dFdx(at.xz)), length(dFdy(at.xz))), some = sat(.12 / px), fine = sat(.03 / px);
@@ -205,6 +206,21 @@ void main() {
     float open2 = smoothstep(glade.z + 7., glade.z - 5., distance(at.xz, glade.xy) + (lumps(at.x * 5., at.z * 1.4) - .5) * 9.), clump = mix(.5, speck(at.x * 7., at.z * 7.), some);
     float floor2 = litter(at.xz, px); if (snow > .05) floor2 = mix(floor2, .74 + clump * .12, snow * .85 * smoothstep(.45, .8, n.y));
     light += spilled(at) * .55; float tone = mix(floor2, grass, open2), lid = smoothstep(90., 190., away); level = tone * (dark * .5 + low * .25 + .02 + light + standing(at) + moonOn(at, n, 0.)) * slope; level = mix(level, (.05 + dark * .14) * (.75 + .6 * lumps(at.x * 1.1, at.z * .9)) + snow * .1, lid * (1. - open2)); share *= .35;
+  }
+  if (peaked > .5) { // up the mountain: heather and thin grass, loose stones where it's steeper, and rock where it's too steep for either
+    vec3 moonTo = normalize(vec3(moonWay.x, .75, moonWay.y)); float glim = dark * (.7 + .4 * n.y) + .03 + moon * .46 * sat(.1 + dot(n, moonTo)) + low * .1 + light + standing(at) * .8;
+    float wide = lumps(at.x * .55, at.z * .17), patchy = lumps(at.x * 1.9 + 120., at.z * .61 + 9.), tuft = mix(.5, lumps(at.x * 9. + 40., at.z * 2.9), sat(.5 / px)), grit = mix(.5, speck(at.x * 11., at.z * 11.), some);
+    float heath = mix(.15 + tuft * .2 + grit * .08, .07 + tuft * .11 + grit * .1, smoothstep(.34, .68, patchy * .7 + wide * .3)) * (.8 + .4 * wide);
+    heath = mix(heath, grass * (.8 + .4 * wide), smoothstep(34., 9., away)); // it's the same grass by the road
+    float stones = mix(.3, .17 + mix(.5, speck(at.x * 3.1, at.z * 3.1), sat(.3 / px)) * .2 + grit * .17, .8), steep = n.y + (patchy - .5) * .16;
+    if (snow > .05) { heath = mix(heath, .74 + grit * .12, snow * .9 * smoothstep(.5, .8, n.y)); stones = mix(stones, .8, snow * .8 * smoothstep(.5, .8, n.y)); }
+    float bare = mix(heath, stones, smoothstep(.87, .8, steep)); vec2 lean = vec2(at.x + at.z, at.y * 2.2 + (at.x - at.z) * .3); bare = mix(bare, mix(.02 + rocky(lean, some, fine) * .62, .8, snow * .7 * smoothstep(.45, .7, n.y)), smoothstep(.77, .69, steep));
+    float shore2 = at.y - tarn.w + (lumps(at.x * 5., at.z * 1.6) - .5) * .7, hollow = step(distance(at.xz, tarn.xy), tarn.z); bare = mix(bare, .13 + grit * .22, hollow * smoothstep(1.3, .5, shore2));
+    float lit2 = bare * glim; if (lit2 > .62) lit2 = .62 + (lit2 - .62) * .3; level = min(level, .4 + max(0., level - .4) * .35) * mix(1., 1.25, sat(away / 500.));
+    float stream = abs(at.x - 1660. - sin(at.z / 210.) * 90. - sin(at.z / 77.) * 34.), wide3 = 19. + px * .5; if (stream < wide3 + 9.) { // the river, a long way down
+      float turn2 = atan(at.x - eye.x, at.z - eye.z), gap2 = mod(turn2 - shineAt + 9.42478, 6.28319) - 3.14159, glints = .5 + .5 * lumps(at.x * 3. + tick * .03, at.z * 1.1);
+      float river = .06 + low * .6 + dark * .25 + moon * .12 + shine * bell(gap2 / .34) * .75 * glints; level = mix(level, .1 * (dark + .3), smoothstep(wide3 + 9., wide3 + 3., stream) * .6); level = mix(level, river, sat((wide3 - stream) / max(1., px * .5))); }
+    level = mix(lit2, level, far); share = mix(.62, 1., far);
   }
   float watery = 0.;
   if (paved > 0 && far < .999) { // the airfield, as far as its fence
@@ -503,7 +519,7 @@ void main() {
   if (!thin) {
     // A railway bridge a long way off, and the mast with its red light.
     float along = gapTo(turn, 3.05) * 215., stone = .2 + dark * .4; if (along > 0. && along < 46. && h < 7. && h > -1.) { float arch = mod(along, 7.2); if (h > 5.) level = stone * 1.2; else if (arch < 1.8 || (h > 4. && (arch < 3. || arch > 6.))) level = stone; }
-    float mast = gapTo(turn, 5.1) * 215., drop = 46. - h; if (drop > 0. && drop < 34. && abs(abs(mast) - drop * .11) < .3) level = topLight + .14; if (blink > .5) { float r = length(vec2(mast, h - 47.)); if (r < 6.) level += .5 * pow(1. - r / 6., 2.); if (r < .8) level = 1.; }
+    float mast = gapTo(turn, 5.1) * 215., drop = 46. - h; if (peaked > .5) drop = -1.; if (drop > 0. && drop < 34. && abs(abs(mast) - drop * .11) < .3) level = topLight + .14; if (blink > .5 && peaked < .5) { float r = length(vec2(mast, h - 47.)); if (r < 6.) level += .5 * pow(1. - r / 6., 2.); if (r < .8) level = 1.; }
   }
   if (h < 0.) level = mix(level, haze * 1.03, smoothstep(0., -9., h));
   shown = vec4(level, 0., 0., 1.);

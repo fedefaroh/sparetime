@@ -1,6 +1,7 @@
 // The land a road goes through, as one real place: where every metre of the road is on the map, and how high the
 // ground is anywhere round it. The road itself is as it always was; this only says where it lies. No React.
 import { cragTop } from "./night-drive-mountain.js";
+import { hasPeak, peakOf } from "./night-drive-peak.js";
 import { HALF_ROAD, SEG, VERGE, WIDER } from "./night-drive-roads.js";
 import { SEA, shoreOf } from "./night-drive-shore.js";
 import { KERB, LIFT, behindTown, canalOf, hasStreets } from "./night-drive-streets.js";
@@ -47,6 +48,8 @@ function survey(road) {
   };
   const town = hasStreets(road);
   const wood = !road.made && /^forest/.test(road.id);
+  const peak = hasPeak(road) ? peakOf(road, map) : null; // where it goes up a mountain
+  const turf = peak ? peak.turf : road.turf;
   const [water, lake, halfRiver] = wood ? [STREAM.water, STREAM.lake, STREAM.half] : [WATER, LAKE, HALF_RIVER];
   /** Where it is, `across` metres from the middle: { x, y, z, h, sin, cos }, `h` being the way the road goes there. */
   const placeAt = (metres, across = 0) => {
@@ -60,9 +63,9 @@ function survey(road) {
   /** How far from the middle whatever stops you is, on the left (0) or the right (1). */
   const edgeOf = (which, i) => EDGE + (road.wide?.[which][round(i)] ?? 0);
   // How high the bank stands at each reading, on each side.
-  const banks = road.land.map((side) => side.map((land, i) => {
+  const banks = peak ? peak.banks : road.land.map((side) => side.map((land, i) => {
     const bank = Math.max(0, land) * BANK;
-    return bank < 0.4 ? bank : road.turf?.[i] ? bank : bank * cragTop(i * SEG) * STONEWORK;
+    return bank < 0.4 ? bank : turf?.[i] ? bank : bank * cragTop(i * SEG) * STONEWORK;
   }));
   const shore = shoreOf(road, map, placeAt); // where there's a sea
   const canal = town ? canalOf(road, placeAt) : null;
@@ -72,7 +75,7 @@ function survey(road) {
     const land = steep(which, i);
     const far = Math.max(0, out);
     // A grass bank slopes up from the road; one held back with stone stands straight up beside it.
-    const bank = banks[which][i] * (road.turf?.[i] ? clamp((out - 0.5) / 3.6) : 1);
+    const bank = banks[which][i] * (turf?.[i] ? clamp((out - 0.5) / 3.6) : 1);
     return bank + (land > 0 ? land * 0.26 * Math.min(far, 70) : land * (0.75 * Math.min(far, 60)) - (BARRIERS.has(road.beside[i]) ? 0 : 0.25));
   };
 
@@ -95,6 +98,7 @@ function survey(road) {
   const lengths = river.map(([x, z], n) => (n ? Math.hypot(x - river[n - 1][0], z - river[n - 1][1]) : 0));
   /** Metres from the edge of the water: less than nothing is in it. */
   const shoreAt = (x, z) => {
+    if (peak) return peak.tarnAt(x, z);
     if (canal) return canal.shoreAt(x, z);
     if (!river.length) return 999;
     const turn = Math.atan2(z - middle[1], x - middle[0]);
@@ -113,7 +117,7 @@ function survey(road) {
   for (let i = 0; i < count; i += 1) ({ sin: sins[i], cos: coss[i] } = placeAt(i * SEG));
 
   /** The ground at a place on the map: { y, out, i, which }, `out` metres beyond the edge of the nearest road, on its left (0) or right (1). */
-  const groundAt = shore ? (x, z) => {
+  const groundAt = peak ? peak.ground({ rising, edgeOf, sins, coss, water }) : shore ? (x, z) => {
     let [sum, all, least, nearest] = [0, 0, Infinity, 0];
     let far = null;
     for (let i = 0; i < count; i += 1) {
@@ -166,7 +170,7 @@ function survey(road) {
     if (wet < 26) y = Math.min(y, mix(water - 1.6, Math.max(y, water), clamp((wet + 6) / 32) ** 0.8));
     return { y, out, i: nearest, which, shore: wet };
   };
-  return { road, map, water, wood, placeAt, edgeOf, banks, rising, groundAt, shoreAt, middle, round, shore, canal, homes: wood ? [] : shore?.homes ?? (town ? behindTown(road, map, canal) : map.homes) };
+  return { road, map, water, wood, peak, turf, placeAt, edgeOf, banks, rising, groundAt, shoreAt, middle, round, shore, canal, homes: peak ? peak.homes : wood ? [] : shore?.homes ?? (town ? behindTown(road, map, canal) : map.homes) };
 }
 /** Metres from the middle for something measured the way the roads' own places are. */
 export const spreadOut = (m) => m + clamp(m / 4, -1, 1) * WIDER;
@@ -192,7 +196,7 @@ export function* sheetSteps(land, spare = 540, wildAt = null) {
     const [x, z] = [left + (a + 0.5) * COARSE, near + (b + 0.5) * COARSE];
     let least = Infinity;
     for (let i = 0; i < land.road.count; i += 2) least = Math.min(least, (map.x[i] - x) ** 2 + (map.z[i] - z) ** 2);
-    if (least < 38 ** 2 || (land.shore && least < 420 ** 2 && Math.abs(groundAt(x, z).y - SEA) < 6)) close[b * wide + a] = 1; // and along the shore
+    if (least < (land.peak ? 84 : 38) ** 2 || (land.shore && least < 420 ** 2 && Math.abs(groundAt(x, z).y - SEA) < 6)) close[b * wide + a] = 1; // and along the shore
   }
   yield;
   const [place, wild, index, seen] = [[], [], [], new Map()];
@@ -201,7 +205,7 @@ export function* sheetSteps(land, spare = 540, wildAt = null) {
   const heightAt = (x, z) => {
     const { y, out, i } = groundAt(x, z);
     // Under the road and the ground beside it, it's well out of the way.
-    return [out < 4.4 ? Math.min(y, land.road.height[i]) - 2.6 : y, wildAt ? wildAt(x, z) : clamp((out - 14) / 70)];
+    return [out < 4.4 ? Math.min(y, land.road.height[i]) - 2.6 : y, wildAt ? wildAt(x, z, out) : clamp((out - 14) / 70)];
   };
   const point = (u, v) => {
     const key = v * (wide * parts + 1) + u;

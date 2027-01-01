@@ -30,7 +30,7 @@ export const JOBS = Object.freeze([
     calls: [{ name: "The far end", at: 2230 }, { name: "The barrels", at: 2560 }, { name: "The main runway", at: 3000 }] },
   { id: "same", road: "airfield", from: 2830, start: "The main runway", time: "dusk", weather: "clear", cars: SIX, allow: 270, same: 3, name: "Two the same", brief: "New tyres to try. Take a run at the line, then two laps within three seconds of each other.",
     calls: [{ name: "The line", at: 3060 }, { name: "The first lap", at: 6120 }, { name: "The second lap", at: 9180 }] },
-  { id: "light", road: "mast", from: 0, start: "The bottom gate", time: "night", weather: "snow", cars: ["wren", "badger", "cab"], allow: 115, name: "The red light’s out", brief: "Up the four turns in the snow, to the lay-by at the foot of the mast.",
+  { id: "light", road: "mast", from: 0, start: "The bottom gate", time: "night", weather: "snow", cars: ["wren", "badger", "cab"], allow: 115, unlit: true, name: "The red light’s out", brief: "Up the four turns in the snow, to the lay-by at the foot of the mast.",
     calls: [{ name: "The second turn", at: 800 }, { name: "The fourth turn", at: 1400 }, { name: "The mast", bay: [2060, 2112], side: -1 }] },
   { id: "down", road: "mast", from: 2130, start: "By the mast", time: "late", weather: "rain", cars: ["alderman"], allow: 90, name: "Down before light", brief: "The oldest car, the longest hill and a wet road. Brake early.",
     calls: [{ name: "The shelf", at: 2950 }, { name: "Into the trees", at: 3400 }, { name: "The bottom gate", at: 4340 }] },

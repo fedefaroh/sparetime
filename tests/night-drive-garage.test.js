@@ -192,7 +192,7 @@ test("soft springs lean and forgive the grass, firm ones answer sooner, and usua
     assert.ok(soft.rough > usual.rough && usual.rough > firm.rough, shape);
     // Round a long bend, which is where you'd see it.
     const lean = (car) => {
-      const [drive, camera] = [createDrive("mast", car, 60), createCamera()];
+      const [drive, camera] = [Object.assign(createDrive("mast", car, 60), { ride: null }), createCamera()]; // as a road from the Road Maker drives
       for (let i = 0; i < 180; i += 1) follow(camera, Object.assign(drive, { turning: -0.25, ahead: 20 }), false);
       return camera.roll;
     };

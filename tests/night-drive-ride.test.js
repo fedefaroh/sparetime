@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CAR_LIST, createDrive, speedOf, step } from "../src/lib/night-drive.js";
 import { createCamera } from "../src/lib/night-drive-draw.js";
+import { isRidden } from "../src/lib/night-drive-ride.js";
 import { goOn, noteOf } from "../src/lib/night-drive-onward.js";
 import { driveLike } from "../src/lib/night-drive-pace.js";
 import { HALF_ROAD, ROADS, VERGE } from "../src/lib/night-drive-roads.js";
@@ -24,9 +25,10 @@ function stops(car, weather, across = 1.8) {
   return metres;
 }
 
-test("the hill, the coast, the town, the forest and the airfield have springs, both ways, and the mast drives as it did", () => {
-  for (const id of ["hill", "hill-back", "coast", "coast-back", "town", "town-back", "forest", "forest-back", "airfield", "airfield-back"]) assert.ok(createDrive(id).ride, id);
-  for (const { id } of ROADS) if (!["hill", "coast", "town", "forest", "airfield"].includes(id)) assert.equal(createDrive(id).ride, null, id);
+test("the hill, the coast, the town, the forest, the airfield and the mast have springs, both ways, and a road somebody's made drives as it did", () => {
+  for (const id of ["hill", "hill-back", "coast", "coast-back", "town", "town-back", "forest", "forest-back", "airfield", "airfield-back", "mast", "mast-back"]) assert.ok(createDrive(id).ride, id);
+  for (const { id } of ROADS) assert.ok(isRidden(id), id);
+  assert.ok(!isRidden("made-1"));
 });
 
 test("wet, grass and snow each take longer to stop on than a dry road", () => {

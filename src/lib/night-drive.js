@@ -7,6 +7,7 @@ import { worldOf } from "./night-drive-sky.js";
 import { holdOn, rollOn } from "./night-drive-laid.js";
 import { hasPavement, createRide, engineAt, holdsBack, isRidden, press, reachOf, sway } from "./night-drive-ride.js";
 import { HALF_ROAD, LANE, SEG, VERGE, along, bowAt, edgeAt, findRoad, inBay, inPuddle, markerAt, postOf, slopeAt } from "./night-drive-roads.js";
+import { hasPeak } from "./night-drive-peak.js";
 import { deepAt, hasWoods, meetsTree } from "./night-drive-woods.js";
 
 const STEP = 1 / 60;
@@ -121,10 +122,10 @@ function meetPost(drive, road, half) {
 }
 
 /** Something standing in a lay-by. It doesn't move, so you do. */
-function meetThing(drive, { at, out, round }, road, half) {
+function meetThing(drive, { at, out, round, long: reach }, road, half) {
   const ahead = ((((at - drive.at) % road.length) + road.length * 1.5) % road.length) - road.length / 2;
   const aside = out - drive.across;
-  const [long, wide] = [2 + round * 0.4 - Math.abs(ahead), half + round - Math.abs(aside)];
+  const [long, wide] = [(drive.ride && reach ? reach : 2 + round * 0.4) - Math.abs(ahead), half + round - Math.abs(aside)];
   if (long <= 0 || wide <= 0) return;
   if (long < wide) {
     drive.at -= Math.sign(ahead) * long;
@@ -318,6 +319,7 @@ export const laidAt = (road, at) => road.laid?.[Math.floor((((at % road.length) 
 /** How the road holds this car. Tyres made for it get some of their hold back on snow and ice. */
 export const holdOf = (car, { grip }) => (grip < 1 ? grip + (1 - grip) * car.sure : grip);
 
+const STEEPER = 1.4; // how much more a mountain pulls at you than the slope of it would: it works the car on the way up, and the brakes on the way down
 function move(drive, car, road, input, dt) {
   const { world, ride } = drive;
   if (ride) press(ride, input, dt);
@@ -368,7 +370,7 @@ function move(drive, car, road, input, dt) {
   // Turned hard at speed the front tyres scrub, wherever you are, and it slows a little.
   force -= weight * SCRUB * steady * drive.steer ** 2 * clamp((speed - 8) / 10, 0, 1) * Math.min(1, holds);
   const shoved = force / weight;
-  force -= weight * gravity * slopeAt(road, drive.at) * (1 - strayed) * Math.cos(drive.facing) * (speed < 0.4 && !gas ? 0 : 1);
+  force -= weight * gravity * slopeAt(road, drive.at) * (ride && hasPeak(road) ? STEEPER : 1) * (1 - strayed) * Math.cos(drive.facing) * (speed < 0.4 && !gas ? 0 : 1);
 
   // The weight goes forward when you brake and back when you pull away, a moment after you do it.
   drive.load += (clamp(-force / weight / 9, -0.6, 1) - drive.load) * Math.min(1, dt * 7);
