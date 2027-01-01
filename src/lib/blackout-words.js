@@ -310,6 +310,10 @@ const THERE = {
     everybody: [[2, "Bright marks on the strip are where shots came from. Nearly every room has a second way in, so look behind you as well as at the door."], [4, "A bottle sends whoever hears it to the noise. The switch in the boiler room, past the kitchen, lights the whole hotel for everybody, and each lamp can be shot out."]],
     teams: [[1, "Two of them stay by you: go into a room, and one comes in with you while the other keeps the door. Others find another way round."], [4, "The switch in the boiler room, past the kitchen, lights the whole hotel for both sides. Each lamp can be shot out."]],
   },
+  airfield: {
+    everybody: [[2, "The searchlight isn’t on anybody’s side. Whoever it stops on is shown to everybody else, and then it moves along. Get behind something, or shoot it out."], [4, "A bottle sends whoever hears it to the noise. The switch at the top of the control tower lights the whole airfield for everybody, and each lamp can be shot out."]],
+    teams: [[1, "Two of them stay by you, and everybody goes from one thing to the next, not straight over the runway. The searchlight shows up whoever it stops on, on either side."], [4, "The switch at the top of the control tower lights the whole airfield for both sides. Each lamp can be shot out, and so can the searchlight."]],
+  },
 };
 /** What's worth knowing on a map, played either way. */
 export const worthOn = (way, place) => (THERE[place]?.[way] ?? []).reduce((all, [n, line]) => all.with(n, line), way === "teams" ? TEAMS_WORTH : ALL_WORTH);

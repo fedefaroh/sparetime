@@ -138,6 +138,8 @@ export function createView(canvas, w0) {
     else if (e.kind === "bulb") { glass(9, { speed: 1, big: 0.012 }); if (w.power) bits.spark(mid, [0, -0.3, 0], 5, 2); }
     else if (e.kind === "crate") { bits.splinter(e.at, back, e.down ? 20 : 11, 0.95 * lit, 2.8); bits.puff(e.at, back, 5, 0.9 * lit, 1.8); for (let i = 0; i < (e.down ? 7 : 1); i++) town.roll?.([e.at[0] + back[0] * 0.3, max(0.1, e.at[1] - Math.random() * 0.15), e.at[2] + back[2] * 0.3], [back[0] * (1 + Math.random() * 3) + (Math.random() - 0.5) * 1.4, 0.4 + Math.random() * 1.3, back[2] * (1 + Math.random() * 3) + (Math.random() - 0.5) * 1.4], 0.055); }
     else if (e.kind === "tank") { bits.splinter(e.at, back, 7, 0.7 * lit, 2.4); bits.glass(e.at, back, 14, 1.1 * lit, { speed: 3, big: 0.014 }); }
+    else if (e.kind === "drum") { bits.spark(e.at, back, 9, 3); bits.glass(e.at, back, 12, 0.6 * lit, { speed: 2.4, big: 0.013 }); }
+    else if (e.kind === "case") { bits.puff(e.at, back, e.down ? 16 : 7, 0.7 * lit, 2); bits.splinter(e.at, back, e.down ? 8 : 4, 0.4 * lit, 2.2); }
     else if (e.kind === "lantern") { glass(26, { speed: 1, big: 0.022 }); bits.smoke(mid, [0, 0.3, 0], { size: 0.05, grow: 0.4, tone: 0.4, much: 0.25, life: 1.4 }); }
     else if (e.kind === "mirror") { glass(8, { speed: 2, big: 0.016 }); bits.splinter(mid, e.way, 5, 0.25, 3); }
     else if (e.kind === "hanging") { town.knock?.(g, (e.way[2] < 0 ? 1 : -1) * 3.6); bits.spark(e.at, back, 6, 4); }

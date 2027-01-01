@@ -2,6 +2,7 @@
 import * as T from "three";
 import { Batch, CLOTH, PLANK, grey, painted, shade, surfaced } from "./blackout-make.js";
 import { jagged, web } from "./blackout-breaks.js";
+import { PARKED } from "./blackout-planes.js";
 const { PI, abs, hypot, max, min, round, sin } = Math;
 const DOTS = 150;
 
@@ -62,8 +63,8 @@ export function createCars(scene, place) {
   const all = autos.map((one) => {
     // Everything that leans when a tire goes is in here, by its middle, on the ground.
     const group = new T.Group(), { L, W, kind, made } = one; group.position.set(one.x, 0, one.z); if (!one.along) group.rotation.order = "YXZ";
-    const local = (p) => [p[0] - one.x, p[1], p[2] - one.z], b = new Batch(true); (kind === "van" ? vanBody : carBody)(b, one);
-    const body = b.mesh(skin), turned = new T.Group(); body.position.set(-W / 2, 0, -L / 2); turned.add(body); if (!one.along) turned.applyMatrix4(new T.Matrix4().set(0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1)); // across and along change places
+    const local = (p) => [p[0] - one.x, p[1], p[2] - one.z], b = new Batch(true); const own = PARKED[kind]; (own ?? (kind === "van" ? vanBody : carBody))(b, one);
+    const body = b.mesh(skin), turned = new T.Group(); if (own) body.position.set(-one.x, 0, -one.z); else body.position.set(-W / 2, 0, -L / 2); turned.add(body); if (!one.along) turned.applyMatrix4(new T.Matrix4().set(0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1)); // across and along change places
     group.add(turned); scene.add(group);
     const at = one.glass.map((g) => {
       const mid = local([(g.x0 + g.x1) / 2, (g.y0 + g.y1) / 2, (g.z0 + g.z1) / 2]);
@@ -71,7 +72,7 @@ export function createCars(scene, place) {
       if (g.kind === "light") { const wide = one.along ? g.x1 - g.x0 : g.z1 - g.z0, m = new T.Mesh(new T.BoxGeometry(...(one.along ? [wide - 0.05, g.y1 - g.y0 - 0.05, 0.05] : [0.05, g.y1 - g.y0 - 0.05, wide - 0.05])), new T.MeshLambertMaterial({ color: grey(g.front ? 1 : 0.4), emissive: grey(1), emissiveIntensity: 0.06 })); m.position.set(...mid); group.add(m); return { g, m }; }
       if (g.kind === "mirror") { const n = new Batch(true).mid(...mid, one.along ? 0.16 : 0.07, 0.12, one.along ? 0.07 : 0.16, 0.16), s = one.along ? Math.sign(mid[0]) : Math.sign(mid[2]), back = one.along ? [mid[0] - s * 0.15, mid[1] - 0.06, mid[2]] : [mid[0], mid[1] - 0.06, mid[2] - s * 0.15]; n.rod(mid, back, 0.014, 0.2, { seg: 6 }); n.mid(...(one.along ? [mid[0], mid[1], mid[2] + 0.037] : [mid[0] + 0.037, mid[1], mid[2]]), one.along ? 0.13 : 0.004, 0.09, one.along ? 0.004 : 0.13, 1.1); const m = n.mesh(skin); group.add(m); return { g, m }; }
       // A wheel stays where it is, and goes flat where it stands.
-      const wheel = new T.Group(), r = g.r, o = made.wheels.c[0] + 0.006, ends = (d) => (one.along ? [[-d, 0, 0], [d, 0, 0]] : [[0, 0, -d], [0, 0, d]]), tire = new Batch(true).rod(...ends(o), r, 0.15, { seg: 14 }).mesh(rubber), hub = new Batch(true).rod(...ends(o + 0.01), r * 0.6, 0.5, { seg: 12 }).rod(...ends(o + 0.016), r * 0.46, 0.16, { seg: 12 }).rod(...ends(o + 0.024), r * 0.2, 0.75, { seg: 10 });
+      const wheel = new T.Group(), r = g.r, o = (g.wide ?? made.wheels.c[0]) + 0.006, ends = (d) => (one.along ? [[-d, 0, 0], [d, 0, 0]] : [[0, 0, -d], [0, 0, d]]), tire = new Batch(true).rod(...ends(o), r, 0.15, { seg: 14 }).mesh(rubber), hub = new Batch(true).rod(...ends(o + 0.01), r * 0.6, 0.5, { seg: 12 }).rod(...ends(o + 0.016), r * 0.46, 0.16, { seg: 12 }).rod(...ends(o + 0.024), r * 0.2, 0.75, { seg: 10 });
       for (let i = 0; i < 5; i++) { const t = (i / 5) * PI * 2, u = Math.cos(t) * r * 0.34, v = sin(t) * r * 0.34; hub.rod(...ends(o + 0.021).map((p) => (one.along ? [p[0], v, u] : [u, v, p[2]])), r * 0.055, 0.9, { seg: 6 }); }
       const rim = hub.mesh(skin); wheel.add(tire, rim); wheel.position.set(g.hub[0], r, g.hub[2]); scene.add(wheel); return { g, wheel, tire, rim, down: 0 };
     });
@@ -98,12 +99,12 @@ export function createCars(scene, place) {
       for (const car of all) {
         car.flash = max(0, car.flash - dt); const drop = [[0, 0], [0, 0]];
         for (const p of car.at) {
-          if (p.wheel) { p.down += ((p.flat ? 1 : 0) - p.down) * (1 - Math.exp(-dt * 3.2)); const [i, j] = p.g.wheel, k = p.down; drop[i][j] = k * 0.1; p.wheel.position.y = p.g.r - k * 0.11; const flat = 1 - (k * 0.11) / p.g.r; p.tire.scale.set(car.one.along ? 1 + k * 0.16 : 1 + k * 0.1, flat, car.one.along ? 1 + k * 0.1 : 1 + k * 0.16); p.rim.scale.set(car.one.along ? 1 + k * 0.16 : 1, 1, car.one.along ? 1 : 1 + k * 0.16); /* and the hubcap stays proud of it */ }
+          if (p.wheel) { p.down += ((p.flat ? 1 : 0) - p.down) * (1 - Math.exp(-dt * 3.2)); const [i, j] = p.g.wheel, k = p.down; if (j === null) drop[i] = [k * 0.1, k * 0.1]; else drop[i][j] += k * 0.1 * (p.g.share ?? 1); p.wheel.position.y = p.g.r - k * 0.11; const flat = 1 - (k * 0.11) / p.g.r; p.tire.scale.set(car.one.along ? 1 + k * 0.16 : 1 + k * 0.1, flat, car.one.along ? 1 + k * 0.1 : 1 + k * 0.16); p.rim.scale.set(car.one.along ? 1 + k * 0.16 : 1, 1, car.one.along ? 1 : 1 + k * 0.16); /* and the hubcap stays proud of it */ }
           else if (p.g.kind === "light") p.m.material.emissiveIntensity = p.out ? 0 : car.flash > 0 ? (calm ? 0.5 : 1.3) : 0.06, p.m.material.color.setScalar(p.out ? 0.05 : p.g.front ? 1 : 0.4);
         }
         const { a, c } = car.wheels, [[fl, fr], [bl, br]] = drop, to = [(fl + fr + bl + br) / 4, (bl + br - fl - fr) / 2 / (a[1] - a[0]), (fr + br - fl - bl) / 2 / (c[1] - c[0])];
         for (let k = 0; k < 3; k++) { let left = min(dt, 0.1); while (left > 0) { const h = min(left, 1 / 120); left -= h; car.go[k] += ((to[k] - car.lean[k]) * 140 - car.go[k] * 11) * h; car.lean[k] += car.go[k] * h; } if (calm) { car.lean[k] = to[k]; car.go[k] = 0; } if (abs(car.go[k]) < 1e-5 && abs(to[k] - car.lean[k]) < 1e-5) car.go[k] = 0; }
-        const [y, tip, roll] = car.lean; car.group.position.y = -y; if (car.one.along) car.group.rotation.set(tip, 0, -roll); else car.group.rotation.set(-roll, 0, -tip);
+        const [y, tip, roll] = car.lean; car.group.position.y = -y; if (car.one.along) car.group.rotation.set(car.one.flip ? -tip : tip, 0, car.one.flip ? roll : -roll); else car.group.rotation.set(-roll, 0, -tip);
       }
     },
     /** A mark on one goes wherever it goes. */

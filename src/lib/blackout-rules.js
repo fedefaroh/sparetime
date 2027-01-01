@@ -135,9 +135,10 @@ function chart({ grid, inside, boxes: all, upper, wells }) {
     ground[c] = clearAt(x, z, 0) ? 1 : 0;
     if (upper && boxes.some((b) => abs(b.y1 - upper) < 0.02 && b.kind !== "step" && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) && clearAt(x, z, upper)) ground[c + N] = 1;
   }
-  for (const { x, from, to, last } of wells ?? []) { // up the middle of the stairs, a square at a time
-    let top = 0; for (let c = cell(x, from); cz(c) > last; c -= wide) { ground[c] = 1; top = c; }
-    joins.set(top, top + N); joins.set(top + N, top); ground[top + N] = 1; void to;
+  for (const { x, z, from, last, along } of wells ?? []) { // up the middle of the stairs, a square at a time
+    const [foot, next, at] = along === "x" ? [cell(from, z), 1, cx] : [cell(x, from), wide, cz];
+    let top = 0; for (let c = foot; at(c) > last; c -= next) { ground[c] = 1; top = c; }
+    if (along === "x") ground[top - 1] = 0; joins.set(top, top + N); joins.set(top + N, top); ground[top + N] = 1;
   }
   // Everywhere there's something to get behind.
   for (let c = wide; c < N - wide * 2; c++) if (ground[c] && ((c % wide) + Math.floor(c / wide)) % 2 === 0) {
@@ -182,10 +183,12 @@ export function path(x0, z0, x1, z1, dear, y0 = 0, y1 = 0) {
   }
   if (marks0[to] !== search) return [];
   const all = [];
-  for (let c = to; c !== -1 && c !== from; c = cames[c]) all.unshift([cx(c), cz(c), cy(c)]);
+  for (let c = to; c !== -1 && c !== from; c = cames[c]) all.unshift([cx(c), cz(c), cy(c), costs[c]]);
+  // Cutting a corner is all right unless it takes them out in the open, where a place minds about that.
+  const worth = (a, b) => { if (!dear?.bends) return true; const d = hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(d); let sum = 0; for (let k = 0; k < n; k++) sum += 1 + dear(a[0] + ((b[0] - a[0]) * (k + 0.5)) / n, a[1] + ((b[1] - a[1]) * (k + 0.5)) / n); return (sum / n) * (d / G) < (b[3] - a[3]) * 1.06 + 1; };
   const out = [];
-  let at = [x0, z0, cy(from)];
-  for (let i = 0; i < all.length; i++) if (i === all.length - 1 || !straight(at, all[i + 1])) { out.push(all[i]); at = all[i]; }
+  let at = [x0, z0, cy(from), 0];
+  for (let i = 0; i < all.length; i++) if (i === all.length - 1 || !straight(at, all[i + 1]) || !worth(at, all[i + 1])) { out.push(all[i].slice(0, 3)); at = all[i]; }
   return out;
 }
 /** How far everywhere is from one spot, on foot. A whole crowd can go by the same one. */
@@ -323,7 +326,7 @@ export const eyes = eyeOf;
 /** Which way you're looking, kick and all. */
 export const looking = (w) => { const p = w.pitch + w.kick, y = w.yaw + w.twist; return [-sin(y) * cos(p), sin(p), -cos(y) * cos(p)]; };
 /** How far a spot is from the middle of the searchlight, in radians. */
-function offBeam({ x, y, z, at }, px, py, pz) {
+export function offBeam({ x, y, z, at }, px, py, pz) {
   const a = [at[0] - x, -y, at[1] - z], b = [px - x, py - y, pz - z];
   return Math.acos(clamp((a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (hypot(...a) * hypot(...b)), -1, 1));
 }
@@ -336,7 +339,7 @@ export function lightAt(w, x, y, z) {
   if (w.power && !(w.game && (w.place.lanterns || w.place.strung))) return 0.6;
   let sum = w.place.sky; // what there is without a lamp
   if (w.power && w.place.strung) { sum += 0.12; for (const s of w.place.strung) { const d = hypot(s.x - x, s.z - z); if (d < 7) sum += (1 - d / 7) * 0.24 * (w.broken ? s.i.filter((i) => !w.broken[i]).length / s.i.length : 1); } } // strung overhead, so there's nothing much to be behind
-  else if (w.power) { sum += 0.17; for (const g of w.place.lanterns) { const far = g.reach ?? 13, a = (g.x0 + g.x1) / 2, c = (g.z0 + g.z1) / 2, d = hypot(a - x, g.y0 - y, c - z); if (!w.broken?.[g.i] && d < far && clear(x, y, z, a, g.y0 - 0.15, c)) sum += (1 - d / far) * 0.55; } } // each of the road's own that hasn't been shot out
+  if (w.power && w.place.lanterns) { if (!w.place.strung) sum += 0.17; for (const g of w.place.lanterns) { const far = g.reach ?? 13, a = (g.x0 + g.x1) / 2, c = (g.z0 + g.z1) / 2, d = hypot(a - x, g.y0 - y, c - z); if (!w.broken?.[g.i] && d < far && clear(x, y, z, a, g.y0 - 0.15, c)) sum += (1 - d / far) * 0.55; } } // each of the road's own that hasn't been shot out
   for (const f of w.flares) { const d = hypot(f.x - x, f.y + 0.3 - y, f.z - z); if (d < 9 && clear(x, y, z, f.x, f.y + 0.3, f.z)) sum += (1 - d / 9) * 0.9; }
   if (w.pump?.stage && z > w.place.litTo(0) && z < w.place.litTo(w.pump.stage)) sum += 0.35; // among the trees the pump has lit
   if (inBeam(w, x, y, z)) sum += 0.9;
@@ -537,7 +540,8 @@ function sweeping(w, dt) {
 const nearest = (w) => w.crew.filter((e) => !e.dead).sort((a, b) => hypot(a.x - w.x, a.z - w.z) - hypot(b.x - w.x, b.z - w.z));
 /** It's dark out there now, and everybody knows whose doing that was. The nearest come for you, and the rest come to look. */
 function blind(w) {
-  const s = w.sweep; Object.assign(s, { on: false, got: false, near: false, in: false, held: 0 }); w.woken = [true, true, true]; w.events.push({ type: "blind" });
+  const s = w.sweep; if (w.game) { Object.assign(s, { on: false, got: false, near: false, in: false }); w.events.push({ type: "blind" }); w.game.dark?.(w, w.me); return; }
+  Object.assign(s, { on: false, got: false, near: false, in: false, held: 0 }); w.woken = [true, true, true]; w.events.push({ type: "blind" });
   nearest(w).forEach((e, n) => { if (e.state !== "fight") Object.assign(e, { state: n < s.all ? "fight" : "look", last: [w.x + (w.random() - 0.5) * 3, w.z + (w.random() - 0.5) * 3], way: [], there: false, lost: 0, spot: null, aim: 0, shots: 0, wait: 0.4 + n * 0.15 + w.random() * 0.4 }); });
   const e = nearest(w)[0]; if (e) say(w, e, "blind", 0);
 }

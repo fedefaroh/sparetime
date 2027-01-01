@@ -1,9 +1,11 @@
 // The airfield as it's seen. Everything solid is exactly where blackout-airfield.js has it; the rest is only for looking at.
 import * as T from "three";
-import { BIG, EAVES, EDGE, HANGARS, HUT, JOB, LIGHT, NORTH, OVER, RUNWAY, SHED, SWITCH, TOWER, WAY, WRECK, boxes } from "./blackout-airfield.js";
+import { CLEAR, EAVES, EDGE, HANGARS, HUNG, HUT, JOB, LEAKS, LINE, NORTH, OVER, PANES, RUNWAY, SHED, SWITCH, TOWER, WAY, WRECK, autos, boxes, glass, touch } from "./blackout-airfield.js";
+import { bodywork } from "./blackout-autos.js";
 import { wideOf, write } from "./high-street-letters.js";
-import { BRICK, Batch, CLOTH, FROST, PLANK, PLASTER, SHOPS, SLAB, STONE, TIN, grey, picture, surfaced } from "./blackout-make.js";
-import { crate, sky } from "./blackout-town.js";
+import { BRICK, Batch, CLOTH, FROST, PLANK, PLASTER, SHOPS, SLAB, STONE, TIN, grey, painted, picture, shade, surfaced } from "./blackout-make.js";
+import { smallPlane } from "./blackout-planes.js";
+import { sky } from "./blackout-town.js";
 const { PI, abs, cos, hypot, max, min, sin } = Math;
 const speck = (a, b = 0) => { const v = sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 const HOW = { tin: TIN, brick: BRICK, tower: PLASTER, plank: PLANK, stone: STONE, floor: PLANK, stair: PLANK, desk: PLANK };
@@ -13,52 +15,45 @@ export function buildAirfield(scene) {
   const b = new Batch();
   for (const q of boxes) if (HOW[q.kind]) b.box(q.x0, q.x1, q.y0, q.y1, q.z0, q.z1, q.tone, HOW[q.kind]); else if (q.kind === "ceiling") b.box(q.x0, q.x1, q.y0, q.y1, q.z0, q.z1, 0.3, TIN);
   for (const q of boxes) LEFT[q.kind]?.(b, q);
-  fence(b); hangars(b); big(b); wreck(b); hut(b); shed(b); tower(b); for (const { x, z, way } of LIGHT) light(b, x, z, way);
+  fence(b); hangars(b); wreck(b); hut(b); shed(b); tower(b);
   const mesh = b.mesh(surfaced()); mesh.frustumCulled = false; scene.add(mesh);
   const g = new Batch(); floor(g); const ground = g.mesh(surfaced(), { cast: false }); ground.frustumCulled = false; scene.add(ground);
-  const strung = runway(scene), panes = windows(scene);
+  const strung = lamps(scene), panes = windows(scene), clear = sheets(scene), leaks = leaking(scene), near = Array.from({ length: 4 }, () => { const l = new T.PointLight(0xffffff, 0, 16, 1); scene.add(l); return l; });
   // The lever, on the desk. It's worked from behind, so it's the other way round from the rest.
   const post = new T.Group(), lever = new T.Group(); post.position.set(SWITCH.x + 0.26, 5, SWITCH.z); post.rotation.y = PI; post.add(lever); lever.add(new Batch().rod([0, 0, 0], [0, 0.3, 0.05], 0.022, 0.4).rod([0, 0.26, 0.045], [0, 0.4, 0.07], 0.04, 1.3).mesh(surfaced())); scene.add(post);
   const sock = new T.Group(); sock.position.set(-3.4, TOWER.top + 3.3, TOWER.back + 0.6); { const s = new Batch(); for (let i = 0; i < 4; i++) s.rod([i * 0.5, -i * i * 0.05, 0], [(i + 1) * 0.5, -((i + 1) ** 2) * 0.05, 0], 0.27 - i * 0.04, i % 2 ? 0.35 : 1.1, { end: 0.86, seg: 8, pat: CLOTH }); sock.add(s.mesh(surfaced({ inside: true }))); } scene.add(sock);
   // Somebody who has been going round up there, looking for somewhere with its lights on.
-  const plane = new T.Group(), body = new Batch(); light(body, 0, 0, -1, true); plane.add((() => { const m = body.mesh(surfaced({ inside: true }), { cast: false }); m.material.emissive = grey(0.16); return m; })()); for (const [x, y, z, s] of [[-5, 2.1, 0, 0.3], [5, 2.1, 0, 0.3], [0, 1.2, 3.5, 0.24], [0, 1, -2.4, 0.4]]) { const m = new T.Mesh(new T.BoxGeometry(s, s, s), new T.MeshBasicMaterial({ color: grey(1), fog: false })); m.position.set(x, y, z); plane.add(m); } plane.rotation.order = "YXZ"; plane.rotation.y = -PI / 2; plane.visible = false; scene.add(plane);
+  const plane = new T.Group(), body = new Batch(); smallPlane(body, 0, 0, -1, true); plane.add((() => { const m = body.mesh(surfaced({ inside: true }), { cast: false }); m.material.emissive = grey(0.16); return m; })()); for (const [x, y, z, s] of [[-5, 2.1, 0, 0.3], [5, 2.1, 0, 0.3], [0, 1.2, 3.5, 0.24], [0, 1, -2.4, 0.4]]) { const m = new T.Mesh(new T.BoxGeometry(s, s, s), new T.MeshBasicMaterial({ color: grey(1), fog: false })); m.position.set(x, y, z); plane.add(m); } plane.rotation.order = "YXZ"; plane.rotation.y = -PI / 2; plane.visible = false; scene.add(plane);
   const search = searchlight(scene);
   return {
     ...sky(scene), lever,
     moon: { from: [-34, 50, -34], at: [0, 0, -64], reach: 70, far: 170 }, fog: [0.018, 42, 136], dim: 0.14,
-    tick(w, dt, calm) { sock.rotation.y = 0.5 + (calm ? 0 : sin(w.time * 0.7) * 0.2 + sin(w.time * 2.3) * 0.05); search(w, dt, calm); },
+    shake(w) { panes.forEach((m, i) => { m.userData.out = Boolean(w.broken?.[i]?.down); }); clear.forEach((m, i) => { m.visible = !w.broken?.[PANES + i]?.down; }); leaks.sync(w); },
+    /** One of the lamps, by number, out or not. */
+    lantern(n, out) { strung.out(n, out); },
+    tick(w, dt, calm) { this.home = w.game ? 0.3 : 1; leaks.move(dt, calm); strung.light(w, near); sock.rotation.y = 0.5 + (calm ? 0 : sin(w.time * 0.7) * 0.2 + sin(w.time * 2.3) * 0.05); search(w, dt, calm); },
     /** The power coming back: the runway from the middle outwards, then the hangars, and then you're seen from the air. */
     wake({ back, calm }) {
       const at = (wait) => { const t = back - wait; return t <= 0 ? 0 : t < 0.07 || (t > 0.14 && t < 0.19 && !calm) ? 0.5 : 1; }, on = (x) => at(1.5 + abs(x) * 0.035);
-      strung.bulbs.forEach(({ m, x }) => m.material.color.setScalar(max(0.14, on(x))));
-      strung.glow.visible = back > 0;
-      if (back > 0 && back < 7) { const { position, color } = strung.glow.geometry.attributes; for (let i = 0; i < position.count; i++) { const v = on(position.getX(i)) * 0.95; color.setXYZ(i, v, v, v); } color.needsUpdate = true; }
-      strung.pools.material.opacity = min(0.3, max(0, back - 1.7) * 0.11); strung.pools.visible = back > 1.7;
-      panes.forEach((m, i) => m.material.color.setScalar(max(0.05, at(m.userData.wait + speck(i) * 0.4) * 0.95)));
-      plane.visible = back > 3.4;
+      strung.show(on, at, back);
+      panes.forEach((m, i) => m.material.color.setScalar(m.userData.out ? 0.03 : max(0.05, at(m.userData.wait + speck(i) * 0.4) * 0.95)));
+      plane.visible = back > 3.4 && back < 11;
       if (plane.visible) { const t = calm ? 0.55 : (back - 3.4) / 5.6; plane.position.set(-95 + t * 190, 13.5 + (t - 0.5) ** 2 * 22, -72); plane.rotation.z = calm ? 0 : sin(t * PI * 6) * 0.42 * max(0, 1 - abs(t - 0.5) * 3.4); }
     },
   };
 }
 
-const wheel = (b, x, y, z, r, wide = 0.12) => { b.rod([x - wide, y, z], [x + wide, y, z], r, 0.08, { seg: 12 }); b.rod([x - wide - 0.02, y, z], [x + wide + 0.02, y, z], r * 0.5, 0.6, { seg: 8 }); };
 /** What's lying about, by kind. */
 const LEFT = {
   bags(b, q) {
     const across = q.x1 - q.x0 > q.z1 - q.z0, [a0, a1, c0, c1] = across ? [q.x0, q.x1, q.z0, q.z1] : [q.z0, q.z1, q.x0, q.x1], n = Math.round((a1 - a0) / 0.5), L = (a1 - a0) / n;
     for (let r = 0; r < 4; r++) for (let i = 0; i < n + (r % 2); i++) for (const o of [0.26, 0.74]) { const from = max(a0, a0 + (i - (r % 2) / 2) * L) + 0.015, to = min(a1, a0 + (i + 1 - (r % 2) / 2) * L) - 0.015, c = c0 + (c1 - c0) * o, y = 0.14 + r * 0.255, p = (u) => (across ? [u, y, c] : [c, y, u]); const [bx, by, bz] = p((from + to) / 2), long = to - from, t = 0.5 + speck(i + r * 9, q.x0 + o) * 0.28, turn = (speck(i, r + o) - 0.5) * 0.12, bag = (l, h, d) => b.mid(bx, by, bz, across ? l : d, h, across ? d : l, t, CLOTH, 0, turn); bag(long, 0.17, 0.27); bag(long * 0.72, 0.245, 0.35); }
   },
-  wood(b, q) { const n = q.x1 - q.x0 > 2 ? 2 : 1, m = q.z1 - q.z0 > 2 ? 2 : 1; for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) { const w = (q.x1 - q.x0) / n, d = (q.z1 - q.z0) / m; crate(b, q.x0 + i * w, q.x0 + (i + 1) * w, 0, q.y1, q.z0 + k * d, q.z0 + (k + 1) * d, 0.42 + speck(i, k + q.x0) * 0.12); } },
   drums(b, q) { const n = Math.round((q.x1 - q.x0) / 0.6), m = Math.round((q.z1 - q.z0) / 0.6); for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) { const x = q.x0 + (i + 0.5) * 0.6, z = q.z0 + (k + 0.5) * 0.6, t = 0.26 + speck(i, k + q.z0) * 0.3; b.rod([x, 0, z], [x, 0.95, z], 0.28, t, { seg: 11 }); for (const y of [0.02, 0.32, 0.62, 0.92]) b.rod([x, y, z], [x, y + 0.04, z], 0.3, t * 1.5, { seg: 11 }); b.rod([x + 0.12, 0.96, z], [x + 0.12, 0.985, z], 0.05, 0.9, { seg: 6 }); } },
-  bench(b, q) { b.box(q.x0, q.x1, 0.86, 0.95, q.z0, q.z1, 0.6, PLANK); for (const z of [q.z0 + 0.1, (q.z0 + q.z1) / 2, q.z1 - 0.1]) b.box(q.x0 + 0.08, q.x1 - 0.08, 0, 0.86, z - 0.05, z + 0.05, 0.35); b.box(q.x0 + 0.1, q.x1 - 0.1, 0.25, 0.3, q.z0, q.z1, 0.4, PLANK); for (let i = 0; i < 9; i++) { const z = q.z0 + 0.3 + i * (q.z1 - q.z0 - 0.5) / 8; if (abs(z + 96) < 0.7) continue; if (i % 3) b.mid(q.x0 + 0.3 + speck(i) * 0.4, 0.98, z, 0.32, 0.03, 0.06, 1, 0, 0, speck(i, 3) * 3); else b.rod([q.x0 + 0.45, 0.95, z], [q.x0 + 0.45, 1.14, z], 0.09, 0.5 + speck(i, 4) * 0.4, { seg: 8 }); } },
-  table(b, q) { b.box(q.x0, q.x1, q.y1 - 0.07, q.y1, q.z0, q.z1, 0.6, PLANK); for (const x of [q.x0 + 0.05, q.x1 - 0.05]) for (const z of [q.z0 + 0.05, q.z1 - 0.05]) b.box(x - 0.04, x + 0.04, 0, q.y1, z - 0.04, z + 0.04, 0.4); b.rod([q.x0 + 0.2, q.y1, q.z0 + 0.2], [q.x0 + 0.2, q.y1 + 0.11, q.z0 + 0.2], 0.045, 1, { seg: 7 }); b.mid(q.x0 + 0.5, q.y1 + 0.01, q.z0 + 0.4, 0.4, 0.01, 0.3, 1.1, 0, 0, 0.3); },
-  bowser(b, q) {
-    const x = (q.x0 + q.x1) / 2; b.rod([x, 1.62, -57.1], [x, 1.62, -53.3], 1.02, 0.62, { seg: 14, flat: 0.92 }); for (const z of [-57, -55.8, -54.6, -53.45]) b.rod([x, 1.62, z], [x, 1.62, z + 0.08], 1.06, 0.4, { seg: 14, flat: 0.92 }); b.box(q.x0 + 0.1, q.x1 - 0.1, 0.55, 0.72, -59.4, -53.2, 0.22); b.rod([x, 2.5, -55.2], [x, 2.7, -55.2], 0.22, 0.5, { seg: 8 });
-    b.cut([[-59.6, 0.5], [-59.6, 1.35], [-59, 1.45], [-58.8, 2.35], [-57.5, 2.4], [-57.5, 0.5]], q.x0 + 0.12, q.x1 - 0.12, 0, "z", 0.5); b.cut([[-58.93, 1.5], [-58.76, 2.22], [-58.6, 2.22], [-58.6, 1.5]], q.x0 + 0.24, q.x1 - 0.24, -0.02, "z", 0.05); b.cut([[-58.7, 1.5], [-58.6, 2.2], [-57.75, 2.2], [-57.75, 1.5]], q.x0 + 0.11, q.x1 - 0.11, 0, "z", 0.05);
-    for (const s of [-1, 1]) { b.rod([x + s * 0.8, 0.95, -59.6], [x + s * 0.8, 0.95, -59.68], 0.14, 1.3, { seg: 9 }); for (const z of [-58.5, -55, -54]) wheel(b, x + s * 0.92, 0.45, z, 0.45, 0.14); b.box(x + s * 1.12, x + s * 1.2, 0.7, 0.95, -57, -53.4, 0.75); }
-  },
+  bench(b, q) { b.box(q.x0, q.x1, 0.86, 0.95, q.z0, q.z1, 0.6, PLANK); for (const z of [q.z0 + 0.1, (q.z0 + q.z1) / 2, q.z1 - 0.1]) b.box(q.x0 + 0.08, q.x1 - 0.08, 0, 0.86, z - 0.05, z + 0.05, 0.35); b.box(q.x0 + 0.1, q.x1 - 0.1, 0.25, 0.3, q.z0, q.z1, 0.4, PLANK); for (let i = 0; i < 9; i++) { const z = q.z0 + 0.3 + i * (q.z1 - q.z0 - 0.5) / 8; if (abs(z + 96) < 0.7 || i % 3 === 0) continue; b.mid(q.x0 + 0.3 + speck(i) * 0.4, 0.98, z, 0.32, 0.03, 0.06, 1, 0, 0, speck(i, 3) * 3); } },
+  table(b, q) { b.box(q.x0, q.x1, q.y1 - 0.07, q.y1, q.z0, q.z1, 0.6, PLANK); for (const x of [q.x0 + 0.05, q.x1 - 0.05]) for (const z of [q.z0 + 0.05, q.z1 - 0.05]) b.box(x - 0.04, x + 0.04, 0, q.y1, z - 0.04, z + 0.04, 0.4); b.mid(q.x0 + 0.5, q.y1 + 0.01, q.z0 + 0.4, 0.4, 0.01, 0.3, 1.1, 0, 0, 0.3); },
   tug(b, q) { const y = 0.42, x0 = q.x0, x1 = q.x1, z = (q.z0 + q.z1) / 2; b.box(x0, x0 + 1.3, y, 1.12, z - 0.5, z + 0.5, 0.6); b.box(x0 - 0.02, x0 + 0.05, 0.5, 1.05, z - 0.4, z + 0.4, 0.15); b.box(x0 + 1.2, x1, y, 0.66, z - 0.6, z + 0.6, 0.45); b.box(x1 - 0.7, x1 - 0.1, 0.66, 0.8, z - 0.35, z + 0.35, 0.2); b.box(x1 - 0.16, x1, 0.66, 1.28, z - 0.35, z + 0.35, 0.24); b.rod([x0 + 1.25, 1.05, z], [x0 + 1.5, 1.26, z], 0.02, 0.3); b.rod([x0 + 1.49, 1.24, z], [x0 + 1.52, 1.28, z], 0.19, 0.15, { seg: 10 }); for (const [x, r] of [[x0 + 0.35, 0.3], [x1 - 0.45, 0.4]]) for (const s of [-1, 1]) { b.rod([x, r, z + s * 0.52], [x, r, z + s * 0.78], r, 0.08, { seg: 12 }); b.rod([x, r, z + s * 0.5], [x, r, z + s * 0.8], r * 0.5, 0.65, { seg: 8 }); } b.rod([x0, 0.45, z], [-2, 0.45, -62], 0.03, 0.35); },
-  trolley(b, q) { b.box(q.x0, q.x1, 0.38, 0.48, q.z0, q.z1, 0.45, PLANK); for (const x of [q.x0 + 0.4, q.x1 - 0.4]) for (const z of [q.z0 + 0.06, q.z1 - 0.06]) b.rod([x, 0.2, z - 0.05], [x, 0.2, z + 0.05], 0.2, 0.08, { seg: 9 }); for (let i = 0; i < 9; i++) { const x = q.x0 + 0.42 + (i % 3) * 0.86, z = q.z0 + 0.3 + Math.floor(i / 3) * 0.3, t = 0.3 + speck(i, 8) * 0.45, h = 0.42 + speck(i, 9) * 0.26; b.box(x - 0.36, x + 0.36, 0.48, 0.48 + h, z - 0.12, z + 0.14, t, i % 2 ? CLOTH : PLANK); b.box(x - 0.09, x + 0.09, 0.48 + h, 0.53 + h, z - 0.02, z + 0.03, 0.9); } },
+  trolley(b, q) { b.box(q.x0, q.x1, 0.38, 0.48, q.z0, q.z1, 0.45, PLANK); for (const x of [q.x0 + 0.4, q.x1 - 0.4]) for (const z of [q.z0 + 0.06, q.z1 - 0.06]) b.rod([x, 0.2, z - 0.05], [x, 0.2, z + 0.05], 0.2, 0.08, { seg: 9 }); },
   coil(b, q) { const x = (q.x0 + q.x1) / 2; for (let z = q.z0 + 0.2; z < q.z1; z += 0.34) for (let k = 0; k < 9; k++) { const a = (i) => { const t = (i / 9) * PI * 2; return [x + cos(t) * 0.42, 0.5 + sin(t) * 0.48, z + (i / 9) * 0.34]; }; b.rod(a(k), a(k + 1), 0.016, 0.55, { seg: 3 }); } for (let z = q.z0 + 1; z < q.z1; z += 3.2) for (const s of [-1, 1]) b.rod([x - s * 0.6, 0, z], [x + s * 0.5, 1.3, z], 0.05, 0.4, { seg: 5 }); },
 };
 function fence(b) {
@@ -78,26 +73,6 @@ function hangars(b) {
   // Up on trestles in the second one, with its engine out.
   b.rod([14.6, 1, -101.6], [14.6, 1, -100.6], 0.42, 0.5, { seg: 10 }); for (let i = 0; i < 7; i++) { const a = (i * PI * 2) / 7; b.rod([14.6, 1, -101.1], [14.6 + cos(a) * 0.62, 1 + sin(a) * 0.62, -101.1], 0.12, 0.35 + (i % 2) * 0.2, { seg: 7 }); } for (const s of [-1, 1]) b.rod([14.6 + s * 0.6, 0, -101.1], [14.6, 0.9, -101.1], 0.05, 0.6, { seg: 5 });
 }
-/** A small one. It's the same on the ground or in the air. */
-function light(b, x, z, way, up) {
-  const p = (u) => z + way * u, tone = up ? 0.8 : 0.78;
-  b.rod([x, 1.15, p(-0.9)], [x, 1.15, p(1.7)], 0.54, tone, { seg: 10 }); b.rod([x, 1.15, p(-0.9)], [x, 1.42, p(-3.5)], 0.54, tone, { seg: 10, end: 0.28 }); b.rod([x, 1.15, p(1.7)], [x, 1.12, p(2.75)], 0.52, 0.45, { seg: 10, end: 0.72 }); b.rod([x, 1.12, p(2.75)], [x, 1.12, p(3)], 0.13, 1, { seg: 8, end: 0.2 });
-  const c0 = min(p(-0.7), p(1.2)), c1 = max(p(-0.7), p(1.2)); b.box(x - 0.44, x + 0.44, 1.5, 2.06, c0, c1, 0.08); for (const s of [-1, 1]) for (const u of [-0.7, 0.25, 1.2]) b.box(x + s * 0.42, x + s * 0.47, 1.5, 2.06, p(u) - 0.04, p(u) + 0.04, tone);
-  b.box(x - 5, x + 5, 2.06, 2.2, z - 0.72, z + 0.72, tone * 1.1); b.box(x - 5.02, x + 5.02, 2.09, 2.17, z - 0.8, z + 0.8, tone * 0.8); for (const s of [-1, 1]) { b.rod([x + s * 0.5, 0.85, p(0.3)], [x + s * 2.9, 2.08, p(0.3)], 0.045, 0.7, { seg: 5 }); b.box(x + s * 3.4, x + s * 4.3, 2.2, 2.21, z - 0.5, z + 0.5, 0.25); b.rod([x + s * 0.4, 0.8, p(0.95)], [x + s * 0.85, 0.32, p(0.95)], 0.05, 0.6, { seg: 5 }); wheel(b, x + s * 0.9, 0.3, p(0.95), 0.3, 0.08); }
-  b.box(x - 1.5, x + 1.5, 1.42, 1.49, min(p(-3.55), p(-2.9)), max(p(-3.55), p(-2.9)), tone); b.cut([[way * -2.7, 1.45], [way * -3.3, 2.35], [way * -3.7, 2.35], [way * -3.7, 1.35]], x - 0.04, x + 0.04, z, "z", tone); wheel(b, x, 0.95, p(-3.4), 0.12, 0.04);
-  if (up) b.rod([x, 1.12, p(2.9)], [x, 1.12, p(2.92)], 0.95, 0.35, { seg: 14 }); else b.mid(x, 1.12, p(2.88), 1.85, 0.13, 0.04, 0.3, PLANK, 0, 0, 0.35);
-  for (const s of [-1, 1]) b.box(x + s * 0.5, x + s * 0.56, 1.05, 1.17, min(p(-1), p(1.6)), max(p(-1), p(1.6)), 0.2);
-}
-function big(b) {
-  const { x, nose, tail, engines } = BIG, y = 2.42, r = 1.24;
-  b.rod([x, y, -48.4], [x, y, -41.4], r, 0.72, { seg: 16 }); b.rod([x, y, -41.4], [x, y + 0.45, tail], r, 0.72, { seg: 16, end: 0.2 }); b.rod([x, y, -48.4], [x, y - 0.12, -49.7], r, 0.7, { seg: 16, end: 0.66 }); b.rod([x, y - 0.12, -49.7], [x, y - 0.2, nose], r * 0.66, 0.3, { seg: 16, end: 0.4 });
-  for (const s of [-1, 1]) { b.mid(x + s * 0.46, y + 0.72, -49.02, 0.78, 0.5, 0.42, 0.05, 0, -0.62, s * -0.32); for (let i = 0; i < 6; i++) { const z = -47.2 + i * 1.12; if (s < 0 && i === 5) continue; b.box(x + s * 1.18, x + s * 1.235, y + 0.12, y + 0.56, z - 0.2, z + 0.2, 0.06); b.box(x + s * 1.19, x + s * 1.22, y + 0.06, y + 0.62, z - 0.26, z + 0.26, 0.9); } b.box(x + s * 1.2, x + s * 1.255, y - 0.28, y - 0.12, -48.4, -41.4, 0.16); }
-  b.box(x - 1.27, x - 1.2, y - 0.75, y + 0.75, -41.9, -41.1, 0.05); b.box(x - 1.9, x - 1.24, y - 0.72, y + 0.76, -41.05, -40.98, 0.7); // the door's been left open
-  b.box(x - 13, x + 13, 2.4, 2.62, -45.3, -43.1, 0.78); b.box(x - 8, x + 8, 2.36, 2.66, -45.75, -42.85, 0.72); for (const s of [-1, 1]) { b.rod([x + s * 13, 2.51, -45.2], [x + s * 13, 2.51, -43.2], 0.13, 0.9, { seg: 6 }); b.box(x + s * 9, x + s * 12.6, 2.62, 2.64, -43.6, -43.1, 0.45); }
-  for (const e of engines) { b.rod([e, y, -47.4], [e, y, -45], 0.62, 0.6, { seg: 14 }); b.rod([e, y, -45], [e, y + 0.02, -42.9], 0.62, 0.6, { seg: 14, end: 0.3 }); b.rod([e, y, -47.5], [e, y, -47.38], 0.54, 0.08, { seg: 14 }); b.rod([e, y, -47.4], [e, y, -47.95], 0.17, 0.95, { seg: 9, end: 0.2 }); for (let k = 0; k < 3; k++) { const a = PI / 2 + (k * PI * 2) / 3; b.mid(e + cos(a) * 0.62, y + sin(a) * 0.62, -47.72, 1.2, 0.17, 0.05, 0.28, 0, 0, 0, a); } wheel(b, e, 0.57, -44.65, 0.57, 0.24); for (const s of [-1, 1]) b.rod([e + s * 0.32, 0.57, -44.65], [e + s * 0.2, 2, -44.6], 0.06, 0.8, { seg: 6 }); }
-  wheel(b, x, 0.42, -48.65, 0.42, 0.18); b.rod([x, 0.5, -48.65], [x, 1.5, -48.6], 0.08, 0.8, { seg: 6 });
-  b.box(x - 4.2, x + 4.2, 2.92, 3.04, -37.5, -36.1, 0.76); b.cut([[-38.6, 3], [-36.9, 5.7], [-35.7, 5.7], [-35.6, 2.8]], x - 0.09, x + 0.09, 0, "z", 0.76); b.cut([[-37.25, 4.6], [-36.95, 5.1], [-35.72, 5.1], [-35.7, 4.6]], x - 0.1, x + 0.1, 0, "z", 0.25);
-}
 function wreck(b) {
   const { x, z } = WRECK; b.rod([x, 0.45, z - 1.7], [x + 0.1, 1.15, z + 0.3], 0.55, 0.6, { seg: 10 }); b.rod([x + 0.1, 1.15, z + 0.3], [x + 0.3, 2.9, z + 3], 0.54, 0.62, { seg: 10, end: 0.3 }); b.rod([x, 0.42, z - 1.7], [x, 0.2, z - 2.4], 0.5, 0.25, { seg: 10, end: 0.7 });
   b.mid(x + 0.1, 1.35, z - 0.35, 0.8, 0.5, 1.4, 0.06, 0, -0.35); b.mid(x + 2.1, 1.75, z - 0.6, 4.4, 0.13, 1.4, 0.75, 0, -0.35, 0, 0.12); b.mid(x - 2.5, 0.36, z - 1, 3.3, 0.14, 1.35, 0.7, 0, 0.12, 0.12, -0.12); b.mid(x + 0.28, 2.85, z + 2.8, 2.7, 0.08, 0.6, 0.72, 0, -0.55, 0.1, 0.1); b.cut([[z + 2.4, 2.8], [z + 2.3, 3.8], [z + 2.7, 3.95], [z + 3.3, 3]], x + 0.24, x + 0.32, 0, "z", 0.72);
@@ -107,7 +82,6 @@ function hut(b) { const { x0, x1, z0, z1 } = HUT; b.cut([[x0 - 0.3, 2.62], [(x0 
   b.box(-5.3, -4.9, 0, 1.15, -5.15, -4.75, 0.6, STONE); for (let i = 0; i < 9; i++) b.rod([-5.1 + i * 0.2, 1.05 + i * 0.62, -4.95], [-4.9 + i * 0.2, 1.67 + i * 0.62, -4.95], 0.055, i % 2 ? 0.2 : 1, { seg: 5 }); } // the barrier, stuck up
 function shed(b) {
   const { x0, x1, z0, z1 } = SHED; b.box(x0 - 0.3, x1 + 0.3, 3.3, 3.9, z1, z1 + 0.15, 0.7, PLASTER); for (const s of [0, 1]) b.box(s ? -21.5 : -30.8, s ? -21.25 : -30.55, 0, 3.2, z1, z1 + 2.2, 0.5, PLANK);
-  const a = -29.8, c = -27.6, m = (a + c) / 2; b.box(a, c, 0.5, 1.5, -99.8, -95.6, 0.4); b.cut([[-95.7, 0.5], [-95.7, 2.3], [-94.9, 2.3], [-94.65, 1.5], [-94.4, 1.4], [-94.4, 0.5]], a + 0.05, c - 0.05, 0, "z", 0.44); b.cut([[-94.92, 1.55], [-95.1, 2.18], [-95.3, 2.18], [-95.3, 1.55]], a + 0.15, c - 0.15, 0.03, "z", 0.05); for (const s of [-1, 1]) { for (const z of [-98.6, -95.2]) wheel(b, m + s * 0.92, 0.45, z, 0.45, 0.14); b.rod([m + s * 0.7, 0.95, -94.4], [m + s * 0.7, 0.95, -94.3], 0.15, 1.3, { seg: 9 }); b.rod([m + s * 0.3, 2.42, -100.3], [m + s * 0.3, 2.42, -94.6], 0.05, 0.9, { seg: 5 }); b.box(m + s * 1.09, m + s * 1.13, 0.7, 1.3, -99.4, -96.2, 0.7); } for (let i = 0; i < 13; i++) b.rod([m - 0.3, 2.42, -100 + i * 0.42], [m + 0.3, 2.42, -100 + i * 0.42], 0.03, 0.9, { seg: 4 }); b.rod([m, 2.3, -95.3], [m, 2.46, -95.3], 0.12, 1.1, { seg: 8 }); b.box(a + 0.1, c - 0.1, 1.5, 1.95, -99.6, -96, 0.25);
   for (let i = 0; i < 5; i++) { b.rod([x1 - 3.8 + i * 0.7, 2.1, z0 + 0.26], [x1 - 3.8 + i * 0.7, 2.1, z0 + 0.4], 0.04, 0.8); b.mid(x1 - 3.8 + i * 0.7, 1.5, z0 + 0.38, 0.42, 1.1, 0.12, 0.25, CLOTH); b.rod([x1 - 3.8 + i * 0.7, 2.2, z0 + 0.4], [x1 - 3.8 + i * 0.7, 2.36, z0 + 0.4], 0.16, 0.8, { seg: 8, end: 0.6 }); }
 }
 function tower(b) {
@@ -125,7 +99,7 @@ function tower(b) {
   for (let i = 0; i < 9; i++) b.rod([-2.8 + i * 0.8, f, -116.35], [-2.8 + i * 0.8, f + 0.95, -116.35], 0.025, 0.6, { seg: 4 }); b.box(-2.85, x - 0.25, f + 0.9, f + 0.97, -116.4, -116.3, 0.5, PLANK);
   const d = f + 0.85; b.box(-2.65, 2.65, d - 0.04, d, -111, front - 0.22, 0.62, PLANK); b.box(-0.2, 0.2, d, d + 0.42, SWITCH.z - 0.14, SWITCH.z + 0.16, 0.5); b.box(-0.14, 0.14, d + 0.06, d + 0.36, SWITCH.z - 0.16, SWITCH.z - 0.13, 0.85); b.rod([0.18, 5, SWITCH.z], [0.3, 5, SWITCH.z], 0.06, 0.8, { seg: 8 });
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const X = s * (0.75 + i * 0.42); b.box(X - 0.18, X + 0.18, d, d + 0.3, SWITCH.z - 0.02, SWITCH.z + 0.22, 0.28); b.rod([X, d + 0.15, SWITCH.z - 0.02], [X, d + 0.15, SWITCH.z - 0.045], 0.11, 0.95, { seg: 12 }); b.mid(X + 0.02, d + 0.18, SWITCH.z - 0.05, 0.015, 0.09, 0.01, 0.04, 0, 0, 0, i); }
-  b.box(-2.4, -2.05, d, d + 0.1, -110.9, -110.6, 0.12); b.mid(-1.75, d + 0.03, -110.8, 0.26, 0.06, 0.08, 0.12, 0, 0, 0.7); b.mid(1.5, d + 0.008, -110.82, 0.5, 0.012, 0.22, 1.1); b.rod([2.3, d, -110.7], [2.3, d + 0.1, -110.7], 0.05, 1, { seg: 7 });
+  b.box(-2.4, -2.05, d, d + 0.1, -110.9, -110.6, 0.12); b.mid(-1.75, d + 0.03, -110.8, 0.26, 0.06, 0.08, 0.12, 0, 0, 0.7); b.mid(1.5, d + 0.008, -110.82, 0.5, 0.012, 0.22, 1.1);
   b.box(-3.74, -3.7, f + 0.1, f + 0.8, -114.6, -112.6, 0.85); for (let i = 0; i < 7; i++) b.box(-3.7, -3.69, f + 0.2 + i * 0.08, f + 0.24 + i * 0.08, -114.5, -113 - speck(i) * 0.8, 0.3);
 }
 function floor(b) {
@@ -156,26 +130,66 @@ function searchlight(scene) {
     const s = w.sweep, on = Boolean(s?.on), back = w.back ? w.time - w.back : 0;
     if (s) to.set(s.at[0], 0, s.at[1]); if (back) to.y += (calm ? 1 : min(1, back / 4)) * 60; // when it's all over somebody turns it up to the sky
     light.target.position.copy(to); head.lookAt(to); shaft.lookAt(to);
-    light.intensity = on ? 5.5 : 0; light.castShadow = on; shaft.visible = on; shaft.material.uniforms.much.value = s?.in && !back ? 0.45 : 1; // less of it when you're the one it's on, so you can see out face.material.color.setScalar(on ? 1 : 0.03);
+    light.intensity = on ? 5.5 : 0; light.castShadow = on; shaft.visible = on; shaft.material.uniforms.much.value = s?.in && !back ? 0.45 : 1; // less of it when you're the one it's on, so you can see out
+    face.material.color.setScalar(on ? 1 : 0.03);
     glare.visible = on; glare.scale.setScalar(s?.got ? 7 : s?.in ? 5 : 2.6);
   };
 }
-/** The lamps down both sides of the runway, on past the fence and off into the dark. */
-function runway(scene) {
-  const { z0, z1 } = RUNWAY, foot = new Batch(), every = [], bulbs = [], spots = [];
-  for (let x = -115; x <= 115; x += 5) { const one = new Batch(); for (const z of [z0 - 0.5, z1 + 0.5]) { foot.rod([x, 0, z], [x, 0.2, z], 0.12, 0.6, { seg: 7, end: 0.6 }); one.rod([x, 0.2, z], [x, 0.34, z], 0.075, 1, { seg: 7, end: 0.6 }); every.push(x, 0.34, z); spots.push([x, z]); } const m = one.mesh(new T.MeshBasicMaterial({ color: grey(0.14) }), { cast: false, take: false }); scene.add(m); bulbs.push({ m, x }); }
+/** The lamps down both sides of the runway, on past the fence and off into the dark, and the ones hung up indoors and over the big doors. */
+function lamps(scene) {
+  const foot = new Batch(), all = [...LINE.map(([x, z]) => [x, 0.27, z, 0]), ...HUNG.map(([x, y, z, reach]) => [x, y + 0.13, z, reach])], M = new T.Matrix4(), gone = new Set(), lit = new Float32Array(all.length), tone = new T.Color(), many = LINE.length;
+  for (const [x, z] of LINE) { foot.rod([x, 0, z], [x, 0.2, z], 0.12, 0.6, { seg: 7, end: 0.6 }); for (let i = 0; i < 3; i++) { const a = i * 2.1; foot.rod([x + cos(a) * 0.09, 0.18, z + sin(a) * 0.09], [x, 0.4, z], 0.007, 0.5, { seg: 3 }); } }
+  for (const [x, y, z] of HUNG) { foot.rod([x, y + 0.2, z], [x, y + 0.42, z], 0.26, 0.4, { seg: 12, end: 0.3 }); foot.rod([x, y + 0.4, z], [x, y + 0.66, z], 0.018, 0.3, { seg: 4 }); }
+  for (const { x0, x1, z0, z1, open } of HANGARS) { const z = open > 0 ? z1 : z0, x = (x0 + x1) / 2; foot.rod([x, 5.6, z + open * 0.25], [x, 5.6, z + open * 0.9], 0.03, 0.45, { seg: 5 }); foot.rod([x, 5.6, z + open * 0.9], [x, 5.3, z + open * 0.9], 0.02, 0.45, { seg: 5 }); } // an arm out over each big doorway
   const f = foot.mesh(surfaced(), { cast: false }); f.frustumCulled = false; scene.add(f);
-  const map = picture(32, 32, (rect) => { for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) rect(x, y, 1, 1, max(0, 1 - hypot(x - 15.5, y - 15.5) / 16) ** 1.5); });
-  const pools = new T.InstancedMesh(new T.PlaneGeometry(7, 7).rotateX(-PI / 2), new T.MeshBasicMaterial({ map, blending: T.AdditiveBlending, transparent: true, opacity: 0, depthWrite: false }), spots.length), at = new T.Matrix4(); spots.forEach(([x, z], i) => pools.setMatrixAt(i, at.makeTranslation(x, 0.03, z))); pools.frustumCulled = false; pools.visible = false; scene.add(pools);
-  const round = new T.BufferGeometry(); round.setAttribute("position", new T.Float32BufferAttribute(every, 3)); round.setAttribute("color", new T.Float32BufferAttribute(new Float32Array(every.length), 3));
-  const glow = new T.Points(round, new T.PointsMaterial({ map, size: 1.5, vertexColors: true, blending: T.AdditiveBlending, transparent: true, depthWrite: false })); glow.frustumCulled = false; glow.visible = false; scene.add(glow);
-  return { bulbs, pools, glow };
+  const made = (geo, mat) => { const m = new T.InstancedMesh(geo, mat, all.length); m.frustumCulled = false; scene.add(m); return m; }, map = picture(32, 32, (rect) => { for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) rect(x, y, 1, 1, max(0, 1 - hypot(x - 15.5, y - 15.5) / 16) ** 1.5); });
+  const bulbs = made(new T.SphereGeometry(1, 10, 7), new T.MeshBasicMaterial()), pools = made(new T.PlaneGeometry(1, 1).rotateX(-PI / 2), new T.MeshBasicMaterial({ map, blending: T.AdditiveBlending, transparent: true, depthWrite: false })); pools.visible = false;
+  const place = (n) => { const [x, y, z, reach] = all[n], r = reach ? 0.12 : 0.085, k = gone.has(n) ? 0 : 1; bulbs.setMatrixAt(n, M.makeScale(r * k, r * k, r * k).setPosition(x, y, z)); const wide = reach ? 0 : 7 * k; pools.setMatrixAt(n, M.makeScale(wide, 1, wide).setPosition(x, 0.03, z)); };
+  all.forEach((_, n) => { place(n); bulbs.setColorAt(n, tone.setScalar(0.14)); pools.setColorAt(n, tone.setScalar(0)); });
+  const round = new T.BufferGeometry(); round.setAttribute("position", new T.Float32BufferAttribute(all.flatMap(([x, y, z]) => [x, y, z]), 3)); round.setAttribute("color", new T.Float32BufferAttribute(new Float32Array(all.length * 3), 3));
+  const glow = new T.Points(round, new T.PointsMaterial({ map, size: 1.5, vertexColors: true, blending: T.AdditiveBlending, transparent: true, depthWrite: false })); glow.frustumCulled = false; glow.visible = false; scene.add(glow); let was = -1;
+  return {
+    /** How bright each one is: down the runway by how far along, and the rest a little after. */
+    show(on, at, back) {
+      const now = back <= 0 ? 0 : back < 9 ? back : 9; if (now === was) return; was = now; glow.visible = pools.visible = back > 0; const { color } = round.attributes, soft = min(0.3, max(0, back - 1.7) * 0.11);
+      all.forEach(([x], n) => { const v = n < many ? on(x) : at(2.6 + (n - many) * 0.16); lit[n] = v; bulbs.setColorAt(n, tone.setScalar(max(0.14, v))); pools.setColorAt(n, tone.setScalar(v * soft)); color.setXYZ(n, v * 0.95, v * 0.95, v * 0.95); }); bulbs.instanceColor.needsUpdate = pools.instanceColor.needsUpdate = color.needsUpdate = true;
+    },
+    out(n, out) { if (gone.has(n) === out) return; if (out) gone.add(n); else gone.delete(n); place(n); bulbs.instanceMatrix.needsUpdate = pools.instanceMatrix.needsUpdate = true; round.attributes.position.setY(n, out ? -50 : all[n][1]); round.attributes.position.needsUpdate = true; },
+    /** In a match, the nearest of them light whoever's by them. */
+    light(w, near) {
+      const picked = []; if (w.game && w.power && !w.back) { const by = all.map((o, n) => [hypot(o[0] - w.x, o[2] - w.z) - (o[3] ? 6 : 0), n]).filter(([d, n]) => d < 30 && !gone.has(n) && lit[n]).sort((a, b) => a[0] - b[0]); for (const one of by) { if (picked.length === near.length) break; if (picked.every(([, n]) => hypot(all[n][0] - all[one[1]][0], all[n][2] - all[one[1]][2]) > 7)) picked.push(one); } }
+      near.forEach((l, k) => { const at = picked[k]; l.intensity = 0; if (!at) return; const [x, y, z, reach] = all[at[1]]; l.position.set(x, reach ? y - 0.15 : 0.9, z); l.distance = reach || 11; l.intensity = (reach ? 8 : 3.2) * min(1, (30 - at[0]) / 8); });
+    },
+  };
 }
-/** Glass up the sides of the hangars, over their doors, and in the hut and the shed. */
+/** Glass up the sides of the hangars, over their doors, and in the hut and the shed: the ones a light comes on behind. */
 function windows(scene) {
-  const map = picture(24, 10, (rect) => { rect(0, 0, 24, 10, 0.9); for (let x = 0; x < 24; x += 6) rect(x, 0, 1, 10, 0.12); rect(0, 5, 24, 1, 0.12); }), out = [];
-  const put = (x, y, z, w, h, turn, wait) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map, color: grey(0.05) })); m.position.set(x, y, z); m.rotation.y = turn; m.userData.wait = wait; scene.add(m); out.push(m); };
-  HANGARS.forEach(({ x0, x1, z0, z1, open }, k) => { for (let i = 0; i < 5; i++) { const z = z0 + ((i + 0.5) * (z1 - z0)) / 5; put(x0 - 0.17, 4.1, z, 2.6, 1.1, -PI / 2, 2.6 + k * 0.5); put(x1 + 0.17, 4.1, z, 2.6, 1.1, PI / 2, 2.6 + k * 0.5); } for (const s of [-1, 1]) put((x0 + x1) / 2 + s * 4.6, 6.6, (open > 0 ? z1 : z0) + open * 0.33, 3, 0.9, open > 0 ? 0 : PI, 2.6 + k * 0.5); if (open < 0) for (let i = 0; i < 4; i++) put(x0 + 3 + i * 4.3, 4.1, z1 + 0.17, 2.6, 1.1, 0, 2.6); else for (let i = 0; i < 4; i++) put(x0 + 3 + i * 4.3, 4.1, z0 - 0.17, 2.6, 1.1, PI, 3); });
-  put((HUT.x0 + HUT.x1) / 2, 1.75, HUT.z1 + 0.02, 1.4, 0.8, 0, 3.6); put(SHED.x1 + 0.02, 2.6, -95, 1.4, 0.7, PI / 2, 3.2);
-  return out;
+  const map = picture(24, 10, (rect) => { rect(0, 0, 24, 10, 0.9); for (let x = 0; x < 24; x += 6) rect(x, 0, 1, 10, 0.12); rect(0, 5, 24, 1, 0.12); });
+  return glass.slice(0, PANES).map((g) => { const m = laid(g, new T.MeshBasicMaterial({ map, color: grey(0.05) })); m.userData.wait = g.wait; scene.add(m); return m; });
+}
+const laid = (g, skin) => { const m = new T.Mesh(new T.PlaneGeometry(g.zs ? g.x1 - g.x0 : g.z1 - g.z0, g.y1 - g.y0), skin); m.position.set(g.zs ? (g.x0 + g.x1) / 2 : g.s * g.face, (g.y0 + g.y1) / 2, g.zs ? g.at : (g.z0 + g.z1) / 2); m.rotation.y = g.zs ? (g.zs > 0 ? 0 : PI) : (-g.s * PI) / 2; return m; };
+/** And the glass you can see through, all round the top of the tower and in the hut. */
+function sheets(scene) {
+  const map = painted(128, 64, (p, w, h) => { p.fillStyle = shade(0.75, 0.03); p.fillRect(0, 0, w, h); for (const [x, wide, v] of [[0.15, 0.2, 0.028], [0.5, 0.06, 0.024], [0.74, 0.1, 0.02]]) { p.fillStyle = shade(0.95, v); p.beginPath(); p.moveTo(w * (x + 0.12), 0); p.lineTo(w * (x + 0.12 + wide), 0); p.lineTo(w * (x + wide - 0.1), h); p.lineTo(w * (x - 0.1), h); p.fill(); } });
+  const skin = new T.MeshLambertMaterial({ map, transparent: true, side: T.DoubleSide, depthWrite: false, emissive: grey(1), emissiveMap: map, emissiveIntensity: 0.03 }); return glass.slice(PANES, CLEAR).map((g) => { const m = laid(g, skin); m.renderOrder = 1; scene.add(m); return m; });
+}
+/** Fuel, out of every hole there is in a drum or the tanker, until it's down to the hole, and the dark wet it leaves. */
+function leaking(scene) {
+  const all = new T.Group(), jets = new Map(), wet = new T.MeshLambertMaterial({ color: grey(0.03), emissive: grey(0.012), transparent: true, opacity: 0.86, depthWrite: false }), disc = new T.CircleGeometry(1, 26).rotateX(-PI / 2), skin = surfaced(); scene.add(all); let t = 0;
+  const jet = (g, at, n) => {
+    const box = boxes.find((q) => q.kind === (g.of ?? "drums") && at[0] >= q.x0 - 0.1 && at[0] <= q.x1 + 0.1 && at[2] >= q.z0 - 0.1 && at[2] <= q.z1 + 0.1); if (!box || at[1] > g.y1 - 0.03) return null;
+    const [near, side] = [[abs(at[0] - box.x0), [-1, 0, 0]], [abs(box.x1 - at[0]), [1, 0, 0]], [abs(at[2] - box.z0), [0, 0, -1]], [abs(box.z1 - at[2]), [0, 0, 1]]].sort((a, b) => a[0] - b[0])[0]; if (near > 0.2) return null;
+    const mark = g.of ? { face: side, slip: [0, 0, 0], ...bodywork(autos[box.auto], at, side, box) } : touch(at, side, box); if (mark.bare) return null; const { face, slip, out } = mark, from = at.map((v, k) => v + slip[k] + side[k] * out), group = new T.Group(), deep = (g.of ? 2.5 : 0.95) - at[1], push = 0.7 + deep * 1.1, fall = Math.sqrt((2 * from[1]) / 9.8);
+    const run = [0, 1].map((k) => { const b = new Batch(); let last = [0, 0, 0]; for (let i = 1; i <= 8; i++) { const u = (fall * i) / 8, o = (speck(i, n + k * 9) - 0.5) * 0.01 * i, p = [face[0] * push * u + o, -4.9 * u * u, face[2] * push * u - o]; b.rod(last, p, 0.011 + i * 0.0008, 0.5, { end: 1.05, seg: 5 }); last = p; } const m = b.mesh(skin, { cast: false }); m.position.set(...from); m.visible = !k; group.add(m); return m; });
+    const pool = new T.Mesh(disc, wet); pool.receiveShadow = true; pool.position.set(from[0] + face[0] * push * fall * 0.8, 0.026 + (n % 9) * 0.0008, from[2] + face[2] * push * fall * 0.8); pool.scale.setScalar(0.05); pool.renderOrder = 1; group.add(pool); all.add(group); return { group, run, pool, t: 0, lasts: g.of ? 60 : 4 + deep * 22, wide: g.of ? 2.3 : 0.45 + deep * 0.9 };
+  };
+  return {
+    sync(w) {
+      const now = new Set(); for (const g of LEAKS) (w.broken?.[g.i]?.at ?? []).forEach((at, n) => { const key = `${g.i} ${n}`; now.add(key); if (!jets.has(key)) jets.set(key, jet(g, at, g.i + n)); });
+      for (const [key, one] of jets) if (!now.has(key)) { if (one) { all.remove(one.group); for (const m of one.run) m.geometry.dispose(); } jets.delete(key); }
+    },
+    move(dt, calm) {
+      t += dt; let n = 0; for (const one of jets.values()) { if (!one) continue; n++; one.t += dt; const left = max(0, 1 - one.t / one.lasts), flick = calm ? 0 : Math.floor(t * 13 + n * 0.6) % 2; one.run.forEach((m, k) => { m.visible = left > 0 && k === flick; m.scale.set(0.25 + left * 0.75, 1, 0.25 + left * 0.75); }); const r = one.wide * Math.sqrt(1 - left * left * 0.96); one.pool.scale.set(r, 1, r * 0.82); }
+    },
+  };
 }

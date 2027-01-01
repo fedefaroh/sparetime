@@ -6,7 +6,7 @@ import { SIDES } from "./blackout-teams.js";
 const { atan2, cos, max, PI, sin, tan } = Math;
 const turn = (a) => atan2(sin(a), cos(a));
 /** Where you stand on each map, and how far back from there on a phone held upright. */
-const FROM = { street: { x: 0, z: -15.4 }, forest: { x: 0, z: -2.2 }, orchard: { x: 0, z: -77 }, hotel: { x: -0.1, z: -32.6 } };
+const FROM = { street: { x: 0, z: -15.4 }, forest: { x: 0, z: -2.2 }, orchard: { x: 0, z: -77 }, hotel: { x: -0.1, z: -32.6 }, airfield: { x: 11, z: -54.6 } };
 /** Where everybody stands, as [how far to the right, how far ahead], in the order they are in OTHERS, and in the order of SIDES in Teams. `across` is how wide the picture was for its height when they were stood there: a narrower one sees more up and down, so nobody's ever out of it. */
 const PLANS = {
   wide: { fov: 41, pitch: -0.035, across: 1.97, eye: [1.66, 1.66], all: [[-4.05, 6.4], [-2.05, 6.3], [-0.1, 6.6], [1.9, 6.3], [3.9, 6.5], [-4.1, 8.6], [-1.5, 8.9], [1.15, 8.8], [3.75, 9], [6.1, 8.7]], teams: [[-3.9, 7.2], [-2.5, 6.2], [-0.3, 8.4], [-1.4, 7.4], [1.35, 7.8], [2.35, 6.2], [3.7, 7.1], [2.5, 9.8], [5.3, 8.6]] },

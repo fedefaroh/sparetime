@@ -61,6 +61,13 @@ export function createBreaks(scene, place, smash) {
       const q = (pts, v, d) => { const [f, h] = [front, front + n * d].sort((p, r) => p - r); b.cut(pts.map(([u, y]) => [a0 + u * wide, g.y0 + y * high]), f, h, 0, g.zs ? "x" : "z", v); };
       q([[0, 0], [1, 0], [1, 1], [0, 1]], 0.2, 0.003); for (const [u, w, v] of [[0.08, 0.2, 0.36], [0.34, 0.07, 0.32], [0.62, 0.14, 0.28]]) q([[u, 0], [u + w, 0], [min(1, u + w + 0.24), 1], [u + 0.24, 1]], v, 0.005);
     },
+    case(b, g, hit) { // somebody's, strapped and labelled. One shot and the lid's up, and it's anybody's
+      const x = (g.x0 + g.x1) / 2, z = (g.z0 + g.z1) / 2, [W, D] = [0.78, 0.5], y = 0.48, h = g.tall, t = g.tone, o = g.side, q = (a, c, y0, y1, d, e, v, p) => b.box(x + a, x + c, y0, y1, z + d, z + e, v, p);
+      q(-W / 2, W / 2, y, y + h - 0.1, -D / 2, D / 2, t, CLOTH); for (const s of [-1, 1]) q(s * 0.22 - 0.02, s * 0.22 + 0.02, y, y + h - 0.1, -D / 2 - 0.008, D / 2 + 0.008, t * 0.45); for (const a of [-1, 1]) for (const c of [-1, 1]) q(a * (W / 2 - 0.04) - 0.045, a * (W / 2 - 0.04) + 0.045, y, y + 0.09, c * (D / 2 - 0.04) - 0.045, c * (D / 2 - 0.04) + 0.045, t * 1.7);
+      q(-0.07, 0.07, y + h * 0.5, y + h * 0.5 + 0.03, o * (D / 2 + 0.01) - 0.012, o * (D / 2 + 0.01) + 0.012, 0.14); q(0.1, 0.24, y + 0.1, y + 0.2, o * (D / 2) - 0.006, o * (D / 2) + 0.006, 1.05);
+      if (hit) { q(-W / 2 + 0.03, W / 2 - 0.03, y + h - 0.16, y + h - 0.11, -D / 2 + 0.03, D / 2 - 0.03, 0.05); for (let k = 0; k < 4; k++) b.lump(x + (k - 1.5) * 0.17, y + h - 0.09, z + (speck(k, g.i) - 0.5) * 0.2, 0.11, 0.05, 0.15, [0.95, 0.4, 0.75, 0.2][k], CLOTH); b.mid(x, y + h + 0.06, z - o * (D / 2 - 0.04), W, 0.1, D * 0.9, t * 1.15, CLOTH, o * 1.15); }
+      else { q(-W / 2 - 0.005, W / 2 + 0.005, y + h - 0.1, y + h, -D / 2 - 0.005, D / 2 + 0.005, t * 1.15, CLOTH); for (const s of [-1, 1]) q(s * 0.22 - 0.02, s * 0.22 + 0.02, y + h - 0.1, y + h + 0.006, -D / 2 - 0.012, D / 2 + 0.012, t * 0.45); }
+    },
     flowers(b, { s, z, u }) {
       const X = (o) => s * (8 - o); b.box(X(0.17), X(0.4), 3.48, 3.66, z - u - 0.56, z - u + 0.56, 0.3, PLANK);
       for (let i = 0; i < 15; i++) { const a = z - u - 0.5 + i * 0.071, up = 0.1 + speck(i, z + u) * 0.18, x = 0.2 + speck(i, u) * 0.16; b.rod([X(x), 3.64, a], [X(x + 0.05), 3.64 + up, a + 0.03], 0.006, 0.25, { seg: 4 }); b.lump(X(x + 0.05), 3.65 + up, a + 0.03, 0.045, 0.035, 0.045, i % 3 ? 0.24 : 0.75, CLOTH); if (i % 4 === 0) b.rod([X(0.4), 3.64, a], [X(0.44), 3.42 - up * 0.4, a], 0.009, 0.22, { seg: 4 }); }
@@ -78,7 +85,7 @@ export function createBreaks(scene, place, smash) {
     }
   };
   // Where it all ended up. It's only ever added to, until there's a new night.
-  const BITS = { window: 46, pane: 22, bulb: 4, sheet: 26, bottle: 7, light: 7, lantern: 16, mirror: 5, looking: 30, vase: 10, wine: 4, plates: 11, bedlamp: 3, port: 14, picture: 9, chandelier: 60 };
+  const BITS = { window: 46, pane: 22, bulb: 4, sheet: 26, bottle: 7, light: 7, lantern: 16, mirror: 5, looking: 30, vase: 10, wine: 4, plates: 11, bedlamp: 3, port: 14, case: 0, drum: 0, picture: 9, chandelier: 60 };
   const swept = (broken, first) => {
     if (first) { heap = new Batch(); done = new Set(); } let more = first; const b = heap;
     for (const [i, one] of Object.entries(broken ?? {})) {
@@ -86,13 +93,17 @@ export function createBreaks(scene, place, smash) {
       for (let k = 0; k < (BITS[g.kind] ?? 0); k++) {
         const far = speck(k, n) ** 1.6, big = (g.kind === "window" || g.kind === "pane" ? 0.03 : 0.022) * (0.5 + speck(k, n + 1)); let x, z, y = 0.018;
         if (g.kind === "bottle") { x = g.x + any(k, 2) * 0.3; z = g.z + any(k, 3) * 0.3; y = g.y0 + 0.006; }
-        else if (g.zs) { x = g.x0 + (g.x1 - g.x0) * (speck(k, n + 3) * 1.16 - 0.08); z = g.at + g.zs * (0.05 + far * 1.7) * (g.clear && k % 2 ? -1 : 1); }
-        else if (g.kind === "window" || g.kind === "pane" || g.face) { x = g.s * ((g.face ?? 7.95) - 0.05 - far * (g.door ? 0.9 : g.kind === "pane" ? 1.7 : 1.1)); z = g.z0 + (g.z1 - g.z0) * (speck(k, n + 3) * 1.16 - 0.08); }
-        else if (g.kind === "sheet") { const o = 0.12 + far * 0.7, flat = hypot(g.way[0], g.way[2]) || 1, car = place.autos[g.auto]; x = mid[0] + (g.way[0] / flat) * o + any(k, 2) * (g.x1 - g.x0); z = mid[1] + (g.way[2] / flat) * o + any(k, 3) * (g.z1 - g.z0); if (x > car.x0 && x < car.x1 && z > car.z0 && z < car.z1) { if (car.kind === "van" || car.along !== abs(g.way[2]) > abs(g.way[0])) continue; y = (car.along ? z - car.z0 : x - car.x0) / car.L < 0.5 ? 0.925 : 0.955; } }
+        else if (g.zs) { x = g.x0 + (g.x1 - g.x0) * (speck(k, n + 3) * 1.16 - 0.08); z = g.at + g.zs * (0.05 + far * 1.7) * (g.clear && k % 2 ? -1 : 1); if (g.up && k % 2) y += g.up; }
+        else if (g.kind === "window" || g.kind === "pane" || g.face) { x = g.s * ((g.face ?? 7.95) - 0.05 - far * (g.door ? 0.9 : g.kind === "pane" ? 1.7 : 1.1) * (g.clear && k % 2 ? -1 : 1)); if (g.up && k % 2) y += g.up; z = g.z0 + (g.z1 - g.z0) * (speck(k, n + 3) * 1.16 - 0.08); }
+        else if (g.kind === "sheet") { const o = 0.12 + far * 0.7, flat = hypot(g.way[0], g.way[2]) || 1, car = place.autos[g.auto]; x = mid[0] + (g.way[0] / flat) * o + any(k, 2) * (g.x1 - g.x0); z = mid[1] + (g.way[2] / flat) * o + any(k, 3) * (g.z1 - g.z0); if (x > car.x0 && x < car.x1 && z > car.z0 && z < car.z1) { if (car.kind !== "car" || car.along !== abs(g.way[2]) > abs(g.way[0])) continue; y = (car.along ? z - car.z0 : x - car.x0) / car.L < 0.5 ? 0.925 : 0.955; } }
         else { const o = g.kind === "lantern" ? 1.1 : g.kind === "chandelier" ? g.r * 3.4 : g.leaf !== undefined ? 1.1 : 0.5; x = mid[0] + any(k, 2) * o; z = mid[1] + any(k, 3) * o; }
         b.mid(x, y, z, big * 2, 0.005, big * 1.3, 0.55 + speck(k, n + 4), 0, any(k, 5) * 0.25, speck(k, n + 6) * 6, any(k, 7) * 0.25);
       }
       if (g.kind === "crate") spilled(b, g, one);
+      if (g.kind === "case") { // what was packed, over the ground, and the case on its side in the middle of it
+        const x = mid[0], z = mid[1] + g.side * 0.95; b.mid(x, 0.13, z, 0.78, 0.24, 0.5, g.tone, CLOTH, 0, n, 0.04); b.mid(x + 0.1, 0.17, z + g.side * 0.42, 0.78, 0.07, 0.48, g.tone * 1.15, CLOTH, g.side * 0.5, n + 0.2, 0);
+        for (let k = 0; k < 9; k++) b.lump(x + any(k, 1) * 2, 0.025, z + any(k, 2) * 1.1 + g.side * 0.35, 0.1 + speck(k, n) * 0.12, 0.03 + speck(k, 4) * 0.03, 0.08 + speck(k, n + 1) * 0.1, [0.95, 0.35, 0.7, 0.16][k % 4], CLOTH, 0, speck(k, n + 3) * 6, 0); for (const s of [-1, 1]) { b.mid(x - 0.7 + s * 0.08, 0.04, z + g.side * 0.5 + s * 0.1, 0.09, 0.07, 0.25, 0.09, 0, 0, 0.4 * s); } b.mid(x + 0.75, 0.02, z + g.side * 0.2, 0.17, 0.035, 0.24, 0.45, 0, 0, 0.7); b.mid(x + 0.75, 0.039, z + g.side * 0.2, 0.15, 0.003, 0.22, 1.05, 0, 0, 0.7); // shoes, and a book
+      }
       if (g.kind === "panel") { const d = place.doors[g.leaf]; for (let k = 0; k < 6; k++) { const o = any(k, 1) * 1.5, u = any(k, 2) * 0.7; b.mid(mid[0] + (d.along === "x" ? u : o), 0.016 + k * 0.003, mid[1] + (d.along === "x" ? o : u), 0.05 + speck(k, n) * 0.09, 0.016, 0.16 + speck(k, n + 3) * 0.26, 0.45 + speck(k, n + 4) * 0.35, PLANK, any(k, 3) * 0.1, speck(k, n + 6) * 6, any(k, 4) * 0.1); } }
       if (g.kind === "picture") { const [ox, oz] = g.out, x = mid[0] + ox * 0.42, z = mid[1] + oz * 0.42, a = 0.3 + speck(n, 2), wide = max(g.x1 - g.x0, g.z1 - g.z0); b.mid(x, 0.028, z, g.y1 - g.y0, 0.03, wide, 0.3, PLANK, 0.02, ox ? a : a + PI / 2, 0.03); }
       if (g.kind === "vase") for (let k = 0; k < 7; k++) b.mid(g.x + any(k, 11) * 0.8, 0.014, g.z + any(k, 12) * 0.8, 0.012, 0.012, 0.3, 0.3, 0, 0, speck(k, n + 13) * 6, 0);
