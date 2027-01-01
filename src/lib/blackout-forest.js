@@ -1,5 +1,5 @@
 // The forest with the power off, in plain boxes. x is across, z runs north (minus), y is up. Metres.
-import { thick } from "./blackout-trees.js";
+import { roundly, thick } from "./blackout-trees.js";
 export const boxes = [];   // solid: they stop people and shots. A `wire` one only stops people
 const box = (x0, x1, y0, y1, z0, z1, tone = 0.4, kind = "", more) => { const b = { x0: Math.min(x0, x1), x1: Math.max(x0, x1), y0, y1, z0: Math.min(z0, z1), z1: Math.max(z0, z1), tone, kind, ...more }; boxes.push(b); return b; };
 const speck = (a, b = 0) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -92,8 +92,7 @@ export const JOB = {
 /** A shot into a trunk, which is round where its box is square: where the bark really is, and which way it faces there. */
 export function touch(at, normal, box) {
   if (box?.tree === undefined || !normal) return null;
-  const { x, z, r } = trees[box.tree], wood = thick(trees[box.tree], at[1]) * 0.98, across = normal[0] ? 2 : 0, mid = across ? z : x, o = Math.max(-0.9, Math.min(0.9, (at[across] - mid) / wood)), deep = Math.sqrt(1 - o * o), face = [0, 0, 0], slip = [0, 0, 0];
-  face[across] = o; face[2 - across] = normal[2 - across] * deep; slip[across] = mid + o * wood - at[across]; return { stuff: "bark", out: wood * deep - r, face, slip }; // `slip` brings one that caught the box's corner in to the wood
+  const { x, z } = trees[box.tree]; return { stuff: "bark", ...roundly(at, normal, [x, z], thick(trees[box.tree], at[1]) * 0.98) };
 }
 // What breaks besides the trees: the two windows, the lamp on every pole, the tractor's, and the bottles somebody's left about.
 export const glass = [];

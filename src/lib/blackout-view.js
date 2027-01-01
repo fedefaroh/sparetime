@@ -113,7 +113,7 @@ export function createView(canvas, w0) {
   }).map(([stuff, one]) => [stuff, holeOf(one)]));
   Object.assign(HOLES.pane.mat, { alphaTest: 0, transparent: true, depthWrite: false }); // cracks are too fine to cut out
   { const all = new T.Group(); all.visible = false; for (const { shape, mat } of Object.values(HOLES)) { const m = new T.Mesh(shape, mat); m.receiveShadow = true; all.add(m); } scene.add(all); } // made ready with everything else
-  const hole = (at0, n0, { stuff, out = 0, car, door, face, slip }) => { const n = face ?? n0, at = slip ? at0.map((v, k) => v + slip[k]) : at0; const { shape, mat } = HOLES[stuff] ?? HOLES.stone, m = new T.Mesh(shape, mat), off = out + (stuff === "pane" ? 0.024 : 0.006); m.position.set(at[0] + n0[0] * out + n[0] * (off - out), at[1] + n0[1] * out + n[1] * (off - out), at[2] + n0[2] * out + n[2] * (off - out)); m.lookAt(at[0] + n[0] * 2, at[1] + n[1] * 2, at[2] + n[2] * 2); m.rotateZ((stuff === "wood" || stuff === "bark") && !n[1] ? (Math.random() - 0.5) * 0.25 + (Math.random() < 0.5 ? PI : 0) : Math.random() * 6); m.scale.setScalar(0.75 + Math.random() * 0.5); m.receiveShadow = true; scene.add(m); if (car !== undefined) cars.attach(car, m); if (door !== undefined) town.nail?.(door, m); holes.push(m); if (holes.length > 90) holes.shift().removeFromParent(); };
+  const hole = (at0, n0, { stuff, out = 0, car, door, face, slip, bare }) => { if (bare) return; const n = face ?? n0, at = slip ? at0.map((v, k) => v + slip[k]) : at0; const { shape, mat } = HOLES[stuff] ?? HOLES.stone, m = new T.Mesh(shape, mat), off = out + (stuff === "pane" ? 0.024 : 0.006); m.position.set(at[0] + n0[0] * out + n[0] * (off - out), at[1] + n0[1] * out + n[1] * (off - out), at[2] + n0[2] * out + n[2] * (off - out)); m.lookAt(at[0] + n[0] * 2, at[1] + n[1] * 2, at[2] + n[2] * 2); m.rotateZ((stuff === "wood" || stuff === "bark") && !n[1] ? (Math.random() - 0.5) * 0.25 + (Math.random() < 0.5 ? PI : 0) : Math.random() * 6); m.scale.setScalar(0.75 + Math.random() * 0.5); m.receiveShadow = true; scene.add(m); if (car !== undefined) cars.attach(car, m); if (door !== undefined) town.nail?.(door, m); holes.push(m); if (holes.length > 90) holes.shift().removeFromParent(); };
   // And so is what comes off it. `much` is less for each of a lot of them at once.
   const litAt = (w, at) => min(1, lightAt(w, ...at) + (w.torch ? 0.45 : 0) + 0.15);
   const strike = (w, at, n, m, much = 1) => {
@@ -135,6 +135,9 @@ export function createView(canvas, w0) {
     if (e.kind === "bottle") bits.glass([g.x, mid[1], g.z], e.way, 18, 0.9 * lit, { wide: [0.06, g.tall, 0.06], speed: 2.4, big: 0.018 });
     else if (e.kind === "tire") { bits.puff(e.at, back, 5, 0.1, 2); for (let i = 0; i < 9; i++) bits.smoke(e.at, [back[0] * (1 + i * 0.5) + (Math.random() - 0.5) * 0.4, 0.1 + Math.random() * 0.3, back[2] * (1 + i * 0.5) + (Math.random() - 0.5) * 0.4], { size: 0.03, grow: 0.45, tone: 0.45 * lit, much: 0.3, life: 0.7 }); }
     else if (e.kind === "light") glass(16, { speed: 2, big: 0.016 });
+    else if (e.kind === "bulb") { glass(9, { speed: 1, big: 0.012 }); if (w.power) bits.spark(mid, [0, -0.3, 0], 5, 2); }
+    else if (e.kind === "crate") { bits.splinter(e.at, back, e.down ? 20 : 11, 0.95 * lit, 2.8); bits.puff(e.at, back, 5, 0.9 * lit, 1.8); for (let i = 0; i < (e.down ? 7 : 1); i++) town.roll?.([e.at[0] + back[0] * 0.3, max(0.1, e.at[1] - Math.random() * 0.15), e.at[2] + back[2] * 0.3], [back[0] * (1 + Math.random() * 3) + (Math.random() - 0.5) * 1.4, 0.4 + Math.random() * 1.3, back[2] * (1 + Math.random() * 3) + (Math.random() - 0.5) * 1.4], 0.055); }
+    else if (e.kind === "tank") { bits.splinter(e.at, back, 7, 0.7 * lit, 2.4); bits.glass(e.at, back, 14, 1.1 * lit, { speed: 3, big: 0.014 }); }
     else if (e.kind === "lantern") { glass(26, { speed: 1, big: 0.022 }); bits.smoke(mid, [0, 0.3, 0], { size: 0.05, grow: 0.4, tone: 0.4, much: 0.25, life: 1.4 }); }
     else if (e.kind === "mirror") { glass(8, { speed: 2, big: 0.016 }); bits.splinter(mid, e.way, 5, 0.25, 3); }
     else if (e.kind === "hanging") { town.knock?.(g, (e.way[2] < 0 ? 1 : -1) * 3.6); bits.spark(e.at, back, 6, 4); }
@@ -144,6 +147,7 @@ export function createView(canvas, w0) {
     else if (e.kind === "goods") { if (g.what === "radio" || g.what === "clock") { glass(9, { big: 0.015 }); bits.splinter(mid, back, 9, 0.5 * lit); if (g.what === "radio") bits.spark(mid, back, 7, 3); } else if (g.what === "tea") { bits.spark(mid, back, 5, 4); bits.puff(mid, back, 12, 0.12, 1.8); } else bits.puff(mid, back, 14, 0.85 * lit, 2.2); }
     else if (!e.down) bits.glass(e.at, back, 9, 1.1 * lit);
     else if (e.kind === "sheet") bits.glass(mid, g.way.map((v) => v * 0.7), 44, 1.1 * lit, { wide, big: 0.026 });
+    else if (g.zs) bits.glass([mid[0], mid[1], g.at + g.zs * 0.06], [back[0] * 0.5, 0, g.clear ? e.way[2] * 0.7 : g.zs * 0.5], 48, 1.1 * lit, { wide: [wide[0], wide[1], 0.05], big: 0.04 });
     else bits.glass([e.at[0] - g.s * 0.06, mid[1], mid[2]], [-g.s * 0.5, 0, 0], g.door ? 30 : e.kind === "pane" ? 48 : 90, 1.1 * lit, { wide: [0.05, wide[1], wide[2]], big: 0.04 });
   };
   const streak = (from, to, v) => { const a = new T.Vector3(...from), b = new T.Vector3(...to), d = a.distanceTo(b); if (d < 1.5) return; const m = lineOf(v), long = min(2.6, d * 0.4); lines.push({ m, a, b, d, long, t: 0 }); m.scale.set(0.008, 0.008, long); m.lookAt(b); m.visible = false; };
@@ -221,7 +225,7 @@ export function createView(canvas, w0) {
       if (event.type === "land" && !calm) dipT = max(dipT, event.hard);
       if (event.type === "theirs") { streak(event.from, event.at, 1); if (event.normal && !event.glass) { strike(w, event.at, event.normal, event, 0.8); hole(event.at, event.normal, event); } theirs.position.set(...event.from); theirGlow = 1; }
       if (event.type === "break") { changed = true; shatter(w, event); }
-      if (event.type === "branch") { changed = true; town.dust(bits, event, 0.3 + 0.7 * litAt(w, event.at)); }
+      if (event.type === "power") changed = true; if (event.type === "branch") { changed = true; town.dust(bits, event, 0.3 + 0.7 * litAt(w, event.at)); }
       if (event.type === "horn") cars.horn(event.n);
       if (event.type === "reload" && held(w).kind === "revolver") drop(w, 6 - held(w).ammo);
       if (event.type === "smash") bits.puff(event.at, event.n, 26, 0.95, 2.8);
@@ -271,7 +275,7 @@ export function createView(canvas, w0) {
       crates.forEach(({ lid, full, mark }, i) => { const on = w.hours.boxes[i].full; full.visible = on; mark.visible = !w.back; mark.rotation.y = calm ? 0 : w.time * 1.5; lid.rotation.x = on ? -1.9 : 0; });
       for (const [e, p] of people) if (!w.crew.includes(e)) { lose(p); people.delete(e); }
       if (tonight !== w) { tonight = w; bits.clear(); for (const m of holes.splice(0)) m.removeFromParent(); hot = spent = 0; } // a new night starts clean
-      if (told !== w || changed) { told = w; changed = false; breaks.sync(w); cars.sync(w); town.shake?.(w); for (const g of w.place.glass ?? []) if (g.kind === "lantern") town.lantern(g.n, Boolean(w.broken?.[g.i])); else if (g.kind === "clock") town.face(w.broken?.[g.i]?.at ?? []); }
+      if (told !== w || changed) { told = w; changed = false; breaks.sync(w); cars.sync(w); town.shake?.(w); for (const g of w.place.glass ?? []) if (g.kind === "lantern" || g.kind === "bulb") town.lantern(g.n, Boolean(w.broken?.[g.i])); else if (g.kind === "clock") town.face(w.broken?.[g.i]?.at ?? []); }
       breaks.doors?.(w); cars.move(w, dt, calm); town.swing?.(dt, calm);
       // Spent cases, out of the right side, and smoke off the end of the barrel.
       if (spent > 0 && (spent -= dt) <= 0 && gun.visible) { const right = [c, 0, -s], big = held(w).kind === "shotgun", hipNow = 1 - w.aim; bits.shell([ex + f[0] * 0.42 + right[0] * (0.05 + 0.17 * hipNow), ey + f[1] * 0.42 - 0.07 - 0.1 * hipNow, ez + f[2] * 0.42 + right[2] * (0.05 + 0.17 * hipNow)], [right[0] * 1.7 + w.vx, big ? 1.1 : 1.6, right[2] * 1.7 + w.vz], (big ? 0.35 : 0.85) * (0.35 + 0.65 * min(1, w.shine ?? 0.3)), big ? 0.022 : 0.012); }

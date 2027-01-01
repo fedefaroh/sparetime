@@ -302,6 +302,10 @@ const THERE = {
     everybody: [[2, "Bright marks on the strip are where shots came from. Snow coming off a tree is somebody’s shot too, and it might have been at you."], [4, "A bottle sends whoever hears it to the noise. The switch in the hut, at the end of the line, lights a lamp on every pole for everybody, and each can be shot out."]],
     teams: [[1, "Two of them stay by you, from one tree to the next. When one says to keep somebody busy, shoot, and they’ll go round."], [4, "The switch in the hut, at the end of the line, lights a lamp on every pole for both sides. Each can be shot out."]],
   },
+  orchard: {
+    everybody: [[2, "Bright marks on the strip are where shots came from. Look down the rows before you cross one: there’s a trunk to stand behind every few steps, and somebody may be behind the next."], [4, "A bottle sends whoever hears it to the noise. The switch at the back of the pump house lights the lamps down every row for everybody, and each can be shot out."]],
+    teams: [[1, "Two of them stay by you, from one tree to the next. When one says to keep somebody busy, shoot, and they’ll go round."], [4, "The switch at the back of the pump house lights the lamps down every row for both sides. Each can be shot out."]],
+  },
 };
 /** What's worth knowing on a map, played either way. */
 export const worthOn = (way, place) => (THERE[place]?.[way] ?? []).reduce((all, [n, line]) => all.with(n, line), way === "teams" ? TEAMS_WORTH : ALL_WORTH);

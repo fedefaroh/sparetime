@@ -208,11 +208,11 @@ function treed(w, e, d) {
   if (shy(e) || d < 6 || w.time - (e.wentAt ?? -9) < 3) return null;
   const pal = w.sides ? w.crew.find((o) => o !== e && !o.dead && o.side === e.side && o.foe === e.foe && !o.spot?.round && hypot(o.x - e.x, o.z - e.z) < 22) : null;
   if (w.random() > (pal ? 0.75 : e.way0 === "far" ? 0.15 : 0.45)) return null;
-  const [px, pz, high = 0] = e.last, from = atan2(e.x - px, e.z - pz); let best = null, top = -1e9;
+  const { lanes } = w.place.match, [px, pz, high = 0] = e.last, from = atan2(e.x - px, e.z - pz); let best = null, top = -1e9;
   for (const [x, z] of covers()) {
     const far = hypot(x - e.x, z - e.z), to = hypot(x - px, z - pz); if (far > 15 || far < 2.5 || to < max(4, e.k.near * 0.7) || to > d + 3 || w.random() < 0.5) continue;
     const off = abs(turn(atan2(x - px, z - pz) - from)); if (off < 0.4 || off > 1.7) continue;
-    const score = off * 4 - far * 0.35 - abs(to - (e.k.near + e.k.far) / 2) * 0.2 - (w.power ? lightAt(w, x, 1.2, z) * 5 : 0) + w.random() * 2; if (score <= top) continue;
+    const score = off * 4 - far * 0.35 - abs(to - (e.k.near + e.k.far) / 2) * 0.2 - (w.power ? lightAt(w, x, 1.2, z) * 5 : 0) + w.random() * 2 + (lanes ? (abs(x - e.x) < 1.5 ? 1.6 : 0) + (lanes.some((at) => abs(at - x) < 0.8) ? 0.8 : 0) : 0); if (score <= top) continue; // down a row, there's a trunk between you and them every few steps
     if (w.crew.some((o) => o !== e && !o.dead && hypot((o.spot?.x ?? o.x) - x, (o.spot?.z ?? o.z) - z) < 1.8) || clear(x, 0.85, z, px, 1.5 + high, pz)) continue;
     const out = [[0, 0], [0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]].map(([i, j]) => [x + i, z + j]).find(([a, b]) => clear(a, 1.6, b, px, 1.5 + high, pz) && beside(a, b).every((v, k) => k > 1 || abs(v - [a, b][k]) < 0.6)); if (!out) continue;
     top = score; best = { x, z, out, low: out[0] === x && out[1] === z, round: true };
@@ -291,7 +291,7 @@ export const middle = (w, [x, z]) => atan2(x, z - w.place.match.mid);
 /** One of OTHERS, standing somewhere and not after anybody yet. */
 export const somebody = (w, o, [x, z]) => ({ ...person({ kind: o.kind, x, z, part: 0 }), ...o, way0: o.way, way: [], k: USED[o.gun], mag: USED[o.gun].mag, yaw: middle(w, [x, z]), foe: null, sees: null, mind: null, clear: 0, noise: null, goal: null, hitAt: -9, loud: 0, lit: 0, shine: 0, at: w.random() * 0.14, until: 1.5 + w.random() * 3, mid: middle(w, [x, z]) });
 /** What's the same however they're playing it. */
-export const loose = (w, hard, game) => Object.assign(w, { job: null, wits: null, fuse: null, hard: HARD[hard], bottles: BOTTLES, news: [], tells: 0, shots: [], late: false, me: { you: true, name: "you" }, game: { step: every, hear, lure, struck, behind: true, mend: 5, ...game } });
+export const loose = (w, hard, game) => Object.assign(w, { job: null, wits: null, fuse: null, pump: null, search: null, sweep: null, mend: null, raise: null, hard: HARD[hard], bottles: BOTTLES, news: [], tells: 0, shots: [], late: false, me: { you: true, name: "you" }, game: { step: every, hear, lure, struck, behind: true, mend: 5, ...game } });
 /** `who` is which of OTHERS are out there, and can be anything from one of them to all ten. */
 export function createEverybody({ random = Math.random, hard = "fair", kit, place = "street", who = USUAL } = {}) {
   const w = loose(createNight({ random, hard, kit, place }), hard), out = OTHERS.filter((_, n) => who.includes(n));

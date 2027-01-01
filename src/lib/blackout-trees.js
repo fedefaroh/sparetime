@@ -1,16 +1,32 @@
-// What grows in the forest: what sort each tree is, where its branches are, and what becomes of them when they're shot at. No drawing in here.
+// What grows in the forest and the orchard: what sort each tree is, where its branches are, and what becomes of them when they're shot at. No drawing in here.
 const { PI, cos, hypot, max, min, sin } = Math;
 const speck = (a, b = 0) => { const v = sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 /** Mostly spruces, with a birch or two together and a tall pine here and there. */
-export const sortOf = ({ x, z, r }) => (sin(x * 0.19 + 1.3) + sin(z * 0.17 + x * 0.07) > 1.02 ? "birch" : speck(r * 91, x) > 0.87 ? "pine" : "spruce");
+export const sortOf = ({ x, z, r, sort }) => sort ?? (sin(x * 0.19 + 1.3) + sin(z * 0.17 + x * 0.07) > 1.02 ? "birch" : speck(r * 91, x) > 0.87 ? "pine" : "spruce");
 /** How thick its trunk is at a height: it narrows all the way up. */
-export const thick = (t, y) => t.r * (sortOf(t) === "birch" ? 0.86 : 1) * (1 - (0.88 * max(0, y)) / tallOf(t));
+export const thick = (t, y) => sortOf(t) === "apple" ? t.r * (y < 0.3 ? 1.32 - y * 0.8 : 1.08 - 0.2 * min(1, (y - 0.3) / (forkOf(t) - 0.3))) : t.r * (sortOf(t) === "birch" ? 0.86 : 1) * (1 - (0.88 * max(0, y)) / tallOf(t));
 /** How tall it stands. */
-export const tallOf = (t) => t.high * { spruce: 1, birch: 0.92, pine: 1.22 }[sortOf(t)];
+export const tallOf = (t) => (sortOf(t) === "apple" ? 4.2 : t.high * { spruce: 1, birch: 0.92, pine: 1.22 }[sortOf(t)]);
+// An old apple tree is cut every winter to an open cup, so it's a short trunk that leans a little, and then four or five limbs that go out before they go up.
+const own = (t) => (k) => speck(t.x * 3.1 + k, t.z * 1.7);
+/** How high the limbs start. Anything lower than that stops a shot. */
+export const forkOf = (t) => 1.9 + own(t)(1) * 0.3;
+/** How far over its trunk has gone, at a height. */
+export const leanOf = (t, y) => { if (sortOf(t) !== "apple") return [0, 0]; const s = own(t), k = min(1, max(0, y) / forkOf(t)); return [(s(2) - 0.5) * 0.26 * k, (s(3) - 0.5) * 0.26 * k]; };
+/** Its limbs, which always stand: each { a, from, to }, measured from where the trunk comes up. */
+export function limbsOf(t) {
+  const s = own(t), up = forkOf(t), [lx, lz] = leanOf(t, up), many = 4 + (s(4) > 0.5 ? 1 : 0);
+  return Array.from({ length: many }, (_, i) => { const a = t.turn + ((i + (s(i + 5) - 0.5) * 0.5) / many) * PI * 2, out = 0.7 + s(i + 11) * 0.35; return { a, from: [lx, up - 0.12, lz], to: [lx + cos(a) * out, up + 0.34 + s(i + 17) * 0.3, lz + sin(a) * out] }; });
+}
 const grown = new WeakMap();
-/** Its branches, lowest first, each { y, a, long, drop }: how high it starts, which way it goes, how far, and how much lower the end of it is (or higher, if that's less than nothing). */
+/** Its branches, lowest first, each { y, a, long, drop }: how high it starts, which way it goes, how far, and how much lower the end of it is (or higher, if that's less than nothing). An apple tree's start from its limbs, so they've an `x` and a `z` of their own too. */
 export function boughsOf(t) {
   if (grown.has(t)) return grown.get(t);
+  if (sortOf(t) === "apple") {
+    const s = own(t), all = limbsOf(t).flatMap(({ a, from, to }, i) => [[1, 0, 0.72, 0.95], [0.97, -0.95, 0.72, 0.5], [0.66, 0.9, 0.62, 0.52], [0.42, -0.5, 0.3, 0.85]].map(([at, off, long, rise], k) => {
+      const n = i * 11 + k, o = from.map((v, j) => v + (to[j] - v) * at); return { y: o[1], x: o[0], z: o[2], a: a + off + (s(n + 23) - 0.5) * 0.7, long: long * (0.8 + s(n + 29) * 0.45), drop: -rise * (0.75 + s(n + 37) * 0.5), r: (k ? 0.34 : 0.46) * t.r };
+    })); grown.set(t, all); return all;
+  }
   const s = (k) => speck(t.x * 3.1 + k, t.z * 1.7), sort = sortOf(t), high = tallOf(t), out = [], from = { spruce: 2.85, birch: 3.1, pine: high * 0.56 }[sort] + s(2) * 0.4, to = high - { spruce: 0.45, birch: 0.5, pine: 0.3 }[sort];
   for (let y = from, n = 0; y < to; n++) {
     const u = (y - from) / (to - from), many = sort === "spruce" ? (u < 0.45 ? 7 : u < 0.8 ? 6 : 5) : sort === "pine" ? 5 : 2;
@@ -25,7 +41,17 @@ export function boughsOf(t) {
   grown.set(t, out); return out;
 }
 /** Where a branch has got to, `u` of the way along it. */
-export const along = (t, { y, a, long, drop }, u) => [t.x + cos(a) * long * u, y - drop * (u * 0.45 + u * u * 0.55), t.z + sin(a) * long * u];
+export const along = (t, { y, a, long, drop, x = 0, z = 0 }, u) => [t.x + x + cos(a) * long * u, y - drop * (u * 0.45 + u * u * 0.55), t.z + z + sin(a) * long * u];
+/** The apples nobody picked, hanging under one branch of an apple tree: each [x, y, z, how big]. */
+export function applesOn(t, one, k) {
+  const s = (j) => speck(t.x * 5.3 + k * 3 + j, t.z), many = s(1) < 0.42 ? 0 : s(1) < 0.8 ? 1 : 2;
+  return Array.from({ length: many }, (_, i) => { const [x, y, z] = along(t, one, 0.35 + s(i + 2) * 0.6), r = 0.042 + s(i + 5) * 0.012; return [x, y - 0.06 - r, z, r]; });
+}
+/** A shot into something round whose box is square: where the outside of it really is, and which way it faces there. `slip` brings one that caught the corner in to it. */
+export function roundly(at, normal, [x, z], wood) {
+  const across = normal[0] ? 2 : 0, mid = across ? z : x, side = 2 - across, o = max(-0.9, min(0.9, (at[across] - mid) / wood)), deep = Math.sqrt(1 - o * o), face = [0, 0, 0], slip = [0, 0, 0];
+  face[across] = o; face[side] = normal[side] * deep; slip[across] = mid + o * wood - at[across]; return { out: ((side ? z : x) - at[side]) * normal[side] + deep * wood, face, slip };
+}
 /** How near two straight lines come to each other, between their ends, how far along the second that is, and how far along the first. */
 function apart(p, d, L, q, e) {
   const r = [p[0] - q[0], p[1] - q[1], p[2] - q[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], b = dot(d, e), c = dot(d, r), ee = dot(e, e), f = dot(e, r), den = ee - b * b;

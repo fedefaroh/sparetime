@@ -28,9 +28,9 @@ function into(b, from, way, far) {
   return a;
 }
 /** How many it takes. Something that's never counted out just keeps the marks. */
-const SHOTS = { window: 2, sheet: 2, sack: 3, clock: Infinity, hanging: Infinity };
+const SHOTS = { window: 2, sheet: 2, sack: 3, crate: 3, clock: Infinity, hanging: Infinity, tank: Infinity };
 /** What takes the whole of a shot's mark, because it's in front of the wall behind it. */
-const COVERS = new Set(["window", "pane", "sheet", "tire", "light", "goods"]);
+const COVERS = new Set(["window", "pane", "sheet", "tire", "light", "goods", "crate"]);
 /**
  * Follows a shot from `from` to where it stopped, `at`, breaking whatever glass is on the way. What's broken is kept on the night, in `w.broken`, by its
  * place in the list: { down, at: [every hole in it] }, and the ways through a car whose glass is out in `w.gaps`. A shop window cracks first, and comes down with the next one.
@@ -42,8 +42,8 @@ export function breaking(w, from, at, side, box) {
     let t; if (g.leaf !== undefined && w.doors?.[g.leaf]?.open) return; // it's round against the wall by now
     if (g.poly) { const hit = through(g, from, way); if (!hit || hit.t > long + (g.auto === undefined ? 0.06 : g.auto === car && !hit.out ? 1.4 : 0.1)) return; t = hit.t; } // a car's glass leans back from the box that stopped it
     else { t = into(g, from, way, long + (g.kind === "goods" ? 0.02 : g.kind === "tire" ? 0.14 : 0.06)); if (t === null) return; if (g.kind === "tire") { const mid = from.map((v, k) => v + way[k] * t - g.hub[k]), flat = w.place.autos[g.auto].along ? mid[2] : mid[0]; if (Math.hypot(flat, mid[1]) > g.r + 0.03) return; } }
-    const was = (w.broken ??= {})[i], on = from.map((v, k) => v + way[k] * t); if (COVERS.has(g.kind) && !(was?.down && g.kind === "light")) pane = true;
-    if (was?.down) return;
+    const was = (w.broken ??= {})[i], on = from.map((v, k) => v + way[k] * t); if (COVERS.has(g.kind) && !g.clear && !(was?.down && g.kind === "light")) pane = true;
+    if (was?.down) return; if (g.kind === "tank" && (box?.kind !== "tank" || (was?.at.length ?? 0) > 9)) return; // it only leaks so fast
     const one = (w.broken[i] ??= { down: false, at: [] }); one.at.push(on); one.down = one.at.length >= (SHOTS[g.kind] ?? 1);
     if (one.down && g.kind === "sheet") (w.gaps ??= {})[g.auto] = [...(w.gaps[g.auto] ?? []), g]; // and now there's a way through
     w.events.push({ type: "break", kind: g.kind, i, at: on, way, down: one.down, normal: side ?? null });
