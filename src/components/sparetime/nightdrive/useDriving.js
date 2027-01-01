@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
+import { holdPad, padInHand, readPad } from "@/lib/gamepad";
 
 const LEFT = new Set(["ArrowLeft", "KeyA"]);
 const RIGHT = new Set(["ArrowRight", "KeyD"]);
@@ -6,10 +7,11 @@ const GO = new Set(["ArrowUp", "KeyW"]);
 const STOP = new Set(["ArrowDown", "KeyS"]);
 const HAND = "Space";
 const DRIVES = new Set([...LEFT, ...RIGHT, ...GO, ...STOP, HAND]);
+const ON_PAD = { y: "KeyV", x: "KeyH", lb: "KeyR", rb: "KeyN", start: "Escape" }; // a controller's buttons, as the keys that do the same
 const FULL = 44; // pixels of thumb for a full turn of the wheel
 
 /**
- * The hands on the car: keys, or thumbs on the picture. With thumbs the left side steers from
+ * The hands on the car: keys, a controller, or thumbs on the picture. A stick and a trigger count for as far as they're pushed. With thumbs the left side steers from
  * wherever it was touched, the right side brakes, and the car goes by itself.
  * `onKey(code)` is given the other keys and says whether it used one.
  */
@@ -17,6 +19,7 @@ export function useDriving({ driving, onKey }) {
   const keys = useRef(new Set());
   const thumbs = useRef(new Map());
   const byThumb = useRef(false);
+  const pulls = useRef(false); // whether the controller's handbrake has been let go of since the last screen, where it chose something
   const latest = useRef(onKey);
   useEffect(() => {
     latest.current = onKey;
@@ -29,6 +32,8 @@ export function useDriving({ driving, onKey }) {
 
   useEffect(() => {
     if (!driving) return undefined;
+    pulls.current = false;
+    const release = holdPad((button) => ON_PAD[button] && latest.current(ON_PAD[button]));
     const onKeyDown = (event) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const onButton = event.target.closest?.("button, a, input, select");
@@ -44,6 +49,7 @@ export function useDriving({ driving, onKey }) {
     window.addEventListener("keydown", onKeyDown, true);
     window.addEventListener("keyup", onKeyUp, true);
     return () => {
+      release();
       window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("keyup", onKeyUp, true);
     };
@@ -58,7 +64,13 @@ export function useDriving({ driving, onKey }) {
       if (thumb.brakes) braking = true;
       else steer = thumb.turn;
     }
-    return { steer, gas: !braking && (byThumb.current || down(GO)) ? 1 : 0, brake: braking ? 1 : 0, hand: keys.current.has(HAND) };
+    const hands = { steer, gas: !braking && (byThumb.current || down(GO)) ? 1 : 0, brake: braking ? 1 : 0, hand: keys.current.has(HAND) };
+    const held = padInHand();
+    if (!held) return hands;
+    const pad = readPad(held);
+    if (!pad.hand) pulls.current = true;
+    if (pad.steer || pad.gas || pad.brake || pad.hand) byThumb.current = false;
+    return { steer: hands.steer || pad.steer, gas: Math.max(hands.gas, pad.gas), brake: Math.max(hands.brake, pad.brake), hand: hands.hand || (pad.hand && pulls.current) };
   }, []);
 
   const thumbProps = useMemo(() => {

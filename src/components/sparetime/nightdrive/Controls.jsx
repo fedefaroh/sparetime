@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import PadControls from "@/components/sparetime/nightdrive/PadControls";
 
 const CAPS = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", Space: "space" };
 // An arrow in nine rows of pixels, pointing up, and turned for the others.
@@ -17,8 +18,8 @@ function Cap({ id, held }) {
 
 /**
  * How to drive, in the dashboard's window. It opens before anybody's first drive, and from Pause after that. With keys it's the
- * keys themselves, which go down as you press them; with thumbs it's the two halves of the picture, where the thumbs go.
- * `extras` are the other keys, [key, what it does]. `onDone` puts it away, as the key under it does.
+ * keys themselves, which go down as you press them; with thumbs it's the two halves of the picture, where the thumbs go; and with a controller it's that.
+ * `extras` are the other keys, [key, what it does, the same on a controller]. `onDone` puts it away, as the key under it does.
  */
 export default function Controls({ title, extras, onDone }) {
   const [held, setHeld] = useState(() => new Set());
@@ -77,6 +78,7 @@ export default function Controls({ title, extras, onDone }) {
         </div>
         <p className="mt-2 text-[15px]">The car goes by itself.</p>
       </div>
+      <div className="st-with-pad w-full"><PadControls extras={extras} /></div>
     </>
   );
 }

@@ -54,7 +54,7 @@ function Sill({ id, plan, place, picture, cells, extra, open, onOpen, last, news
         {open ? children : null}
       </Boards>
       <div style={place(plan.go)}>
-        <button ref={driveRef} type="button" disabled={blocked} onKeyDown={(event) => event.repeat && event.preventDefault()} onClick={onDrive} className="st-hand st-button st-night-key st-night-go">Drive</button>
+        <button ref={driveRef} type="button" data-pad-start="" disabled={blocked} onKeyDown={(event) => event.repeat && event.preventDefault()} onClick={onDrive} className="st-hand st-button st-night-key st-night-go">Drive</button>
       </div>
     </div>
   );

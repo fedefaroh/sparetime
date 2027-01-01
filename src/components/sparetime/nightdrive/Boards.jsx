@@ -22,7 +22,7 @@ export function Shelf({ label, role = "group", slots, names, plan, place, onPick
   const ref = useRef(null);
   useOneWidth(ref, plan);
   return (
-    <div ref={ref} role={role} aria-label={label}>
+    <div ref={ref} role={role} aria-label={label} data-pad-shelf="">
       {names.map(([id, name, more], i) => (
         <button key={id} id={`night-${id}`} type="button" onClick={() => onPick(id)} className="st-hand st-setting" style={place(slots[i])} {...more}>
           <span><span className="st-cut">{name}</span></span>
