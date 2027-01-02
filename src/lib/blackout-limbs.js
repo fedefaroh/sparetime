@@ -3,7 +3,7 @@
 import { tallOf } from "./blackout-rules.js";
 const { abs, cos, min, sin } = Math;
 /** What it takes: left arm, right arm, left leg, right leg. */
-const TAKES = [46, 46, 52, 52], WEAK = { runner: 0.7, crawler: 0.8 }, LIMP = 200;
+const TAKES = [46, 46, 52, 52], WEAK = { runner: 0.7, crawler: 0.8 }, LIMP = { big: 200, smith: 700 };
 /** How much of a shot in the arm or the leg goes toward finishing them. */
 const ARM = 0.8, LEG = 0.65;
 /** With no arms, one arm, or both: how long a grab takes them, how much it hurts, and how well they drag themselves along. */
@@ -24,7 +24,7 @@ export function partAt(e, [x, y, z]) {
 export function limb(w, e, at, much, way) {
   const part = partAt(e, at), leg = part > 1;
   if (part < 0 || e.off?.[part]) return 1;
-  if (e.kind === "big") { if (leg) { e.limp = min(1, (e.limp ?? 0) + much / LIMP); return 0.8; } return 1; }
+  if (LIMP[e.kind]) { if (leg) { e.limp = min(1, (e.limp ?? 0) + much / LIMP[e.kind]); return 0.8; } return 1; }
   e.worn ??= [0, 0, 0, 0];
   e.worn[part] += much;
   if (e.worn[part] < TAKES[part] * (WEAK[e.kind] ?? 1)) return leg ? LEG : ARM;

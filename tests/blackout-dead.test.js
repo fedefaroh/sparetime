@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BLAZE, HOURS, ROUNDS, createDead, leftOf } from "../src/lib/blackout-dead.js";
+import { AGAIN, BREATH, SMITH } from "../src/lib/blackout-callers.js";
 import { PART } from "../src/lib/blackout-finds.js";
 import { partAt } from "../src/lib/blackout-limbs.js";
 import { BOARDS, NAIL } from "../src/lib/blackout-ways.js";
@@ -331,4 +332,67 @@ test("Dead Hours: a gun you've found puts its lantern out, and one nobody took i
   next(w);
   next(w);
   assert.ok(Math.abs(w.loose.at(-1).x) > 900, "nobody took that one");
+});
+
+/** Somebody in the street with you, already up. */
+const comes = (w, kind, far, more = {}) => {
+  const e = { kind, look: 0, x: w.x, z: w.z - far, part: 0, state: "up", hp: 80, tall: 1.12, wide: 0.9, yaw: Math.PI, stride: 0, moving: 0, dead: 0, hurt: 0, flash: 0, aim: 0, shots: 0, gap: 0, up: 1, roused: 0, grab: 0, rest: 0, vx: 0, vz: 0, blind: 0, sees: false, at: 0, way: 0, slow: 1, ...more };
+  w.crew.push(e);
+  return e;
+};
+/** In the middle of the street, in an hour that won't end or send anybody else. */
+const middle = () => { const w = night(); Object.assign(w, { x: 0, z: -28, yaw: 0 }); Object.assign(w.hours, { phase: "out", due: ["walker"], all: 9, next: 1e9 }); return w; };
+
+test("Dead Hours: the singer breathes in and then calls everybody, keeps back, and a shot in time stops it", () => {
+  const w = middle(), e = comes(w, "singer", 12), far = comes(w, "walker", 30, { hp: 100, tall: 1, wide: 1 });
+  w.hours.next = 1e8;
+  assert.ok(run(w, 0.4).some(({ type }) => type === "breath"));
+  assert.ok(far.roused < 1);
+  assert.ok(run(w, BREATH).some(({ type }) => type === "cry"));
+  assert.ok(far.roused > 7);
+  assert.ok(w.hours.next < 1e7, "the next one doesn't wait");
+  const { x, z } = e;
+  Object.assign(w, { x: e.x, z: e.z + 4, hp: 100 });
+  run(w, 3);
+  assert.ok(Math.hypot(e.x - w.x, e.z - w.z) > 5 && Math.hypot(e.x - x, e.z - z) > 1, "backs off");
+
+  const other = middle(), one = comes(other, "singer", 12);
+  comes(other, "walker", 40, { hp: 100 });
+  run(other, 0.4);
+  one.hurt = 1;
+  const after = run(other, 1.5).map(({ type }) => type);
+  assert.ok(after.includes("hushed") && !after.includes("cry"));
+  assert.ok(AGAIN > 5);
+});
+
+test("Dead Hours: with nobody left to call, the singer comes for you", () => {
+  const w = middle(), e = comes(w, "singer", 10);
+  w.hours.due = [];
+  comes(w, "singer", 11, { x: 2 });
+  const seen = run(w, 6).map(({ type }) => type);
+  assert.ok(!seen.includes("cry"));
+  assert.ok(Math.hypot(e.x - w.x, e.z - w.z) < 4);
+});
+
+test("Dead Hours: the smith comes once, at five, goes through boards two at a time, ducks, and is slower than you", () => {
+  const w = night();
+  w.hours.n = 5;
+  w.hours.until = 0;
+  run(w, 0.05);
+  assert.equal(w.hours.due.filter((kind) => kind === "smith").length, 1);
+  assert.ok(w.hours.due.includes("singer"));
+  for (const level of ["easy", "fair", "hard"]) assert.ok(SMITH[level] > 900);
+  Object.assign(w.hours, { due: ["walker"], next: 1e9 });
+  const n = w.place.ways.findIndex((one) => one.name === "CLOCKS" && !one.climb), way = w.place.ways[n];
+  w.ways[n].up = BOARDS; // and the window beside it's open, but the smith doesn't go round
+  Object.assign(w, { x: way.x + 3.2, z: way.z, hp: 1e6 });
+  const e = comes(w, "smith", 0, { x: way.x - 1.6, z: way.z, hp: 1400, tall: 2.6, wide: 1.9 });
+  const seen = run(w, 3.2).map(({ type }) => type);
+  assert.equal(seen.filter((type) => type === "pound").length, 2);
+  assert.equal(w.ways[n].up, 0);
+  assert.ok(e.tall < 1.7, "under the doorway");
+  assert.match(taskOf(w), /smith/);
+  const open = middle(), big = comes(open, "smith", 9, { hp: 1400, tall: 2.6, wide: 1.9 });
+  run(open, 2, { my: -1 });
+  assert.ok(Math.hypot(big.x - open.x, big.z - open.z) > 9, "walking away does it");
 });
