@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import PaintedFork from "@/components/sparetime/nightdrive/PaintedFork";
 import { useFork } from "@/components/sparetime/nightdrive/useFork";
-import { inHand } from "@/components/sparetime/nightdrive/usePad";
+import { inHand } from "@/components/sparetime/game/usePad";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { useGameLoop } from "@/hooks/useGameLoop";
 import { padInHand, readPad } from "@/lib/gamepad";

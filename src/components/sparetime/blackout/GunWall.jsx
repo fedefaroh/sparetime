@@ -24,6 +24,8 @@ export default function GunWall({ kit, place, go, back = "Back", onKit, onGo, on
   const { mainRef, keyProps } = useFreshKeys("guns");
   const { kind, fit } = kit[side];
   const other = kit[1 - side];
+  const [gone, setGone] = useState(null); // which switch you've thrown, until you're out of the door
+  const leave = (by, does) => { if (!gone) { setGone(by); does(); } };
   const take = (i, id) => {
     setSide(i);
     if (kit[i].kind !== id) onKit(kit.map((one, k) => (k === i ? { kind: id, fit: fitsFor(id).some(([f]) => f === one.fit) ? one.fit : "plain" } : one)));
@@ -97,12 +99,12 @@ export default function GunWall({ kit, place, go, back = "Back", onKit, onGo, on
         </div>
       </div>
       <Cabinet className="st-dark-bar st-shed-bar">
-        <div className="st-dark-bar-ways"><Fuse label={back} onClick={onBack} />{onTry ? <Fuse label="Practice" onClick={onTry} /> : null}</div>
+        <div className="st-dark-bar-ways"><Fuse label={back} onClick={onBack} />{onTry ? <Fuse label="Practice" on={gone === "yard"} onClick={() => leave("yard", onTry)} /> : null}</div>
         <div className="st-shed-fits">
           <FuseRow label={`Fitted to the ${GUNS[kind].name.toLowerCase()}`} quiet={short} options={fitsFor(kind)} value={fit} onChange={(id) => onKit(kit.map((one, i) => (i === side ? { ...one, fit: id } : one)))} />
         </div>
         {place && !tall && !short ? <div className="st-well st-dark-line"><p><b>{place}</b></p><p>is where you’re going.</p><Unkept /></div> : null}
-        <Fuse label={go} main mainRef={mainRef} onClick={onGo} />
+        <Fuse label={go} main mainRef={mainRef} onClick={() => leave("out", onGo)} />
       </Cabinet>
     </section>
   );

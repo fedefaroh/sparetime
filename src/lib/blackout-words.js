@@ -4,6 +4,7 @@ import { BOARDS } from "./blackout-ways.js";
 import { HOURS, close, leftOf } from "./blackout-dead.js";
 import { countOf, othersLeft } from "./blackout-everybody.js";
 import { BACK } from "./blackout-teams.js";
+import { printedOn } from "./gamepad.js";
 import { DARK, GUNS, MAPS, fitted, gunOf, held, hourOf } from "./blackout-rules.js";
 
 /** What time it is, to the nearest five minutes gone. */
@@ -134,6 +135,14 @@ export function actionOf(line) {
   const [, hold, keys, does] = said;
   return { hold: Boolean(hold), keys, words: does === "the other" ? "Nothing left" : does[0].toUpperCase() + does.slice(1) };
 }
+/** What a controller's buttons do here, as the keys that do the same. One of them uses whatever's there, and loads the gun when nothing is. */
+const ON_PAD = { E: "x", R: "x", Q: "y", F: "rb", G: "lb" };
+/** A key as it is on the controller in your hands, `kind`, or as it is if there isn't one. */
+export const capOn = (kind, key) => (kind ? printedOn(kind, ON_PAD[key] ?? key) : key);
+/** The same in a whole line, for anybody having it read to them. */
+export const readOn = (kind, line) => { const { hold, keys, words } = actionOf(line); return kind && keys ? `${hold ? "Hold " : ""}${capOn(kind, keys)}: ${words}` : line; };
+/** Whether that one button would use something now, and not load your gun. */
+export const usesHere = (w) => Boolean(w.pulling || actionOf(nearOf(w)).keys === "E" || ((w.near || w.box) && held(w).spare === 0));
 /** What you could do with whatever's in front of you, and nothing about your gun or your torch, which have places of their own. */
 export function hereOf(w, touching) {
   if (warnOf(w)) return "";
@@ -228,15 +237,15 @@ export function gunsOf(w) {
 /** What there is to learn, one after another, as keys and a word or two: each goes once you've done it, or after a few seconds. What's worth knowing besides is in How to Play.
  *  A phone's buttons already say what they do, so there it's only what your thumbs are for. */
 export const LESSONS = [
-  { keys: [[["W", "A", "S", "D"], "Walk"], [["Mouse"], "Look"]], thumbs: [[["Left thumb"], "Walk"], [["Drag"], "Look"]], done: (w) => w.stride > 3 },
-  { keys: [[["Right-click"], "Aim"], [["Click"], "Shoot"]], done: (w, did) => w.fired > 0 && did.has("aim") },
-  { keys: [[["C"], "Get down"], [["Space"], "Jump"]], done: (w, did) => w.crouch || did.has("jump") },
-  { keys: [[["Shift"], "Run"], [["T"], "What to do"]], done: (w) => w.run > 0.8 },
+  { keys: [[["W", "A", "S", "D"], "Walk"], [["Mouse"], "Look"]], thumbs: [[["Left thumb"], "Walk"], [["Drag"], "Look"]], pad: [[["Left stick"], "Walk"], [["Right stick"], "Look"]], done: (w) => w.stride > 3 },
+  { keys: [[["Right-click"], "Aim"], [["Click"], "Shoot"]], pad: [[["lt"], "Aim"], [["rt"], "Shoot"]], done: (w, did) => w.fired > 0 && did.has("aim") },
+  { keys: [[["C"], "Get down"], [["Space"], "Jump"]], pad: [[["b"], "Get down"], [["a"], "Jump"]], done: (w, did) => w.crouch || did.has("jump") },
+  { keys: [[["Shift"], "Run"], [["T"], "What to do"]], pad: [[["Press the left stick"], "Run"], [["D-pad up"], "What to do"]], done: (w) => w.run > 0.8 },
 ];
 /** And in the yard, where the gun wall is always one press away. */
 export const YARD_LESSONS = [
-  { keys: [[["Right-click"], "Aim"], [["Click"], "Shoot"]], done: (w, did) => w.fired > 0 && did.has("aim") },
-  { keys: [[["E"], "Change guns"]], thumbs: [[["Use"], "Change guns"]], stay: true, done: (w, did) => did.has("rack") },
+  { keys: [[["Right-click"], "Aim"], [["Click"], "Shoot"]], pad: [[["lt"], "Aim"], [["rt"], "Shoot"]], done: (w, did) => w.fired > 0 && did.has("aim") },
+  { keys: [[["E"], "Change guns"]], thumbs: [[["Use"], "Change guns"]], pad: [[["D-pad up"], "Change guns"]], stay: true, done: (w, did) => did.has("rack") },
 ];
 export const lessonsOf = (w) => (w.yard ? YARD_LESSONS : LESSONS);
 /** What time it is and how many are about, where the other nights say how well you're hidden. */
@@ -283,6 +292,8 @@ export const BOARD = [
   [["Space", "Jump", 1]],
 ];
 export const NO_MOUSE = [["arrows", "look"], ["/", "aim at whoever’s nearest the middle"], ["Enter", "shoot"]];
+/** A controller as you hold it: [button, what it does, where it lies]. */
+export const PAD = [["lt", "Aim", "lt"], ["lb", "Bottle", "lb"], ["rb", "Torch", "rb"], ["rt", "Shoot", "rt"], ["D-pad", "Up for the job", "up"], ["start", "Stop", "st"], ["y", "Swap guns", "y"], ["Left stick", "Walk", "ls"], ["x", "Use, or reload", "x"], ["b", "Get down", "b"], ["Press it", "Run", "l3"], ["Right stick", "Look round", "rs"], ["a", "Jump", "a"]];
 export const THUMBS = [["Left thumb", "Walk. Push it all the way to run."], ["Drag the picture", "Look round"], ["Shoot", "Hold to keep going. Drag from it to turn."], ["Aim", "Aim, and again to stop"], ["Use", "Pick up a gun, or hold for the switch"], ["Tap the compass", "What there is to do"]];
 export const WORTH = [
   "The strip at the top points to where you’re going. When you’re hit, a thick mark on it and a curve round the middle show where from.",

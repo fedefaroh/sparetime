@@ -4,7 +4,7 @@ import { useYard } from "@/components/sparetime/sportsground/useYard";
 
 /** One switch on the board. Its lever's down until you point at it, or until it's the one that's `on`. */
 export function Fuse({ label, on, main, mainRef, onClick, disabled = false, ...rest }) {
-  return <button ref={mainRef} type="button" onClick={onClick} disabled={disabled} className={`st-hand st-fuse ${main ? "st-fuse-main" : ""}`} data-on={on ? "true" : undefined} {...rest}><span>{label}</span></button>;
+  return <button ref={mainRef} type="button" onClick={onClick} disabled={disabled} className={`st-hand st-fuse ${main ? "st-fuse-main" : ""}`} data-on={on ? "true" : undefined} data-pad-start={main ? "" : undefined} {...rest}><span>{label}</span></button>;
 }
 /** A row of switches where one is up. `options` is a list of [id, label], and `quiet` keeps its name for whoever can't see it. */
 export function FuseRow({ label, options, value, quiet = false, onChange }) {

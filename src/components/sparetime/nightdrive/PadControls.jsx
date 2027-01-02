@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { usePadKind } from "@/components/sparetime/nightdrive/usePad";
+import { usePadKind } from "@/components/sparetime/game/usePad";
 import { padInHand, printedOn, readPad } from "@/lib/gamepad";
 
 /** How to drive with a controller: the stick and the two triggers, which move as yours do, and what each button's for. `extras` are [key, what it does, button]. */

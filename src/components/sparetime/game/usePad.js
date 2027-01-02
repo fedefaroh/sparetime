@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { choosesOn, kindOf, nextTo, padHolder, padInHand, readPad, wayOf } from "@/lib/gamepad";
 import { getTabStops } from "@/lib/window-focus";
 
@@ -32,8 +32,9 @@ function goTo(element) {
 const firstOf = (scope, stops) => stops.find((stop) => stop.matches("[data-pad-start]")) ?? stops.find((stop) => stop.matches('[aria-selected="true"], [aria-pressed="true"]')) ?? stops[1] ?? stops[0];
 
 function slide(input, by) {
-  const { value } = input;
-  if (by > 0) input.stepUp(by);
+  const { value, min, max } = input;
+  if (input.step === "any") input.value = Number(value) + (by * (max - min)) / 40; // one without steps has forty
+  else if (by > 0) input.stepUp(by);
   else input.stepDown(-by);
   const next = input.value;
   if (next === value) return;
@@ -76,7 +77,7 @@ function move(way, held) {
   }
 }
 
-/** One of the buttons, on any screen but the road. */
+/** One of the buttons, on any screen that isn’t being played. */
 function button(name, [choose, back]) {
   const scope = programIn();
   if (!scope) return;
@@ -111,7 +112,7 @@ function look([x, y], ms, turn) {
 }
 
 /**
- * A controller in Night Drive. While something's being driven its buttons go to whoever holds it (see holdPad). On every other
+ * A controller in Night Drive and Blackout. While something's being played its buttons go to whoever holds it (see holdPad). On every other
  * screen the left stick or the cross goes from one thing to the next, and the buttons choose and go back, by the same ways a keyboard does. The two at the top go along a room's shelf (`data-pad-shelf`).
  */
 export function usePad() {
@@ -134,7 +135,7 @@ export function usePad() {
       const fresh = [...hands.down].filter((name) => !before.has(name));
       before = hands.down;
       const way = wayOf(hands.move);
-      if (fresh.length || way || hands.gas > 0.1 || hands.brake > 0.1) html().dataset.hands = "pad";
+      if (fresh.length || way || hands.gas > 0.1 || hands.brake > 0.1 || wayOf(hands.look)) html().dataset.hands = "pad";
       const holder = padHolder();
       if (holder) {
         going.way = way; // still over from the last bend: it has to come back first
@@ -187,6 +188,14 @@ export function usePad() {
     };
   }, []);
 }
+
+const watch = (told) => {
+  const seen = new MutationObserver(told);
+  seen.observe(html(), { attributes: true, attributeFilter: ["data-hands"] });
+  return () => seen.disconnect();
+};
+/** What kind of controller's being used now, or null if it's anything else. */
+export const usePadInHand = () => useSyncExternalStore(watch, () => (inHand() ? kindOf(padInHand()?.id) : null), () => null);
 
 /** What kind of controller there is, for what its buttons are called. */
 export function usePadKind() {

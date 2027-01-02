@@ -2515,6 +2515,8 @@ input.st-night-name { filter: url("#st-cut"); }
 .st-key span { overflow-wrap: anywhere; font-size: 14px; line-height: 1.1; }
 .st-mouse { display: grid; width: 216px; grid-template-columns: 1fr 62px 1fr; grid-template-rows: 1fr 1.2fr; gap: 7px; justify-self: center; }
 .st-mouse .st-key { min-height: 74px; }
+.st-pad-keys { display: grid; grid-template-areas: "lt lb . . . rb rt" "ls up . st . y ." "ls up . . x . b" "l3 . . rs rs a ."; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; }
+.st-key[data-held] kbd { background: #f7f7f7; color: #0a0a0a; }
 .st-mouse .st-key:last-child { grid-column: 1 / -1; }
 .st-mouse kbd { font-size: 16px; }
 .st-worth li { break-inside: avoid; }

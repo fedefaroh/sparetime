@@ -9,7 +9,7 @@ import RoadMaker from "@/components/sparetime/nightdrive/RoadMaker";
 import Times from "@/components/sparetime/nightdrive/Times";
 import Turns from "@/components/sparetime/nightdrive/Turns";
 import WithFriends from "@/components/sparetime/nightdrive/WithFriends";
-import { usePad } from "@/components/sparetime/nightdrive/usePad";
+import { usePad } from "@/components/sparetime/game/usePad";
 import ProgramWindow from "@/components/sparetime/ProgramWindow";
 import { useCloseProgram } from "@/hooks/useCloseProgram";
 import { NIGHT_DRIVE_ATTEMPTS_KEY, parseAttempts } from "@/lib/night-drive-attempts";

@@ -21,7 +21,7 @@ import { Light } from "@/lib/night-drive-light";
 import { hasField } from "@/lib/night-drive-field";
 import { hasPeak } from "@/lib/night-drive-peak";
 import { blinking, drawPulledOver } from "@/lib/night-drive-pulled-over";
-import { inHand } from "@/components/sparetime/nightdrive/usePad";
+import { inHand } from "@/components/sparetime/game/usePad";
 import { shakePad } from "@/lib/gamepad";
 import { feelThrough } from "@/lib/night-drive-feel";
 import { nearestOf, passedOver, placeOf, spotIn } from "@/lib/night-drive-heard";
