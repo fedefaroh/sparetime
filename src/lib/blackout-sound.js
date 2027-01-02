@@ -296,6 +296,10 @@ export function blackoutSound(e, w) {
     if (!e.loud) return;
     kit.foot = -kit.foot;
     foot(spaceAt(w.place, w.x, w.z, w.y).floor, e.loud > 8 ? 0.34 : 0.18, kit.foot * 0.13, e.loud > 8);
+  } else if (e.type === "out") { // on your way out of the shed: its latch, its door, and your feet
+    if (e.what === "latch") { click(now, 0.3, 1500, 0.1); click(now + 0.06, 0.22, 900, 0.1); }
+    else if (e.what === "door") { tone(now, 0.5, 290, 205, 0.035, -0.1, "triangle"); noise(now + 0.05, 0.45, 500, 0.12, 0, "bandpass"); tone(now + 0.62, 0.12, 105, 60, 0.3, -0.3); }
+    else { kit.foot = -kit.foot; foot(e.what === "board" ? "wood" : spaceAt(w.place, w.x, w.z, w.y).floor, 0.2, kit.foot * 0.13, false); }
   } else if (e.type === "door") {
     const pan = side(e.x, e.z, 1.1, true);
     const level = 1 / (1 + Math.hypot(e.x - w.x, e.z - w.z) * 0.12);

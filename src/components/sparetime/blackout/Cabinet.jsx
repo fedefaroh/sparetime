@@ -18,8 +18,8 @@ export default function Cabinet({ edge = true, paint = drawCabinet, className = 
     const picture = paint(w, h, {
       edge,
       keys: [...box.querySelectorAll(".st-key")].map((one) => ({ ...place(one), on: one.dataset.does === "true", mouse: one.dataset.mouse === "true" })),
-      wells: [...box.querySelectorAll(".st-well")].map((one) => ({ ...place(one), card: "card" in one.dataset, on: one.dataset.on === "true", near: one.matches("button:hover, :focus-visible") })),
-      fuses: [...box.querySelectorAll(".st-fuse")].map((one) => ({ ...place(one), chosen: one.dataset.on === "true", on: one.dataset.on === "true" || (!one.disabled && one.matches(":hover, :focus-visible")), main: one.classList.contains("st-fuse-main"), off: one.disabled, bare: Boolean(one.closest(".st-fuse-row")?.querySelector("p")), down: one.matches(":active") || one.dataset.down === "true" })),
+      wells: [...box.querySelectorAll(".st-well")].map((one) => ({ ...place(one), card: "card" in one.dataset, on: one.dataset.on === "true", near: one.matches("button:hover, :focus-visible, [data-hands=pad] :focus") })),
+      fuses: [...box.querySelectorAll(".st-fuse")].map((one) => ({ ...place(one), chosen: one.dataset.on === "true", on: one.dataset.on === "true" || (!one.disabled && one.matches(":hover, :focus-visible, [data-hands=pad] :focus")), main: one.classList.contains("st-fuse-main"), off: one.disabled, bare: Boolean(one.closest(".st-fuse-row")?.querySelector("p")), down: one.matches(":active") || one.dataset.down === "true" })),
     });
     if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
     canvas.style.width = `${w * DOT}px`;

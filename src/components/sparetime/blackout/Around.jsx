@@ -1,9 +1,10 @@
 import GunMark from "@/components/sparetime/blackout/GunMark";
 import { useMemo } from "react";
-import { LIGHT, actionOf, headOf } from "@/lib/blackout-words";
+import { usePadInHand } from "@/components/sparetime/game/usePad";
+import { LIGHT, actionOf, capOn, headOf } from "@/lib/blackout-words";
 
-/** A key, or a button on a phone, as it looks under your finger. */
-const Cap = ({ children, on }) => <kbd className="st-cap" data-on={on ? "true" : undefined}>{children}</kbd>;
+/** A key, or a button on a phone or a controller, as it looks under your finger. */
+const Cap = ({ children, on }) => <kbd className="st-cap" data-on={on ? "true" : undefined}>{capOn(usePadInHand(), children)}</kbd>;
 
 /** Top left: what there is to do, for as long as it takes to read, or what can't wait. */
 export function Job({ line, urgent }) {

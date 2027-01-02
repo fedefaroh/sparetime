@@ -17,6 +17,8 @@ import { flare, folk } from "./blackout-folk.js";
 import { MADE, fittings } from "./blackout-guns.js";
 import { Batch, FINE, PLANK, glowing, painted, shade, surfaced } from "./blackout-make.js";
 import { GUNS, HOUR, PULL, eyes, fovOf, held, lightAt, spread, tallOf } from "./blackout-rules.js";
+import { createDoorway } from "./blackout-doorway.js";
+import { outAt } from "./blackout-out.js";
 import { HEFT, createWeight, fired, settle } from "./blackout-weight.js";
 import { scaleFor } from "./night-drive-dashboard.js";
 import { heldStep } from "./night-drive-share.js";
@@ -169,8 +171,8 @@ export function createView(canvas, w0) {
   const streak = (from, to, v) => { const a = new T.Vector3(...from), b = new T.Vector3(...to), d = a.distanceTo(b); if (d < 1.5) return; const m = lineOf(v), long = min(2.6, d * 0.4); lines.push({ m, a, b, d, long, t: 0 }); m.scale.set(0.008, 0.008, long); m.lookAt(b); m.visible = false; };
   // What the air and the corners do to it, worked out at half the size: how shut in each spot is, and how much light hangs in the damp on the way there.
   const target = new T.WebGLRenderTarget(16, 9, { type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthTexture: new T.DepthTexture(16, 9) }), hands = new T.WebGLRenderTarget(16, 9, { type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, samples: 4 }), air0 = new T.WebGLRenderTarget(16, 9, { type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: false });
-  const vertexShader = "varying vec2 at; void main(){ at = uv; gl_Position = vec4(position.xy, 0., 1.); }", lens = { value: new T.Vector2(1, 1) }, deep = { value: target.depthTexture }, FAR = "uniform sampler2D deep; float far(vec2 p){ float z = texture2D(deep, p).r * 2. - 1.; return 14. / (140.05 - z * 139.95); }";
-  const thick = new T.ShaderMaterial({ depthTest: false, vertexShader, uniforms: { deep, lens, size: { value: new T.Vector2() }, eye: { value: new T.Vector3() }, seen: { value: new T.Matrix3() }, hang: { value: Array.from({ length: 8 }, () => new T.Vector4(0, 0, 0, 0)) }, tick: { value: 0 } },
+  const vertexShader = "varying vec2 at; void main(){ at = uv; gl_Position = vec4(position.xy, 0., 1.); }", lens = { value: new T.Vector2(1, 1) }, deep = { value: target.depthTexture }, near = { value: 0.05 }, FAR = "uniform sampler2D deep; uniform float near; float far(vec2 p){ float z = texture2D(deep, p).r * 2. - 1.; return 280. * near / (140. + near - z * (140. - near)); }";
+  const thick = new T.ShaderMaterial({ depthTest: false, vertexShader, uniforms: { deep, near, lens, size: { value: new T.Vector2() }, eye: { value: new T.Vector3() }, seen: { value: new T.Matrix3() }, hang: { value: Array.from({ length: 8 }, () => new T.Vector4(0, 0, 0, 0)) }, tick: { value: 0 } },
     fragmentShader: `${FAR} uniform vec2 lens; uniform vec2 size; uniform vec3 eye; uniform mat3 seen; uniform vec4 hang[8]; uniform float tick; varying vec2 at;
       float speck(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       float soft(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(speck(i), speck(i + vec2(1., 0.)), f.x), mix(speck(i + vec2(0., 1.)), speck(i + vec2(1.)), f.x), f.y); }
@@ -184,7 +186,7 @@ export function createView(canvas, w0) {
         for (int i = 0; i < 8; i++) { if (hang[i].w <= 0.) continue; vec3 from = eye - hang[i].xyz; float b = dot(way, from), s = 1. / sqrt(max(.05, dot(from, from) - b * b)); damp += hang[i].w * s * (atan((most + b) * s) - atan(b * s)); }
         damp *= .72 + .56 * soft(way.xz * 7. + vec2(way.y * 9. - tick * .05, tick * .09)); gl_FragColor = vec4(shut, damp, z, 1.); }` });
   // Then down to seventeen greys, with the light broken into dots rather than smoothed, and a thin dark line round whatever stands in front.
-  const post = new T.ShaderMaterial({ depthTest: false, vertexShader, uniforms: { pic: { value: target.texture }, deep, mine: { value: hands.texture }, thick: { value: air0.texture }, size: { value: new T.Vector2() }, half0: { value: new T.Vector2() }, hurt: { value: 0 }, up: { value: 1 } },
+  const post = new T.ShaderMaterial({ depthTest: false, vertexShader, uniforms: { pic: { value: target.texture }, deep, near, mine: { value: hands.texture }, thick: { value: air0.texture }, size: { value: new T.Vector2() }, half0: { value: new T.Vector2() }, hurt: { value: 0 }, up: { value: 1 } },
     fragmentShader: `${FAR} uniform sampler2D pic; uniform sampler2D mine; uniform sampler2D thick; uniform vec2 size; uniform vec2 half0; uniform float hurt; uniform float up; varying vec2 at;
       float b2(vec2 a){ a = floor(a); return fract(a.x * .5 + a.y * a.y * .75); }
       float b4(vec2 a){ return b2(a * .5) * .25 + b2(a); }
@@ -215,19 +217,26 @@ export function createView(canvas, w0) {
     if (taken.count < COUNT) return; taken.pace = heldStep(taken.pace, taken.sum / taken.count, PACE); settled = { step: taken.pace.step, held: taken.pace.held }; Object.assign(taken, { sum: 0, count: 0 });
   };
   const lose = (p) => { scene.remove(p.g); if (p.shared) return; p.g.traverse((m) => m.geometry && m.geometry.type !== "BoxGeometry" && m.geometry.dispose()); };
-  let over = false;
+  let over = false, doorway = null, leaving = null;
+  const empty = (part) => part.traverse((one) => {
+    one.geometry?.dispose();
+    for (const m of [one.material].flat()) if (m) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); }
+    if (one.isLight) one.dispose?.();
+  });
   const spotted = new T.Vector3();
   return {
     gl, scene, cam,
-    /** Has the graphics chip learn everything there is to draw, without holding anything else up. It's ready once this is done. */
-    async prepare() {
-      size(); FINE.value = 1;
-      for (const [all, from] of [[scene, cam], [own, ownCam]]) {
+    /** Has the graphics chip learn everything there is to draw, with the shed and its `door` if you're coming out of it, without holding anything else up. It's ready once this is done. */
+    async prepare(door = false) {
+      size(); FINE.value = 1; if (door) doorway ??= createDoorway();
+      for (const [all, from] of [[scene, cam], [own, ownCam], ...(door ? [[doorway.scene, doorway.cam]] : [])]) {
         gl.compile(all, from);
         while (!over && gl.info.programs.some((p) => !p.isReady())) await new Promise((done) => { setTimeout(done, 12); });
         if (over) return;
       }
     },
+    /** Puts you so many seconds into walking out of the shed, or, with null, outside it. */
+    out(t) { leaving = t; },
     reset(w) { for (const p of people.values()) lose(p); people = new Map(); w.crew.forEach(folkOf); lying.forEach((one, i) => { one.l = w.loose[i]; }); },
     took(event, w, calm) {
       for (const m of event.through ?? []) { strike(w, m.at, m.normal, m, 0.7); if (!m.glass) hole(m.at, m.normal, m); }
@@ -268,7 +277,12 @@ export function createView(canvas, w0) {
         const t = w.time - w.back; fade = t < rise.cut ? min(1, (rise.cut - t) / 0.3) : min(1, (t - rise.cut) / 0.5);
         cam.position.set(ex, ey, ez); cam.rotation.set(w.pitch, w.yaw, 0); if (t >= rise.cut) { cam.position.set(rise.x, rise.y, rise.z); cam.rotation.set(0.1, rise.yaw, 0); }
       }
-      cam.fov = w.posed ? w.posed.fov : tallFov(fovOf(w), cam.aspect) + (calm ? 0 : w.run * 5); cam.updateProjectionMatrix();
+      cam.fov = w.posed ? w.posed.fov : tallFov(fovOf(w), cam.aspect) + (calm ? 0 : w.run * 5); near.value = 0.05;
+      if (leaving !== null && doorway) { // back along the way you've come, and seeing nothing nearer than the door
+        const at = outAt(leaving), back = at.z - outAt(99).z, [C, S] = [cos(w.yaw), sin(w.yaw)]; cam.position.set(ex + S * back + C * at.x, ey + at.up, ez + C * back - S * at.x); cam.rotation.set(0, w.yaw, at.roll); near.value = doorway.near(leaving);
+        doorway.set(leaving, w.eye - w.y, cam, min(1, w.shine ?? 0.3));
+      }
+      cam.near = near.value; cam.updateProjectionMatrix();
       // Lamps. One of them has its shadows done again each time, so people cross the light.
       turnOf = (turnOf + 1) % max(2, lamps.length); moon.shadow.needsUpdate = (beat = !beat); // the moon's shadows every other time: nobody moves that fast
       const close = lamps.map((_, i) => i).sort((a, b) => hypot(LAMPS[a].x - ex, LAMPS[a].z - ez) - hypot(LAMPS[b].x - ex, LAMPS[b].z - ez));
@@ -327,14 +341,15 @@ export function createView(canvas, w0) {
       ownCam.fov = 56 - 14 * a; ownCam.updateProjectionMatrix();
       post.uniforms.hurt.value = w.state === "down" ? 1.5 : max(0, 1 - w.hp / 100) ** 0.8; post.uniforms.up.value = (w.state === "down" ? 0.5 : 1) * fade;
       town.round.position.set(cam.position.x, 0, cam.position.z); town.valley?.position.copy(cam.position).multiplyScalar(1 - town.valley.scale.x); // far off, by being small and close
-      if (town.ground) {
-        under.position.set(cam.position.x, -cam.position.y, cam.position.z); under.rotation.set(-cam.rotation.x, cam.rotation.y, -cam.rotation.z); under.fov = cam.fov; under.aspect = cam.aspect; under.updateProjectionMatrix();
+      const shut = leaving > 0 && doorway && !outAt(leaving).open; // there's no seeing out yet
+      if (town.ground && !shut) {
+        under.position.set(cam.position.x, -cam.position.y, cam.position.z); under.rotation.set(-cam.rotation.x, cam.rotation.y, -cam.rotation.z); under.fov = cam.fov; under.near = cam.near; under.aspect = cam.aspect; under.updateProjectionMatrix();
         const shadows = gl.shadowMap.autoUpdate; gl.shadowMap.autoUpdate = false; town.ground.visible = false; FINE.value = 0; gl.setRenderTarget(mirror); gl.clear(); gl.render(scene, under); FINE.value = 1; gl.shadowMap.autoUpdate = shadows; town.ground.visible = true;
       }
-      gl.setRenderTarget(target); gl.clear(); gl.render(scene, cam);
+      if (!shut) { gl.setRenderTarget(target); gl.clear(); gl.render(scene, cam); }
       lens.value.set(Math.tan((cam.fov * PI) / 360) * cam.aspect, Math.tan((cam.fov * PI) / 360)); thick.uniforms.eye.value.copy(cam.position); thick.uniforms.seen.value.setFromMatrix4(cam.matrixWorld); thick.uniforms.tick.value = calm ? 0 : w.time;
       thick.uniforms.hang.value.forEach((one, i) => { const l = LAMPS[i], lit = l && w.lamps[i].on ? (l.much ?? 1) * (l.hang ? 0.35 : 1) : 0; if (l) one.set(l.x, l.y, l.z, lit * 0.006); });
-      quad.material = thick; gl.setRenderTarget(air0); gl.render(flatScene, flatCam); quad.material = post; gl.setRenderTarget(hands); gl.setClearColor(0, 0); gl.clear(); gl.render(own, ownCam); gl.setRenderTarget(done); gl.render(flatScene, flatCam); quad.material = onto; gl.setRenderTarget(null); gl.render(flatScene, flatCam);
+      quad.material = thick; gl.setRenderTarget(air0); gl.render(flatScene, flatCam); quad.material = post; gl.setRenderTarget(hands); gl.setClearColor(0, 0); gl.clear(); if (leaving !== null && doorway) { gl.render(doorway.scene, doorway.cam); gl.clearDepth(); } gl.render(own, ownCam); gl.setRenderTarget(done); gl.render(flatScene, flatCam); quad.material = onto; gl.setRenderTarget(null); gl.render(flatScene, flatCam);
     },
     /** Where a spot is in the picture, as [across, down], each 0 to 1, or null if it's behind you. */
     seen(x, y, z) { const at = spotted.set(x, y, z).project(cam); return at.z < 1 ? [(at.x + 1) / 2, (1 - at.y) / 2] : null; },
@@ -343,11 +358,7 @@ export function createView(canvas, w0) {
     /** Gives everything back. The canvas can't be used again after this. */
     dispose() {
       over = true;
-      for (const part of [scene, own, flatScene]) part.traverse((one) => {
-        one.geometry?.dispose();
-        for (const m of [one.material].flat()) if (m) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); }
-        if (one.isLight) one.dispose?.();
-      });
+      for (const part of [scene, own, flatScene, doorway?.scene]) if (part) empty(part);
       for (const m of spare) m.material.dispose();
       dead?.dispose();
       thick.dispose(); post.dispose(); onto.dispose(); for (const t of [mirror, target, hands, air0, done]) { t.depthTexture?.dispose(); t.dispose(); }

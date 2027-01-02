@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import Fork from "@/components/sparetime/nightdrive/Fork";
 import { useAround } from "@/components/sparetime/nightdrive/useAround";
-import { inHand } from "@/components/sparetime/nightdrive/usePad";
+import { inHand } from "@/components/sparetime/game/usePad";
 import Wheel from "@/components/sparetime/nightdrive/Wheel";
 import { useRadioKey } from "@/components/sparetime/nightdrive/useRadioKey";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";

@@ -23,10 +23,15 @@ export function leanOf(value) {
   const far = clamp((Math.abs(value) - LOOSE) / (0.96 - LOOSE));
   return Math.sign(value) * far ** 1.5 || 0;
 }
+/** A whole stick at once, as [across, down]: nothing near the middle, and finer the less it's pushed, whichever way that is. `fine` is how much finer. */
+export function pushOf([x, y], fine = 1) {
+  const far = Math.hypot(x, y), much = clamp((far - LOOSE) / (0.94 - LOOSE)) ** fine;
+  return far && much ? [(x / far) * much, (y / far) * much] : [0, 0];
+}
 /** How far down a trigger is. */
 export const pressOf = (value) => clamp((value - 0.05) / 0.9);
 
-/** What a controller is doing: { kind, down, steer, gas, brake, hand, move, look }, where `down` has the names of the buttons being held. */
+/** What a controller is doing: { kind, down, steer, gas, brake, hand, move, look, stick }, where `stick` is the left one without the cross and `down` has the names of the buttons being held. */
 export function readPad({ id, buttons, axes }) {
   const held = (button) => buttons[NAMES.indexOf(button)];
   const down = new Set(NAMES.filter((name) => held(name)?.pressed || held(name)?.value > 0.5));
@@ -35,7 +40,7 @@ export function readPad({ id, buttons, axes }) {
     kind: kindOf(id), down, hand: down.has("a"),
     steer: cross("left", "right") || leanOf(axes[0] ?? 0),
     gas: pressOf(held("rt")?.value ?? 0), brake: pressOf(held("lt")?.value ?? 0),
-    move: [cross("left", "right") || (axes[0] ?? 0), cross("up", "down") || (axes[1] ?? 0)], look: [axes[2] ?? 0, axes[3] ?? 0],
+    move: [cross("left", "right") || (axes[0] ?? 0), cross("up", "down") || (axes[1] ?? 0)], look: [axes[2] ?? 0, axes[3] ?? 0], stick: [axes[0] ?? 0, axes[1] ?? 0],
   };
 }
 

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Arrive from "@/components/sparetime/blackout/Arrive";
 import Cabinet from "@/components/sparetime/blackout/Cabinet";
 import Controls from "@/components/sparetime/blackout/Controls";
@@ -22,9 +22,9 @@ function Says({ one: [name, state, line], away = false }) {
  * The way in: the valley from the hill, with everywhere there is to go in it and one row of switches underneath. You look at a place, take your guns off
  * the shed wall, and go. On the maps with two ways to play them you get there first, and see who you're up against. `from` is where you've just come back
  * from, if you have, and with `opening` the power goes as you arrive. `start` is the page it opens on: "guns" when you're back in from the yard, which
- * `onTry(place)` goes out to, and "arrive" when you've come back to a map.
+ * you can practice in, and "arrive" when you've come back to a map. `onAhead(mode, place)` has the place got ready while you choose, and `onBack` is told if you aren't going after all.
  */
-export default function Front({ all, from = null, opening, start = "valley", onSet, onStart, onTry, onLeave }) {
+export default function Front({ all, from = null, opening, start = "valley", onSet, onAhead, onBack, onStart, onLeave }) {
   const [page, setPage] = useState(start); // "valley", "arrive", "guns" or "controls"
   const [begun, setBegun] = useState(opening);
   const next = from ?? (PLACES.find((one) => !all.lit.includes(one.id)) ?? PLACES[0]).id; // where the switch takes you if you haven't picked: back where you were, or the next one that's dark
@@ -38,7 +38,19 @@ export default function Front({ all, from = null, opening, start = "valley", onS
   };
   const here = PLACES.find((one) => one.id === bound);
   const back = page === "valley" ? onLeave : () => to(page === "guns" && (bound === DEAD || here?.ways) ? "arrive" : "valley");
-  useEscape(back);
+  useEscape(() => { onBack(); back(); });
+  const mode = bound === DEAD ? DEAD : here?.ways ? all.way : "night";
+  const place = here ? bound : "street";
+  // While you're choosing your guns, the place you'll walk out into is got ready. It waits until the wall's been drawn.
+  const ways = useRef({});
+  useEffect(() => {
+    ways.current = { onAhead, onBack };
+  });
+  useEffect(() => {
+    if (page !== "guns") return undefined;
+    const timer = setTimeout(() => ways.current.onAhead(mode, place), 450);
+    return () => clearTimeout(timer);
+  }, [page, mode, place]);
   const go = (id, byMouse) => {
     setBound(id);
     setOver(null);
@@ -55,7 +67,7 @@ export default function Front({ all, from = null, opening, start = "valley", onS
   says.none = ["The valley", lit === PLACES.length ? "All lit" : lit ? `${lit} of ${PLACES.length} lit` : "All dark", "Pick a place to go, or the churchyard for Dead Hours."];
   const names = useMemo(() => ({ ...Object.fromEntries(PLACES.map((one) => [one.id, `${one.name}, ${all.lit.includes(one.id) ? "lights on" : "dark"}`])), [DEAD]: "Dead Hours" }), [all.lit]);
   if (page === "arrive") return <Arrive key={bound} place={here ?? { id: "street", name: "Dead Hours" }} dead={bound === DEAD} all={all} onSet={onSet} onBack={back} onGuns={() => to("guns")} />;
-  if (page === "guns") return <GunWall kit={all.kit} place={says[bound][0]} go="Go out" onKit={(kit) => onSet({ kit })} onGo={() => (here ? onStart(here.ways ? all.way : "night", bound) : onStart(bound, "street"))} onTry={() => onTry(bound)} onBack={back} />;
+  if (page === "guns") return <GunWall kit={all.kit} place={says[bound][0]} go="Go out" onKit={(kit) => onSet({ kit })} onGo={() => onStart(mode, place)} onTry={() => onStart("yard", bound)} onBack={() => { onBack(); back(); }} />;
   if (page === "controls") return <Controls all={all} mode={at ?? next} onSet={onSet} onBack={back} />;
   return (
     <>

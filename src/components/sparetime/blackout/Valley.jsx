@@ -1,3 +1,4 @@
+import { inHand } from "@/components/sparetime/game/usePad";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSparetime } from "@/components/sparetime/SparetimeProvider";
 import { useSize } from "@/hooks/use-size";
@@ -100,7 +101,7 @@ export default function Valley({ lit, at, names, opening, onPoint, onLook, onGo 
       <nav aria-label="Where to go">
         {view ? SPOTS.map((id) => {
           const [l, t, r, b] = view.boxes[id].map((one) => one * scale);
-          return <button key={id} type="button" data-place={id} aria-label={names[id]} aria-pressed={id === at} onFocus={(event) => event.currentTarget.matches(":focus-visible") && onLook(id)} onPointerEnter={(event) => event.pointerType === "mouse" && point(id)} onPointerLeave={(event) => event.pointerType === "mouse" && point(null)} onPointerDown={(event) => { pressed.current = event.pointerType === "mouse" ? id : at; }} onClick={(event) => (event.detail && pressed.current !== id ? onLook(id) : onGo(id, event.detail > 0 && event.nativeEvent.pointerType === "mouse"))} className="st-hand st-dark-place" style={{ left: l, top: t, width: r - l, height: b - t }} />;
+          return <button key={id} type="button" data-place={id} aria-label={names[id]} aria-pressed={id === at} onFocus={(event) => (inHand() || event.currentTarget.matches(":focus-visible")) && onLook(id)} onPointerEnter={(event) => event.pointerType === "mouse" && point(id)} onPointerLeave={(event) => event.pointerType === "mouse" && point(null)} onPointerDown={(event) => { pressed.current = event.pointerType === "mouse" ? id : at; }} onClick={(event) => (event.detail && pressed.current !== id ? onLook(id) : onGo(id, event.detail > 0 && event.nativeEvent.pointerType === "mouse"))} className="st-hand st-dark-place" style={{ left: l, top: t, width: r - l, height: b - t }} />;
         }) : null}
       </nav>
     </div>
