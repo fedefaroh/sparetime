@@ -28,10 +28,10 @@ const FITTED = {
   steady: (g) => ({ up: g.up * 0.7, hip: g.hip * 0.85, raise: 0.21 }),
 };
 const made = new Map();
-/** A gun with what's fitted to it. */
+/** A gun with what's fitted to it: one thing, or several with a + between them, which only Dead Hours has. */
 export function fitted(kind, fit = "plain") {
   const key = `${kind} ${fit}`;
-  if (!made.has(key)) made.set(key, { ...GUNS[kind], ...FITTED[fit]?.(GUNS[kind]) });
+  if (!made.has(key)) made.set(key, fit.split("+").reduce((g, one) => ({ ...g, ...FITTED[one]?.(g) }), GUNS[kind]));
   return made.get(key);
 }
 const loaded = ({ kind, fit = "plain" }) => ({ kind, fit, ammo: fitted(kind, fit).mag });
@@ -716,7 +716,7 @@ function shoot(w) {
     else if (t.lamp?.on) { t.lamp.on = false; w.events.push({ type: "lamp", at: t.at }); const e = w.crew.find((one) => !one.dead && hypot(one.x - t.lamp.x, one.z - t.lamp.z) < 16); if (e) say(w, e, "out", 0); }
     if (t.who) { const was = struck.get(t.who) ?? { much: 0, head: false, dx, dz }; const much = g.damage * (t.head ? g.head : 1) * clamp(1.35 - t.far / (g.far * 2.6), 0.3, 1) * (wood.length ? 0.65 : 1); was.much += much * (t.head ? 1 : w.game?.limb?.(w, t.who, t.at, much, [dx, dz]) ?? 1); was.head ||= t.head; struck.set(t.who, was); }
   }
-  w.events.push({ type: "shot", gun: held(w).kind, quiet: held(w).fit === "quiet", marks, through });
+  w.events.push({ type: "shot", gun: held(w).kind, quiet: held(w).fit.includes("quiet"), marks, through });
   if (struck.size) w.landed++;
   for (const [e, hit] of struck) {
     w.woken[e.part] = true; e.hp -= hit.much; e.hurt = 1; e.aim = 0; e.shots = 0; e.gap = max(e.gap, 0.3);

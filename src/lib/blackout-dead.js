@@ -1,6 +1,7 @@
 // Dead Hours. The clock strikes, and they come out of the doorways, more of them every hour until six. You've only the
 // rounds you can find. No drawing in here.
 import { isLow, leftTo, limb } from "./blackout-limbs.js";
+import { empty, leave, pick } from "./blackout-finds.js";
 import { boarded, climb, comeTo, freshWays, gatesOf, hangWays, nail, nicks, strain } from "./blackout-ways.js";
 import { MAPS, BOTTLES, HARD, clear, createNight, eyes, field, fitted, hurt, lean, lightAt, nextBy, settle, squareOf, stand, tallOf, toss, visit } from "./blackout-rules.js";
 
@@ -43,8 +44,8 @@ function stock(w) {
   for (const b of boxes) b.last = false;
 }
 /** What you'd have again if you went down before the next one strikes. */
-const mark = (w) => { w.hours.kept = { guns: w.guns.map((g) => ({ ...g })), loose: w.loose.map((l) => ({ ...l })), bottles: w.bottles, full: w.hours.boxes.map((b) => b.full), up: w.ways.map((one) => one.up) }; };
-function rest(w, long) { Object.assign(w.hours, { phase: "quiet", until: w.time + long, ready: true }); stock(w); mark(w); }
+const mark = (w) => { w.hours.kept = { guns: w.guns.map((g) => ({ ...g })), loose: w.loose.map((l) => ({ ...l })), bottles: w.bottles, full: w.hours.boxes.map((b) => b.full), up: w.ways.map((one) => one.up), find: { ...w.hours.find } }; };
+function rest(w, long) { Object.assign(w.hours, { phase: "quiet", until: w.time + long, ready: true }); stock(w); leave(w, ROUNDS); mark(w); }
 function strike(w) {
   const { hours } = w, { n } = hours, many = max(4, round(MANY[n] * w.hard.many)), all = Array.from({ length: many }, (_, i) => COME[n][i % COME[n].length]);
   for (let k = 0; k < BIG[n]; k++) all.splice(round(many * (0.45 + k * 0.35)), 0, "big");
@@ -150,6 +151,7 @@ function step(w, i, dt) {
     for (const g of w.guns) g.spare = min(round(ROUNDS[g.kind] * 1.5), g.spare + round((ROUNDS[g.kind] * 2) / 3));
     w.bottles = BOTTLES; w.box.full = false; w.box.last = true; w.box = null; i.take = false; w.events.push({ type: "stock" });
   }
+  pick(w, i);
   // The big switch puts every light on for a bit, once an hour, and they can't look at it.
   w.atSwitch = hypot(w.x - SWITCH.x, w.z - SWITCH.z) < 1.9;
   if (w.atSwitch && hours.ready && !w.power && i.use) { w.use += dt / WARM; if (w.use >= 1) { w.use = 0; hours.ready = false; w.power = w.time; for (const e of w.crew) e.at = 0; w.events.push({ type: "power" }); } } else w.use = max(0, w.use - dt * 2);
@@ -180,8 +182,8 @@ function again(w) {
   stand(w, w.place.dead.start);
   w.guns = kept.guns.map((g) => ({ ...g, ammo: fitted(g.kind, g.fit).mag, spare: max(g.spare, round(ROUNDS[g.kind] * 0.75)) })); w.slot = w.to = 0;
   w.loose.forEach((l, k) => Object.assign(l, kept.loose[k])); hours.boxes.forEach((b, k) => { b.full = kept.full[k]; }); w.ways.forEach((one, k) => Object.assign(one, { up: kept.up[k], tear: 0, nail: 0 }));
-  Object.assign(w, { crew: [], bottles: max(1, kept.bottles), thrown: [], hush: 0, power: 0, box: null });
-  Object.assign(hours, { phase: "quiet", until: w.time + FIRST, due: [], ready: true, shown: hours.n, by: null, ups: hours.ups + 1 });
+  Object.assign(w, { crew: [], bottles: max(1, kept.bottles), part: null, thrown: [], hush: 0, power: 0, box: null });
+  Object.assign(hours, { phase: "quiet", until: w.time + FIRST, due: [], ready: true, shown: hours.n, by: null, find: { ...kept.find }, ups: hours.ups + 1 });
 }
 
 const PLACES = new Map(); // each place once, with somewhere to put the boards
@@ -193,7 +195,7 @@ export function createDead({ random = Math.random, hard = "fair", kit, place = "
     job: null, wits: null, fuse: null, hard: HARD[hard], crew: [], quick: QUICK[hard], crowd: CROWD[hard],
     game: { step, hear, lure, again, carry, hang: hangWays, limb, nicks, mend: 4.5 }, ways: freshWays(w.place), boarding: null,
     hours: { n: 0, shown: 0, phase: "quiet", until: 0, due: [], all: 0, ready: true, ups: 0, boxes: dead.boxes.map(([x, y, z]) => ({ x, y, z, full: false })) },
-    loose: w.loose.map((l) => ({ ...l, spare: round((ROUNDS[l.kind] * 2) / 3) })),
+    loose: [...w.loose.map((l) => ({ ...l, spare: round((ROUNDS[l.kind] * 2) / 3) })), empty()],
   });
   stand(w, dead.start); carry(w); rest(w, FIRST);
   return w;
