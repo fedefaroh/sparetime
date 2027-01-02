@@ -6,7 +6,7 @@ const turn = (a) => atan2(sin(a), cos(a)), clamp = (v, lo, hi) => max(lo, min(hi
 /** How many boards it takes, and how long each is to put up, and to pull off for one of them on their own. */
 export const BOARDS = 4, NAIL = 0.72, TEAR = 2.5;
 const REACH = 1.55, KICK = 0.4, PLANK = 30, OVER = 14; // the last two are how far round they'd sooner go than pull off a board, or climb in: 10 is a metre
-const TEARS = { walker: 1, crawler: 0.55, runner: 0.85, big: 2.6 }, MOST = 2.8, CLIMBS = { walker: 1.35, crawler: 1.9, runner: 0.75, big: 1.9 };
+const TEARS = { walker: 1, crawler: 0.55, runner: 0.85, big: 2.6, singer: 0.6, smith: 1 }, MOST = 2.8, CLIMBS = { walker: 1.35, crawler: 1.9, runner: 0.75, big: 1.9, singer: 1.3, smith: 1.5 }, BLOW = 0.75; // how long the smith takes over each swing at them
 /** A place with boards to put up, made from one with `dead.gaps`: the same place, and something solid in each way for when it's boarded. */
 export function boarded(place) {
   const ways = [...place.dead.gaps, ...place.doors.map((d, i) => ({ x: d.x, z: d.z, along: d.along, wide: d.wide, y0: 0, y1: 2.2, door: i }))].map((way, n) => {
@@ -23,13 +23,13 @@ export const freshWays = (place) => place.ways.map((way) => ({ up: place.dead.be
 /** Makes what's solid in the place agree with this night. */
 export function hangWays(w) { w.place.ways.forEach((way, n) => { const shut = w.ways[n].up > 0; way.box.open = !shut; if (way.door !== undefined) w.doors[way.door].barred = shut; }); }
 
-/** What it costs them to come in each way, for `field` and `nextBy`. */
-export function gatesOf(w) {
+/** What it costs them to come in each way, for `field` and `nextBy`. `plank` is what each board adds. */
+export function gatesOf(w, plank = PLANK) {
   const cost = new Map(), links = new Map();
   w.place.ways.forEach((way, n) => {
     const { up } = w.ways[n]; way.squares ??= squares(way);
-    if (up) for (const c of way.squares.over) cost.set(c, up * PLANK);
-    for (const [a, b] of way.squares.links) { links.set(a, [b, OVER + up * PLANK]); links.set(b, [a, OVER + up * PLANK]); }
+    if (up) for (const c of way.squares.over) cost.set(c, up * plank);
+    for (const [a, b] of way.squares.links) { links.set(a, [b, OVER + up * plank]); links.set(b, [a, OVER + up * plank]); }
   });
   return { cost, links };
 }
@@ -55,6 +55,10 @@ export function comeTo(w, e, to, strength, dt) {
   const { way, on, d } = at, side = Math.sign(d) || 1;
   if (on.up) {
     if (abs(d) > 0.95) return false;
+    if (e.kind === "smith") { // two at a time
+      e.tearing = w.time; e.blow = (e.blow ?? 0) + dt; if (e.blow < BLOW) return true;
+      e.blow = 0; w.events.push({ type: "pound", n: way.n, x: way.x, z: way.z }); loosen(w, way, on, "snap"); if (on.up) loosen(w, way, on, "snap"); return true;
+    }
     on.pull = (on.pull ?? 0) + TEARS[e.kind] * strength; e.tearing = w.time; return true;
   }
   if (!way.climb || abs(d) > 1.1) return false;

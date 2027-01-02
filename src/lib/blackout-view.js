@@ -250,6 +250,8 @@ export function createView(canvas, w0) {
       if (event.type === "spark") bits.spark(event.at, [0, 0.3, 0.5], 14);
       if (event.type === "lamp") { bits.glass(event.at, [0, 0.2, 0], 30, 1.3, { wide: [0.3, 0.2, 0.3], speed: 1, big: 0.026 }); bits.smoke(event.at, [0, 0.35, 0], { size: 0.06, grow: 0.5, tone: 0.5, much: 0.3, life: 1.8 }); bits.spark(event.at, [0, 0.4, 0], 18, 5); };
       if (event.type === "hurt" && !calm) shake = 1;
+      if ((event.type === "stomp" || event.type === "pound") && !calm) shake = max(shake, (event.type === "pound" ? 1 : 0.55) * max(0, 1 - hypot(event.x - w.x, event.z - w.z) / 13)); // you feel the smith coming
+      if (event.type === "cry") bits.smoke([event.x - sin(event.e.yaw) * 0.25, 1.95, event.z - cos(event.e.yaw) * 0.25], [-sin(event.e.yaw) * 0.6, 0.5, -cos(event.e.yaw) * 0.6], { size: 0.12, grow: 0.9, tone: 0.6, much: 0.5, life: 1.6 }); // a cold night
     },
     draw(w, dt, calm) {
       if (!w.posed) keepUp(); size(); // nobody's moving there, so it's drawn slower on purpose

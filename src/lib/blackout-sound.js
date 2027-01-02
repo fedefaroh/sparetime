@@ -370,12 +370,24 @@ export function blackoutSound(e, w) {
   else if (e.type === "fell") tone(now + 0.1, 0.16, 90, 46, 0.5 / (1 + Math.hypot(e.x - w.x, e.z - w.z) / 9), side(e.x, e.z));
   else if (e.type === "torch") click(now, 0.24, 2900);
   else if (e.type === "groan") { // one breath, from wherever they are
-    const [pitch, long] = { walker: [84, 0.95], crawler: [104, 0.6], runner: [168, 0.42], big: [50, 1.3] }[e.kind];
+    const [pitch, long] = { walker: [84, 0.95], crawler: [104, 0.6], runner: [168, 0.42], big: [50, 1.3], singer: [232, 0.7], smith: [34, 1.7] }[e.kind];
     const near = 1 / (1 + Math.hypot(e.x - w.x, e.z - w.z) / 5);
     const at = pitch * (0.92 + Math.random() * 0.16);
     tone(now, long, at, at * 0.7, 0.34 * near, side(e.x, e.z, 1.3, true), "sawtooth");
     tone(now + 0.03, long, at * 1.02, at * 0.66, 0.22 * near, side(e.x, e.z, 1.3, true), "sawtooth");
     noise(now, long, at * 7, 0.2 * near, side(e.x, e.z, 1.3, true), "bandpass");
+  } else if (e.type === "breath") noise(now, 0.9, 2100, 0.26 / (1 + Math.hypot(e.x - w.x, e.z - w.z) / 12), side(e.x, e.z, 1.7, true), "bandpass"); // in, and then you've a moment
+  else if (e.type === "cry") { // one long note that goes up and falls off, and its echo off the far shops
+    const near = 1 / (1 + Math.hypot(e.x - w.x, e.z - w.z) / 16), pan = side(e.x, e.z, 1.7, true);
+    for (const [after, level] of [[0, 1], [0.42, 0.25]]) for (const [k, much] of [[1, 0.3], [1.012, 0.22], [2.01, 0.1]]) { tone(now + after, 0.45, 520 * k, 840 * k, much * near * level, pan, "triangle"); tone(now + after + 0.4, 1.1, 840 * k, 470 * k, much * near * level, pan, "triangle"); }
+    noise(now + 0.1, 1.3, 2600, 0.07 * near, pan, "bandpass");
+  } else if (e.type === "hushed") { // cut off short
+    const near = 1 / (1 + Math.hypot(e.x - w.x, e.z - w.z) / 9); tone(now, 0.12, 560, 210, 0.3 * near, side(e.x, e.z, 1.7, true), "triangle");
+  } else if (e.type === "stomp" || e.type === "pound" || e.type === "reel") { // each foot, a fist through the boards, and back on their heels
+    const big = e.type === "pound" ? 1.5 : 1, near = big / (1 + Math.hypot(e.x - w.x, e.z - w.z) / 9), pan = side(e.x, e.z, 0.3, true);
+    tone(now, 0.24, 74, 32, 0.95 * near, pan); noise(now, 0.1, 380, 0.42 * near, pan);
+    if (e.type === "pound") noise(now + 0.02, 0.16, 1100, 0.5 * near, pan);
+    if (e.type === "reel") { tone(now, 1, 58, 36, 0.5 * near, pan, "sawtooth"); noise(now, 0.9, 300, 0.25 * near, pan, "bandpass"); }
   } else if (e.type === "swipe") noise(now, 0.16, 900, 0.3, side(e.x, e.z), "bandpass");
   else if (e.type === "shove") {
     noise(now, 0.1, 600, 0.5);

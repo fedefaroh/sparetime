@@ -688,7 +688,7 @@ function trace(w, x, y, z, dx, dy, dz) {
     const tall = tallOf(e), up = e.y ?? 0, sill = e.post && !w.place.upper;
     if (sill && e.tall < 0.4) continue; // back from the window
     const low = e.tall < -0.5; // along the ground, so there's more of them behind than under
-    for (const [cy, r, top, back = 0] of low ? [[up + 0.42, 0.2, true], [up + 0.28, 0.24, false, 0.4], [up + 0.2, 0.22, false, 0.8]] : [[tall - 0.17, 0.19, true], [tall - 0.55, 0.3, false], [up + (tall - up) * 0.38, 0.25, false], ...(w.hours ? [[up + 0.24, 0.2, false]] : [])]) {
+    for (const [cy, r, top, back = 0] of low ? [[up + 0.42, 0.2, true], [up + 0.28, 0.24, false, 0.4], [up + 0.2, 0.22, false, 0.8]] : [[tall - 0.17, 0.19, true, -0.75 * (e.stoop ?? 0)], [tall - 0.55, 0.3, false, -0.35 * (e.stoop ?? 0)], [up + (tall - up) * 0.38, 0.25, false], ...(w.hours ? [[up + 0.24, 0.2, false]] : [])]) {
       if (sill && cy < up + 0.8) continue;
       const [mx, my, mz] = [e.x + sin(e.yaw) * back - x, cy - y, e.z + cos(e.yaw) * back - z], t = mx * dx + my * dy + mz * dz;
       if (t <= 0 || t > far) continue;

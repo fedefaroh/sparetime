@@ -31,6 +31,7 @@ export function taskOf(w) {
     const left = leftOf(w);
     if (w.power) return "They can’t face the light. It won’t last.";
     if (phase === "quiet") return n ? `Quiet until ${HOURS[n].toLowerCase()}. ${w.hours.find?.got === false ? "Somebody’s lit a lantern in one of the shops." : "Fill your pockets, and board up."}` : "They come out at midnight. Board up, and last until six.";
+    if (w.crew.some((e) => e.kind === "smith" && !e.dead)) return "The smith’s up. Boards won’t hold them, so keep moving.";
     return left > 3 ? `${HOURS[n]}. Here they come.` : "Only a few left. The strip shows where.";
   }
   if (w.pump) {
@@ -299,6 +300,8 @@ export const DEAD_WORTH = [
   "Each time it goes quiet, one of the shut shops has its windows lit. There’s a better gun in there, or something to fit to yours. Run at the door if it’s locked.",
   "You only have the rounds you find. The strip points to the boxes, and an open one fills your pockets.",
   "Where you aim counts. The head’s quickest. A leg gone leaves one crawling, and an arm gone leaves it less to grab with. The biggest just slow down.",
+  "Somebody in a long pale dress calls the others to you. They breathe in first, and a shot then stops it.",
+  "At five the smith gets up. Boards don’t hold them and you can’t push them off, but you’re quicker than they are.",
   "Use pushes off whoever’s in front of you, even with nothing left to shoot. A bottle sends them to the noise.",
   "The switch in the yard puts every light on for a few seconds, and they can’t face it. It works once an hour.",
   "Short ticks under the strip are the ones close by. If they get you, you start again from just before it last struck.",
