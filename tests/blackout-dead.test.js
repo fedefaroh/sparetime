@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BLAZE, HOURS, ROUNDS, createDead, leftOf } from "../src/lib/blackout-dead.js";
+import { PART } from "../src/lib/blackout-finds.js";
 import { partAt } from "../src/lib/blackout-limbs.js";
 import { BOARDS, NAIL } from "../src/lib/blackout-ways.js";
-import { again, arm, clear, field, nextBy, squareOf, step } from "../src/lib/blackout-rules.js";
+import { again, arm, clear, field, fitted, nextBy, squareOf, step } from "../src/lib/blackout-rules.js";
 import { blackoutText, parseBlackout, withDead } from "../src/lib/blackout-saved.js";
 import { aboutOf, actionOf, goalsOf, gunsOf, nearOf, spotOf, stoppedWords, taskOf } from "../src/lib/blackout-words.js";
 
@@ -263,4 +264,71 @@ test("Dead Hours: there's nowhere on Bell Row to stand that they can't make out 
     for (const [a, b] of w.place.dead.doors) assert.ok(nextBy(w.hours.by, a, b, 0, w.hours.gates), `from ${a}, ${b} to ${x}, ${z}`);
     assert.ok(w.hours.by[squareOf(-0.75, -35.25)] < 1e9);
   }
+});
+
+/** Stands you at what's been left, looking at it. */
+const at = (w) => { const { x, z } = w.hours.find; Object.assign(w, { x: x - 1.2 * Math.sign(x), z, y: 0, yaw: x > 0 ? -Math.PI / 2 : Math.PI / 2, pitch: -0.3, vx: 0, vz: 0 }); run(w, 0.05); };
+/** Sees this hour off, and on to the next quiet. */
+const next = (w) => { out(w, 1); for (const e of w.crew) e.dead = 1; run(w, 0.2); assert.equal(w.hours.phase, "quiet"); };
+
+test("Dead Hours: something's left in a different shop each hour, a part and then a gun, and you can always get to it", () => {
+  for (const seed of [1, 2, 3, 4]) {
+    const w = night(seed), shops = [];
+    for (let n = 0; n < 5; n += 1) {
+      const { find } = w.hours, lying = w.loose.at(-1);
+      assert.notEqual(find.shop, shops.at(-1));
+      shops.push(find.shop);
+      assert.ok(n % 2 ? find.kind && !find.part : find.part in PART);
+      if (find.kind) {
+        assert.ok(!w.guns.some(({ kind }) => kind === find.kind));
+        assert.ok(find.fit.split("+").length > 1);
+        assert.equal(lying.ammo, fitted(find.kind, find.fit).mag);
+      }
+      const by = field(find.x - 1.2 * Math.sign(find.x), find.z, 0);
+      assert.ok(nextBy(by, 0, -40), find.shop);
+      assert.ok(!goalsOf(w).includes(find), "it's never pointed out");
+      if (n < 4) next(w);
+    }
+  }
+});
+
+test("Dead Hours: a part goes on the gun you're holding, as well as whatever's on it", () => {
+  const w = night();
+  w.hours.until = 1e9;
+  Object.assign(w.hours.find, { part: "steady" });
+  w.guns[0].fit = "more";
+  at(w);
+  assert.equal(nearOf(w), "E to fit a steady grip");
+  assert.deepEqual(run(w, 0.1, {}, { take: true }).map(({ type }) => type), ["fit"]);
+  assert.equal(w.guns[0].fit, "more+steady");
+  assert.equal(fitted("rifle", "more+steady").mag, fitted("rifle", "more").mag);
+  assert.ok(fitted("rifle", "more+steady").up < fitted("rifle", "more").up);
+  assert.equal(nearOf(w), "");
+  again(w);
+  assert.equal(w.guns[0].fit, "plain");
+  assert.equal(w.hours.find.got, false);
+  arm(w, [{ kind: "revolver" }, { kind: "rifle" }]);
+  w.hours.find.part = "more";
+  at(w);
+  assert.match(nearOf(w), /^That won’t go on the revolver$/);
+  run(w, 0.1, {}, { take: true });
+  assert.equal(w.guns[0].fit, "plain");
+});
+
+test("Dead Hours: a gun you've found puts its lantern out, and one nobody took is gone by the next quiet", () => {
+  const w = night();
+  next(w);
+  w.hours.until = 1e9;
+  const { kind, fit } = w.hours.find;
+  assert.match(taskOf(w).line ?? JSON.stringify(taskOf(w)), /lantern/);
+  at(w);
+  assert.match(nearOf(w), /^E to take the .+ with a /);
+  run(w, 0.5, {}, { take: true });
+  assert.deepEqual([w.guns[0].kind, w.guns[0].fit, w.hours.find.got], [kind, fit, true]);
+  assert.equal(w.loose.at(-1).kind, "rifle");
+  next(w);
+  assert.equal(w.loose.at(-1).kind, "rifle", "what you left there is still there");
+  next(w);
+  next(w);
+  assert.ok(Math.abs(w.loose.at(-1).x) > 900, "nobody took that one");
 });

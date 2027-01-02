@@ -97,5 +97,5 @@ export function fittings(g, m) {
   const [x, y, z] = m.tip, quiet = part(g, (b) => { b.rod([x, y, z + 0.05], [x, y, z - 0.13], 0.0235, dark * 0.9, { seg: 10 }); for (const at of [0.045, -0.115]) b.rod([x, y, z + at], [x, y, z + at - 0.012], 0.0255, steel, { seg: 10 }); });
   const at = z * 0.62, steady = part(g, (b) => { b.box(-0.014, 0.014, -0.052, -0.034, at - 0.03, at + 0.03, steel); b.rod([0, -0.05, at], [0, -0.12, at + 0.012], 0.0145, dark * 1.3, { seg: 8 }); });
   const long = m.clip.children?.length === 0 && !m.clip.geometry ? part(g, (b) => { b.box(0.0255, 0.036, -0.02, 0.022, -0.14, 0.03, dark * 1.2); for (let i = 0; i < 4; i++) b.rod([0.036, -0.016, 0.014 - i * 0.04], [0.036, 0.02, 0.014 - i * 0.04], 0.011, 0.9, { seg: 7 }); }) : null;
-  return (fit) => { quiet.visible = fit === "quiet"; steady.visible = fit === "steady"; if (long) long.visible = fit === "more"; else { m.clip.scale.y = fit === "more" ? 1.4 : 1; } };
+  return (fit) => { const on = fit.split("+"); quiet.visible = on.includes("quiet"); steady.visible = on.includes("steady"); if (long) long.visible = on.includes("more"); else { m.clip.scale.y = on.includes("more") ? 1.4 : 1; } };
 }

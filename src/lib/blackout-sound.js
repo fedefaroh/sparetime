@@ -281,6 +281,8 @@ export function blackoutSound(e, w) {
     bang(kind, 0.86 / (1 + far * 0.06), pan, Boolean(quiet));
     struck(e, 0.7);
     if (e.past) { const [right] = wayOf(w, x, y + 1.3, z), by = Math.random() < 0.5 ? -0.5 : 0.5; noise(now + 0.008, 0.028, 6400, 0.5, right * 0.5 + by, "bandpass"); noise(now + 0.02, 0.13, 2300, 0.2, -right * 0.6 + by, "bandpass"); } // it goes by your ear before you've heard where from
+  } else if (e.type === "fit") { // on the thread, round, and tight
+    for (const [when, level, pitch] of [[0, 0.2, 1300], [0.16, 0.12, 2300], [0.27, 0.12, 2400], [0.38, 0.14, 2500], [0.52, 0.34, 1700]]) click(now + when, level, pitch);
   } else if (e.type === "swap" || e.type === "take") {
     click(now + 0.02, 0.16, 1500);
     click(now + 0.22, 0.26, 2100);

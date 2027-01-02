@@ -8,6 +8,7 @@ import { buildHill } from "./blackout-hill.js";
 import { buildTown } from "./blackout-town.js";
 import { board, buildYard } from "./blackout-boards.js";
 import { deadFolk } from "./blackout-dead-folk.js";
+import { createLantern } from "./blackout-lantern.js";
 import { createLoose, createPlanks } from "./blackout-planks.js";
 import { createBits } from "./blackout-bits.js";
 import { createBreaks, web } from "./blackout-breaks.js";
@@ -80,8 +81,9 @@ export function createView(canvas, w0) {
   const mine = Object.fromEntries(Object.entries(MADE).map(([kind, make]) => { const g = new T.Group(); gun.add(g); const m = { g, ...make(g, true) }; for (const k of ["clip", "slide", "left"]) m[`${k}0`] = m[k].position.clone(); m.fit = fittings(g, m); return [kind, m]; }));
   const blast = new T.Group(); gun.add(blast); { const m = new T.Mesh(new T.PlaneGeometry(0.34, 0.34), flare()); blast.add(m); for (const a of [0, PI / 2]) { const side = new T.Mesh(new T.PlaneGeometry(0.34, 0.16).rotateY(PI / 2), flare()); side.rotation.z = a; side.position.z = -0.06; blast.add(side); } }
   // The ones lying about, each with a small light over it so it can be found.
-  const lying = w0.loose.map((l) => { const g = new T.Group(); g.position.set(l.x, l.y, l.z); g.scale.setScalar(1.35); g.rotation.set(0, 0.5, PI / 2); scene.add(g); const kinds = Object.fromEntries(Object.entries(MADE).map(([kind, make]) => { const one = new T.Group(); make(one, false); g.add(one); return [kind, one]; })); const mark = new T.Mesh(cube, new T.MeshBasicMaterial({ color: grey(1) })); mark.scale.setScalar(0.06); scene.add(mark); return { kinds, mark, l }; });
+  const lying = w0.loose.map((l) => { const g = new T.Group(); g.position.set(l.x, l.y, l.z); g.scale.setScalar(1.35); g.rotation.set(0, 0.5, PI / 2); scene.add(g); const kinds = Object.fromEntries(Object.entries(MADE).map(([kind, make]) => { const one = new T.Group(), m = make(one, false); if (l.find) one.fit = fittings(one, m); g.add(one); return [kind, one]; })); const mark = new T.Mesh(cube, new T.MeshBasicMaterial({ color: grey(1) })); mark.scale.setScalar(0.06); scene.add(mark); return { g, kinds, mark, l }; });
   // Boxes of rounds, open while there's something in them.
+  const lantern = w0.hours ? createLantern(scene, w0.place) : null;
   const loose = createLoose(scene), planks = createPlanks(scene, w0.place, loose);
   const crates = (w0.hours?.boxes ?? []).map((at) => {
     const g = new T.Group(), lid = new T.Group(), b = new Batch(), l = new Batch(), full = new T.Group(), r = new Batch(); g.position.set(at.x, at.y, at.z); g.rotation.y = 0.3 + at.z;
@@ -288,7 +290,7 @@ export function createView(canvas, w0) {
         air.forEach((m, i) => { const t = mineUp[i]; m.visible = Boolean(t); if (t) { m.position.set(t.x, t.y, t.z); m.rotation.set(w.time * 11, 0.4, w.time * 5); } });
         glows.forEach((m, i) => { const t = hot[i]; m.visible = Boolean(t); if (t) { m.position.set(t.x, t.y + 0.05, t.z); m.scale.setScalar(0.1 + (calm ? 0 : sin(w.time * 31 + i) * 0.025)); } });
         const t = hot[0]; burn.intensity = t && !w.back ? (calm ? 9 : 9 + sin(w.time * 23) * 1.2) * (t.until ? min(1, (t.until - w.time) * 1.2) : 0.5) : 0; if (t) burn.position.set(t.x, t.y + 0.55, t.z); }
-      planks?.draw(w, dt, calm); loose.move(dt);
+      lantern?.draw(w, dt, calm); planks?.draw(w, dt, calm); loose.move(dt);
       crates.forEach(({ lid, full, mark }, i) => { const on = w.hours.boxes[i].full; full.visible = on; mark.visible = !w.back; mark.rotation.y = calm ? 0 : w.time * 1.5; lid.rotation.x = on ? -1.9 : 0; });
       for (const [e, p] of people) if (!w.crew.includes(e)) { lose(p); people.delete(e); }
       if (tonight !== w) { tonight = w; bits.clear(); loose.clear(); for (const m of holes.splice(0)) m.removeFromParent(); hot = spent = 0; } // a new night starts clean
@@ -318,7 +320,7 @@ export function createView(canvas, w0) {
       boltT = max(0, boltT - dt * (m.pump ? 1.9 : 12)); const pulled = m.pump ? sin(min(1, max(0, (0.72 - boltT) / 0.55)) * PI) * (boltT > 0 ? 1 : 0) : boltT;
       m.slide.position.copy(m.slide0); m.slide.position.z += pulled * m.back + (w.reload && !shells && load > 0.8 ? sin(min(1, (load - 0.8) * 6) * PI) * 0.06 : 0);
       blast.position.set(...m.tip); ownFlash.position.set(m.tip[0], 0.05, m.tip[2]); blast.visible = w.flash > 0.62 && !calm; blast.rotation.z = w.fired * 1.9; if (blast.visible) blast.children[0].rotation.z = w.fired * 2.3; blast.scale.setScalar((0.62 + (w.fired % 3) * 0.25) * (held(w).fit === "quiet" ? 0.45 : GUNS[kind].shots ? 1.8 : 1));
-      for (const one of lying) { for (const [name, g] of Object.entries(one.kinds)) g.visible = name === one.l.kind; one.mark.position.set(one.l.x, one.l.y + 0.42, one.l.z); one.mark.rotation.y = calm ? 0 : w.time * 1.5; one.mark.visible = !w.back; }
+      for (const one of lying) { for (const [name, g] of Object.entries(one.kinds)) { g.visible = name === one.l.kind; if (g.visible) g.fit?.(one.l.fit); } if (one.l.find) one.g.position.set(one.l.x, one.l.y, one.l.z); one.mark.position.set(one.l.x, one.l.y + 0.42, one.l.z); one.mark.rotation.y = calm ? 0 : w.time * 1.5; one.mark.visible = !w.back; }
       const on = w.shine ?? 0.05; ownNight.intensity = 0.24 + min(0.5, on * 0.4); ownLight.intensity = 0.55 + min(1, on) * 1.6; ownFlash.intensity = calm ? 0 : glow * 0.55;
       ownCam.fov = 56 - 14 * a; ownCam.updateProjectionMatrix();
       post.uniforms.hurt.value = w.state === "down" ? 1.5 : max(0, 1 - w.hp / 100) ** 0.8; post.uniforms.up.value = (w.state === "down" ? 0.5 : 1) * fade;
